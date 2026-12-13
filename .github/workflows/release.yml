@@ -1,0 +1,59 @@
+# Publishes a release to Maven Central when a GitHub release is published.
+# The release tag sets the version: tag "v0.1.0" publishes version 0.1.0.
+# Required repository secrets (see RELEASING.md):
+#   CENTRAL_USERNAME, CENTRAL_TOKEN   - user token from https://central.sonatype.com/account
+#   GPG_PRIVATE_KEY, GPG_PASSPHRASE   - armored private signing key and its passphrase
+
+name: Publish to Maven Central
+
+on:
+  release:
+    types: [ published ]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, e.g. 0.1.0"
+        required: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+    - uses: actions/checkout@v7
+    - name: Set up JDK 17 with Central credentials and GPG key
+      uses: actions/setup-java@v6
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+        cache: maven
+        server-id: central
+        server-username: CENTRAL_USERNAME
+        server-password: CENTRAL_TOKEN
+        gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
+        gpg-passphrase: MAVEN_GPG_PASSPHRASE
+
+    - name: Work out release version
+      id: version
+      env:
+        INPUT_VERSION: ${{ github.event.inputs.version }}
+      run: |
+        VERSION="${INPUT_VERSION:-${GITHUB_REF_NAME#v}}"
+        if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ ]]; then
+          echo "Not a valid version: $VERSION" >&2; exit 1
+        fi
+        echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+    - name: Set project version
+      env:
+        VERSION: ${{ steps.version.outputs.version }}
+      run: mvn -B org.codehaus.mojo:versions-maven-plugin:2.26.0:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false
+
+    - name: Publish
+      run: mvn -B -P release deploy
+      env:
+        CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+        CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}
+        MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
