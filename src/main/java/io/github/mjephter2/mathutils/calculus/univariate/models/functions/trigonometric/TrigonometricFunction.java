@@ -3,12 +3,17 @@ package io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigo
 import lombok.Builder;
 import lombok.Getter;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.ComplexFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.CompositeFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.logarithmic.NaturalLogFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.specials.AbsoluteValueFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 
+import java.util.LinkedList;
 import java.util.List;
 
 import static io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType.COSINE;
@@ -205,10 +210,86 @@ public class TrigonometricFunction implements Function {
                 innerFunction.deepCopy(innerFunction.getFuncName()), false);
     }
 
+    /**
+     * Antiderivative when the inner function is linear, u = ax + b (a PolynomialFunction of degree
+     * at most 1, or a ConstantFunction). With a ≠ 0, the constant of integration left out:
+     * <ul>
+     *     <li>∫sin(u) = -cos(u) / a</li>
+     *     <li>∫cos(u) = sin(u) / a</li>
+     *     <li>∫tan(u) = -ln|cos(u)| / a</li>
+     *     <li>∫sec(u) = ln|sec(u) + tan(u)| / a</li>
+     *     <li>∫csc(u) = -ln|csc(u) + cot(u)| / a</li>
+     *     <li>∫cot(u) = ln|sin(u)| / a</li>
+     * </ul>
+     * With a = 0 the function is the constant k = f(b), and the antiderivative is k·x.
+     * Other inner functions (such as sin(x²)) generally have no antiderivative in terms of
+     * these functions, so they throw; their definite integrals still work through the
+     * numeric fallback of {@link #integral(double, double)}.
+     * @throws UnsupportedOperationException when the inner function is not linear
+     */
     @Override
     public Function integral() {
-        // TODO: Implement integral for TrigonometricFunction
-        throw new UnsupportedOperationException("Unimplemented method 'integral'");
+        final double slope = linearSlope(this.innerFunction);
+        final String name = "∫" + this.funcName;
+        if (slope == 0) {
+            final List<PolynomialTerm> terms = new LinkedList<>();
+            terms.add(new PolynomialTerm(this.evaluate(0.0), this.varName, 1));
+            return new PolynomialFunction(terms, name, this.varName, true);
+        }
+        final PolynomialFunction oneOverSlope = PolynomialFunction.constant(1 / slope, name, this.varName);
+        final PolynomialFunction minusOneOverSlope = PolynomialFunction.constant(-1 / slope, name, this.varName);
+        switch (this.trigonometricFunctionType) {
+            case SINE:
+                return new CompositeFunction(name, List.of(minusOneOverSlope, withType(COSINE)));
+            case COSINE:
+                return new CompositeFunction(name, List.of(oneOverSlope, withType(SINE)));
+            case TANGENT:
+                return new CompositeFunction(name, List.of(minusOneOverSlope, lnOfAbs(withType(COSINE))));
+            case SECANT:
+                return new CompositeFunction(name, List.of(oneOverSlope, lnOfAbs(sum(withType(SECANT), withType(TANGENT)))));
+            case COSECANT:
+                return new CompositeFunction(name, List.of(minusOneOverSlope, lnOfAbs(sum(withType(COSECANT), withType(COTANGENT)))));
+            case COTANGENT:
+                return new CompositeFunction(name, List.of(oneOverSlope, lnOfAbs(withType(SINE))));
+            default:
+                throw new IllegalArgumentException("No trigonometric function type with name " + this.trigonometricFunctionType);
+        }
+    }
+
+    /**
+     * The slope a of a linear inner function ax + b: 0 for a constant.
+     * @throws UnsupportedOperationException for any other inner function
+     */
+    private static double linearSlope(final Function inner) {
+        if (inner instanceof ConstantFunction) {
+            return 0;
+        }
+        if (inner instanceof PolynomialFunction && ((PolynomialFunction) inner).getDegree() <= 1) {
+            return ((PolynomialFunction) inner).getTerms().stream()
+                    .filter(term -> term.getExponent() == 1)
+                    .mapToDouble(term -> term.getCoefficient())
+                    .sum();
+        }
+        throw new UnsupportedOperationException(
+                "Indefinite integral of a trigonometric function is only implemented for a linear inner function (ax + b)");
+    }
+
+    /** ln|g| for the given function g. */
+    private NaturalLogFunction lnOfAbs(final Function g) {
+        return new NaturalLogFunction("ln", this.varName, AbsoluteValueFunction.builder()
+                .funcName("abs")
+                .varName(this.varName)
+                .innerFunction(g)
+                .build());
+    }
+
+    /** f + g for two trigonometric functions. */
+    private ComplexFunction sum(final TrigonometricFunction f, final TrigonometricFunction g) {
+        return ComplexFunction.builder()
+                .funcName("sum")
+                .varName(this.varName)
+                .functions(List.of(new CompositeFunction("f", List.of(f)), new CompositeFunction("g", List.of(g))))
+                .build();
     }
 
 
