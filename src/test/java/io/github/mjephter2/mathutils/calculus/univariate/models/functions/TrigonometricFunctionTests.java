@@ -169,7 +169,7 @@ public class TrigonometricFunctionTests {
         assertEquals(Math.sqrt(2), cscFunc.evaluate(Math.PI / 4), 0.00001);
         assertEquals(1.0, cscFunc.evaluate(Math.PI / 2), 0.00001);
         assertEquals(Math.sqrt(2), cscFunc.evaluate(3 * Math.PI / 4), 0.00001);
-//        assertEquals(Double.NEGATIVE_INFINITY, cscFunc.evaluate(Math.PI), 0.00001);
+        assertEquals(Double.NEGATIVE_INFINITY, cscFunc.evaluate(Math.PI), 0.00001);
     }
 
     @Test
