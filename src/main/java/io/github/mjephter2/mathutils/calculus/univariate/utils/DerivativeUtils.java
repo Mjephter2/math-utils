@@ -1,6 +1,7 @@
 package io.github.mjephter2.mathutils.calculus.univariate.utils;
 
 import lombok.experimental.UtilityClass;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.ComplexFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.CompositeFunction;
@@ -39,6 +40,12 @@ public class DerivativeUtils {
         .build();
     }
 
+    /**
+     * Calculates the derivative of the quotient of two functions: (f / g)' = (f'g - fg') / g².
+     * @param f numerator
+     * @param g denominator
+     * @return the derivative of f / g
+     */
     public static Function quotientRule(final Function f, final Function g) {
         if (!f.getVarName().equals(g.getVarName())) {
             throw new IllegalArgumentException("Function variables must be the same");
@@ -46,13 +53,15 @@ public class DerivativeUtils {
 
         final Function fPrime = f.derivative();
         final Function gPrime = g.derivative();
+        final ConstantFunction minusOne = ConstantFunction.builder().funcName("-1").value(-1).build();
 
+        // f'g - fg': the second product carries a factor of -1, since ComplexFunction is a sum
         final Function numerator = ComplexFunction.builder()
                 .funcName(fPrime.getFuncName() + " * " + g.getFuncName() + " - " + f.getFuncName() + " * " + gPrime.getFuncName())
                 .varName(f.getVarName())
                 .functions(new LinkedList<>(){{
                     add(new CompositeFunction(fPrime.getFuncName() + " * " + g.getFuncName(), List.of(fPrime, g)));
-                    add(new CompositeFunction(f.getFuncName() + " * " + gPrime.getFuncName(), List.of(f, gPrime)));
+                    add(new CompositeFunction("-" + f.getFuncName() + " * " + gPrime.getFuncName(), List.of(minusOne, f, gPrime)));
                 }})
         .build();
         final Function denominator = new CompositeFunction(g.getFuncName() + " ^ 2", List.of(g, g));
