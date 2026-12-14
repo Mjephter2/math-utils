@@ -1,7 +1,10 @@
 package io.github.mjephter2.mathutils.calculus.univariate.models.functions.specials;
 
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.CompositeFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.RationalFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
 
@@ -62,10 +65,27 @@ public final class AbsoluteValueFunction implements Function {
         throw new UnsupportedOperationException("Unimplemented method 'simplify' for AbsoluteValueFunction");
     }
 
+    /**
+     * Derivative of |g(x)| by the chain rule: g'(x) · g(x) / |g(x)|.
+     * The factor g(x) / |g(x)| is the sign of g, so the derivative is g'(x) where g is positive
+     * and -g'(x) where g is negative. Where g(x) = 0 the derivative usually does not exist
+     * (|x| has a corner at 0), and the result evaluates to NaN there.
+     * The absolute value of a constant is a constant, so its derivative is the constant 0.
+     * The result is a {@link CompositeFunction} (a product of factors), except for a constant inner function.
+     */
     @Override
     public Function derivative() {
-        // TODO: Implement derivative for AbsoluteValueFunction
-        throw new UnsupportedOperationException("Unimplemented method 'derivative'");
+        if (this.innerFunction instanceof ConstantFunction) {
+            return PolynomialFunction.constant(0, this.funcName + "'", this.varName);
+        }
+        final Function innerDerivative = this.innerFunction.derivative();
+        final RationalFunction signOfInner = RationalFunction.builder()
+                .funcName("sign")
+                .varName(this.varName)
+                .numerator(this.innerFunction.deepCopy(this.innerFunction.getFuncName()))
+                .denominator(this.deepCopy(this.funcName))
+                .build();
+        return new CompositeFunction(this.funcName + "'", List.of(innerDerivative, signOfInner));
     }
 
     @Override
