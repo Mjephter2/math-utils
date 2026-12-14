@@ -74,11 +74,6 @@ public final class AbsoluteValueFunction implements Function {
         throw new UnsupportedOperationException("Unimplemented method 'integral'");
     }
 
-    @Override
-    public double integral(double lowerBound, double upperBound) {
-        // TODO: Implement definite integral for AbsoluteValueFunction
-        throw new UnsupportedOperationException("Unimplemented definite 'integral'");
-    }
 
     @Override
     public double limit(double value) {

@@ -2,6 +2,7 @@ package io.github.mjephter2.mathutils.calculus.univariate.models.functions;
 
 //import com.google.common.collect.Range;// replacing with models.Range to keep external dependencies to a minimum
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
+import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericIntegration;
 
 import java.util.List;
 
@@ -80,10 +81,30 @@ public interface Function {
     Function integral();
 
     /**
-     * Returns the integral of the function with respect to its independent variable
-     * over the given range
+     * Returns the definite integral of the function with respect to its independent variable
+     * over [lowerBound, upperBound].
+     *
+     * <p>By default this is approximated numerically with
+     * {@link NumericIntegration#integrate(Function, double, double)} (adaptive Simpson's rule,
+     * absolute error around 1e-10). Classes that know an exact antiderivative override it.</p>
+     *
+     * <p>Reversed bounds give the negated value and equal bounds give 0.</p>
+     *
+     * <p>Each use of the numeric fallback is logged through {@code java.util.logging}: once at
+     * INFO per function class, and at FINE on every call (see {@code NumericFallbackLog}).</p>
+     *
+     * @param lowerBound lower bound of integration (finite)
+     * @param upperBound upper bound of integration (finite)
+     * @return the value of the definite integral
+     * @throws IllegalArgumentException if a bound is not finite
+     * @throws ArithmeticException      if the function is not finite (undefined, or a singularity)
+     *                                  somewhere in the interval
+     * Any exception thrown by {@link #evaluate(Double...)} inside the interval is passed on unchanged.
      */
-    double integral(final double lowerBound, final double upperBound);
+    default double integral(final double lowerBound, final double upperBound) {
+        NumericFallbackLog.definiteIntegral(this, lowerBound, upperBound);
+        return NumericIntegration.integrate(this, lowerBound, upperBound);
+    }
 
     /**
      * Returns the limit of the function as it approaches the given value

@@ -37,7 +37,7 @@ public class ExponentialFunctionTests {
 
         assertThrows(UnsupportedOperationException.class, func::getRange);
         assertThrows(UnsupportedOperationException.class, func::integral);
-        assertThrows(UnsupportedOperationException.class, () -> func.integral(0, 1));
+        // The definite integral now has a numeric fallback; see DefiniteIntegralFallbackTests.
     }
 
     @Test

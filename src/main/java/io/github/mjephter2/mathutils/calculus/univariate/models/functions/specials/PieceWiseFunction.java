@@ -120,11 +120,6 @@ public class PieceWiseFunction implements Function {
         throw new UnsupportedOperationException("integral() not yet implemented for PieceWiseFunction");
     }
 
-    @Override
-    public double integral(double lowerBound, double upperBound) {
-        // TODO: Implement definite integral for PieceWiseFunction
-        throw new UnsupportedOperationException("integral(l,h) not yet implemented for PieceWiseFunction");
-    }
 
     @Override
     public double limit(double value) {
