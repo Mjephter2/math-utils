@@ -75,11 +75,6 @@ public final class AbsoluteValueFunction implements Function {
     }
 
 
-    @Override
-    public double limit(double value) {
-        // TODO: Implement limit for AbsoluteValueFunction
-        throw new UnsupportedOperationException("Unimplemented method 'limit'");
-    }
 
     @Override
     public String printBody() {

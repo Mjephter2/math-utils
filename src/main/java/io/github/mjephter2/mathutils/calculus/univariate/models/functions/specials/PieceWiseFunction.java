@@ -121,11 +121,6 @@ public class PieceWiseFunction implements Function {
     }
 
 
-    @Override
-    public double limit(double value) {
-        // TODO: Implement limit for PieceWiseFunction
-        throw new UnsupportedOperationException("limit() not yet implemented for PieceWiseFunction");
-    }
 
     @Override
     public String printBody() {

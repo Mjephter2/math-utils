@@ -334,7 +334,8 @@ public class TrigonometricFunctionTests {
         assertThrows(UnsupportedOperationException.class, cosFunc::integral);
         // ∫_0^1 cos(x) dx = sin(1) (numeric fallback)
         assertEquals(Math.sin(1.0), cosFunc.integral(0.0, 1.0), 1e-9);
-        assertThrows(UnsupportedOperationException.class, () -> cosFunc.limit(0.0));
+        // cos(x) → 1 at 0 (numeric fallback)
+        assertEquals(1.0, cosFunc.limit(0.0), 1e-9);
     }
 
     @Test

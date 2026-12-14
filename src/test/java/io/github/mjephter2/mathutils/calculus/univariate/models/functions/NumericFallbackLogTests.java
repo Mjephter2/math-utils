@@ -182,4 +182,49 @@ public class NumericFallbackLogTests {
 
         assertEquals(2, at(Level.INFO).size());
     }
+
+    // ---------- limits ----------
+
+    @Test
+    void limitFallbackLogsInfoOnceAndFineEveryCall() {
+        sine("f").limit(0.5);
+        sine("f").limit(1.0);
+
+        final List<LogRecord> info = at(Level.INFO);
+        assertEquals(1, info.size());
+        final String message = text(info.get(0));
+        assertTrue(message.contains("TrigonometricFunction"), message);
+        assertTrue(message.contains("numeric limit"), message);
+
+        final List<LogRecord> fine = at(Level.FINE);
+        assertEquals(2, fine.size());
+        assertTrue(text(fine.get(1)).contains("Numeric limit of f at 1"), text(fine.get(1)));
+    }
+
+    @Test
+    void limitAndIntegralAreAnnouncedSeparately() {
+        sine("f").integral(0, 1);
+        sine("f").limit(0.5);
+        sine("f").integral(0, 1);
+        sine("f").limit(0.5);
+
+        final List<LogRecord> info = at(Level.INFO);
+        assertEquals(2, info.size());
+        assertTrue(text(info.get(0)).contains("definite integral"));
+        assertTrue(text(info.get(1)).contains("limit"));
+    }
+
+    @Test
+    void exactLimitsDoNotLog() {
+        x().limit(2);
+        ConstantFunction.builder().funcName("c").value(2).build().limit(1);
+
+        assertTrue(records.isEmpty(), "exact limits should not log, got " + records.size() + " records");
+    }
+
+    @Test
+    void limitStillLogsWhenItFails() {
+        assertThrows(IllegalArgumentException.class, () -> sine("f").limit(Double.NaN));
+        assertEquals(1, at(Level.INFO).size());
+    }
 }

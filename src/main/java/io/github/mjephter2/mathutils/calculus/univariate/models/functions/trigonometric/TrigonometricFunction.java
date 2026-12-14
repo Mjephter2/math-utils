@@ -144,11 +144,6 @@ public class TrigonometricFunction implements Function {
     }
 
 
-    @Override
-    public double limit(double value) {
-        // TODO: Implement limit for TrigonometricFunction
-        throw new UnsupportedOperationException("Unimplemented method 'limit'");
-    }
 
     @Override
     public String printBody() {
