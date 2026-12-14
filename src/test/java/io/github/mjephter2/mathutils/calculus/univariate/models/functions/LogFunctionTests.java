@@ -145,7 +145,8 @@ public class LogFunctionTests {
 
         // log₁₀(10) is a constant, so its derivative is 0
         assertEquals(0.0, logFunction.derivative().evaluate(3.0), 0.0);
-        assertThrows(UnsupportedOperationException.class, () -> logFunction.integral());
+        // log₁₀(10) = 1 everywhere, so ∫ = x; see LogIntegralTests
+        assertEquals(2.5, logFunction.integral().evaluate(2.5), 1e-12);
         // log₁₀(10) = 1 everywhere, so the definite integral over [1, 2] is 1 (numeric fallback)
         assertEquals(1.0, logFunction.integral(1.0, 2.0), 1e-9);
     }

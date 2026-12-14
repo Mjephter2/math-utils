@@ -3,9 +3,11 @@ package io.github.mjephter2.mathutils.calculus.univariate.models.functions.logar
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.ComplexFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.CompositeFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.RationalFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.GeneralInequality;
 import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.InequalityType;
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
@@ -113,10 +115,40 @@ public class LogFunction implements Function {
                 .build();
     }
 
+    /**
+     * Antiderivative when the body is linear, u = ax + b (a PolynomialFunction of degree at most 1,
+     * or a ConstantFunction). With a ≠ 0, the constant of integration left out:
+     * ∫log_base(u) = (u·ln(u) - u) / (a · ln(base)).
+     * With a = 0 the function is the constant k = log_base(b), and the antiderivative is k·x.
+     * Like the function itself, the result is only defined where u > 0 (NaN elsewhere).
+     * Other bodies (such as ln(x² + 1)) throw; their definite integrals still use the numeric fallback.
+     * @throws UnsupportedOperationException when the body is not linear
+     * @throws ArithmeticException when the base is not positive or is 1
+     */
     @Override
     public Function integral() {
-        // TODO: Implement integral for LogFunction
-        throw new UnsupportedOperationException("Unimplemented method 'integral'");
+        final double slope = PolynomialFunction.linearSlope(this.body).orElseThrow(() -> new UnsupportedOperationException(
+                "Indefinite integral of a logarithmic function is only implemented for a linear body (ax + b)"));
+        if (!(this.base > 0) || this.base == 1) {
+            throw new ArithmeticException("The base of a logarithm must be positive and not 1, but is " + this.base);
+        }
+        final String name = "∫" + this.funcName;
+        if (slope == 0) {
+            final List<PolynomialTerm> terms = new LinkedList<>();
+            terms.add(new PolynomialTerm(this.evaluate(0.0), this.varName, 1));
+            return new PolynomialFunction(terms, name, this.varName, true);
+        }
+        final double scale = 1 / (slope * Math.log(this.base));
+        final Function u = this.body.deepCopy(this.body.getFuncName());
+        final NaturalLogFunction lnU = new NaturalLogFunction("ln", this.varName, this.body.deepCopy(this.body.getFuncName()));
+        return ComplexFunction.builder()
+                .funcName(name)
+                .varName(this.varName)
+                .functions(List.of(
+                        new CompositeFunction(name, List.of(PolynomialFunction.constant(scale, name, this.varName), u, lnU)),
+                        new CompositeFunction(name, List.of(PolynomialFunction.constant(-scale, name, this.varName),
+                                this.body.deepCopy(this.body.getFuncName())))))
+                .build();
     }
 
 
