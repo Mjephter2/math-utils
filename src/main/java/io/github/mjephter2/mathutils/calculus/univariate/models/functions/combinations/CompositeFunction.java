@@ -201,10 +201,36 @@ public class CompositeFunction implements Function {
         throw new UnsupportedOperationException("Unimplemented method 'simplify'");
     }
 
+    /**
+     * Derivative of a product by the product rule:
+     * (f1 · f2 · … · fn)' = f1' · f2 · … · fn + f1 · f2' · … · fn + … + f1 · f2 · … · fn'.
+     * The result is a {@link ComplexFunction} (a sum) with one product per factor that is not
+     * a constant, since a constant factor's own term is zero. Constant factors stay in every term.
+     * When every factor is constant the derivative is the constant 0.
+     */
     @Override
-    public CompositeFunction derivative() {
-        // TODO: Implement derivative for CompositeFunction
-        throw new UnsupportedOperationException("Unimplemented method 'derivative'");
+    public ComplexFunction derivative() {
+        final List<Function> factors = allFactors().collect(Collectors.toList());
+        final String derivativeName = this.funcName + "'";
+        final List<CompositeFunction> terms = new LinkedList<>();
+        for (int i = 0; i < factors.size(); i++) {
+            if (factors.get(i) instanceof ConstantFunction) {
+                continue;
+            }
+            // Factors are immutable, so the other factors are shared rather than copied.
+            final List<Function> term = new LinkedList<>(factors);
+            term.set(i, factors.get(i).derivative());
+            terms.add(new CompositeFunction(derivativeName, term));
+        }
+        if (terms.isEmpty()) {
+            terms.add(new CompositeFunction(derivativeName,
+                    List.of(ConstantFunction.builder().funcName(derivativeName).value(0).build())));
+        }
+        return ComplexFunction.builder()
+                .funcName(derivativeName)
+                .varName(this.varName)
+                .functions(terms)
+                .build();
     }
 
     @Override
