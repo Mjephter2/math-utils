@@ -280,42 +280,57 @@ public class Range implements Comparable {
     }
 
     /**
-     * Returns whether this range includes all the values in another range
+     * Returns whether this range includes all the values in another range.
+     * Each bound of the other range must lie inside this range, or be equal to this range's bound
+     * and be excluded from the other range whenever it is excluded from this one,
+     * so (0, 1) includes (0, 1) but not [0, 1).
      * @param other - the other range to check values against
-     * @return true when all  values of @other are included in this range
+     * @return true when all values of @other are included in this range
      *        false otherwise
      */
     public boolean includes(final Range other) {
-        return this.includes(other.lowerBound) && this.includes(other.upperBound);
+        final int lowerComparison = compareBounds(this.lowerBound, other.lowerBound);
+        final boolean lowerInside = lowerComparison < 0
+                || (lowerComparison == 0 && (this.includeLowerBound || !other.includeLowerBound));
+        final int upperComparison = compareBounds(this.upperBound, other.upperBound);
+        final boolean upperInside = upperComparison > 0
+                || (upperComparison == 0 && (this.includeUpperBound || !other.includeUpperBound));
+        return lowerInside && upperInside;
     }
 
     /**
-     * Returns the overlap of this range with another range
+     * Compares two bounds by value, so -0.0 and 0.0 are equal (Double.compareTo orders -0.0 first).
+     */
+    private static int compareBounds(final double first, final double second) {
+        return first == second ? 0 : (first < second ? -1 : 1);
+    }
+
+    /**
+     * Returns the overlap of this range with another range.
+     * The overlap starts at the larger lower bound and ends at the smaller upper bound.
+     * A bound shared by both ranges is included only when both ranges include it.
      * @param other - the other range to check for overlap
-     * @return the common range between this range and the other range
+     * @return the common range between this range and the other range,
+     *       or null when the ranges have no value in common
      */
     public Range intersection(final Range other) {
-        if (this.includes(other)) {
-            return other;
-        } else if (other.includes(this)) {
-            return this;
-        } else if (this.includes(other.lowerBound)) {
-            final Range intersection =  new Range(other.lowerBound, this.upperBound, other.includeLowerBound, this.includeUpperBound);
-            if (intersection.lowerBound.equals(intersection.upperBound) && (!intersection.includeLowerBound || !intersection.includeUpperBound)) {
-                return null;
-            } else {
-                return intersection;
-            }
-        } else if (this.includes(other.upperBound)) {
-            final Range intersection = new Range(this.lowerBound, other.upperBound, this.includeLowerBound, other.includeUpperBound);
-            if (intersection.lowerBound.equals(intersection.upperBound) && (!intersection.includeLowerBound || !intersection.includeUpperBound)) {
-                return null;
-            } else {
-                return intersection;
-            }
-        } else {
+        final int lowerComparison = compareBounds(this.lowerBound, other.lowerBound);
+        final Double lower = lowerComparison >= 0 ? this.lowerBound : other.lowerBound;
+        final boolean includeLower = lowerComparison > 0 ? this.includeLowerBound
+                : lowerComparison < 0 ? other.includeLowerBound
+                : this.includeLowerBound && other.includeLowerBound;
+
+        final int upperComparison = compareBounds(this.upperBound, other.upperBound);
+        final Double upper = upperComparison <= 0 ? this.upperBound : other.upperBound;
+        final boolean includeUpper = upperComparison < 0 ? this.includeUpperBound
+                : upperComparison > 0 ? other.includeUpperBound
+                : this.includeUpperBound && other.includeUpperBound;
+
+        final int boundsComparison = compareBounds(lower, upper);
+        if (boundsComparison > 0 || (boundsComparison == 0 && !(includeLower && includeUpper))) {
             return null;
         }
+        return new Range(lower, upper, includeLower, includeUpper);
     }
 
     /**
