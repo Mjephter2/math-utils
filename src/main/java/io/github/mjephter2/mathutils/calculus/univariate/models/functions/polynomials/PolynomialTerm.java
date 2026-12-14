@@ -233,10 +233,13 @@ public class PolynomialTerm {
     }
 
     /**
+     * Returns the antiderivative of the current term, without the constant of integration:
+     * c * x^n integrates to c / (n + 1) * x^(n + 1). A constant term c integrates to c * x.
+     *
      * @return the integral of the current Term.
      */
     public PolynomialTerm integral() {
-        if (this.coefficient == 0.0 || this.exponent == 0) {
+        if (this.coefficient == 0.0) {
             return PolynomialTerm.builder()
                     .coefficient(0.0)
                     .varName(new String(this.varName))

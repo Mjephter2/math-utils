@@ -176,6 +176,83 @@ public class PolynomialTermTests {
     }
 
     @Test
+    public void term_integral_of_constant_is_linear() {
+        // ∫ 5 dx = 5x
+        final PolynomialTerm integral = new PolynomialTerm(5.0, "x", 0).integral();
+        assertEquals(5.0, integral.getCoefficient());
+        assertEquals(1, integral.getExponent());
+        assertEquals("x", integral.getVarName());
+    }
+
+    @Test
+    public void term_integral_of_negative_constant() {
+        // ∫ -2.5 dx = -2.5x
+        final PolynomialTerm integral = new PolynomialTerm(-2.5, "x", 0).integral();
+        assertEquals(-2.5, integral.getCoefficient());
+        assertEquals(1, integral.getExponent());
+    }
+
+    @Test
+    public void term_integral_of_zero_constant_is_zero() {
+        final PolynomialTerm integral = new PolynomialTerm(0.0, "x", 0).integral();
+        assertEquals(0.0, integral.getCoefficient());
+        assertEquals(0, integral.getExponent());
+    }
+
+    @Test
+    public void term_integral_of_linear_term() {
+        // ∫ 4x dx = 2x²
+        final PolynomialTerm integral = new PolynomialTerm(4.0, "x", 1).integral();
+        assertEquals(2.0, integral.getCoefficient());
+        assertEquals(2, integral.getExponent());
+    }
+
+    @Test
+    public void term_integral_of_high_degree_term() {
+        // ∫ -3x^10 dx = -3/11 x^11
+        final PolynomialTerm integral = new PolynomialTerm(-3.0, "x", 10).integral();
+        assertEquals(-3.0 / 11, integral.getCoefficient(), 1e-15);
+        assertEquals(11, integral.getExponent());
+    }
+
+    @Test
+    public void term_integral_keeps_variable_name() {
+        final PolynomialTerm integral = new PolynomialTerm(7.0, "t", 0).integral();
+        assertEquals("t", integral.getVarName());
+        assertEquals(1, integral.getExponent());
+    }
+
+    @Test
+    public void term_integral_does_not_modify_original() {
+        final PolynomialTerm term = new PolynomialTerm(6.0, "x", 0);
+        term.integral();
+        assertEquals(6.0, term.getCoefficient());
+        assertEquals(0, term.getExponent());
+    }
+
+    @Test
+    public void term_derivative_of_integral_gives_original_term() {
+        final double[] coefficients = {-4.0, -1.0, 0.5, 1.0, 3.0, 12.25};
+        for (final double coefficient : coefficients) {
+            for (int exponent = 0; exponent <= 6; exponent++) {
+                final PolynomialTerm term = new PolynomialTerm(coefficient, "x", exponent);
+                final PolynomialTerm roundTrip = term.integral().derivative();
+                assertEquals(coefficient, roundTrip.getCoefficient(), 1e-12,
+                        "coefficient for " + coefficient + "x^" + exponent);
+                assertEquals(exponent, roundTrip.getExponent(),
+                        "exponent for " + coefficient + "x^" + exponent);
+            }
+        }
+    }
+
+    @Test
+    public void term_integral_evaluates_to_area_from_zero() {
+        // ∫_0^2 3 dx = 6, ∫_0^2 3x² dx = 8
+        assertEquals(6.0, new PolynomialTerm(3.0, "x", 0).integral().evaluate(2.0), 1e-12);
+        assertEquals(8.0, new PolynomialTerm(3.0, "x", 2).integral().evaluate(2.0), 1e-12);
+    }
+
+    @Test
     public void term_toString_tests() {
         PolynomialTerm term1 = this.sampleTerms()[0];
         PolynomialTerm term2 = this.sampleTerms()[1];
