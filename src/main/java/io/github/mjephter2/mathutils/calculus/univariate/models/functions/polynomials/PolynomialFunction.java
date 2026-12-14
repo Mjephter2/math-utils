@@ -11,6 +11,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.OptionalDouble;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
@@ -155,6 +156,25 @@ public class PolynomialFunction implements Function {
                 throw new IllegalArgumentException("All terms must have the same variable name!");
             }
         }
+    }
+
+    /**
+     * The slope a of a linear function ax + b: a PolynomialFunction of degree at most 1,
+     * or a ConstantFunction (slope 0).
+     * @param function -> the function to check
+     * @return the slope, or empty when the function is not linear (or is null)
+     */
+    public static OptionalDouble linearSlope(final Function function) {
+        if (function instanceof ConstantFunction) {
+            return OptionalDouble.of(0);
+        }
+        if (function instanceof PolynomialFunction && ((PolynomialFunction) function).getDegree() <= 1) {
+            return OptionalDouble.of(((PolynomialFunction) function).getTerms().stream()
+                    .filter(term -> term.getExponent() == 1)
+                    .mapToDouble(PolynomialTerm::getCoefficient)
+                    .sum());
+        }
+        return OptionalDouble.empty();
     }
 
     /**

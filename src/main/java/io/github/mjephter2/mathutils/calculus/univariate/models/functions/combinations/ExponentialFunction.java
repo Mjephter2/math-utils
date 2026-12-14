@@ -92,10 +92,31 @@ public class ExponentialFunction implements Function {
         ).collect(Collectors.toList()));
     }
 
+    /**
+     * Antiderivative when the exponent is linear, u = ax + b (a PolynomialFunction of degree at
+     * most 1, or a ConstantFunction): ∫ base^u = base^u / (a · ln(base)), constant of integration
+     * left out. When a = 0 or base = 1 the function is a constant k, and the antiderivative is k·x.
+     * Other exponents (such as e^(x²)) generally have no antiderivative in terms of these
+     * functions, so they throw; their definite integrals still use the numeric fallback.
+     * @throws UnsupportedOperationException when the exponent is not linear
+     * @throws ArithmeticException when the base is not a positive number
+     */
     @Override
     public Function integral() {
-        // TODO: Implement integral for ExponentialFunction
-        throw new UnsupportedOperationException("Unimplemented method 'integral'");
+        final double slope = PolynomialFunction.linearSlope(this.exponent).orElseThrow(() -> new UnsupportedOperationException(
+                "Indefinite integral of an exponential function is only implemented for a linear exponent (ax + b)"));
+        if (!(this.base > 0)) {
+            throw new ArithmeticException("The base of an exponential function must be positive, but is " + this.base);
+        }
+        final String name = "∫" + this.funcName;
+        if (slope == 0 || this.base == 1) {
+            final List<PolynomialTerm> terms = new LinkedList<>();
+            terms.add(new PolynomialTerm(this.evaluate(0.0), this.varName, 1));
+            return new PolynomialFunction(terms, name, this.varName, true);
+        }
+        return new CompositeFunction(name, List.of(
+                PolynomialFunction.constant(1 / (slope * Math.log(this.base)), name, this.varName),
+                this.deepCopy(this.funcName)));
     }
 
 
