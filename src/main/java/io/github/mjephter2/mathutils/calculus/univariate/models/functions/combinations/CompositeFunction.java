@@ -10,6 +10,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radica
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
 
+import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Objects;
@@ -213,12 +214,26 @@ public class CompositeFunction implements Function {
     }
 
 
+    /**
+     * Returns the limit as the product of each factor's limit, when every factor has a finite
+     * limit. Otherwise (a factor's limit is infinite or does not exist, as in x · 1/x at 0)
+     * the product of limits can't be trusted, so this falls back to the default numeric limit
+     * of the whole product, which is logged like other numeric fallbacks.
+     */
     @Override
     public double limit(double value) {
-        return Stream.of(this.polynomialFactors, this.radicalFactors)
-                .flatMap(List::stream)
-                .mapToDouble(func -> func.limit(value))
-                .reduce(1, (a, b) -> a * b);
+        try {
+            final double[] factorLimits = allFactors()
+                    .mapToDouble(func -> func.limit(value))
+                    .toArray();
+            final double product = Arrays.stream(factorLimits).reduce(1, (a, b) -> a * b);
+            if (Double.isFinite(product) && Arrays.stream(factorLimits).allMatch(Double::isFinite)) {
+                return product;
+            }
+        } catch (final ArithmeticException e) {
+            // A factor has no limit on its own; the product may still have one.
+        }
+        return Function.super.limit(value);
     }
 
     /**
