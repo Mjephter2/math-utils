@@ -229,7 +229,8 @@ public class TrigonometricFunction implements Function {
      */
     @Override
     public Function integral() {
-        final double slope = linearSlope(this.innerFunction);
+        final double slope = PolynomialFunction.linearSlope(this.innerFunction).orElseThrow(() -> new UnsupportedOperationException(
+                "Indefinite integral of a trigonometric function is only implemented for a linear inner function (ax + b)"));
         final String name = "∫" + this.funcName;
         if (slope == 0) {
             final List<PolynomialTerm> terms = new LinkedList<>();
@@ -254,24 +255,6 @@ public class TrigonometricFunction implements Function {
             default:
                 throw new IllegalArgumentException("No trigonometric function type with name " + this.trigonometricFunctionType);
         }
-    }
-
-    /**
-     * The slope a of a linear inner function ax + b: 0 for a constant.
-     * @throws UnsupportedOperationException for any other inner function
-     */
-    private static double linearSlope(final Function inner) {
-        if (inner instanceof ConstantFunction) {
-            return 0;
-        }
-        if (inner instanceof PolynomialFunction && ((PolynomialFunction) inner).getDegree() <= 1) {
-            return ((PolynomialFunction) inner).getTerms().stream()
-                    .filter(term -> term.getExponent() == 1)
-                    .mapToDouble(term -> term.getCoefficient())
-                    .sum();
-        }
-        throw new UnsupportedOperationException(
-                "Indefinite integral of a trigonometric function is only implemented for a linear inner function (ax + b)");
     }
 
     /** ln|g| for the given function g. */
