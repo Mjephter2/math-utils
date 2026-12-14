@@ -37,6 +37,9 @@ public class PieceWiseFunction implements Function {
         this.varName = variableName;
         this.functionsToRangesMap = funcToRangeMap;
         this.isIndefiniteIntegral = false;
+        if (funcToRangeMap.isEmpty()) {
+            throw new IllegalArgumentException("A piecewise function needs at least one piece");
+        }
         if (!validateDomains()) {
             throw new IllegalArgumentException("Overlapping Domains found!");
         }
@@ -59,21 +62,22 @@ public class PieceWiseFunction implements Function {
     }
 
     /**
-     * Validate the set of given domains
-     * Two domains must not overlap and must be a subset of the domain of the corresponding function
-     * i.e. the intersection between all the provided domains must be null
+     * Validates the pieces' ranges: no two ranges may overlap.
+     * Every pair of ranges is compared, so this works for any number of pieces;
+     * a single piece is always valid. Ranges that only touch at an endpoint
+     * included by at most one of them, such as (-∞, 0) and [0, ∞), do not overlap.
+     * @return true when no two ranges overlap
      */
     public boolean validateDomains() {
         final Range[] domains = this.functionsToRangesMap.values().toArray(new Range[0]);
-        Range overlap = domains[0];
-        // Compare all ranges against one another and check for overlaps
-        for (int i = 1; i < domains.length; i++) {
-            overlap = domains[i].intersection(overlap);
-            if (overlap != null) {
-                return false;
+        for (int i = 0; i < domains.length; i++) {
+            for (int j = i + 1; j < domains.length; j++) {
+                if (domains[i].intersection(domains[j]) != null) {
+                    return false;
+                }
             }
         }
-        return overlap == null;
+        return true;
     }
 
     @Override
