@@ -156,6 +156,20 @@ public class PolynomialFunction implements Function {
     }
 
     /**
+     * Creates the constant polynomial p(varName) = value, a single term of degree 0.
+     * A value of 0 gives the zero polynomial, which has no terms.
+     * @param value -> the constant value
+     * @param funcName -> name of the polynomial function
+     * @param varName -> name of the independent variable
+     * @return the constant PolynomialFunction
+     */
+    public static PolynomialFunction constant(final double value, final String funcName, final String varName) {
+        final List<PolynomialTerm> terms = new LinkedList<>();
+        terms.add(new PolynomialTerm(value, varName, 0));
+        return new PolynomialFunction(terms, funcName, varName);
+    }
+
+    /**
      * Create a PolynomialFunction from a String representation.
      * @param polynomialString -> String representation of the PolynomialFunction
      * @param funcName -> name of the polynomial function

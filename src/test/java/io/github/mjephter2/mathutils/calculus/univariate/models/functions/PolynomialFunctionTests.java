@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -39,6 +40,50 @@ public class PolynomialFunctionTests {
         assertEquals(1, func2.getTerms().get(0).getExponent());
         assertEquals(1, func2.getDegree());
         assertEquals(PolynomialFunctionType.LINEAR, func2.getType());
+    }
+
+    @Test
+    public void constant_factory_builds_single_degree_zero_term() {
+        final PolynomialFunction c = PolynomialFunction.constant(-1, "c", "x");
+        assertEquals("c", c.getFuncName());
+        assertEquals("x", c.getVarName());
+        assertEquals(1, c.getTerms().size());
+        assertEquals(-1.0, c.getTerms().get(0).getCoefficient());
+        assertEquals(0, c.getTerms().get(0).getExponent());
+        assertEquals("x", c.getTerms().get(0).getVarName());
+        assertEquals(0, c.getDegree());
+    }
+
+    @Test
+    public void constant_factory_evaluates_to_its_value_everywhere() {
+        final PolynomialFunction c = PolynomialFunction.constant(2.5, "c", "t");
+        for (final double t : new double[] {-100, -1, 0, 0.3, 7, 1e6}) {
+            assertEquals(2.5, c.evaluate(t));
+        }
+    }
+
+    @Test
+    public void constant_factory_with_zero_is_the_zero_polynomial() {
+        final PolynomialFunction zero = PolynomialFunction.constant(0, "z", "x");
+        assertEquals(0, zero.getTerms().size());
+        assertEquals(0.0, zero.evaluate(3.0));
+    }
+
+    @Test
+    public void constant_factory_derivative_is_zero_and_integral_is_linear() {
+        final PolynomialFunction c = PolynomialFunction.constant(4, "c", "x");
+        assertEquals(0.0, c.derivative().evaluate(5.0));
+        // ∫ 4 dx = 4x
+        assertEquals(12.0, c.integral().evaluate(3.0), 1e-12);
+        assertEquals(8.0, c.integral(1, 3), 1e-12);
+    }
+
+    @Test
+    public void constant_factory_returns_independent_instances() {
+        final PolynomialFunction a = PolynomialFunction.constant(1, "a", "x");
+        final PolynomialFunction b = PolynomialFunction.constant(1, "a", "x");
+        assertNotSame(a, b);
+        assertNotSame(a.getTerms(), b.getTerms());
     }
 
     @Test
