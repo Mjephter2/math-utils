@@ -12,6 +12,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigon
 
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -164,18 +165,33 @@ public class CompositeFunction implements Function {
         throw new UnsupportedOperationException("Unimplemented method 'getRange'");
     }
 
+    /**
+     * Evaluates the product of every factor at the given value.
+     * Constant factors and factors of any other function type are included;
+     * factor lists that were never set are treated as empty.
+     */
     @Override
     public double evaluate(Double... values) {
+        return allFactors()
+                .mapToDouble(func -> func.evaluate(values))
+                .reduce(1, (a, b) -> a * b);
+    }
+
+    /**
+     * Returns every factor of this composite function, across all factor lists.
+     */
+    private Stream<Function> allFactors() {
         return Stream.of(
+                this.constantFunctions,
                 this.polynomialFactors,
                 this.radicalFactors,
                 this.rationalFunctions,
                 this.exponentialFunctions,
-                this.trigonometricFunctions
+                this.trigonometricFunctions,
+                this.others
                 )
-                .flatMap(List::stream)
-                .mapToDouble(func -> func.evaluate(values))
-                .reduce(1, (a, b) -> a * b);
+                .filter(Objects::nonNull)
+                .flatMap(List::stream);
     }
 
     @Override
