@@ -87,26 +87,30 @@ public class LogFunction implements Function {
                 .build();
     }
 
+    /**
+     * Derivative of log_b(g(x)) by the chain rule: g'(x) / (ln(b) · g(x)).
+     * The body g can be any function. For a natural log, ln(b) = 1, so this is g'(x) / g(x).
+     * Where g(x) is zero or negative the logarithm is undefined; the derivative still evaluates there
+     * (to the formula's value, or ±infinity where g(x) = 0), so check the domain when it matters.
+     * The result is a {@link RationalFunction}.
+     */
     @Override
     public Function derivative() {
-        if (this.body instanceof PolynomialFunction) {
-            final PolynomialFunction numerator = (PolynomialFunction) this.body.derivative();
-            final CompositeFunction denominator = new CompositeFunction(
-                    "denom",
-                    List.of(
-                            ConstantFunction.builder().value(Math.log(this.base)).build(),
-                            this.body.deepCopy(this.funcName + "bodyCopy")
-                    )
-            );
-            return RationalFunction.builder()
-                    .numerator(numerator)
-                    .denominator(denominator)
-                    .funcName(this.funcName + "'")
-                    .varName(this.varName)
-                    .build();
-        }
-        // TODO: Implement LogFunction derivative for other cases
-        throw new UnsupportedOperationException("LogFunction Derivative is not implemented for this use case");
+        // The body comes first so the denominator takes its variable name (a ConstantFunction has none),
+        // which the quotient rule checks when this derivative is differentiated again.
+        final CompositeFunction denominator = new CompositeFunction(
+                "denom",
+                List.of(
+                        this.body.deepCopy(this.funcName + "bodyCopy"),
+                        ConstantFunction.builder().value(Math.log(this.base)).build()
+                )
+        );
+        return RationalFunction.builder()
+                .numerator(this.body.derivative())
+                .denominator(denominator)
+                .funcName(this.funcName + "'")
+                .varName(this.varName)
+                .build();
     }
 
     @Override
