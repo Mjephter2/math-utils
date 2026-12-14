@@ -53,7 +53,10 @@ public class PieceWiseFunctionTests {
         assertThrows(UnsupportedOperationException.class, () -> func.integral());
         // x - 1 on (0, ∞): ∫_1^2 (x - 1) dx = 0.5 (numeric fallback)
         assertEquals(0.5, func.integral(1, 2), 1e-9);
-        assertThrows(UnsupportedOperationException.class, () -> func.limit(2));
+        // x - 1 near 2 → 1 (numeric fallback)
+        assertEquals(1.0, func.limit(2), 1e-9);
+        // x² → 0 from the left, x - 1 → -1 from the right: no limit at 0
+        assertThrows(ArithmeticException.class, () -> func.limit(0));
     }
 
     @Test

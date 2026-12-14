@@ -90,11 +90,6 @@ public class RationalFunction implements Function {
         throw new UnsupportedOperationException("Unimplemented method 'integral'");
     }
 
-    @Override
-    public double limit(double value) {
-        // TODO: Implement limit for RationalFunction
-        throw new UnsupportedOperationException("Unimplemented method 'limit'");
-    }
 
     public String toString() {
         return this.printFunc();

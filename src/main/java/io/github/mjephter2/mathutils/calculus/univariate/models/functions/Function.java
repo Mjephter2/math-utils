@@ -3,6 +3,7 @@ package io.github.mjephter2.mathutils.calculus.univariate.models.functions;
 //import com.google.common.collect.Range;// replacing with models.Range to keep external dependencies to a minimum
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
 import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericIntegration;
+import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericLimit;
 
 import java.util.List;
 
@@ -107,9 +108,26 @@ public interface Function {
     }
 
     /**
-     * Returns the limit of the function as it approaches the given value
+     * Returns the two-sided limit of the function as its variable approaches {@code value}.
+     *
+     * <p>By default this is approximated numerically with
+     * {@link NumericLimit#limit(Function, double)}: both sides are approached with shrinking
+     * steps and Richardson extrapolation, without evaluating the function at {@code value}
+     * itself. Classes that know the exact limit override it.</p>
+     *
+     * <p>Each use of the numeric fallback is logged through {@code java.util.logging}: once at
+     * INFO per function class, and at FINE on every call (see {@code NumericFallbackLog}).</p>
+     *
+     * @param value the finite point approached
+     * @return the limit, possibly {@code ±Infinity} when both sides grow without bound the same way
+     * @throws IllegalArgumentException if {@code value} is not finite
+     * @throws ArithmeticException      if the limit does not exist (the two sides differ, a side
+     *                                  is undefined, or the values never settle)
      */
-    double limit(final double value);
+    default double limit(final double value) {
+        NumericFallbackLog.limit(this, value);
+        return NumericLimit.limit(this, value);
+    }
 
     /**
      * Returns the string representation of the function

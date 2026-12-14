@@ -73,7 +73,8 @@ public class AbsoluteValueFunctionTests {
         assertThrows(UnsupportedOperationException.class, () -> f.integral());
         // |5| over [1, 2] = 5 (numeric fallback)
         assertEquals(5.0, f.integral(1.0, 2.0), 1e-9);
-        assertThrows(UnsupportedOperationException.class, () -> f.limit(1.0));
+        // |5| → 5 (numeric fallback)
+        assertEquals(5.0, f.limit(1.0), 1e-9);
     }
 
     @Test
