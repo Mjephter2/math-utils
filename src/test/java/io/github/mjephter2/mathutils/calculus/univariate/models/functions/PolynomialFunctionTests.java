@@ -448,12 +448,13 @@ public class PolynomialFunctionTests {
         assertTrue(func3Integral.isIndefiniteIntegral());
 
         assertEquals("∫P(x)dx = 0.55x² + C", (func1Integral.toString(true)));
-        assertEquals("∫Q(x)dx = 0.7667x³ + C", (func2Integral.toString(true)));
+        assertEquals("∫Q(x)dx = 0.7667x³ + 2.1x + C", (func2Integral.toString(true)));
         assertEquals("∫S(x)dx = 0.8x⁴ + 1.0333x³ + 1.65x² + C", (func3Integral.toString(true)));
 
-        assertEquals(2.2, func1.integral(0, 2));
-        assertEquals(0.77, func2.integral(0, 1));
-        assertEquals(3.48, func3.integral(0, 1));
+        // Exact values, no longer rounded to 2 decimals
+        assertEquals(2.2, func1.integral(0, 2), 1e-12);                       // 0.55 * 2²
+        assertEquals(2.3 / 3 + 2.1, func2.integral(0, 1), 1e-12);             // 2.8667, constant term included
+        assertEquals(3.2 / 4 + 3.1 / 3 + 3.3 / 2, func3.integral(0, 1), 1e-12); // 3.4833
     }
 
     @Test

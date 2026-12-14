@@ -583,7 +583,9 @@ public class PolynomialFunction implements Function {
     }
 
     /**
-     * Computes the integral of the current Polynomial in the given bounds.
+     * Computes the exact integral of the current Polynomial in the given bounds,
+     * as F(upperBound) - F(lowerBound) where F is the antiderivative.
+     * Reversed bounds give the negated value. The result is not rounded.
      * @param lowerBound : lower bound of the integral
      * @param upperBound : upper bound of the integral
      * @return the value of the integral
@@ -591,7 +593,7 @@ public class PolynomialFunction implements Function {
     @Override
     public double integral(final double lowerBound, final double upperBound) {
         final Function integral = this.integral();
-        return Math.round((integral.evaluate(upperBound) - integral.evaluate(lowerBound)) * 100) / 100.0;
+        return integral.evaluate(upperBound) - integral.evaluate(lowerBound);
     }
 
     @Override
