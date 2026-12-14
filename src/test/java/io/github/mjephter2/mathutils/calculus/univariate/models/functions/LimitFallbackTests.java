@@ -260,9 +260,8 @@ public class LimitFallbackTests {
         }
 
         @Test
-        void compositeKeepsItsOwnLimitForNow() {
-            // CompositeFunction overrides limit (product of factor limits); it is not switched
-            // to the fallback in this change.
+        void compositeUsesProductOfFactorLimitsWhenAllAreFinite() {
+            // See CompositeFunctionLimitTests for the fallback cases.
             final CompositeFunction f = new CompositeFunction("f", List.of(x(), polynomial(1, 1)));
             assertEquals(6.0, f.limit(2), 0.0);
         }
