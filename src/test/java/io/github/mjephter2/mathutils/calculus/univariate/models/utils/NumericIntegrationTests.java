@@ -23,7 +23,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class NumericIntegrationTests {
 
-    private static final double EPS = 1e-9;
+    /**
+     * Largest difference allowed between expected and actual values in assertEquals.
+     * Looser than the integrator's own default tolerance (1e-10) to leave room for rounding.
+     */
+    private static final double ALLOWED_ERROR = 1e-9;
 
     private static PolynomialFunction polynomial(final double... coefficientsHighToLow) {
         final LinkedList<PolynomialTerm> terms = new LinkedList<>();
@@ -43,66 +47,66 @@ public class NumericIntegrationTests {
 
         @Test
         void constantIntegratesToWidthTimesValue() {
-            assertEquals(21.0, NumericIntegration.integrate(x -> 7.0, -1, 2), EPS);
+            assertEquals(21.0, NumericIntegration.integrate(x -> 7.0, -1, 2), ALLOWED_ERROR);
         }
 
         @Test
         void zeroFunctionIntegratesToZero() {
-            assertEquals(0.0, NumericIntegration.integrate(x -> 0.0, -100, 100), EPS);
+            assertEquals(0.0, NumericIntegration.integrate(x -> 0.0, -100, 100), ALLOWED_ERROR);
         }
 
         @Test
         void linearFunction() {
             // ∫_0^4 (2x + 1) dx = x² + x |_0^4 = 20
-            assertEquals(20.0, NumericIntegration.integrate(x -> 2 * x + 1, 0, 4), EPS);
+            assertEquals(20.0, NumericIntegration.integrate(x -> 2 * x + 1, 0, 4), ALLOWED_ERROR);
         }
 
         @Test
         void cubicIsExactForSimpson() {
             // ∫_-1^3 x³ dx = (81 - 1) / 4 = 20
-            assertEquals(20.0, NumericIntegration.integrate(x -> x * x * x, -1, 3), EPS);
+            assertEquals(20.0, NumericIntegration.integrate(x -> x * x * x, -1, 3), ALLOWED_ERROR);
         }
 
         @Test
         void highDegreePolynomial() {
             // ∫_0^1 x^9 dx = 1/10
-            assertEquals(0.1, NumericIntegration.integrate(x -> Math.pow(x, 9), 0, 1), EPS);
+            assertEquals(0.1, NumericIntegration.integrate(x -> Math.pow(x, 9), 0, 1), ALLOWED_ERROR);
         }
 
         @Test
         void sineOverHalfPeriod() {
-            assertEquals(2.0, NumericIntegration.integrate(Math::sin, 0, Math.PI), EPS);
+            assertEquals(2.0, NumericIntegration.integrate(Math::sin, 0, Math.PI), ALLOWED_ERROR);
         }
 
         @Test
         void sineOverFullPeriodCancelsOut() {
-            assertEquals(0.0, NumericIntegration.integrate(Math::sin, 0, 2 * Math.PI), EPS);
+            assertEquals(0.0, NumericIntegration.integrate(Math::sin, 0, 2 * Math.PI), ALLOWED_ERROR);
         }
 
         @Test
         void cosineOverQuarterPeriod() {
-            assertEquals(1.0, NumericIntegration.integrate(Math::cos, 0, Math.PI / 2), EPS);
+            assertEquals(1.0, NumericIntegration.integrate(Math::cos, 0, Math.PI / 2), ALLOWED_ERROR);
         }
 
         @Test
         void exponential() {
-            assertEquals(Math.E - 1, NumericIntegration.integrate(Math::exp, 0, 1), EPS);
+            assertEquals(Math.E - 1, NumericIntegration.integrate(Math::exp, 0, 1), ALLOWED_ERROR);
         }
 
         @Test
         void reciprocalAwayFromZeroGivesNaturalLog() {
-            assertEquals(Math.log(10), NumericIntegration.integrate(x -> 1 / x, 1, 10), EPS);
+            assertEquals(Math.log(10), NumericIntegration.integrate(x -> 1 / x, 1, 10), ALLOWED_ERROR);
         }
 
         @Test
         void reciprocalOnNegativeSide() {
-            assertEquals(-Math.log(10), NumericIntegration.integrate(x -> 1 / x, -10, -1), EPS);
+            assertEquals(-Math.log(10), NumericIntegration.integrate(x -> 1 / x, -10, -1), ALLOWED_ERROR);
         }
 
         @Test
         void gaussianOverWideInterval() {
             // ∫_-10^10 e^(-x²) dx ≈ √π (tails beyond ±10 are below 1e-40)
-            assertEquals(Math.sqrt(Math.PI), NumericIntegration.integrate(x -> Math.exp(-x * x), -10, 10), EPS);
+            assertEquals(Math.sqrt(Math.PI), NumericIntegration.integrate(x -> Math.exp(-x * x), -10, 10), ALLOWED_ERROR);
         }
 
         @Test
@@ -120,9 +124,9 @@ public class NumericIntegrationTests {
         @Test
         void highlyOscillatingFunction() {
             // ∫_0^π sin(50x) dx = (1 - cos(50π)) / 50 = 0
-            assertEquals(0.0, NumericIntegration.integrate(x -> Math.sin(50 * x), 0, Math.PI), EPS);
+            assertEquals(0.0, NumericIntegration.integrate(x -> Math.sin(50 * x), 0, Math.PI), ALLOWED_ERROR);
             // ∫_0^1 cos(40x) dx = sin(40) / 40
-            assertEquals(Math.sin(40) / 40, NumericIntegration.integrate(x -> Math.cos(40 * x), 0, 1), EPS);
+            assertEquals(Math.sin(40) / 40, NumericIntegration.integrate(x -> Math.cos(40 * x), 0, 1), ALLOWED_ERROR);
         }
     }
 
@@ -132,7 +136,7 @@ public class NumericIntegrationTests {
         @Test
         void absoluteValueKinkAtZero() {
             // ∫_-1^2 |x| dx = 1/2 + 2 = 2.5
-            assertEquals(2.5, NumericIntegration.integrate(Math::abs, -1, 2), EPS);
+            assertEquals(2.5, NumericIntegration.integrate(Math::abs, -1, 2), ALLOWED_ERROR);
         }
 
         @Test
@@ -145,7 +149,7 @@ public class NumericIntegrationTests {
 
         @Test
         void signFunctionIsOddSoSymmetricIntegralIsZero() {
-            assertEquals(0.0, NumericIntegration.integrate(Math::signum, -3, 3), EPS);
+            assertEquals(0.0, NumericIntegration.integrate(Math::signum, -3, 3), ALLOWED_ERROR);
         }
 
         @Test
@@ -185,8 +189,8 @@ public class NumericIntegrationTests {
         void reversedBoundsNegateTheResult() {
             final double forward = NumericIntegration.integrate(Math::exp, 0, 2);
             final double backward = NumericIntegration.integrate(Math::exp, 2, 0);
-            assertEquals(-forward, backward, EPS);
-            assertEquals(1 - Math.exp(2), backward, EPS);
+            assertEquals(-forward, backward, ALLOWED_ERROR);
+            assertEquals(1 - Math.exp(2), backward, ALLOWED_ERROR);
         }
 
         @Test
@@ -194,7 +198,7 @@ public class NumericIntegrationTests {
             final DoubleUnaryOperator f = x -> x * Math.sin(x);
             final double whole = NumericIntegration.integrate(f, 0, 5);
             final double split = NumericIntegration.integrate(f, 0, 2) + NumericIntegration.integrate(f, 2, 5);
-            assertEquals(whole, split, EPS);
+            assertEquals(whole, split, ALLOWED_ERROR);
         }
 
         @Test
@@ -210,7 +214,7 @@ public class NumericIntegrationTests {
         @Test
         void largeMagnitudeBounds() {
             // ∫_1e6^(1e6+2) 1 dx = 2
-            assertEquals(2.0, NumericIntegration.integrate(x -> 1.0, 1e6, 1e6 + 2), EPS);
+            assertEquals(2.0, NumericIntegration.integrate(x -> 1.0, 1e6, 1e6 + 2), ALLOWED_ERROR);
         }
 
         @Test
@@ -350,13 +354,13 @@ public class NumericIntegrationTests {
             // p(x) = 3x² - 2x + 5
             final PolynomialFunction p = polynomial(3, -2, 5);
             // [x³ - x² + 5x] from -2 to 4 = (64 - 16 + 20) - (-8 - 4 - 10) = 90
-            assertEquals(90.0, NumericIntegration.integrate(p, -2, 4), EPS);
+            assertEquals(90.0, NumericIntegration.integrate(p, -2, 4), ALLOWED_ERROR);
         }
 
         @Test
         void polynomialWithReversedBounds() {
             final PolynomialFunction p = polynomial(1, 0, 0); // x²
-            assertEquals(-9.0, NumericIntegration.integrate(p, 3, 0), EPS);
+            assertEquals(-9.0, NumericIntegration.integrate(p, 3, 0), ALLOWED_ERROR);
         }
 
         @Test
@@ -367,7 +371,7 @@ public class NumericIntegrationTests {
                     .trigonometricFunctionType(TrigonometricFunctionType.SINE)
                     .innerFunction(polynomial(1, 0)) // x
                     .build();
-            assertEquals(2.0, NumericIntegration.integrate(sin, 0, Math.PI), EPS);
+            assertEquals(2.0, NumericIntegration.integrate(sin, 0, Math.PI), ALLOWED_ERROR);
         }
 
         @Test
@@ -379,7 +383,7 @@ public class NumericIntegrationTests {
                     .innerFunction(polynomial(2, 0)) // 2x
                     .build();
             // ∫_0^1 cos(2x) dx = sin(2) / 2
-            assertEquals(Math.sin(2) / 2, NumericIntegration.integrate(cos, 0, 1), EPS);
+            assertEquals(Math.sin(2) / 2, NumericIntegration.integrate(cos, 0, 1), ALLOWED_ERROR);
         }
 
         @Test
@@ -390,7 +394,7 @@ public class NumericIntegrationTests {
                     .innerFunction(polynomial(1, -1)) // |x - 1|
                     .build();
             // ∫_-1^3 |x - 1| dx = 2 + 2 = 4
-            assertEquals(4.0, NumericIntegration.integrate(abs, -1, 3), EPS);
+            assertEquals(4.0, NumericIntegration.integrate(abs, -1, 3), ALLOWED_ERROR);
         }
     }
 }
