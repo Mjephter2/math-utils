@@ -77,7 +77,9 @@ public class ComplexFunction implements Function {
                 .funcName(this.funcName)
                 .varName(this.varName)
                 .functions(this.functions.stream()
-                        .map(CompositeFunction::derivative).collect(Collectors.toList()))
+                        .map(CompositeFunction::derivative)
+                        .flatMap(sum -> sum.getFunctions().stream())
+                        .collect(Collectors.toList()))
                 .build();
     }
 
