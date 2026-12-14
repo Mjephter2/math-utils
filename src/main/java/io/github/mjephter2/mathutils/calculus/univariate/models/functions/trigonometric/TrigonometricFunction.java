@@ -25,6 +25,12 @@ import static io.github.mjephter2.mathutils.calculus.univariate.models.functions
 @Getter
 public class TrigonometricFunction implements Function {
 
+    /** π/2, the spacing of the angles where sin and cos are 0 or ±1. */
+    private static final double HALF_PI = Math.PI / 2;
+
+    /** Angles at least this large are never treated as exact multiples of π/2. */
+    private static final double LARGEST_SNAPPED_ANGLE = 1e9;
+
     private final String funcName;
     private final String varName;
     private final TrigonometricFunctionType trigonometricFunctionType;
@@ -49,22 +55,84 @@ public class TrigonometricFunction implements Function {
 
     @Override
     public double evaluate(Double... values) {
+        final double angle = this.innerFunction.evaluate(values);
+        final int quarterTurn = quarterTurn(angle);
+        if (quarterTurn >= 0) {
+            return evaluateAtQuarterTurn(quarterTurn);
+        }
         switch (this.trigonometricFunctionType) {
             case COSINE:
-                return Math.cos(this.innerFunction.evaluate(values));
+                return Math.cos(angle);
             case SINE:
-                return Math.sin(this.innerFunction.evaluate(values));
+                return Math.sin(angle);
             case TANGENT:
-                return Math.tan(this.innerFunction.evaluate(values));
+                return Math.tan(angle);
             case SECANT:
-                return 1 / Math.cos(this.innerFunction.evaluate(values));
+                return 1 / Math.cos(angle);
             case COSECANT:
-                return 1 / Math.sin(this.innerFunction.evaluate(values));
+                return 1 / Math.sin(angle);
             case COTANGENT:
-                return 1 / Math.tan(this.innerFunction.evaluate(values));
+                return 1 / Math.tan(angle);
             default:
                 throw new IllegalArgumentException("No trigonometric function type with name " + this.trigonometricFunctionType);
         }
+    }
+
+    /**
+     * Returns which multiple of π/2 the angle is, as 0, 1, 2 or 3 (k mod 4 for kπ/2),
+     * or -1 when the angle is not a multiple of π/2.
+     * An angle counts as kπ/2 when it is within one unit in the last place (ulp) of it,
+     * which covers the rounding in values such as Math.PI / 2 or 3 * Math.PI / 2.
+     * Angles of size 1e9 or more are left to Math: there one ulp is no longer small next to π/2.
+     */
+    private static int quarterTurn(final double angle) {
+        if (!(Math.abs(angle) < LARGEST_SNAPPED_ANGLE)) {
+            return -1;
+        }
+        final double turns = Math.rint(angle / HALF_PI);
+        if (!(Math.abs(angle - turns * HALF_PI) <= Math.ulp(angle))) {
+            return -1;
+        }
+        return (int) Math.floorMod((long) turns, 4L);
+    }
+
+    /**
+     * Exact value at kπ/2, where sin and cos are 0 or ±1.
+     * Where the function has a vertical asymptote (tan and sec at π/2 + kπ, csc and cot at kπ)
+     * the value is the one-sided limit from the right, +∞ or -∞: csc(0) = +∞, csc(π) = -∞,
+     * tan(π/2) = -∞. The zeros below carry the sign that sin and cos have just to the right
+     * of each angle, so dividing by them gives that infinity.
+     */
+    private double evaluateAtQuarterTurn(final int quarterTurn) {
+        final double[] sines = {0.0, 1, -0.0, -1};
+        final double[] cosines = {1, -0.0, -1, 0.0};
+        final double sin = sines[quarterTurn];
+        final double cos = cosines[quarterTurn];
+        final double value;
+        switch (this.trigonometricFunctionType) {
+            case SINE:
+                value = sin;
+                break;
+            case COSINE:
+                value = cos;
+                break;
+            case TANGENT:
+                value = sin / cos;
+                break;
+            case SECANT:
+                value = 1 / cos;
+                break;
+            case COSECANT:
+                value = 1 / sin;
+                break;
+            case COTANGENT:
+                value = cos / sin;
+                break;
+            default:
+                throw new IllegalArgumentException("No trigonometric function type with name " + this.trigonometricFunctionType);
+        }
+        // Adding 0.0 turns a -0.0 result into 0.0 and leaves every other value unchanged
+        return value + 0.0;
     }
 
     public static Function defaultFunc() {
