@@ -9,7 +9,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 import static io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm.TERM_COMPARATOR;
@@ -677,20 +679,24 @@ public class PolynomialFunction implements Function {
         return (trimTrailingLeadingPlus(rep.toString())).trim();
     }
 
+    /**
+     * Two polynomials are equal when they have the same variable name, the same
+     * indefinite-integral flag and the same coefficient for every exponent.
+     * The function name is ignored, as are terms with a zero coefficient, the order of
+     * the terms, and terms with the same exponent that were not combined (x + x equals 2x).
+     */
     @Override
     public boolean equals(final Object other) {
-        if (other.hashCode() == this.hashCode()) {
+        if (this == other) {
             return true;
         }
-        if (other instanceof PolynomialFunction) {
-            final PolynomialFunction otherPolynomialFunction = (PolynomialFunction) other;
-            for (int i = 0; i < this.terms.size(); i++) {
-                if (!this.terms.get(i).equals(otherPolynomialFunction.terms.get(i))) {
-                    return false;
-                }
-            }
+        if (!(other instanceof PolynomialFunction)) {
+            return false;
         }
-        return false;
+        final PolynomialFunction otherPolynomial = (PolynomialFunction) other;
+        return this.varName.equals(otherPolynomial.varName)
+                && this.isIndefiniteIntegral == otherPolynomial.isIndefiniteIntegral
+                && this.coefficientsByExponent().equals(otherPolynomial.coefficientsByExponent());
     }
 
     @Override
@@ -727,14 +733,28 @@ public class PolynomialFunction implements Function {
         return minValue;
     }
 
+    /** Consistent with {@link #equals(Object)}: built from the same values it compares. */
     @Override
     public int hashCode() {
-        return Objects.hash(
-                this.varName,
-                this.degree,
-                this.isIndefiniteIntegral,
-                this.terms.stream()
-                        .map(term -> Integer.toString(term.hashCode())).reduce("", String::concat));
+        return Objects.hash(this.varName, this.isIndefiniteIntegral, this.coefficientsByExponent());
+    }
+
+    /**
+     * The sum of the coefficients for each exponent, leaving out exponents whose sum is 0.
+     * Adding 0.0 turns -0.0 into 0.0, so equal coefficients also have equal hash codes.
+     */
+    private Map<Integer, Double> coefficientsByExponent() {
+        final Map<Integer, Double> sums = new TreeMap<>();
+        for (final PolynomialTerm term : this.terms) {
+            sums.merge(term.getExponent(), term.getCoefficient(), Double::sum);
+        }
+        final Map<Integer, Double> nonZero = new TreeMap<>();
+        sums.forEach((exponent, coefficient) -> {
+            if (coefficient != 0) {
+                nonZero.put(exponent, coefficient + 0.0);
+            }
+        });
+        return nonZero;
     }
 
     /**
