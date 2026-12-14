@@ -143,7 +143,8 @@ public class LogFunctionTests {
                 .base(10)
                 .build();
 
-        assertThrows(UnsupportedOperationException.class, logFunction::derivative);
+        // log₁₀(10) is a constant, so its derivative is 0
+        assertEquals(0.0, logFunction.derivative().evaluate(3.0), 0.0);
         assertThrows(UnsupportedOperationException.class, () -> logFunction.integral());
         // log₁₀(10) = 1 everywhere, so the definite integral over [1, 2] is 1 (numeric fallback)
         assertEquals(1.0, logFunction.integral(1.0, 2.0), 1e-9);

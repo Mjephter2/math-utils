@@ -294,7 +294,7 @@ public class TrigonometricFunctionTests {
     }
 
     @Test
-    public void deriviative_exceptions_tests() {
+    public void derivative_of_cos_of_a_constant_log_is_zero() {
         final LogFunction innerFunction = LogFunction.builder()
                 .varName("x")
                 .funcName("i")
@@ -312,7 +312,8 @@ public class TrigonometricFunctionTests {
                 .innerFunction(innerFunction)
                 .build();
 
-        assertThrows(UnsupportedOperationException.class, () -> cosFunc.derivative());
+        // cos(log₁₀(2)) is a constant, so its derivative is 0
+        assertEquals(0.0, cosFunc.derivative().evaluate(1.5), 0.0);
     }
 
     @Test
