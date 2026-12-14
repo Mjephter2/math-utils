@@ -196,11 +196,6 @@ public class CompositeFunction implements Function {
         throw new UnsupportedOperationException("Unimplemented method 'integral'");
     }
 
-    @Override
-    public double integral(double lowerBound, double upperBound) {
-        // TODO: Implement definite integral for CompositeFunction
-        throw new UnsupportedOperationException("Unimplemented method 'integral'");
-    }
 
     @Override
     public double limit(double value) {

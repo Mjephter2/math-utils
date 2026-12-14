@@ -89,11 +89,6 @@ public class RationalFunction implements Function {
         // TODO: Implement integral for RationalFunction
         throw new UnsupportedOperationException("Unimplemented method 'integral'");
     }
-    @Override
-    public double integral(double lowerBound, double upperBound) {
-        // TODO: Implement definite integral for RationalFunction
-        throw new UnsupportedOperationException("Unimplemented method 'integral'");
-    }
 
     @Override
     public double limit(double value) {

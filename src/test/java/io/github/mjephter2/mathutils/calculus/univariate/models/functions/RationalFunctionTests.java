@@ -76,7 +76,7 @@ public class RationalFunctionTests {
 
         assertThrows(UnsupportedOperationException.class, rat::getRange);
         assertThrows(UnsupportedOperationException.class, rat::integral);
-        assertThrows(UnsupportedOperationException.class, () -> rat.integral(1, 2));
+        // The definite integral now has a numeric fallback; see DefiniteIntegralFallbackTests.
         assertThrows(UnsupportedOperationException.class, () -> rat.limit(1));
     }
 

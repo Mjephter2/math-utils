@@ -145,7 +145,8 @@ public class LogFunctionTests {
 
         assertThrows(UnsupportedOperationException.class, logFunction::derivative);
         assertThrows(UnsupportedOperationException.class, () -> logFunction.integral());
-        assertThrows(UnsupportedOperationException.class, () -> logFunction.integral(1.0, 2.0));
+        // log₁₀(10) = 1 everywhere, so the definite integral over [1, 2] is 1 (numeric fallback)
+        assertEquals(1.0, logFunction.integral(1.0, 2.0), 1e-9);
     }
 
     @Test

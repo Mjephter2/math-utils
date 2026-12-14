@@ -224,7 +224,7 @@ public class RadicalFunctionTests {
                 .build();
 
         assertThrows(UnsupportedOperationException.class, () -> func.integral());
-        assertThrows(UnsupportedOperationException.class, () -> func.integral(0.0, 1.0));
+        // The definite integral now has a numeric fallback; see DefiniteIntegralFallbackTests.
     }
 
     @Test
