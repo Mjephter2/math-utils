@@ -6,8 +6,10 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Functi
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.CompositeFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.RationalFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
 
+import java.util.LinkedList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -88,10 +90,29 @@ public final class AbsoluteValueFunction implements Function {
         return new CompositeFunction(this.funcName + "'", List.of(innerDerivative, signOfInner));
     }
 
+    /**
+     * Antiderivative when the inner function is linear, g = ax + b (a PolynomialFunction of degree
+     * at most 1, or a ConstantFunction). With a ≠ 0, the constant of integration left out:
+     * ∫|g| = g·|g| / (2a), which is smooth through the corner where g = 0.
+     * With a = 0 the function is the constant |b|, and the antiderivative is |b|·x.
+     * Other inner functions (such as |x² - 4|) throw; their definite integrals still use the
+     * numeric fallback.
+     * @throws UnsupportedOperationException when the inner function is not linear
+     */
     @Override
     public Function integral() {
-        // TODO: Implement integral for AbsoluteValueFunction
-        throw new UnsupportedOperationException("Unimplemented method 'integral'");
+        final double slope = PolynomialFunction.linearSlope(this.innerFunction).orElseThrow(() -> new UnsupportedOperationException(
+                "Indefinite integral of an absolute value is only implemented for a linear inner function (ax + b)"));
+        final String name = "∫" + this.funcName;
+        if (slope == 0) {
+            final List<PolynomialTerm> terms = new LinkedList<>();
+            terms.add(new PolynomialTerm(this.evaluate(0.0), this.varName, 1));
+            return new PolynomialFunction(terms, name, this.varName, true);
+        }
+        return new CompositeFunction(name, List.of(
+                PolynomialFunction.constant(1 / (2 * slope), name, this.varName),
+                this.innerFunction.deepCopy(this.innerFunction.getFuncName()),
+                this.deepCopy(this.funcName)));
     }
 
 

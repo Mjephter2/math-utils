@@ -70,7 +70,8 @@ public class AbsoluteValueFunctionTests {
                         .build())
                 .build();
 
-        assertThrows(UnsupportedOperationException.class, () -> f.integral());
+        // |5| = 5, so ∫ = 5x; see AbsoluteValueIntegralTests
+        assertEquals(10.0, f.integral().evaluate(2.0), 1e-12);
         // |5| over [1, 2] = 5 (numeric fallback)
         assertEquals(5.0, f.integral(1.0, 2.0), 1e-9);
         // |5| → 5 (numeric fallback)
