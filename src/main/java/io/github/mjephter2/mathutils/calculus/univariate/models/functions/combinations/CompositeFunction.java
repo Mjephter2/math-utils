@@ -150,14 +150,14 @@ public class CompositeFunction implements Function {
     }
 
     @Override
+    /**
+     * Where every factor is defined: the intersection of the factors' domains.
+     * @throws UnsupportedOperationException when a factor's domain is not implemented
+     */
     public List<Range> getDomain() {
-        // TODO: Implement domain for CompositeFunction
-//        return Stream.of(this.polynomialFactors, this.radicalFactors)
-//                .flatMap(List::stream)
-//                .map(Function::getDomain)
-//                .reduce(Range::intersection)
-//                .orElse(null);
-        throw new UnsupportedOperationException("Unimplemented method 'getDomain'");
+        return allFactors()
+                .map(Function::getDomain)
+                .reduce(List.of(Range.all()), Range::intersection);
     }
 
     @Override

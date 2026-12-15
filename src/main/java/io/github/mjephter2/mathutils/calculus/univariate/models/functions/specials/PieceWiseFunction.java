@@ -12,6 +12,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Rang
 
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -92,9 +93,17 @@ public class PieceWiseFunction implements Function {
     }
 
     @Override
+    /**
+     * Where the function is defined: each piece's range, cut down to where that piece's own
+     * function is defined (ln x on [-1, 1] only counts (0, 1]), then merged where pieces join
+     * (see {@link Range#union(List)}).
+     * @throws UnsupportedOperationException when a piece's domain is not implemented
+     */
     public List<Range> getDomain() {
-        // TODO: Implement getDomain for PieceWiseFunction
-        throw new UnsupportedOperationException("Unimplemented method 'getDomain'");
+        final List<Range> ranges = new LinkedList<>();
+        this.functionsToRangesMap.forEach((piece, range) ->
+                ranges.addAll(Range.intersection(List.of(range), piece.getDomain())));
+        return Range.union(ranges);
     }
 
     @Override
