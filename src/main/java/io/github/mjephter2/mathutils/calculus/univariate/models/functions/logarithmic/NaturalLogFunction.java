@@ -1,6 +1,7 @@
 package io.github.mjephter2.mathutils.calculus.univariate.models.functions.logarithmic;
 
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.specials.AbsoluteValueFunction;
 
 /**
  * A natural logarithm function.
@@ -9,6 +10,21 @@ public class NaturalLogFunction extends LogFunction {
 
     public NaturalLogFunction(final String funcName, final String varName, final Function body) {
         super(funcName, varName, body, Math.E, body.isIndefiniteIntegral());
+    }
+
+    /**
+     * ln|g|, the natural log of the absolute value of g, as it appears in antiderivatives such as
+     * ∫1/x = ln|x|.
+     * @param g the function inside the absolute value
+     * @param varName the variable name of the result
+     * @return ln|g|, named "ln"
+     */
+    public static NaturalLogFunction lnOfAbs(final Function g, final String varName) {
+        return new NaturalLogFunction("ln", varName, AbsoluteValueFunction.builder()
+                .funcName("abs")
+                .varName(varName)
+                .innerFunction(g)
+                .build());
     }
 
     @Override

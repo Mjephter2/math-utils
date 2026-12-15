@@ -4,7 +4,9 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.equations.Genera
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.logarithmic.NaturalLogFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.utils.DerivativeUtils;
 
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
@@ -13,6 +15,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 
+import java.util.LinkedList;
 import java.util.List;
 
 /**
@@ -84,10 +87,94 @@ public class RationalFunction implements Function {
         return DerivativeUtils.quotientRule(this.numerator, this.denominator);
     }
 
+    /**
+     * Antiderivative of P / (ax + b) for a polynomial (or constant) numerator P and a linear
+     * (or constant) denominator, the constant of integration left out.
+     * <ul>
+     *   <li>a ≠ 0: dividing P by x - r, where r = -b/a is the root of the denominator, gives
+     *   P = (x - r)·Q + P(r), so P / (ax + b) = Q / a + P(r) / (ax + b) and
+     *   ∫ = (1/a)·∫Q + (P(r) / a)·ln|ax + b|. The log term is left out when P(r) = 0.</li>
+     *   <li>a = 0: the denominator is the constant b, and ∫ = (1/b)·∫P.</li>
+     * </ul>
+     * Other numerators and denominators (such as 1 / (x² + 1)) throw; their definite integrals
+     * still use the numeric fallback.
+     * @throws UnsupportedOperationException when the numerator is not a polynomial or the
+     * denominator is not linear
+     * @throws ArithmeticException when the denominator is the constant 0
+     */
     @Override
     public Function integral() {
-        // TODO: Implement integral for RationalFunction
-        throw new UnsupportedOperationException("Unimplemented method 'integral'");
+        final double slope = PolynomialFunction.linearSlope(this.denominator).orElseThrow(() -> new UnsupportedOperationException(
+                "Indefinite integral of a rational function is only implemented for a linear denominator (ax + b)"));
+        final double[] numeratorCoefficients = coefficientsLowToHigh(this.numerator);
+        final String name = "∫" + this.funcName;
+        final double intercept = this.denominator.evaluate(0.0);
+        if (slope == 0) {
+            if (intercept == 0) {
+                throw new ArithmeticException("The denominator is the constant 0: " + this.printFunc());
+            }
+            return integralOf(numeratorCoefficients, 1 / intercept, name);
+        }
+        final double root = -intercept / slope;
+        // Synthetic division of P by (x - root): quotient[k] is the coefficient of x^k in Q.
+        final int degree = numeratorCoefficients.length - 1;
+        final double[] quotient = new double[Math.max(degree, 0)];
+        double carry = 0;
+        for (int k = degree; k >= 1; k--) {
+            carry = numeratorCoefficients[k] + carry * root;
+            quotient[k - 1] = carry;
+        }
+        final double remainder = numeratorCoefficients.length == 0 ? 0 : numeratorCoefficients[0] + carry * root;
+        final PolynomialFunction polynomialPart = integralOf(quotient, 1 / slope, name);
+        if (remainder == 0) {
+            return polynomialPart;
+        }
+        final CompositeFunction logPart = new CompositeFunction(name, List.of(
+                PolynomialFunction.constant(remainder / slope, name, this.varName),
+                NaturalLogFunction.lnOfAbs(this.denominator.deepCopy(this.denominator.getFuncName()), this.varName)));
+        if (polynomialPart.getTerms().isEmpty()) {
+            return logPart;
+        }
+        return ComplexFunction.builder()
+                .funcName(name)
+                .varName(this.varName)
+                .functions(List.of(new CompositeFunction(name, List.of(polynomialPart)), logPart))
+                .build();
+    }
+
+    /**
+     * The coefficients of a polynomial or constant numerator, indexed by exponent.
+     * @throws UnsupportedOperationException for any other numerator
+     */
+    private static double[] coefficientsLowToHigh(final Function numerator) {
+        if (numerator instanceof ConstantFunction) {
+            return new double[]{numerator.evaluate()};
+        }
+        if (!(numerator instanceof PolynomialFunction polynomial)) {
+            throw new UnsupportedOperationException(
+                    "Indefinite integral of a rational function is only implemented for a polynomial numerator");
+        }
+        final int degree = polynomial.getTerms().stream().mapToInt(PolynomialTerm::getExponent).max().orElse(0);
+        final double[] coefficients = new double[degree + 1];
+        for (final PolynomialTerm term : polynomial.getTerms()) {
+            if (term.getExponent() < 0) {
+                throw new UnsupportedOperationException(
+                        "Indefinite integral of a rational function is only implemented for a polynomial numerator");
+            }
+            coefficients[term.getExponent()] += term.getCoefficient();
+        }
+        return coefficients;
+    }
+
+    /** scale · ∫ of the polynomial with the given coefficients (indexed by exponent). */
+    private PolynomialFunction integralOf(final double[] coefficients, final double scale, final String name) {
+        final List<PolynomialTerm> terms = new LinkedList<>();
+        for (int k = coefficients.length - 1; k >= 0; k--) {
+            if (coefficients[k] != 0) {
+                terms.add(new PolynomialTerm(scale * coefficients[k] / (k + 1), this.varName, k + 1));
+            }
+        }
+        return new PolynomialFunction(terms, name, this.varName, true);
     }
 
 
