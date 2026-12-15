@@ -71,7 +71,7 @@ public class LogEquationTests {
                 .leftSide(LogFunction.builder()
                         .base(10)
                         .body(
-                                RadicalFunction.builder().build()
+                                RadicalFunction.defaultFunc()
                         )
                         .funcName("g")
                         .varName("x")

@@ -66,8 +66,9 @@ public class RadicalFunctionTests {
                 .body(innerFunc)
                 .build();
 
-        assertEquals(8.0, func.evaluate(1.0), 0.001);
-        assertEquals(512.0, func.evaluate(2.0), 0.0);
+        // ∛(2x²): rootIndex 3 is a cube root
+        assertEquals(Math.cbrt(2), func.evaluate(1.0), 0.0);
+        assertEquals(2.0, func.evaluate(2.0), 0.0);
     }
 
     @Test
@@ -137,22 +138,22 @@ public class RadicalFunctionTests {
         final RadicalFunction func1 = RadicalFunction.builder()
                 .funcName("f")
                 .varName("x")
-                .rootIndex(1.0/2.0)
+                .rootIndex(2)
                 .body(innerFunc1)
                 .build();
 
         final RadicalFunction func2 = RadicalFunction.builder()
                 .funcName("f")
                 .varName("x")
-                .rootIndex(1.0/4.0)
+                .rootIndex(4)
                 .body(innerFunc2)
                 .build();
 
-        assertEquals("f(x) = [0.5]√(9)", func1.printFunc());
+        assertEquals("f(x) = [2.0]√(9)", func1.printFunc());
         assertEquals("f() = 3", func1.simplify().toString());
 
-        assertEquals("f(x) = [0.25]√(2x²)", func2.printFunc());
-        assertEquals("f(x) = [0.25]√(2x²)", func2.simplify().printFunc());
+        assertEquals("f(x) = [4.0]√(2x²)", func2.printFunc());
+        assertEquals("f(x) = [4.0]√(2x²)", func2.simplify().printFunc());
     }
 
     @Test
@@ -202,8 +203,9 @@ public class RadicalFunctionTests {
 
         final Function derivative1 = func1.derivative();
         final Function derivative2 = func2.derivative();
-        assertEquals("f'(x) = ( 3 )( 4x )( [2.0]√(2x²) )", derivative1.printFunc());
-        assertEquals("f'(x) = ( 2 )( 6x² )( [1.0]√(2x³) )", derivative2.printFunc());
+        // (ⁿ√g)' = (ⁿ√g · g' · 1/n) / g
+        assertEquals("f'(x) = ( ( 0.33 )( 4x )( [3.0]√(2x²) ) ) / ( 2x² )", derivative1.printFunc());
+        assertEquals("f'(x) = ( ( 0.5 )( 6x² )( [2.0]√(2x³) ) ) / ( 2x³ )", derivative2.printFunc());
     }
 
     @Test

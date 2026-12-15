@@ -4,6 +4,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Consta
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.CompositeFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.RationalFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.InequalityType;
 import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.PolynomialInequality;
@@ -11,6 +12,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Rang
 
 import java.util.LinkedList;
 import java.util.List;
+import java.util.OptionalDouble;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -18,10 +20,12 @@ import lombok.Builder;
 import lombok.Getter;
 
 /**
- * Class implementing a Radical function
+ * Class implementing a Radical function: the real nth root of a body, ⁿ√(body).
+ * The rootIndex is n, so rootIndex 2 is a square root and rootIndex 3 is a cube root.
+ * An odd root is defined for every real body (∛(-8) = -2); an even root only where the body is
+ * non-negative, and evaluates to NaN elsewhere.
  */
 @Getter
-@Builder
 public class RadicalFunction implements Function {
     private static final Logger logger = Logger.getLogger(RadicalFunction.class.getName());
 
@@ -31,7 +35,61 @@ public class RadicalFunction implements Function {
     private final Function body;
     private boolean isIndefiniteIntegral;
 
-    // TODO: Refactor constructor to validate rootIndex to be between 0 and 1.
+    /**
+     * @param rootIndex the n of the nth root: a whole number, at least 2
+     * @throws IllegalArgumentException when rootIndex is not a whole number of at least 2
+     */
+    @Builder
+    RadicalFunction(final String funcName, final String varName, final double rootIndex, final Function body,
+                    final boolean isIndefiniteIntegral) {
+        validateRootIndex(rootIndex);
+        this.funcName = funcName;
+        this.varName = varName;
+        this.rootIndex = rootIndex;
+        this.body = body;
+        this.isIndefiniteIntegral = isIndefiniteIntegral;
+    }
+
+    private static void validateRootIndex(final double rootIndex) {
+        if (!(rootIndex >= 2) || Double.isInfinite(rootIndex) || rootIndex != Math.rint(rootIndex)) {
+            throw new IllegalArgumentException(
+                    "The root index of a radical must be a whole number of at least 2 (2 is a square root, 3 a cube root); got "
+                            + rootIndex);
+        }
+    }
+
+    /**
+     * The real nth root of a value. An odd root keeps the sign of the value (∛(-8) = -2); an even
+     * root of a negative value is NaN. Perfect powers give exact results (∜16 = 2).
+     * @param value the radicand
+     * @param n the root index: a whole number, at least 2
+     * @return the real nth root of value, or NaN when n is even and value is negative
+     * @throws IllegalArgumentException when n is not a whole number of at least 2
+     */
+    public static double nthRoot(final double value, final double n) {
+        validateRootIndex(n);
+        if (Double.isNaN(value)) {
+            return Double.NaN;
+        }
+        final boolean odd = n % 2 == 1;
+        if (value < 0 && !odd) {
+            return Double.NaN;
+        }
+        if (value == 0 || Double.isInfinite(value)) {
+            return value;
+        }
+        final double magnitude;
+        if (n == 2) {
+            magnitude = Math.sqrt(Math.abs(value));
+        } else if (n == 3) {
+            magnitude = Math.cbrt(Math.abs(value));
+        } else {
+            final double estimate = Math.pow(Math.abs(value), 1 / n);
+            final double rounded = Math.rint(estimate);
+            magnitude = Math.pow(rounded, n) == Math.abs(value) ? rounded : estimate;
+        }
+        return value < 0 ? -magnitude : magnitude;
+    }
 
     @Override
     public FunctionType getFuncType() {
@@ -42,7 +100,7 @@ public class RadicalFunction implements Function {
         return RadicalFunction.builder()
                 .funcName("DefaultRadicalFunction")
                 .varName("x")
-                .rootIndex(0.5)
+                .rootIndex(2)
                 .body(PolynomialFunction.defaultFunc())
                 .build();
     }
@@ -54,7 +112,11 @@ public class RadicalFunction implements Function {
     @Override
     public List<Range> getDomain() {
         if (rootIndex % 2 == 0) {
-            // Even root
+            // Even root: defined where the body is non-negative
+            final OptionalDouble slope = PolynomialFunction.linearSlope(body);
+            if (slope.isPresent()) {
+                return linearBodyDomain(slope.getAsDouble(), body.evaluate(0.0));
+            }
             if (body instanceof PolynomialFunction polyBody) {
                 final PolynomialInequality equation = new PolynomialInequality(InequalityType.GREATER_THAN_OR_EQUAL_TO, polyBody, new PolynomialFunction(
                         new LinkedList<>(), "tempEquation", this.varName));
@@ -65,9 +127,21 @@ public class RadicalFunction implements Function {
                         "Provided function: " + this.printFunc());
             }
         } else {
-            // Odd root
-            return body.getRange();
+            // Odd root: defined wherever the body is
+            return body.getDomain();
         }
+    }
+
+    /**
+     * Where a linear body ax + b is non-negative: x ≥ -b/a for a > 0, x ≤ -b/a for a < 0,
+     * and everywhere or nowhere for a constant body.
+     */
+    private static List<Range> linearBodyDomain(final double slope, final double intercept) {
+        if (slope == 0) {
+            return intercept >= 0 ? List.of(Range.all()) : List.of();
+        }
+        final double root = -intercept / slope + 0.0;
+        return List.of(slope > 0 ? Range.atLeast(root) : Range.atMost(root));
     }
 
     @Override
@@ -82,7 +156,7 @@ public class RadicalFunction implements Function {
 
     @Override
     public double evaluate(Double... values) {
-        return Math.pow(body.evaluate(values), rootIndex);
+        return nthRoot(body.evaluate(values), rootIndex);
     }
 
     @Override
@@ -90,7 +164,7 @@ public class RadicalFunction implements Function {
         if (this.body instanceof ConstantFunction) {
             return ConstantFunction.builder()
                     .funcName(this.funcName)
-                    .value(Math.pow(this.body.evaluate(), rootIndex))
+                    .value(nthRoot(this.body.evaluate(), rootIndex))
                     .build();
         } else {
             return RadicalFunction.builder()
@@ -102,23 +176,30 @@ public class RadicalFunction implements Function {
         }
     }
 
+    /**
+     * Chain rule: (ⁿ√g)' = g' / (n · (ⁿ√g)ⁿ⁻¹), written as (ⁿ√g · g' · 1/n) / g, since
+     * ⁿ√g / g = (ⁿ√g)¹⁻ⁿ. Where g = 0 the result is NaN; the tangent there is vertical.
+     * A constant body gives 0.
+     */
     @Override
     public Function derivative() {
-        return new CompositeFunction(this.funcName + "'",
-                List.of(
-                        RadicalFunction.builder()
-                                .funcName(this.funcName + "radical")
-                                .varName(this.varName)
-                                .rootIndex(rootIndex - 1)
-                                .body(body)
-                                .build(),
-                        ConstantFunction.builder()
-                                .funcName(this.funcName + "const")
-                                .value(rootIndex)
-                                .build(),
-                        body.derivative()
-                )
-        );
+        final String name = this.funcName + "'";
+        if (this.body instanceof ConstantFunction) {
+            return PolynomialFunction.constant(0, name, this.varName);
+        }
+        final CompositeFunction numerator = new CompositeFunction(name + "numerator", List.of(
+                this.deepCopy(this.funcName),
+                this.body.derivative(),
+                ConstantFunction.builder()
+                        .funcName(name + "const")
+                        .value(1 / rootIndex)
+                        .build()));
+        return RationalFunction.builder()
+                .funcName(name)
+                .varName(this.varName)
+                .numerator(numerator)
+                .denominator(this.body.deepCopy(this.body.getFuncName()))
+                .build();
     }
 
     @Override
@@ -156,7 +237,7 @@ public class RadicalFunction implements Function {
 
     @Override
     public double getMaxValue() {
-        return Math.pow(body.getMaxValue(), rootIndex);
+        return nthRoot(body.getMaxValue(), rootIndex);
     }
 
     @Override
@@ -174,7 +255,7 @@ public class RadicalFunction implements Function {
 
     @Override
     public double getMinValue() {
-        return Math.pow(body.getMinValue(), rootIndex);
+        return nthRoot(body.getMinValue(), rootIndex);
     }
 
     @Override
