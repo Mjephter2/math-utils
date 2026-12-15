@@ -310,7 +310,9 @@ public class InequalityTests {
         }}, "g", "x");
         final Inequality inequality1 = new LinearInequality(InequalityType.EQUAL_TO, leftSide, rightSide);
 
-        assertThrows(IllegalArgumentException.class, inequality1::solve);
+        // 2x = 1 is an equation, solved as one: x = 0.5
+        inequality1.solve();
+        assertEquals(Collections.singletonList(Range.singleton(0.5)), inequality1.getSolution());
     }
 
     @Test
