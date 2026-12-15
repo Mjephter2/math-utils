@@ -195,10 +195,50 @@ public class CompositeFunction implements Function {
                 .flatMap(List::stream);
     }
 
+    /**
+     * Simplifies every factor, then multiplies the constants together and the polynomials
+     * together. A constant is folded into the polynomial when there is one, so 3 · 2x · x gives
+     * the single factor 6x². Other factors are kept, simplified. A constant other than 1 is kept
+     * as its own factor when there is no polynomial to fold it into, and a product of constants
+     * only gives a single constant factor. The result is still a CompositeFunction, so that a sum
+     * of products ({@link ComplexFunction}) simplifies term by term. Factors are not cancelled
+     * against each other, and a 0 factor does not remove the others, since that would change the
+     * domain (0 · 1/x is undefined at 0).
+     */
     @Override
-    public Function simplify() {
-        // TODO: Implement 'simplify' for CompositeFunction
-        throw new UnsupportedOperationException("Unimplemented method 'simplify'");
+    public CompositeFunction simplify() {
+        double constant = 1;
+        PolynomialFunction polynomial = null;
+        final List<Function> others = new LinkedList<>();
+        for (final Function factor : this.allFactors().toList()) {
+            final Function simplified = factor.simplify();
+            if (simplified instanceof ConstantFunction) {
+                constant *= simplified.evaluate();
+            } else if (simplified instanceof PolynomialFunction polynomialFactor) {
+                polynomial = polynomial == null ? polynomialFactor : polynomial.multiplyBy(polynomialFactor);
+            } else {
+                others.add(simplified);
+            }
+        }
+        final List<Function> factors = new LinkedList<>();
+        if (polynomial != null) {
+            final Function product = polynomial
+                    .multiplyBy(PolynomialFunction.constant(constant, polynomial.getFuncName(), polynomial.getVarName()))
+                    .simplify();
+            if (product instanceof ConstantFunction) {
+                constant = product.evaluate();
+            } else if (((PolynomialFunction) product).getTerms().isEmpty()) {
+                constant = 0;
+            } else {
+                factors.add(product);
+                constant = 1;
+            }
+        }
+        factors.addAll(others);
+        if (constant != 1 || factors.isEmpty()) {
+            factors.add(ConstantFunction.builder().funcName("combConstant").value(constant).build());
+        }
+        return new CompositeFunction(this.funcName, factors);
     }
 
     /**
