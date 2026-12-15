@@ -6,7 +6,6 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Consta
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.ComplexFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.CompositeFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.logarithmic.NaturalLogFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.specials.AbsoluteValueFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
@@ -259,11 +258,7 @@ public class TrigonometricFunction implements Function {
 
     /** ln|g| for the given function g. */
     private NaturalLogFunction lnOfAbs(final Function g) {
-        return new NaturalLogFunction("ln", this.varName, AbsoluteValueFunction.builder()
-                .funcName("abs")
-                .varName(this.varName)
-                .innerFunction(g)
-                .build());
+        return NaturalLogFunction.lnOfAbs(g, this.varName);
     }
 
     /** f + g for two trigonometric functions. */
