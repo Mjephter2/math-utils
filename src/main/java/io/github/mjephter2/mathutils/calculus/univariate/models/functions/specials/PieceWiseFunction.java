@@ -4,8 +4,14 @@ import lombok.Getter;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.ComplexFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.CompositeFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
 
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -33,10 +39,15 @@ public class PieceWiseFunction implements Function {
     }
 
     public PieceWiseFunction(final String functionName, final String variableName, final Map<Function, Range> funcToRangeMap) {
+        this(functionName, variableName, funcToRangeMap, false);
+    }
+
+    private PieceWiseFunction(final String functionName, final String variableName, final Map<Function, Range> funcToRangeMap,
+                              final boolean isIndefiniteIntegral) {
         this.funcName = functionName;
         this.varName = variableName;
         this.functionsToRangesMap = funcToRangeMap;
-        this.isIndefiniteIntegral = false;
+        this.isIndefiniteIntegral = isIndefiniteIntegral;
         if (funcToRangeMap.isEmpty()) {
             throw new IllegalArgumentException("A piecewise function needs at least one piece");
         }
@@ -118,10 +129,86 @@ public class PieceWiseFunction implements Function {
         return new PieceWiseFunction(this.funcName + "'", this.varName, newFunctionsToRangesMap);
     }
 
+    /**
+     * Antiderivative, piece by piece: each piece's own antiderivative, shifted by a constant so
+     * that the result is continuous where pieces join. The leftmost piece keeps its antiderivative
+     * unshifted (the constant of integration left out). Every other piece is shifted so that its
+     * value at its lower bound equals the previous piece's value at that same point.
+     * Pieces must join with no gap: each piece's lower bound must equal the previous piece's upper
+     * bound, and one of the two must include that point. A single point left out at a join, as in
+     * (-∞, 0) and (0, ∞), is a gap too.
+     * @throws UnsupportedOperationException when a piece has no indefinite integral
+     * @throws ArithmeticException when there is a gap between two pieces, or when a piece's
+     * antiderivative is not finite where two pieces join (the integral diverges there, as for
+     * 1/x on (0, 1])
+     */
     @Override
     public Function integral() {
-        // TODO: Implement integral for PieceWiseFunction
-        throw new UnsupportedOperationException("integral() not yet implemented for PieceWiseFunction");
+        final List<Map.Entry<Function, Range>> pieces = this.functionsToRangesMap.entrySet().stream()
+                .sorted(Comparator.comparingDouble((Map.Entry<Function, Range> entry) -> entry.getValue().getLowerBound())
+                        .thenComparing(entry -> !entry.getValue().isIncludeLowerBound()))
+                .toList();
+        final Map<Function, Range> antiderivatives = new LinkedHashMap<>();
+        double previousEndValue = Double.NaN;
+        for (int i = 0; i < pieces.size(); i++) {
+            final Function piece = pieces.get(i).getKey();
+            final Range range = pieces.get(i).getValue();
+            if (i > 0) {
+                final Range previous = pieces.get(i - 1).getValue();
+                final boolean boundsMeet = previous.getUpperBound().doubleValue() == range.getLowerBound().doubleValue();
+                if (!boundsMeet || !(previous.isIncludeUpperBound() || range.isIncludeLowerBound())) {
+                    throw new ArithmeticException(String.format(
+                            "The indefinite integral of %s is undefined: there is a gap between the pieces on %s and %s",
+                            this.funcName, previous, range));
+                }
+            }
+            // A ConstantFunction has no variable of its own, so it is integrated in this function's variable
+            Function antiderivative = piece instanceof ConstantFunction constant
+                    ? constant.integral(this.varName)
+                    : piece.integral();
+            if (i > 0) {
+                final double shift = previousEndValue - finiteValue(antiderivative, range.getLowerBound());
+                antiderivative = shifted(antiderivative, shift);
+            }
+            if (i < pieces.size() - 1) {
+                previousEndValue = finiteValue(antiderivative, range.getUpperBound());
+            }
+            antiderivatives.put(antiderivative, range);
+        }
+        if (antiderivatives.size() != pieces.size()) {
+            throw new IllegalStateException("Two pieces have equal antiderivatives: " + this.printFunc());
+        }
+        return new PieceWiseFunction("∫" + this.funcName, this.varName, antiderivatives, true);
+    }
+
+    /** The value of an antiderivative at a joining endpoint, which must be finite. */
+    private double finiteValue(final Function antiderivative, final double x) {
+        final double value = antiderivative.evaluate(x);
+        if (!Double.isFinite(value)) {
+            throw new ArithmeticException(String.format(
+                    "The antiderivative %s is not finite at x = %s, where two pieces of %s join",
+                    antiderivative.printFunc(), x, this.funcName));
+        }
+        return value;
+    }
+
+    /** F + shift, kept a polynomial when F is one. */
+    private Function shifted(final Function antiderivative, final double shift) {
+        if (shift == 0) {
+            return antiderivative;
+        }
+        if (antiderivative instanceof PolynomialFunction polynomial) {
+            polynomial.addTerm(new PolynomialTerm(shift, this.varName, 0));
+            return polynomial;
+        }
+        return ComplexFunction.builder()
+                .funcName(antiderivative.getFuncName())
+                .varName(this.varName)
+                .functions(List.of(
+                        new CompositeFunction(antiderivative.getFuncName(), List.of(antiderivative)),
+                        new CompositeFunction(antiderivative.getFuncName(),
+                                List.of(PolynomialFunction.constant(shift, antiderivative.getFuncName(), this.varName)))))
+                .build();
     }
 
 

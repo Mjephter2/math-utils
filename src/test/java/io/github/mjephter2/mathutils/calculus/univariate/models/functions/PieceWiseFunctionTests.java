@@ -50,7 +50,9 @@ public class PieceWiseFunctionTests {
         final PieceWiseFunction func = new PieceWiseFunction("f", "x", this.funcToRangeSample());
 
         assertThrows(UnsupportedOperationException.class, () -> func.simplify());
-        assertThrows(UnsupportedOperationException.class, () -> func.integral());
+        // ∫: x³/3 on (-∞, 0], x²/2 - x on (0, ∞), continuous at 0; see PieceWiseIntegralTests
+        assertEquals(-9.0, func.integral().evaluate(-3.0), 1e-12);
+        assertEquals(0.0, func.integral().evaluate(2.0), 1e-12);
         // x - 1 on (0, ∞): ∫_1^2 (x - 1) dx = 0.5 (numeric fallback)
         assertEquals(0.5, func.integral(1, 2), 1e-9);
         // x - 1 near 2 → 1 (numeric fallback)
