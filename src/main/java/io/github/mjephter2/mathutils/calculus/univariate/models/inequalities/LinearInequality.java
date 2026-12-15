@@ -8,6 +8,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Rang
 
 import java.util.Collections;
 import java.util.List;
+import java.util.logging.Logger;
 
 
 /**
@@ -15,6 +16,8 @@ import java.util.List;
  */
 @Getter
 public class LinearInequality implements Inequality {
+
+    private static final Logger LOGGER = Logger.getLogger(LinearInequality.class.getName());
 
     private InequalityType type;
     private PolynomialFunction leftSide;
@@ -37,97 +40,64 @@ public class LinearInequality implements Inequality {
     }
 
     /**
-     * Solves the inequality
-     * @return the range of values that satisfy the inequality
+     * Solves the inequality. Both sides are reduced to slope · x  (type)  constant, with
+     * slope = (left x coefficient) - (right x coefficient) and
+     * constant = (right constant) - (left constant). Either side may be the zero polynomial,
+     * which has no terms (as in x ≥ 0).
+     * <ul>
+     *   <li>slope 0: the inequality 0 (type) constant holds for every x or for none.</li>
+     *   <li>otherwise: x (type) constant / slope, with the type reversed when the slope is
+     *   negative. NOT_EQUAL_TO gives every number except constant / slope.</li>
+     *   <li>EQUAL_TO is an equation rather than an inequality: it is solved as one (the single
+     *   point constant / slope, every x or none when the slope is 0) and a warning is logged.</li>
+     * </ul>
      */
     @Override
     public void solve() {
-        PolynomialFunction leftSideCopy = this.leftSide.deepCopy(this.leftSide.getFuncName());
-        PolynomialFunction rightSideCopy = this.rightSide.deepCopy(this.rightSide.getFuncName());
-        LinearInequality linearInequality = new LinearInequality(this.type, leftSideCopy, rightSideCopy);
+        final double slope = coefficient(this.leftSide, 1) - coefficient(this.rightSide, 1);
+        final double constant = coefficient(this.rightSide, 0) - coefficient(this.leftSide, 0);
 
-        for (PolynomialTerm term : leftSideCopy.getTerms()) {
-            if (term.getExponent() == 0) {
-                PolynomialTerm subtractedTerm = new PolynomialTerm(-1 * term.getCoefficient(), term.getVarName(), 0);
-                leftSideCopy.addTerm(subtractedTerm);
-                rightSideCopy.addTerm(subtractedTerm);
-            }
+        if (this.type == InequalityType.EQUAL_TO) {
+            LOGGER.warning(() -> "Inequality " + this + " presented as equality; solving it as an equation.");
         }
 
-        for (PolynomialTerm term : rightSideCopy.getTerms()) {
-            if (term.getExponent() > 0) {
-                PolynomialTerm subtractedTerm = new PolynomialTerm(-1 * term.getCoefficient(), term.getVarName(), term.getExponent());
-                leftSideCopy.addTerm(subtractedTerm);
-                rightSideCopy.addTerm(subtractedTerm);
-            }
-        }
-
-        // Case 1: left side is zero, right side is zero and inequality is not strict
-        if (
-                leftSideCopy.getTerms().isEmpty() &&
-                rightSideCopy.getTerms().isEmpty() &&
-                (type == InequalityType.LESS_THAN_OR_EQUAL_TO || type == InequalityType.GREATER_THAN_OR_EQUAL_TO)
-        ) {
-            this.solution = Collections.singletonList(Range.all());
-            return;
-        // Case 2: left side is zero, right side is zero and inequality is strict
-        } else if (
-                leftSideCopy.getTerms().isEmpty() &&
-                rightSideCopy.getTerms().isEmpty() &&
-                (type == InequalityType.LESS_THAN || type == InequalityType.GREATER_THAN)
-        ) {
-            this.solution = Collections.emptyList();
-            return;
-        // Case 3: left side is zero, right side is negative and inequality type is less than or less than or equal to
-        } else if (leftSideCopy.getTerms().isEmpty() &&
-                rightSideCopy.getTerms().get(0).getCoefficient() < 0.0 &&
-                (type == InequalityType.LESS_THAN || type == InequalityType.LESS_THAN_OR_EQUAL_TO)
-            ) {
-            this.solution = Collections.emptyList();
-            return;
-        // Case 4: left side is zero, right side is negative and inequality type is greater than or greater than or equal to
-        } else if (leftSideCopy.getTerms().isEmpty() &&
-                rightSideCopy.getTerms().get(0).getCoefficient() < 0.0 &&
-                (type == InequalityType.GREATER_THAN || type == InequalityType.GREATER_THAN_OR_EQUAL_TO)
-            ) {
-            this.solution = Collections.singletonList(Range.all());
-            return;
-        // Case 5: left side is zero, right side is positive and inequality type is less than or less than or equal to
-        } else if (leftSideCopy.getTerms().isEmpty() &&
-                rightSideCopy.getTerms().get(0).getCoefficient() > 0.0 &&
-                (type == InequalityType.LESS_THAN || type == InequalityType.LESS_THAN_OR_EQUAL_TO)
-            ) {
-            this.solution = Collections.singletonList(Range.all());
-            return;
-        // Case 6: left side is zero, right side is positive and inequality type is greater than or greater than or equal to
-        } else if (leftSideCopy.getTerms().isEmpty() &&
-                rightSideCopy.getTerms().get(0).getCoefficient() > 0.0 &&
-                (type == InequalityType.GREATER_THAN || type == InequalityType.GREATER_THAN_OR_EQUAL_TO)
-            ) {
-            this.solution = Collections.emptyList();
+        if (slope == 0) {
+            final boolean holds = switch (this.type) {
+                case LESS_THAN -> 0 < constant;
+                case LESS_THAN_OR_EQUAL_TO -> 0 <= constant;
+                case GREATER_THAN -> 0 > constant;
+                case GREATER_THAN_OR_EQUAL_TO -> 0 >= constant;
+                case NOT_EQUAL_TO -> 0 != constant;
+                case EQUAL_TO -> 0 == constant;
+                default -> throw new IllegalArgumentException("Unsupported inequality type " + this.type);
+            };
+            this.solution = holds ? Collections.singletonList(Range.all()) : Collections.emptyList();
             return;
         }
 
-        if (leftSideCopy.getTerms().get(0).getCoefficient() < 0.0) {
-            rightSideCopy.getTerms().get(0).setCoefficient(rightSideCopy.getTerms().get(0).getCoefficient() / leftSideCopy.getTerms().get(0).getCoefficient());
-            leftSideCopy.getTerms().get(0).setCoefficient(1.0);
-            linearInequality.type = InequalityType.reverse(linearInequality.type);
-        } else {
-            rightSideCopy.getTerms().get(0).setCoefficient(rightSideCopy.getTerms().get(0).getCoefficient() / leftSideCopy.getTerms().get(0).getCoefficient());
-            leftSideCopy.getTerms().get(0).setCoefficient(1.0);
-        }
+        final double bound = constant / slope + 0.0;
+        // Dividing by a negative slope flips the inequality (= and ≠ have no direction to flip)
+        final InequalityType solvedType = slope < 0
+                && this.type != InequalityType.NOT_EQUAL_TO && this.type != InequalityType.EQUAL_TO
+                ? InequalityType.reverse(this.type)
+                : this.type;
+        this.solution = switch (solvedType) {
+            case LESS_THAN -> Collections.singletonList(Range.lessThan(bound));
+            case LESS_THAN_OR_EQUAL_TO -> Collections.singletonList(Range.atMost(bound));
+            case GREATER_THAN -> Collections.singletonList(Range.greaterThan(bound));
+            case GREATER_THAN_OR_EQUAL_TO -> Collections.singletonList(Range.atLeast(bound));
+            case NOT_EQUAL_TO -> Range.allExcept(bound);
+            case EQUAL_TO -> Collections.singletonList(Range.singleton(bound));
+            default -> throw new IllegalArgumentException("Unsupported inequality type " + solvedType);
+        };
+    }
 
-        if (linearInequality.type == InequalityType.LESS_THAN) {
-            this.solution = Collections.singletonList(Range.lessThan(rightSideCopy.getTerms().get(0).getCoefficient()));
-        } else if (linearInequality.type == InequalityType.LESS_THAN_OR_EQUAL_TO) {
-            this.solution = Collections.singletonList(Range.atMost(rightSideCopy.getTerms().get(0).getCoefficient()));
-        } else if (linearInequality.type == InequalityType.GREATER_THAN) {
-            this.solution = Collections.singletonList(Range.greaterThan(rightSideCopy.getTerms().get(0).getCoefficient()));
-        } else if (linearInequality.type == InequalityType.GREATER_THAN_OR_EQUAL_TO) {
-            this.solution = Collections.singletonList(Range.atLeast(rightSideCopy.getTerms().get(0).getCoefficient()));
-        } else if (linearInequality.type == InequalityType.EQUAL_TO) {
-            throw new IllegalArgumentException("Inequality presented as equality.");
-        }
+    /** The sum of a side's coefficients for the given exponent (0 when it has none). */
+    private static double coefficient(final PolynomialFunction side, final int exponent) {
+        return side.getTerms().stream()
+                .filter(term -> term.getExponent() == exponent)
+                .mapToDouble(PolynomialTerm::getCoefficient)
+                .sum();
     }
 
     public String toString() {
