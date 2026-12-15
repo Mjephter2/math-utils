@@ -49,7 +49,8 @@ public class PieceWiseFunctionTests {
     public void exceptionTests() {
         final PieceWiseFunction func = new PieceWiseFunction("f", "x", this.funcToRangeSample());
 
-        assertThrows(UnsupportedOperationException.class, () -> func.simplify());
+        // simplify keeps both polynomial pieces; see AbsRationalPieceWiseSimplifyTests
+        assertEquals(func.evaluate(-2.0), func.simplify().evaluate(-2.0), 0.0);
         // ∫: x³/3 on (-∞, 0], x²/2 - x on (0, ∞), continuous at 0; see PieceWiseIntegralTests
         assertEquals(-9.0, func.integral().evaluate(-3.0), 1e-12);
         assertEquals(0.0, func.integral().evaluate(2.0), 1e-12);
