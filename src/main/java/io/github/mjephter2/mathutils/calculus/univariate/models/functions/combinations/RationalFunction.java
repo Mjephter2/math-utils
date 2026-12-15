@@ -1,6 +1,5 @@
 package io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations;
 
-import io.github.mjephter2.mathutils.calculus.univariate.models.equations.GeneralEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
@@ -57,12 +56,39 @@ public class RationalFunction implements Function {
     }
 
     @Override
+    /**
+     * Where both the numerator and the denominator are defined, minus the zeros of the
+     * denominator. Those zeros are found for a polynomial or constant denominator (see
+     * {@link PolynomialFunction#realRoots}); a denominator that is 0 everywhere leaves an empty
+     * domain.
+     * @throws UnsupportedOperationException when the denominator is any other kind of function
+     */
     public List<Range> getDomain() {
-        final GeneralEquation equation = GeneralEquation.builder()
-                .leftSide(this.denominator)
-                .rightSide(ConstantFunction.builder().value(0).build())
-                .build();
-        return equation.getSolutions().keySet().stream().toList();
+        final List<Double> zeros;
+        if (this.denominator instanceof ConstantFunction) {
+            if (((ConstantFunction) this.denominator).getValue() == 0) {
+                return List.of();
+            }
+            zeros = List.of();
+        } else if (this.denominator instanceof PolynomialFunction) {
+            if (((PolynomialFunction) this.denominator).isZeroFunction()) {
+                return List.of();
+            }
+            zeros = PolynomialFunction.realRoots((PolynomialFunction) this.denominator);
+        } else {
+            throw new UnsupportedOperationException("getDomain needs the zeros of the denominator, which are only found"
+                    + " for polynomial and constant denominators, not " + this.denominator.getFuncType());
+        }
+
+        List<Range> domain = Range.intersection(this.numerator.getDomain(), this.denominator.getDomain());
+        for (final double zero : zeros) {
+            domain = domain.stream()
+                    .flatMap(range -> Range.rangeExcept(zero, range).stream())
+                    .filter(range -> range.getLowerBound() < range.getUpperBound()
+                            || (range.isIncludeLowerBound() && range.isIncludeUpperBound()))
+                    .toList();
+        }
+        return domain;
     }
 
     @Override
@@ -239,12 +265,17 @@ public class RationalFunction implements Function {
 
     @Override
     public double getMaxValue(Range range) {
-        final Range overlap = range.intersection(this.getDomain().get(0));
+        // Sampled every 0.01 over each part of the range inside the domain, skipping excluded points
         double maxValue = Double.NEGATIVE_INFINITY;
-        for (double i = overlap.getLowerBound(); i <= overlap.getUpperBound(); i += 0.01) {
-            final double value = this.evaluate(i);
-            if (value > maxValue) {
-                maxValue = value;
+        for (final Range part : Range.intersection(List.of(range), this.getDomain())) {
+            for (double i = part.getLowerBound(); i <= part.getUpperBound(); i += 0.01) {
+                if (!part.includes(i)) {
+                    continue;
+                }
+                final double value = this.evaluate(i);
+                if (value > maxValue) {
+                    maxValue = value;
+                }
             }
         }
         return maxValue;
@@ -258,12 +289,17 @@ public class RationalFunction implements Function {
 
     @Override
     public double getMinValue(Range range) {
-        final Range overlap = range.intersection(this.getDomain().get(0));
+        // Sampled every 0.01 over each part of the range inside the domain, skipping excluded points
         double minValue = Double.POSITIVE_INFINITY;
-        for (double i = overlap.getLowerBound(); i <= overlap.getUpperBound(); i += 0.01) {
-            final double value = this.evaluate(i);
-            if (value < minValue) {
-                minValue = value;
+        for (final Range part : Range.intersection(List.of(range), this.getDomain())) {
+            for (double i = part.getLowerBound(); i <= part.getUpperBound(); i += 0.01) {
+                if (!part.includes(i)) {
+                    continue;
+                }
+                final double value = this.evaluate(i);
+                if (value < minValue) {
+                    minValue = value;
+                }
             }
         }
         return minValue;

@@ -178,6 +178,127 @@ public class PolynomialFunction implements Function {
     }
 
     /**
+     * The distinct real roots of a polynomial, in increasing order. Degrees 1 and 2 use the
+     * exact formulas. A higher degree is solved from its derivative: between two neighbouring
+     * roots of p' the polynomial is monotonic, so it has at most one root there, found by
+     * bisection; a root of p' where p is also 0 (a repeated root) is kept too. The search runs
+     * inside the Cauchy bound 1 + max |a_i / a_n|, which holds every real root.
+     * @param polynomial -> the polynomial to solve
+     * @return the real roots, each once; empty for a nonzero constant
+     * @throws ArithmeticException for the zero polynomial, which is 0 everywhere
+     */
+    public static List<Double> realRoots(final PolynomialFunction polynomial) {
+        final double[] coefficients = new double[polynomial.getTerms().stream()
+                .mapToInt(PolynomialTerm::getExponent).max().orElse(0) + 1];
+        polynomial.getTerms().forEach(term -> coefficients[term.getExponent()] += term.getCoefficient());
+        int degree = coefficients.length - 1;
+        while (degree >= 0 && coefficients[degree] == 0) {
+            degree--;
+        }
+        if (degree < 0) {
+            throw new ArithmeticException("The zero polynomial is 0 everywhere, so it has no isolated roots.");
+        }
+        final double[] trimmed = new double[degree + 1];
+        System.arraycopy(coefficients, 0, trimmed, 0, degree + 1);
+        return realRoots(trimmed);
+    }
+
+    /** realRoots on coefficients indexed by exponent, with a nonzero leading coefficient. */
+    private static List<Double> realRoots(final double[] c) {
+        final int degree = c.length - 1;
+        final List<Double> roots = new ArrayList<>();
+        if (degree == 0) {
+            return roots;
+        }
+        if (degree == 1) {
+            roots.add(-c[0] / c[1] + 0.0);
+            return roots;
+        }
+        if (degree == 2) {
+            final double discriminant = c[1] * c[1] - 4 * c[2] * c[0];
+            if (discriminant == 0) {
+                roots.add(-c[1] / (2 * c[2]) + 0.0);
+            } else if (discriminant > 0) {
+                // The stable form, which avoids subtracting two close numbers
+                final double q = -0.5 * (c[1] + Math.copySign(Math.sqrt(discriminant), c[1]));
+                roots.add(q / c[2] + 0.0);
+                roots.add(q == 0 ? 0.0 : c[0] / q + 0.0);
+            }
+            roots.sort(Double::compare);
+            return roots;
+        }
+
+        final double[] derivative = new double[degree];
+        for (int i = 1; i <= degree; i++) {
+            derivative[i - 1] = i * c[i];
+        }
+        double bound = 0;
+        for (int i = 0; i < degree; i++) {
+            bound = Math.max(bound, Math.abs(c[i] / c[degree]));
+        }
+        bound += 1;
+
+        final List<Double> points = new ArrayList<>();
+        points.add(-bound);
+        points.addAll(realRoots(derivative));
+        points.add(bound);
+        for (int i = 0; i < points.size(); i++) {
+            final double point = points.get(i);
+            if (i > 0 && i < points.size() - 1 && isRoot(c, point)) {
+                roots.add(point + 0.0);
+            }
+            if (i < points.size() - 1) {
+                final double next = points.get(i + 1);
+                final double left = evaluate(c, point);
+                final double right = evaluate(c, next);
+                // A sign change with no root at either end: exactly one root inside
+                if (left * right < 0 && !isRoot(c, point) && !isRoot(c, next)) {
+                    roots.add(bisect(c, point, next, left) + 0.0);
+                }
+            }
+        }
+        roots.sort(Double::compare);
+        return roots;
+    }
+
+    /** Whether p(x) is 0 up to rounding: within 1e-9 of the size of the terms at x. */
+    private static boolean isRoot(final double[] c, final double x) {
+        double scale = 0;
+        for (int i = 0; i < c.length; i++) {
+            scale += Math.abs(c[i] * Math.pow(x, i));
+        }
+        return Math.abs(evaluate(c, x)) <= 1e-9 * scale;
+    }
+
+    private static double evaluate(final double[] c, final double x) {
+        double value = 0;
+        for (int i = c.length - 1; i >= 0; i--) {
+            value = value * x + c[i];
+        }
+        return value;
+    }
+
+    /** Bisects [low, high], where p changes sign, down to the precision of a double. */
+    private static double bisect(final double[] c, double low, double high, final double lowValue) {
+        final boolean lowIsNegative = lowValue < 0;
+        while (true) {
+            final double middle = low + (high - low) / 2;
+            if (middle <= low || middle >= high) {
+                return middle;
+            }
+            final double value = evaluate(c, middle);
+            if (value == 0) {
+                return middle;
+            }
+            if ((value < 0) == lowIsNegative) {
+                low = middle;
+            } else {
+                high = middle;
+            }
+        }
+    }
+
+    /**
      * Creates the constant polynomial p(varName) = value, a single term of degree 0.
      * A value of 0 gives the zero polynomial, which has no terms.
      * @param value -> the constant value
