@@ -6,6 +6,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Functi
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.CompositeFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.RationalFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.InequalityType;
 import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.PolynomialInequality;
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
@@ -202,10 +203,35 @@ public class RadicalFunction implements Function {
                 .build();
     }
 
+    /**
+     * Antiderivative when the body is linear, g = ax + b (a PolynomialFunction of degree at most 1,
+     * or a ConstantFunction). With a ≠ 0, the constant of integration left out:
+     * ∫ⁿ√g = n / ((n + 1)a) · g · ⁿ√g, which is g^((n + 1)/n) scaled. For an odd root this also
+     * holds where g is negative, since g · ⁿ√g = |g|^((n + 1)/n).
+     * With a = 0 the function is the constant ⁿ√b, and the antiderivative is ⁿ√b · x.
+     * Other bodies (such as √(x² + 1)) throw; their definite integrals still use the numeric fallback.
+     * @throws UnsupportedOperationException when the body is not linear
+     * @throws ArithmeticException when the root is even and the body is a negative constant,
+     * so the function is defined nowhere
+     */
     @Override
     public Function integral() {
-        // TODO: Implement integral for RadicalFunction
-        throw new UnsupportedOperationException("Unimplemented method 'integral'");
+        final double slope = PolynomialFunction.linearSlope(this.body).orElseThrow(() -> new UnsupportedOperationException(
+                "Indefinite integral of a radical is only implemented for a linear body (ax + b)"));
+        final String name = "∫" + this.funcName;
+        if (slope == 0) {
+            final double value = this.evaluate(0.0);
+            if (Double.isNaN(value)) {
+                throw new ArithmeticException("An even root of a negative constant is undefined everywhere: " + this.printFunc());
+            }
+            final List<PolynomialTerm> terms = new LinkedList<>();
+            terms.add(new PolynomialTerm(value, this.varName, 1));
+            return new PolynomialFunction(terms, name, this.varName, true);
+        }
+        return new CompositeFunction(name, List.of(
+                PolynomialFunction.constant(rootIndex / ((rootIndex + 1) * slope), name, this.varName),
+                this.body.deepCopy(this.body.getFuncName()),
+                this.deepCopy(this.funcName)));
     }
 
 
