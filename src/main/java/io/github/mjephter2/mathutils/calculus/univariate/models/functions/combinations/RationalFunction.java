@@ -77,9 +77,34 @@ public class RationalFunction implements Function {
     }
 
     @Override
+    /**
+     * Simplifies the numerator and the denominator. When both are constants the result is the
+     * ConstantFunction of their quotient (±∞ or NaN for a zero denominator, as evaluate gives);
+     * when only the denominator is the constant 1 the result is the numerator. Otherwise the
+     * result is the quotient of the simplified parts. Common factors are not cancelled, since
+     * that would change the domain.
+     */
     public Function simplify() {
-        // TODO: Implement 'simplify' for RationalFunction
-        throw new UnsupportedOperationException("Unimplemented method 'simplify'");
+        final Function simplifiedNumerator = this.numerator.simplify();
+        final Function simplifiedDenominator = this.denominator.simplify();
+        if (simplifiedDenominator instanceof ConstantFunction) {
+            final double denominatorValue = simplifiedDenominator.evaluate();
+            if (simplifiedNumerator instanceof ConstantFunction) {
+                return ConstantFunction.builder()
+                        .funcName(this.funcName)
+                        .value(simplifiedNumerator.evaluate() / denominatorValue)
+                        .build();
+            }
+            if (denominatorValue == 1) {
+                return simplifiedNumerator;
+            }
+        }
+        return RationalFunction.builder()
+                .funcName(this.funcName)
+                .varName(this.varName)
+                .numerator(simplifiedNumerator)
+                .denominator(simplifiedDenominator)
+                .build();
     }
 
     @Override

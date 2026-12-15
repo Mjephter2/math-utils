@@ -62,9 +62,23 @@ public final class AbsoluteValueFunction implements Function {
     }
 
     @Override
+    /**
+     * |c| for a constant inner function c, as a ConstantFunction; otherwise the absolute value of
+     * the simplified inner function.
+     */
     public Function simplify() {
-        // TODO: Implement simplify for AbsoluteValueFunction
-        throw new UnsupportedOperationException("Unimplemented method 'simplify' for AbsoluteValueFunction");
+        final Function inner = this.innerFunction.simplify();
+        if (inner instanceof ConstantFunction) {
+            return ConstantFunction.builder()
+                    .funcName(this.funcName)
+                    .value(Math.abs(inner.evaluate()))
+                    .build();
+        }
+        return AbsoluteValueFunction.builder()
+                .funcName(this.funcName)
+                .varName(this.varName)
+                .innerFunction(inner)
+                .build();
     }
 
     /**

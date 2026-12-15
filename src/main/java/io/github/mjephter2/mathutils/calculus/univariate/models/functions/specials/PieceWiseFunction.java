@@ -117,9 +117,22 @@ public class PieceWiseFunction implements Function {
     }
 
     @Override
+    /**
+     * Simplifies every piece, keeping its range. A single piece over all real numbers simplifies
+     * to that piece itself.
+     * @throws IllegalStateException when two pieces simplify to equal functions, which one map
+     * can't hold
+     */
     public Function simplify() {
-        // TODO: Implement simplify for PieceWiseFunction
-        throw new UnsupportedOperationException("Unimplemented method 'simplify'");
+        final Map<Function, Range> simplifiedPieces = new LinkedHashMap<>();
+        this.functionsToRangesMap.forEach((piece, range) -> simplifiedPieces.put(piece.simplify(), range));
+        if (simplifiedPieces.size() != this.functionsToRangesMap.size()) {
+            throw new IllegalStateException("Two pieces simplify to equal functions: " + this.printFunc());
+        }
+        if (simplifiedPieces.size() == 1 && simplifiedPieces.values().iterator().next().equals(Range.all())) {
+            return simplifiedPieces.keySet().iterator().next();
+        }
+        return new PieceWiseFunction(this.funcName, this.varName, simplifiedPieces, this.isIndefiniteIntegral);
     }
 
     @Override
