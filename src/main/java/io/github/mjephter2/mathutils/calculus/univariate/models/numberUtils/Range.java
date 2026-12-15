@@ -234,7 +234,7 @@ public class Range implements Comparable {
             }
         }
 
-        final List<Range> ranges = new java.util.ArrayList<>();
+        final List<Range> ranges = new ArrayList<>();
         for (int i = 0; i < sortedBounds.size() - 1; i += 1) {
             ranges.add(new Range(sortedBounds.get(i), sortedBounds.get(i + 1), !sortedBounds.get(i).isInfinite(), !sortedBounds.get(i).isInfinite() && (i == sortedBounds.size() - 2)));
         }
@@ -303,6 +303,66 @@ public class Range implements Comparable {
      */
     private static int compareBounds(final double first, final double second) {
         return first == second ? 0 : (first < second ? -1 : 1);
+    }
+
+    /**
+     * The values in both lists of ranges: every non-empty pairwise intersection, merged with
+     * {@link #union(List)}. An empty list means no values, so it gives an empty result.
+     * @param first - one set of values, as a list of ranges
+     * @param second - the other set of values, as a list of ranges
+     * @return the common values, as sorted ranges that neither overlap nor touch
+     */
+    public static List<Range> intersection(final List<Range> first, final List<Range> second) {
+        final List<Range> overlaps = new ArrayList<>();
+        for (final Range a : first) {
+            for (final Range b : second) {
+                final Range overlap = a.intersection(b);
+                if (overlap != null) {
+                    overlaps.add(overlap);
+                }
+            }
+        }
+        return union(overlaps);
+    }
+
+    /**
+     * The values in any of the ranges, as sorted ranges that neither overlap nor touch.
+     * Ranges that overlap, or that meet at a bound one of them includes (such as (-∞, 0) and
+     * [0, ∞)), are merged into one; ranges that meet at a bound neither includes (such as
+     * (-∞, 0) and (0, ∞)) stay apart.
+     * @param ranges - the ranges to merge
+     * @return the merged ranges, sorted by lower bound
+     */
+    public static List<Range> union(final List<Range> ranges) {
+        final List<Range> sorted = new ArrayList<>(ranges);
+        sorted.sort((a, b) -> {
+            final int byLower = compareBounds(a.lowerBound, b.lowerBound);
+            if (byLower != 0) {
+                return byLower;
+            }
+            return Boolean.compare(b.includeLowerBound, a.includeLowerBound);
+        });
+        final List<Range> merged = new ArrayList<>();
+        for (final Range next : sorted) {
+            if (merged.isEmpty()) {
+                merged.add(next);
+                continue;
+            }
+            final Range last = merged.get(merged.size() - 1);
+            final int gap = compareBounds(next.lowerBound, last.upperBound);
+            final boolean joins = gap < 0 || (gap == 0 && (last.includeUpperBound || next.includeLowerBound));
+            if (!joins) {
+                merged.add(next);
+                continue;
+            }
+            final int upperComparison = compareBounds(next.upperBound, last.upperBound);
+            final double upper = upperComparison > 0 ? next.upperBound : last.upperBound;
+            final boolean includeUpper = upperComparison > 0 ? next.includeUpperBound
+                    : upperComparison < 0 ? last.includeUpperBound
+                    : last.includeUpperBound || next.includeUpperBound;
+            merged.set(merged.size() - 1, new Range(last.lowerBound, upper, last.includeLowerBound, includeUpper));
+        }
+        return merged;
     }
 
     /**

@@ -41,9 +41,14 @@ public class ComplexFunction implements Function {
     }
 
     @Override
+    /**
+     * Where every term is defined: the intersection of the terms' domains.
+     * @throws UnsupportedOperationException when a term's domain is not implemented
+     */
     public List<Range> getDomain() {
-        // TODO: Implement domain for ComplexFunction
-        throw new UnsupportedOperationException("Unimplemented method 'getDomain'");
+        return this.functions.stream()
+                .map(Function::getDomain)
+                .reduce(List.of(Range.all()), Range::intersection);
     }
 
     @Override
