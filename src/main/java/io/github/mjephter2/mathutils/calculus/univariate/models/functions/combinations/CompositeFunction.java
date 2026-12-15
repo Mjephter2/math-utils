@@ -233,10 +233,51 @@ public class CompositeFunction implements Function {
                 .build();
     }
 
+    /**
+     * Antiderivative of the product, the constant of integration left out, in two cases:
+     * <ul>
+     *   <li>Every factor is a constant or a polynomial: the factors are multiplied into one
+     *   polynomial and integrated.</li>
+     *   <li>One factor is of another type, g, and the rest multiply to a constant c (constant
+     *   factors, or polynomials of degree 0): ∫c·g = c·∫g, using g's own indefinite integral.</li>
+     * </ul>
+     * Other products (such as x·sin x, which needs integration by parts) throw; their definite
+     * integrals still use the numeric fallback.
+     * The result is a CompositeFunction named ∫f (with the polynomial as its only factor in the
+     * first case), so that a sum of products ({@link ComplexFunction}) integrates term by term.
+     * @throws UnsupportedOperationException for other products, or when g has no indefinite integral
+     */
     @Override
     public CompositeFunction integral() {
-        // TODO: Implement integral for CompositeFunction
-        throw new UnsupportedOperationException("Unimplemented method 'integral'");
+        final String name = "∫" + this.funcName;
+        final String variable = this.allFactors().map(Function::getVarName).filter(Objects::nonNull)
+                .findFirst().orElse("x");
+        double constant = 1;
+        PolynomialFunction polynomial = PolynomialFunction.constant(1, name, variable);
+        final List<Function> others = new LinkedList<>();
+        for (final Function factor : this.allFactors().toList()) {
+            if (factor instanceof ConstantFunction) {
+                constant *= factor.evaluate();
+            } else if (factor instanceof PolynomialFunction polynomialFactor) {
+                polynomial = polynomial.multiplyBy(polynomialFactor);
+            } else {
+                others.add(factor);
+            }
+        }
+        if (others.isEmpty()) {
+            final PolynomialFunction product = polynomial.multiplyBy(PolynomialFunction.constant(constant, name, variable));
+            final PolynomialFunction antiderivative = new PolynomialFunction(
+                    ((PolynomialFunction) product.integral()).getTerms(), name, variable, true);
+            return new CompositeFunction(name, List.of(antiderivative));
+        }
+        if (others.size() == 1 && polynomial.getDegree() <= 0) {
+            final double scale = constant * polynomial.evaluate(0.0);
+            final Function antiderivative = others.get(0).integral();
+            return new CompositeFunction(name, List.of(PolynomialFunction.constant(scale, name, variable), antiderivative));
+        }
+        throw new UnsupportedOperationException(
+                "Indefinite integral of a product is only implemented for polynomials, or a constant times one other function; "
+                        + "got " + this.printFunc());
     }
 
 
