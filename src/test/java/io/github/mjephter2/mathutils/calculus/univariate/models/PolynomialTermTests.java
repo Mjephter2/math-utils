@@ -101,11 +101,14 @@ public class PolynomialTermTests {
 
     @Test
     public void terms_multiply_succeeds() {
-        PolynomialTerm term1 = this.sampleTerms()[0];
-        term1.multiplyBy(this.sampleTerms()[1]);
-        assertEquals("x", term1.getVarName());
-        assertEquals(21.0, term1.getCoefficient());
-        assertEquals(5, term1.getExponent());
+        final PolynomialTerm term1 = this.sampleTerms()[0];
+        final PolynomialTerm product = term1.multiplyBy(this.sampleTerms()[1]);
+        assertEquals("x", product.getVarName());
+        assertEquals(21.0, product.getCoefficient());
+        assertEquals(5, product.getExponent());
+        // term1 itself is unchanged
+        assertEquals(3.0, term1.getCoefficient());
+        assertEquals(2, term1.getExponent());
     }
 
     @Test

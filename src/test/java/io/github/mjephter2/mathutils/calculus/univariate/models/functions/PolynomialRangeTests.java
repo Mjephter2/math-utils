@@ -249,15 +249,6 @@ public class PolynomialRangeTests {
         }
 
         @Test
-        void editingACopiedTermDoesNotChangeThePolynomial() {
-            // getTerms hands out copies: changing one leaves x² - 4x + 7 and its minimum 3 alone
-            final PolynomialFunction p = polynomial(1, -4, 7);
-            p.getTerms().get(0).setCoefficient(-100);
-            assertEquals(3.0, p.getMinValue(), DELTA);
-            assertEquals(7.0, p.evaluate(0.0), DELTA);
-        }
-
-        @Test
         void termListCannotBeChanged() {
             final PolynomialFunction p = polynomial(1, -4, 7);
             assertThrows(UnsupportedOperationException.class,
@@ -266,13 +257,11 @@ public class PolynomialRangeTests {
 
         @Test
         void termsPassedInAreNotKept() {
-            // changing the list or a term after building leaves the polynomial alone
+            // changing the list after building leaves the polynomial alone (terms cannot change)
             final LinkedList<PolynomialTerm> terms = new LinkedList<>();
-            final PolynomialTerm square = new PolynomialTerm(1, "x", 2);
-            terms.add(square);
+            terms.add(new PolynomialTerm(1, "x", 2));
             final PolynomialFunction p = new PolynomialFunction(terms, "p", "x");
             terms.add(new PolynomialTerm(-50, "x", 0));
-            square.setCoefficient(-1);
             assertEquals(0.0, p.getMinValue(), DELTA);
             assertEquals(4.0, p.evaluate(2.0), DELTA);
         }
