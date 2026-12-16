@@ -74,7 +74,7 @@ public class RationalFunctionTests {
     public void exception_test() {
         final RationalFunction rat = RationalFunction.builder().build();
 
-        assertThrows(UnsupportedOperationException.class, rat::getRange);
+        // getRange is now exact for polynomial and constant parts; see RationalRangeTests.
         assertThrows(UnsupportedOperationException.class, rat::integral);
         // The definite integral now has a numeric fallback; see DefiniteIntegralFallbackTests.
         // limit now has a numeric fallback; see LimitFallbackTests.

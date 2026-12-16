@@ -14,6 +14,8 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -91,10 +93,213 @@ public class RationalFunction implements Function {
         return domain;
     }
 
+    /**
+     * The exact set of values of p / q for a polynomial or constant numerator and denominator.
+     * On each part of the domain (between two zeros of q) the function is continuous, and it
+     * only turns where the numerator of its derivative, p'q - pq', is 0. So each part's values
+     * run from the smallest to the largest of: the values at those turning points (reached), and
+     * the limits at the ends of the part (not reached), which are ±∞ at a pole, the value of the
+     * reduced fraction at a hole such as x = 1 in (x² - 1)/(x - 1), and the ratio of the leading
+     * terms at ±∞. For example, 1/x gives (-∞, 0) ∪ (0, ∞) and x²/(x² + 1) gives [0, 1).
+     * @throws UnsupportedOperationException when the numerator or the denominator is not a
+     *     polynomial or a constant
+     */
     @Override
     public List<Range> getRange() {
-        // TODO: Implement range for RationalFunction
-        throw new UnsupportedOperationException("Unimplemented method 'getRange'");
+        final double[] p = polynomialCoefficients(this.numerator);
+        final double[] q = polynomialCoefficients(this.denominator);
+        if (p == null || q == null) {
+            throw new UnsupportedOperationException("getRange is only implemented for polynomial and constant"
+                    + " numerators and denominators, not " + this.numerator.getFuncType()
+                    + " / " + this.denominator.getFuncType());
+        }
+        if (q.length == 0) {
+            return List.of();
+        }
+        if (p.length == 0) {
+            return List.of(Range.singleton(0.0));
+        }
+        // p'q - pq', whose roots are the turning points
+        final double[] slopeNumerator = subtract(multiply(derivative(p), q), multiply(p, derivative(q)));
+        final List<Double> turningPoints = slopeNumerator.length == 0
+                ? List.of() : PolynomialFunction.realRoots(polynomial(slopeNumerator));
+
+        final List<Range> values = new ArrayList<>();
+        for (final Range part : this.getDomain()) {
+            values.add(valuesOn(part, p, q, turningPoints));
+        }
+        return Range.union(values);
+    }
+
+    /** The values of p / q on one part of the domain, where q has no zero. */
+    private static Range valuesOn(final Range part, final double[] p, final double[] q, final List<Double> turningPoints) {
+        final double lower = part.getLowerBound();
+        final double upper = part.getUpperBound();
+        if (lower == upper) {
+            return Range.singleton(evaluate(p, lower) / evaluate(q, lower) + 0.0);
+        }
+        // each candidate: {value, 1 if reached}
+        final List<double[]> candidates = new ArrayList<>();
+        candidates.add(new double[] {limitAt(p, q, lower, 1), part.isIncludeLowerBound() ? 1 : 0});
+        candidates.add(new double[] {limitAt(p, q, upper, -1), part.isIncludeUpperBound() ? 1 : 0});
+        for (final double point : turningPoints) {
+            if (point > lower && point < upper) {
+                candidates.add(new double[] {evaluate(p, point) / evaluate(q, point), 1});
+            }
+        }
+        double min = Double.POSITIVE_INFINITY;
+        double max = Double.NEGATIVE_INFINITY;
+        for (final double[] candidate : candidates) {
+            min = Math.min(min, candidate[0]);
+            max = Math.max(max, candidate[0]);
+        }
+        if (min == max) {
+            // constant on this part, such as (2x + 2)/(x + 1)
+            return Range.singleton(min + 0.0);
+        }
+        boolean includeMin = false;
+        boolean includeMax = false;
+        for (final double[] candidate : candidates) {
+            final boolean reached = candidate[1] == 1;
+            includeMin |= reached && sameValue(candidate[0], min);
+            includeMax |= reached && sameValue(candidate[0], max);
+        }
+        return new Range(min + 0.0, max + 0.0, includeMin && Double.isFinite(min), includeMax && Double.isFinite(max));
+    }
+
+    /**
+     * The limit of p / q at a bound, approached from the right (side 1) or the left (side -1).
+     * At ±∞ it is the limit of the ratio of the leading terms. At a finite point a it divides
+     * (x - a) out of p and q as many times as each has it as a root, so p / q is
+     * (p₁(a) / q₁(a)) · (x - a)^k there: 0 for k > 0, p₁(a) / q₁(a) for k = 0, and ±∞ for k < 0.
+     */
+    private static double limitAt(final double[] p, final double[] q, final double bound, final int side) {
+        if (Double.isInfinite(bound)) {
+            final int power = (p.length - 1) - (q.length - 1);
+            final double ratio = p[p.length - 1] / q[q.length - 1];
+            if (power < 0) {
+                return 0.0;
+            }
+            if (power == 0) {
+                return ratio;
+            }
+            final boolean flips = bound < 0 && power % 2 == 1;
+            return (ratio > 0) != flips ? Double.POSITIVE_INFINITY : Double.NEGATIVE_INFINITY;
+        }
+        double[] reducedP = p;
+        double[] reducedQ = q;
+        int power = 0;
+        while (reducedP.length > 1 && isRoot(reducedP, bound)) {
+            reducedP = divideByRoot(reducedP, bound);
+            power++;
+        }
+        while (reducedQ.length > 1 && isRoot(reducedQ, bound)) {
+            reducedQ = divideByRoot(reducedQ, bound);
+            power--;
+        }
+        final double ratio = evaluate(reducedP, bound) / evaluate(reducedQ, bound);
+        if (power > 0) {
+            return 0.0;
+        }
+        if (power == 0) {
+            return ratio;
+        }
+        // (x - a)^power is negative just left of a when the power is odd
+        final boolean flips = side < 0 && power % 2 != 0;
+        return (ratio > 0) != flips ? Double.POSITIVE_INFINITY : Double.NEGATIVE_INFINITY;
+    }
+
+    /** Whether two values are equal up to rounding (exactly equal when either is infinite). */
+    private static boolean sameValue(final double first, final double second) {
+        if (Double.isInfinite(first) || Double.isInfinite(second)) {
+            return first == second;
+        }
+        return Math.abs(first - second) <= 1e-12 * Math.max(1, Math.max(Math.abs(first), Math.abs(second)));
+    }
+
+    /** Whether a is a root of the polynomial, up to rounding relative to the size of its terms. */
+    private static boolean isRoot(final double[] c, final double a) {
+        double scale = 0;
+        double power = 1;
+        for (final double coefficient : c) {
+            scale += Math.abs(coefficient * power);
+            power *= a;
+        }
+        return Math.abs(evaluate(c, a)) <= 1e-9 * scale;
+    }
+
+    /** The quotient of the polynomial by (x - a), dropping the (near zero) remainder. */
+    private static double[] divideByRoot(final double[] c, final double a) {
+        final double[] quotient = new double[c.length - 1];
+        double carry = 0;
+        for (int i = c.length - 1; i >= 1; i--) {
+            carry = c[i] + carry * a;
+            quotient[i - 1] = carry;
+        }
+        return quotient;
+    }
+
+    private static double evaluate(final double[] c, final double x) {
+        double value = 0;
+        for (int i = c.length - 1; i >= 0; i--) {
+            value = value * x + c[i];
+        }
+        return value;
+    }
+
+    private static double[] derivative(final double[] c) {
+        if (c.length <= 1) {
+            return new double[0];
+        }
+        final double[] derivative = new double[c.length - 1];
+        for (int i = 1; i < c.length; i++) {
+            derivative[i - 1] = i * c[i];
+        }
+        return derivative;
+    }
+
+    private static double[] multiply(final double[] a, final double[] b) {
+        if (a.length == 0 || b.length == 0) {
+            return new double[0];
+        }
+        final double[] product = new double[a.length + b.length - 1];
+        for (int i = 0; i < a.length; i++) {
+            for (int j = 0; j < b.length; j++) {
+                product[i + j] += a[i] * b[j];
+            }
+        }
+        return product;
+    }
+
+    private static double[] subtract(final double[] a, final double[] b) {
+        final double[] difference = new double[Math.max(a.length, b.length)];
+        for (int i = 0; i < difference.length; i++) {
+            difference[i] = (i < a.length ? a[i] : 0) - (i < b.length ? b[i] : 0);
+        }
+        return trimmed(difference);
+    }
+
+    /** The coefficients without zero leading ones; empty for the zero polynomial. */
+    private static double[] trimmed(final double[] c) {
+        int length = c.length;
+        while (length > 0 && c[length - 1] == 0) {
+            length--;
+        }
+        return Arrays.copyOf(c, length);
+    }
+
+    private PolynomialFunction polynomial(final double[] c) {
+        return polynomial(c, this.varName);
+    }
+
+    private static PolynomialFunction polynomial(final double[] c, final String varName) {
+        final List<PolynomialTerm> terms = new LinkedList<>();
+        for (int k = c.length - 1; k >= 0; k--) {
+            if (c[k] != 0) {
+                terms.add(new PolynomialTerm(c[k], varName, k));
+            }
+        }
+        return new PolynomialFunction(terms, "p", varName);
     }
 
     @Override
@@ -198,23 +403,34 @@ public class RationalFunction implements Function {
      * @throws UnsupportedOperationException for any other numerator
      */
     private static double[] coefficientsLowToHigh(final Function numerator) {
-        if (numerator instanceof ConstantFunction) {
-            return new double[]{numerator.evaluate()};
-        }
-        if (!(numerator instanceof PolynomialFunction polynomial)) {
+        final double[] coefficients = polynomialCoefficients(numerator);
+        if (coefficients == null) {
             throw new UnsupportedOperationException(
                     "Indefinite integral of a rational function is only implemented for a polynomial numerator");
         }
+        return coefficients.length == 0 ? new double[]{0.0} : coefficients;
+    }
+
+    /**
+     * The coefficients of a polynomial or constant, indexed by exponent, without zero leading
+     * ones (empty for 0); null for any other function, or a polynomial with a negative exponent.
+     */
+    private static double[] polynomialCoefficients(final Function function) {
+        if (function instanceof ConstantFunction) {
+            return trimmed(new double[]{function.evaluate()});
+        }
+        if (!(function instanceof PolynomialFunction polynomial)) {
+            return null;
+        }
         final int degree = polynomial.getTerms().stream().mapToInt(PolynomialTerm::getExponent).max().orElse(0);
-        final double[] coefficients = new double[degree + 1];
+        final double[] coefficients = new double[Math.max(degree, 0) + 1];
         for (final PolynomialTerm term : polynomial.getTerms()) {
             if (term.getExponent() < 0) {
-                throw new UnsupportedOperationException(
-                        "Indefinite integral of a rational function is only implemented for a polynomial numerator");
+                return null;
             }
             coefficients[term.getExponent()] += term.getCoefficient();
         }
-        return coefficients;
+        return trimmed(coefficients);
     }
 
     /** scale · ∫ of the polynomial with the given coefficients (indexed by exponent). */
