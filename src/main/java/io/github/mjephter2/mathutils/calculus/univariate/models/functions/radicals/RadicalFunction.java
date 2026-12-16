@@ -14,6 +14,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Rang
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -108,8 +109,17 @@ public class RadicalFunction implements Function {
     }
 
     /**
-     * Implemented only for functions with polynomial body
-     * TODO: Implement for other types of functions
+     * Where the root is defined. An odd root is defined wherever the body is. An even root needs
+     * the body to be 0 or more:
+     * <ul>
+     *   <li>a linear or polynomial body, or a product of polynomials and constants: solved exactly,
+     *   so √(x² - 4) and √((x - 2)(x + 2)) give (-∞, -2] ∪ [2, ∞);</li>
+     *   <li>any other body whose values ({@link Function#getRange()}) are all 0 or more: the
+     *   body's domain, so √(2^x) gives (-∞, ∞) and √(ln(x² + 1)) gives (-∞, ∞);</li>
+     *   <li>any other body whose values are all below 0: nowhere, so √(-2^x) gives nothing.</li>
+     * </ul>
+     * @throws UnsupportedOperationException for an even root of a non-polynomial body that is
+     * negative in some places and not in others, such as √(sin x), or whose range is not known
      */
     @Override
     public List<Range> getDomain() {
@@ -119,19 +129,47 @@ public class RadicalFunction implements Function {
             if (slope.isPresent()) {
                 return linearBodyDomain(slope.getAsDouble(), body.evaluate(0.0));
             }
-            if (body instanceof PolynomialFunction polyBody) {
+            final Optional<PolynomialFunction> polynomialBody = body instanceof PolynomialFunction polynomial
+                    ? Optional.of(polynomial)
+                    : body instanceof CompositeFunction product ? product.asPolynomial() : Optional.empty();
+            if (polynomialBody.isPresent()) {
+                final PolynomialFunction polyBody = polynomialBody.get();
                 final PolynomialInequality equation = new PolynomialInequality(InequalityType.GREATER_THAN_OR_EQUAL_TO, polyBody, new PolynomialFunction(
                         new LinkedList<>(), "tempEquation", this.varName));
                 equation.solve();
                 return equation.getSolution();
             } else {
-                throw new UnsupportedOperationException("RadicalFunction Domain is not implemented for this type of inner function. " +
-                        "Provided function: " + this.printFunc());
+                return nonPolynomialBodyDomain();
             }
         } else {
             // Odd root: defined wherever the body is
             return body.getDomain();
         }
+    }
+
+    /**
+     * The domain of an even root of a body that is not a polynomial, from the body's range: all of
+     * the body's domain when the body is never negative, nothing when it is always negative.
+     */
+    private List<Range> nonPolynomialBodyDomain() {
+        final List<Range> bodyRange;
+        try {
+            bodyRange = this.body.getRange();
+        } catch (final UnsupportedOperationException e) {
+            throw new UnsupportedOperationException("The domain of " + this.printFunc() + " needs the values of its body,"
+                    + " which are not known exactly", e);
+        }
+        final boolean neverNegative = bodyRange.stream().allMatch(range -> range.getLowerBound() >= 0);
+        if (neverNegative) {
+            return this.body.getDomain();
+        }
+        final boolean alwaysNegative = bodyRange.stream().allMatch(range -> range.getUpperBound() < 0
+                || (range.getUpperBound() == 0 && !range.isIncludeUpperBound()));
+        if (alwaysNegative) {
+            return List.of();
+        }
+        throw new UnsupportedOperationException("The domain of " + this.printFunc() + " is only implemented when its body"
+                + " is a polynomial, never negative, or always negative");
     }
 
     /**
