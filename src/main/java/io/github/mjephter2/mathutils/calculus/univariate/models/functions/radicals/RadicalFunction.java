@@ -11,6 +11,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.Ine
 import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.PolynomialInequality;
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
 
+import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.OptionalDouble;
@@ -145,14 +146,26 @@ public class RadicalFunction implements Function {
         return List.of(slope > 0 ? Range.atLeast(root) : Range.atMost(root));
     }
 
+    /**
+     * The body's range mapped through the nth root, which is increasing, so each range of the
+     * body maps to one range with its bounds kept. An even root only sees the part of the
+     * body's range that is 0 or more: √(x² + 4) gives [2, ∞), and √(-x² - 1) gives nothing.
+     */
     @Override
     public List<Range> getRange() {
+        List<Range> bodyRange = this.body.getRange();
         if (rootIndex % 2 == 0) {
-            // Even root
-            return List.of(Range.allPositive(true));
-        } else {
-            return List.of(Range.all());
+            bodyRange = Range.intersection(bodyRange, List.of(Range.atLeast(0)));
         }
+        final List<Range> mapped = new ArrayList<>();
+        for (final Range range : bodyRange) {
+            final double low = nthRoot(range.getLowerBound(), rootIndex);
+            final double high = nthRoot(range.getUpperBound(), rootIndex);
+            mapped.add(new Range(low, high,
+                    range.isIncludeLowerBound() && Double.isFinite(low),
+                    range.isIncludeUpperBound() && Double.isFinite(high)));
+        }
+        return Range.union(mapped);
     }
 
     @Override
