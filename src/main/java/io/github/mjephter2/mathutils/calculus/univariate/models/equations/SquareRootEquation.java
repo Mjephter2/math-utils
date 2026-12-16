@@ -6,59 +6,110 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.equations.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.CompositeFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radicals.SquareRootFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.InequalityType;
+import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.PolynomialInequality;
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
 
 import java.util.HashMap;
-import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
+/**
+ * An equation √p = q, solved by squaring both sides. Squaring can add false solutions (where
+ * √p = -q), so every candidate is checked in the original equation and kept only when both sides
+ * are defined there and equal: √(x + 2) = x gives 2 but not -1.
+ * <p>
+ * The body p and the right side q can each be a polynomial, a constant, or a product of
+ * polynomials and constants. The right side can also be the square root of one of those, when
+ * the equation becomes p = q.
+ * </p>
+ * <p>
+ * The solutions map each root, as a single-point range, to its multiplicity in the squared
+ * equation. When the squared equation holds for every x (as for √(x²) = x), the solutions are the
+ * ranges where the original equation holds, each mapped to -1, as in {@link GeneralEquation}.
+ * </p>
+ */
 @Builder
 @Getter
 public class SquareRootEquation implements Equation {
+
+    private static final double TOLERANCE = 1e-9;
 
     private final SquareRootFunction leftSide;
     private final Function rightSide;
     private HashMap<Range, Integer> solutions;
 
+    /**
+     * @throws UnsupportedOperationException when the body or the right side is not one of the
+     * supported kinds
+     */
     @Override
     public void solve() {
-        // TODO: Implement SquareRootEquation solver for various cases
+        final String varName = this.leftSide.getVarName();
+        final PolynomialFunction body = asPolynomial(this.leftSide.getBody(), varName);
 
-        // 1 - Case where left side is a square root function of a polynomial and right side is a polynomial function
-        if (leftSide.getBody() instanceof PolynomialFunction && rightSide instanceof PolynomialFunction) {
-            final PolynomialFunction lhsSquared = new PolynomialFunction(((PolynomialFunction) leftSide.getBody()).getTerms(), leftSide.getFuncName(), leftSide.getVarName());
-            final PolynomialFunction rhsSquared = new PolynomialFunction(((PolynomialFunction) rightSide).getTerms(), rightSide.getFuncName(), rightSide.getVarName()).power(2);
-            final PolynomialEquation polynomialEquation = new PolynomialEquation(lhsSquared, rhsSquared);
-            polynomialEquation.solve();
-            this.solutions = polynomialEquation.getSolutions();
+        final PolynomialFunction squaredLeft;
+        final PolynomialFunction squaredRight;
+        // Where the original equation holds when the squared one holds for every x
+        final PolynomialFunction mustBeNonNegative;
+        if (this.rightSide instanceof SquareRootFunction rightRoot) {
+            // √p = √q  ⇔  p = q with p ≥ 0
+            squaredLeft = body;
+            squaredRight = asPolynomial(rightRoot.getBody(), varName);
+            mustBeNonNegative = body;
+        } else {
+            // √p = q  ⇔  p = q² with q ≥ 0
+            final PolynomialFunction right = asPolynomial(this.rightSide, varName);
+            squaredLeft = body;
+            squaredRight = right.power(2);
+            mustBeNonNegative = right;
+        }
+
+        this.solutions = new HashMap<>();
+        final boolean squaredHoldsEverywhere = squaredLeft.subtract(squaredRight).getTerms().stream()
+                .allMatch(term -> term.getCoefficient() == 0);
+        if (squaredHoldsEverywhere) {
+            final PolynomialInequality holds = new PolynomialInequality(InequalityType.GREATER_THAN_OR_EQUAL_TO,
+                    mustBeNonNegative, PolynomialFunction.constant(0, "zero", varName));
+            holds.solve();
+            holds.getSolution().forEach(range -> this.solutions.put(range, -1));
             return;
         }
-        // Case 3 -  where left side is a square root function of a constant and right side is a PolynomialFunction
-        else if (leftSide.getBody() instanceof ConstantFunction && rightSide instanceof PolynomialFunction) {
-            final PolynomialFunction lhsSquared = new PolynomialFunction(List.of(PolynomialTerm.builder()
-                    .coefficient(((ConstantFunction) leftSide.getBody()).getValue())
-                    .varName(leftSide.getVarName())
-                    .exponent(0)
-                    .build()), leftSide.getFuncName(), leftSide.getVarName());
-            final PolynomialFunction rhsSquared = new PolynomialFunction(((PolynomialFunction) rightSide).getTerms(), rightSide.getFuncName(), rightSide.getVarName()).power(2);
-            final PolynomialEquation polynomialEquation = new PolynomialEquation(rhsSquared, lhsSquared);
-            polynomialEquation.solve();
-            this.solutions = polynomialEquation.getSolutions();
-            return;
-        } else if (
-                leftSide.getBody() instanceof PolynomialFunction &&
-                rightSide instanceof SquareRootFunction &&
-                ((SquareRootFunction) rightSide).getBody() instanceof PolynomialFunction) {
-            // 2 - Case where both left and right side are square root functions of a polynomial
-            final PolynomialEquation polynomialEquation = new PolynomialEquation(
-                    new PolynomialFunction(((PolynomialFunction) leftSide.getBody()).getTerms(), leftSide.getFuncName(), leftSide.getVarName()),
-                    new PolynomialFunction(((PolynomialFunction) ((SquareRootFunction) rightSide).getBody()).getTerms(), rightSide.getFuncName(), rightSide.getVarName())
-            );
-            polynomialEquation.solve();
-            this.solutions = polynomialEquation.getSolutions();
-            return;
+
+        final PolynomialEquation squared = new PolynomialEquation(squaredLeft, squaredRight);
+        squared.solve();
+        for (final Map.Entry<Range, Integer> solution : squared.getSolutions().entrySet()) {
+            if (this.holdsAt(solution.getKey().getLowerBound())) {
+                this.solutions.put(solution.getKey(), solution.getValue());
+            }
         }
-        throw new UnsupportedOperationException("Unimplemented solver for square root equations.");
+    }
+
+    /** Whether both sides are defined and equal at x. */
+    private boolean holdsAt(final double x) {
+        final double left = this.leftSide.evaluate(x);
+        final double right = this.rightSide.evaluate(x);
+        if (Double.isNaN(left) || Double.isNaN(right)) {
+            return false;
+        }
+        return Math.abs(left - right) <= TOLERANCE * Math.max(1, Math.abs(right));
+    }
+
+    /** The function as a polynomial: a polynomial, a constant, or a product of those. */
+    private static PolynomialFunction asPolynomial(final Function function, final String varName) {
+        if (function instanceof PolynomialFunction polynomial) {
+            return polynomial;
+        } else if (function instanceof ConstantFunction constant) {
+            return PolynomialFunction.constant(constant.getValue(), constant.getFuncName(), varName);
+        } else if (function instanceof CompositeFunction product) {
+            final Optional<PolynomialFunction> polynomial = product.asPolynomial();
+            if (polynomial.isPresent()) {
+                return polynomial.get();
+            }
+        }
+        throw new UnsupportedOperationException("Square root equations are only solved for polynomials, constants and"
+                + " their products and square roots, not " + function.getClass().getSimpleName());
     }
 }
