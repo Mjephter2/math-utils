@@ -234,14 +234,6 @@ public class RationalIntegralTests {
                 .innerFunction(polynomial(1, 0)).build();
 
         @Test
-        void denominatorWithNoRealRootsThrows() {
-            // x² + 1 has no real roots (partial fractions are in RationalPartialFractionsTests)
-            final UnsupportedOperationException e = assertThrows(UnsupportedOperationException.class,
-                    () -> ratio(polynomial(1), polynomial(1, 0, 1)).integral());
-            assertTrue(e.getMessage().contains("no real roots"), e.getMessage());
-        }
-
-        @Test
         void nonPolynomialDenominatorThrows() {
             assertThrows(UnsupportedOperationException.class, () -> ratio(polynomial(1), sine).integral());
         }
@@ -255,8 +247,8 @@ public class RationalIntegralTests {
 
         @Test
         void definiteIntegralOfAnUnsupportedRatioStillUsesTheNumericFallback() {
-            // ∫_0^1 1/(x² + 1) dx = π/4
-            assertEquals(Math.PI / 4, ratio(polynomial(1), polynomial(1, 0, 1)).integral(0.0, 1.0), 1e-8);
+            // ∫_1^2 sin x / x dx ≈ 0.6593299064355118 (Si(2) - Si(1))
+            assertEquals(0.6593299064355118, ratio(sine, polynomial(1, 0)).integral(1.0, 2.0), 1e-8);
         }
     }
 }

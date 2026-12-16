@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Tests for {@link RationalFunction#integral()} by partial fractions: a polynomial numerator over
  * a denominator of degree 2 or more that splits into real linear factors, repeated or not.
+ * Quadratic factors with no real roots are in {@link RationalQuadraticFactorsTests}.
  */
 public class RationalPartialFractionsTests {
 
@@ -235,21 +236,6 @@ public class RationalPartialFractionsTests {
 
     @Nested
     class Unsupported {
-
-        @Test
-        void irreducibleQuadraticThrows() {
-            // x² + 1 has no real roots
-            final UnsupportedOperationException e = assertThrows(UnsupportedOperationException.class,
-                    () -> ratio(polynomial(1), polynomial(1, 0, 1)).integral());
-            assertTrue(e.getMessage().contains("no real roots"), e.getMessage());
-        }
-
-        @Test
-        void irreducibleFactorWithARealRootThrows() {
-            // x³ + x = x(x² + 1): the x² + 1 factor has no real roots
-            assertThrows(UnsupportedOperationException.class,
-                    () -> ratio(polynomial(1), polynomial(1, 0, 1, 0)).integral());
-        }
 
         @Test
         void nonPolynomialDenominatorThrows() {

@@ -6,6 +6,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Functi
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.logarithmic.NaturalLogFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.ArcTangentFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.utils.DerivativeUtils;
 
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
@@ -352,13 +353,12 @@ public class RationalFunction implements Function {
      *   denominator, gives P = (x - r)·Q + P(r), so P / (ax + b) = Q / a + P(r) / (ax + b) and
      *   ∫ = (1/a)·∫Q + (P(r) / a)·ln|ax + b|. The log term is left out when P(r) = 0.</li>
      *   <li>D = b, a constant: ∫ = (1/b)·∫P.</li>
-     *   <li>D of degree 2 or more that splits into real linear factors: partial fractions, see
-     *   {@link #partialFractionsIntegral()}.</li>
+     *   <li>D of degree 2 or more: partial fractions over its real linear and quadratic factors,
+     *   see {@link #partialFractionsIntegral()}.</li>
      * </ul>
-     * Other numerators and denominators (such as 1 / (x² + 1), whose denominator has no real
-     * root) throw; their definite integrals still use the numeric fallback.
-     * @throws UnsupportedOperationException when the numerator or denominator is not a
-     * polynomial, or the denominator has a factor with no real roots
+     * Other numerators and denominators (such as sin x / x) throw; their definite integrals
+     * still use the numeric fallback.
+     * @throws UnsupportedOperationException when the numerator or denominator is not a polynomial
      * @throws ArithmeticException when the denominator is the constant 0
      */
     @Override
@@ -405,19 +405,24 @@ public class RationalFunction implements Function {
     }
 
     /**
-     * Antiderivative of P / D by partial fractions, when D (degree 2 or more) splits into real
-     * linear factors: D = c·(x - r₁)^m₁ ··· (x - rₖ)^mₖ.
+     * Antiderivative of P / D by partial fractions, for a polynomial D of degree 2 or more. D is
+     * split into real factors: D = c·(x - r₁)^m₁ ··· (x² + p₁x + q₁)^n₁ ···, where each quadratic
+     * has no real roots.
      * <ol>
      *   <li>Long division gives P = Q·D + R with deg R &lt; deg D, so P / D = Q + R / D.</li>
-     *   <li>R / D = Σ A_ij / (x - rᵢ)^j for j = 1..mᵢ. The A_ij come from matching the
-     *   coefficients of R = Σ A_ij · D / (x - rᵢ)^j, a square linear system.</li>
+     *   <li>R / D = Σ A_ij / (x - rᵢ)^j + Σ (B_ij·x + C_ij) / (x² + pᵢx + qᵢ)^j. The coefficients
+     *   come from matching the coefficients of R, a square linear system.</li>
      *   <li>∫A / (x - r) = A·ln|x - r|, and ∫A / (x - r)^j = A / ((1 - j)·(x - r)^(j - 1)) for
      *   j ≥ 2.</li>
+     *   <li>For a quadratic Q = x² + px + q = t² + k² with t = x + p/2 and k² = q - p²/4, write
+     *   Bx + C = (B/2)·Q' + E with E = C - Bp/2. Then ∫(B/2)·Q'/Q = (B/2)·ln Q, and
+     *   ∫(B/2)·Q'/Q^j = (B/2)·Q^(1-j)/(1 - j) for j ≥ 2. For E, ∫1/Q = (1/k)·arctan(t/k), and
+     *   each higher power reduces to the one below: ∫1/Q^j = t / (2k²(j - 1)·Q^(j-1)) +
+     *   (2j - 3) / (2k²(j - 1))·∫1/Q^(j-1).</li>
      * </ol>
-     * For example, ∫1 / (x² - 1) = ∫1 / ((x - 1)(x + 1)) = ½·ln|x - 1| - ½·ln|x + 1|, and
-     * ∫1 / (x² - 2x + 1) = ∫1 / (x - 1)² = -1 / (x - 1).
-     * @throws UnsupportedOperationException when the numerator or denominator is not a
-     * polynomial, or the denominator has a factor with no real roots (such as x² + 1)
+     * For example, ∫1 / (x² - 1) = ½·ln|x - 1| - ½·ln|x + 1|, ∫1 / (x - 1)² = -1 / (x - 1),
+     * ∫1 / (x² + 1) = arctan x, and ∫1 / (x² + 1)² = x / (2(x² + 1)) + ½·arctan x.
+     * @throws UnsupportedOperationException when the numerator or denominator is not a polynomial
      */
     private Function partialFractionsIntegral() {
         final double[] denominatorCoefficients = polynomialCoefficients(this.denominator);
@@ -432,7 +437,7 @@ public class RationalFunction implements Function {
         final double[] quotient = quotientAndRemainder[0];
         final double[] remainder = quotientAndRemainder[1];
 
-        final List<double[]> factors = linearFactors(denominatorCoefficients, this.varName);
+        final List<Factor> factors = realFactors(denominatorCoefficients, this.varName);
         final double leading = denominatorCoefficients[denominatorCoefficients.length - 1];
         final double[] fractionCoefficients = fractionCoefficients(remainder, factors, leading);
 
@@ -441,24 +446,14 @@ public class RationalFunction implements Function {
             parts.add(new CompositeFunction(name, List.of(integralOf(quotient, 1, name))));
         }
         int unknown = 0;
-        for (final double[] factor : factors) {
-            final double root = factor[0];
-            for (int power = 1; power <= (int) factor[1]; power++) {
-                final double coefficient = fractionCoefficients[unknown++];
-                if (coefficient == 0) {
-                    continue;
-                }
-                if (power == 1) {
-                    parts.add(new CompositeFunction(name, List.of(
-                            PolynomialFunction.constant(coefficient, name, this.varName),
-                            NaturalLogFunction.lnOfAbs(polynomial(new double[]{-root + 0.0, 1}), this.varName))));
+        for (final Factor factor : factors) {
+            for (int power = 1; power <= factor.multiplicity(); power++) {
+                if (factor.isLinear()) {
+                    this.addLinearFractionIntegral(parts, factor, power, fractionCoefficients[unknown++], name);
                 } else {
-                    parts.add(new CompositeFunction(name, List.of(RationalFunction.builder()
-                            .funcName(name)
-                            .varName(this.varName)
-                            .numerator(PolynomialFunction.constant(coefficient / (1 - power), name, this.varName))
-                            .denominator(polynomial(power(new double[]{-root + 0.0, 1}, power - 1)))
-                            .build())));
+                    final double constantCoefficient = fractionCoefficients[unknown++];
+                    final double linearCoefficient = fractionCoefficients[unknown++];
+                    this.addQuadraticFractionIntegral(parts, factor, power, linearCoefficient, constantCoefficient, name);
                 }
             }
         }
@@ -473,6 +468,95 @@ public class RationalFunction implements Function {
                 .varName(this.varName)
                 .functions(parts)
                 .build();
+    }
+
+    /** ∫A / (x - r)^j: A·ln|x - r| for j = 1, else A / ((1 - j)·(x - r)^(j - 1)). */
+    private void addLinearFractionIntegral(final List<CompositeFunction> parts, final Factor factor, final int power,
+                                           final double coefficient, final String name) {
+        if (coefficient == 0) {
+            return;
+        }
+        if (power == 1) {
+            parts.add(new CompositeFunction(name, List.of(
+                    PolynomialFunction.constant(coefficient, name, this.varName),
+                    NaturalLogFunction.lnOfAbs(polynomial(factor.base()), this.varName))));
+        } else {
+            parts.add(new CompositeFunction(name, List.of(RationalFunction.builder()
+                    .funcName(name)
+                    .varName(this.varName)
+                    .numerator(PolynomialFunction.constant(coefficient / (1 - power), name, this.varName))
+                    .denominator(polynomial(power(factor.base(), power - 1)))
+                    .build())));
+        }
+    }
+
+    /**
+     * ∫(Bx + C) / Q^j for Q = x² + px + q with no real roots, as described in
+     * {@link #partialFractionsIntegral()}: a log or power term for (B/2)·Q', then rational terms
+     * t / Q^i and one arctan term for E = C - Bp/2.
+     */
+    private void addQuadraticFractionIntegral(final List<CompositeFunction> parts, final Factor factor, final int power,
+                                              final double linearCoefficient, final double constantCoefficient,
+                                              final String name) {
+        final double q = factor.base()[0];
+        final double p = factor.base()[1];
+        final double half = linearCoefficient / 2;
+        if (half != 0) {
+            if (power == 1) {
+                parts.add(new CompositeFunction(name, List.of(
+                        PolynomialFunction.constant(half, name, this.varName),
+                        new NaturalLogFunction("ln", this.varName, polynomial(factor.base())))));
+            } else {
+                parts.add(new CompositeFunction(name, List.of(RationalFunction.builder()
+                        .funcName(name)
+                        .varName(this.varName)
+                        .numerator(PolynomialFunction.constant(half / (1 - power), name, this.varName))
+                        .denominator(polynomial(power(factor.base(), power - 1)))
+                        .build())));
+            }
+        }
+        final double e = constantCoefficient - linearCoefficient * p / 2;
+        if (e == 0) {
+            return;
+        }
+        final double kSquared = q - p * p / 4;
+        final double k = Math.sqrt(kSquared);
+        // ∫1/Q^j = Σ tCoefficients[i]·t/Q^i (i = 1..j-1) + arctanCoefficient·arctan(t/k)
+        final double[] tCoefficients = new double[power];
+        double arctanCoefficient = 1 / k;
+        for (int j = 2; j <= power; j++) {
+            final double carried = (2.0 * j - 3) / (2 * kSquared * (j - 1));
+            for (int i = 1; i < j - 1; i++) {
+                tCoefficients[i] *= carried;
+            }
+            arctanCoefficient *= carried;
+            tCoefficients[j - 1] = 1 / (2 * kSquared * (j - 1));
+        }
+        for (int i = 1; i < power; i++) {
+            parts.add(new CompositeFunction(name, List.of(RationalFunction.builder()
+                    .funcName(name)
+                    .varName(this.varName)
+                    .numerator(polynomial(new double[]{e * tCoefficients[i] * p / 2, e * tCoefficients[i]}))
+                    .denominator(polynomial(power(factor.base(), i)))
+                    .build())));
+        }
+        parts.add(new CompositeFunction(name, List.of(
+                PolynomialFunction.constant(e * arctanCoefficient, name, this.varName),
+                ArcTangentFunction.builder()
+                        .funcName("arctan")
+                        .varName(this.varName)
+                        .innerFunction(polynomial(new double[]{p / (2 * k), 1 / k}))
+                        .build())));
+    }
+
+    /**
+     * A real factor of a polynomial raised to a multiplicity: base is monic, either x - r, given
+     * as {-r, 1}, or x² + px + q with no real roots, given as {q, p, 1}.
+     */
+    private record Factor(double[] base, int multiplicity) {
+        boolean isLinear() {
+            return base.length == 2;
+        }
     }
 
     /**
@@ -495,28 +579,144 @@ public class RationalFunction implements Function {
     }
 
     /**
-     * The real roots of a polynomial with their multiplicities, as {root, multiplicity} pairs
-     * in increasing order of root. Each root found by {@link PolynomialFunction#realRoots} is
-     * divided out once, then again while the rest is still 0 there (up to rounding).
-     * @throws UnsupportedOperationException when a factor with no real roots is left over
+     * The real factors of a polynomial with their multiplicities: first the linear ones, in
+     * increasing order of root, then the quadratics with no real roots. Each real root found by
+     * {@link PolynomialFunction#realRoots} is divided out once, then again while the rest is
+     * still 0 there (up to rounding). What is left has no real roots; its complex roots come in
+     * conjugate pairs z, z̄, each giving the factor x² - 2·Re(z)·x + |z|².
      */
-    private static List<double[]> linearFactors(final double[] coefficients, final String varName) {
+    private static List<Factor> realFactors(final double[] coefficients, final String varName) {
         double[] rest = coefficients;
-        final List<double[]> factors = new ArrayList<>();
+        final List<Factor> factors = new ArrayList<>();
         for (final double root : PolynomialFunction.realRoots(polynomial(coefficients, varName))) {
             int multiplicity = 0;
             do {
                 rest = divideByRoot(rest, root);
                 multiplicity++;
             } while (rest.length > 1 && isRoot(rest, root));
-            factors.add(new double[]{root, multiplicity});
+            factors.add(new Factor(new double[]{-root + 0.0, 1}, multiplicity));
         }
         if (rest.length > 1) {
-            throw new UnsupportedOperationException("Indefinite integral of a rational function is only implemented "
-                    + "for a denominator that splits into real linear factors; this one has a factor with no real roots: "
-                    + polynomial(rest, varName).printBody());
+            factors.addAll(quadraticFactors(rest));
         }
         return factors;
+    }
+
+    /**
+     * The quadratic factors of a polynomial with no real roots (so of even degree). Its roots are
+     * found with the Durand-Kerner iteration; roots closer than a small tolerance are one root
+     * repeated, which is then refined by Newton's method on the derivative where it is a simple
+     * root (the (m - 1)th derivative for multiplicity m). Each root z above the real axis gives
+     * x² - 2·Re(z)·x + |z|² with the multiplicity of z.
+     */
+    private static List<Factor> quadraticFactors(final double[] coefficients) {
+        final int degree = coefficients.length - 1;
+        final double[] monic = new double[coefficients.length];
+        for (int i = 0; i <= degree; i++) {
+            monic[i] = coefficients[i] / coefficients[degree];
+        }
+        final double[][] roots = complexRoots(monic);
+        final List<Factor> factors = new ArrayList<>();
+        final boolean[] used = new boolean[degree];
+        for (int i = 0; i < degree; i++) {
+            if (used[i] || roots[i][1] <= 0) {
+                continue;
+            }
+            double re = 0;
+            double im = 0;
+            int multiplicity = 0;
+            for (int j = 0; j < degree; j++) {
+                if (!used[j] && roots[j][1] > 0 && Math.hypot(roots[j][0] - roots[i][0], roots[j][1] - roots[i][1])
+                        <= 1e-4 * Math.max(1, Math.hypot(roots[i][0], roots[i][1]))) {
+                    used[j] = true;
+                    re += roots[j][0];
+                    im += roots[j][1];
+                    multiplicity++;
+                }
+            }
+            double[] simple = monic;
+            for (int d = 1; d < multiplicity; d++) {
+                simple = derivative(simple);
+            }
+            final double[] root = newton(simple, re / multiplicity, im / multiplicity);
+            final double squaredModulus = root[0] * root[0] + root[1] * root[1];
+            factors.add(new Factor(new double[]{squaredModulus, -2 * root[0] + 0.0, 1}, multiplicity));
+        }
+        return factors;
+    }
+
+    /** The complex roots of a monic polynomial, as {re, im} pairs, by the Durand-Kerner iteration. */
+    private static double[][] complexRoots(final double[] monic) {
+        final int degree = monic.length - 1;
+        final double[][] roots = new double[degree][];
+        // Start on a circle that holds every root (the Cauchy bound), at angles that avoid symmetry
+        double bound = 0;
+        for (int i = 0; i < degree; i++) {
+            bound = Math.max(bound, Math.abs(monic[i]));
+        }
+        bound += 1;
+        for (int i = 0; i < degree; i++) {
+            final double angle = 2 * Math.PI * i / degree + 0.4;
+            roots[i] = new double[]{bound * Math.cos(angle), bound * Math.sin(angle)};
+        }
+        for (int iteration = 0; iteration < 5000; iteration++) {
+            double largestStep = 0;
+            for (int i = 0; i < degree; i++) {
+                double[] denominator = {1, 0};
+                for (int j = 0; j < degree; j++) {
+                    if (j != i) {
+                        denominator = complexMultiply(denominator,
+                                new double[]{roots[i][0] - roots[j][0], roots[i][1] - roots[j][1]});
+                    }
+                }
+                final double[] step = complexDivide(complexEvaluate(monic, roots[i][0], roots[i][1]), denominator);
+                if (!Double.isFinite(step[0]) || !Double.isFinite(step[1])) {
+                    continue;
+                }
+                roots[i][0] -= step[0];
+                roots[i][1] -= step[1];
+                largestStep = Math.max(largestStep, Math.hypot(step[0], step[1]));
+            }
+            if (largestStep < 1e-15) {
+                break;
+            }
+        }
+        return roots;
+    }
+
+    /** Newton's method for a simple complex root of a polynomial, from a close start. */
+    private static double[] newton(final double[] c, final double re, final double im) {
+        final double[] slope = derivative(c);
+        double[] z = {re, im};
+        for (int i = 0; i < 50; i++) {
+            final double[] step = complexDivide(complexEvaluate(c, z[0], z[1]), complexEvaluate(slope, z[0], z[1]));
+            if (!Double.isFinite(step[0]) || !Double.isFinite(step[1])) {
+                break;
+            }
+            z = new double[]{z[0] - step[0], z[1] - step[1]};
+            if (Math.hypot(step[0], step[1]) <= 1e-16 * Math.max(1, Math.hypot(z[0], z[1]))) {
+                break;
+            }
+        }
+        return z;
+    }
+
+    private static double[] complexEvaluate(final double[] c, final double re, final double im) {
+        double[] value = {0, 0};
+        for (int i = c.length - 1; i >= 0; i--) {
+            value = complexMultiply(value, new double[]{re, im});
+            value[0] += c[i];
+        }
+        return value;
+    }
+
+    private static double[] complexMultiply(final double[] a, final double[] b) {
+        return new double[]{a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]};
+    }
+
+    private static double[] complexDivide(final double[] a, final double[] b) {
+        final double denominator = b[0] * b[0] + b[1] * b[1];
+        return new double[]{(a[0] * b[0] + a[1] * b[1]) / denominator, (a[1] * b[0] - a[0] * b[1]) / denominator};
     }
 
     /** The polynomial p raised to a whole power, by coefficients. */
@@ -529,22 +729,26 @@ public class RationalFunction implements Function {
     }
 
     /**
-     * The A_ij of R / D = Σ A_ij / (x - rᵢ)^j, in the order of the factors and then of j, found
-     * by matching coefficients of R = Σ A_ij · D / (x - rᵢ)^j and solving with Gaussian
+     * The coefficients of the partial fractions of R / D, in the order of the factors, then of
+     * the power j, then (for a quadratic) the constant C before the x coefficient B. They come
+     * from matching the coefficients of R = Σ (numerator) · D / base^j, solved with Gaussian
      * elimination (partial pivoting).
      */
-    private static double[] fractionCoefficients(final double[] remainder, final List<double[]> factors,
+    private static double[] fractionCoefficients(final double[] remainder, final List<Factor> factors,
                                                  final double leading) {
         final List<double[]> columns = new ArrayList<>();
         for (int i = 0; i < factors.size(); i++) {
-            final int multiplicity = (int) factors.get(i)[1];
-            for (int power = 1; power <= multiplicity; power++) {
-                double[] column = {leading};
+            final Factor factor = factors.get(i);
+            for (int power = 1; power <= factor.multiplicity(); power++) {
+                double[] cofactor = {leading};
                 for (int s = 0; s < factors.size(); s++) {
-                    final int exponent = s == i ? multiplicity - power : (int) factors.get(s)[1];
-                    column = multiply(column, power(new double[]{-factors.get(s)[0], 1}, exponent));
+                    final int exponent = s == i ? factor.multiplicity() - power : factors.get(s).multiplicity();
+                    cofactor = multiply(cofactor, power(factors.get(s).base(), exponent));
                 }
-                columns.add(column);
+                columns.add(cofactor);
+                if (!factor.isLinear()) {
+                    columns.add(multiply(cofactor, new double[]{0, 1}));
+                }
             }
         }
         final int n = columns.size();
