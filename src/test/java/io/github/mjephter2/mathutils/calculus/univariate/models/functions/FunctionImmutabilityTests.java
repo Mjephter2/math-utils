@@ -220,20 +220,34 @@ public class FunctionImmutabilityTests {
 
             pieces.clear();
 
-            assertEquals(2, piecewise.getFunctionsToRangesMap().size());
+            assertEquals(2, piecewise.getPieces().size());
             assertEquals(-3.0, piecewise.evaluate(-3.0), 1e-12);
             assertEquals(5.0, piecewise.evaluate(3.0), 1e-12);
         }
 
         @Test
-        void theMapOfPiecesCannotBeChanged() {
+        void theListOfPiecesCannotBeChanged() {
             final Map<Function, Range> pieces = new LinkedHashMap<>();
             pieces.put(x(), Range.lessThan(0));
             pieces.put(new ConstantFunction("c", 5, false), Range.atLeast(0));
-            final Map<Function, Range> held = new PieceWiseFunction("f", "x", pieces).getFunctionsToRangesMap();
+            final List<PieceWiseFunction.Piece> held = new PieceWiseFunction("f", "x", pieces).getPieces();
 
-            assertThrows(UnsupportedOperationException.class, () -> held.put(new ConstantFunction("c", 1, false), Range.all()));
+            assertThrows(UnsupportedOperationException.class,
+                    () -> held.add(new PieceWiseFunction.Piece(new ConstantFunction("c", 1, false), Range.all())));
             assertThrows(UnsupportedOperationException.class, held::clear);
+        }
+
+        @Test
+        void changingTheGivenListOfPiecesLeavesThePiecewiseFunctionAlone() {
+            final List<PieceWiseFunction.Piece> pieces = new ArrayList<>(List.of(
+                    new PieceWiseFunction.Piece(x(), Range.lessThan(0)),
+                    new PieceWiseFunction.Piece(x(), Range.atLeast(0))));
+            final PieceWiseFunction piecewise = new PieceWiseFunction("f", "x", pieces);
+
+            pieces.clear();
+
+            assertEquals(2, piecewise.getPieces().size());
+            assertEquals(3.0, piecewise.evaluate(3.0), 1e-12);
         }
 
         @Test
@@ -244,8 +258,8 @@ public class FunctionImmutabilityTests {
             pieces.put(first, Range.lessThan(0));
             pieces.put(second, Range.atLeast(0));
 
-            final List<Function> order = new ArrayList<>(
-                    new PieceWiseFunction("f", "x", pieces).getFunctionsToRangesMap().keySet());
+            final List<Function> order = new PieceWiseFunction("f", "x", pieces).getPieces().stream()
+                    .map(PieceWiseFunction.Piece::function).toList();
 
             assertEquals(List.of(first, second), order);
         }

@@ -1,6 +1,7 @@
 package io.github.mjephter2.mathutils.calculus.univariate.models.functions.specials;
 
 import lombok.Getter;
+import lombok.NonNull;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
@@ -11,9 +12,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
 import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericExtremes;
 
-import java.util.Collections;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -21,15 +20,25 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
- * Class implementing a Piece Wise function.
+ * Class implementing a Piece Wise function: a list of pieces, each a function and the range where
+ * it applies. The same function may appear in several pieces, on different ranges.
+ * It never changes once built.
  */
 @Getter
 public class PieceWiseFunction implements Function {
 
+    /**
+     * One piece of a piecewise function: a function and the range where it applies.
+     * @param function the function used on the range
+     * @param range where the function applies
+     */
+    public record Piece(@NonNull Function function, @NonNull Range range) {
+    }
+
     final private String funcName;
     final private String varName;
-    /** Each piece and where it applies, copied into a map that cannot be changed. */
-    final private Map<Function, Range> functionsToRangesMap;
+    /** Each piece and where it applies, in the given order, in a list that cannot be changed. */
+    final private List<Piece> pieces;
     private final boolean isIndefiniteIntegral;
 
     @Override
@@ -42,17 +51,34 @@ public class PieceWiseFunction implements Function {
         return this.varName;
     }
 
-    public PieceWiseFunction(final String functionName, final String variableName, final Map<Function, Range> funcToRangeMap) {
-        this(functionName, variableName, funcToRangeMap, false);
+    /**
+     * Builds a piecewise function from pieces, in the given order. The list is copied, so changing
+     * it later leaves this function alone.
+     * @throws IllegalArgumentException when there are no pieces or two ranges overlap
+     */
+    public PieceWiseFunction(final String functionName, final String variableName, final List<Piece> pieces) {
+        this(functionName, variableName, pieces, false);
     }
 
-    private PieceWiseFunction(final String functionName, final String variableName, final Map<Function, Range> funcToRangeMap,
+    /**
+     * Builds a piecewise function from a map of each function to the range where it applies, in
+     * the map's order. A map holds each function once; to use the same function on several
+     * ranges, pass a list of {@link Piece}s instead.
+     * @throws IllegalArgumentException when the map is empty or two ranges overlap
+     */
+    public PieceWiseFunction(final String functionName, final String variableName, final Map<Function, Range> funcToRangeMap) {
+        this(functionName, variableName, funcToRangeMap.entrySet().stream()
+                .map(entry -> new Piece(entry.getKey(), entry.getValue()))
+                .toList(), false);
+    }
+
+    private PieceWiseFunction(final String functionName, final String variableName, final List<Piece> pieces,
                               final boolean isIndefiniteIntegral) {
         this.funcName = functionName;
         this.varName = variableName;
-        this.functionsToRangesMap = Collections.unmodifiableMap(new LinkedHashMap<>(funcToRangeMap));
+        this.pieces = List.copyOf(pieces);
         this.isIndefiniteIntegral = isIndefiniteIntegral;
-        if (funcToRangeMap.isEmpty()) {
+        if (pieces.isEmpty()) {
             throw new IllegalArgumentException("A piecewise function needs at least one piece");
         }
         if (!validateDomains()) {
@@ -84,7 +110,7 @@ public class PieceWiseFunction implements Function {
      * @return true when no two ranges overlap
      */
     public boolean validateDomains() {
-        final Range[] domains = this.functionsToRangesMap.values().toArray(new Range[0]);
+        final Range[] domains = this.pieces.stream().map(Piece::range).toArray(Range[]::new);
         for (int i = 0; i < domains.length; i++) {
             for (int j = i + 1; j < domains.length; j++) {
                 if (domains[i].intersection(domains[j]) != null) {
@@ -104,8 +130,8 @@ public class PieceWiseFunction implements Function {
      */
     public List<Range> getDomain() {
         final List<Range> ranges = new LinkedList<>();
-        this.functionsToRangesMap.forEach((piece, range) ->
-                ranges.addAll(Range.intersection(List.of(range), piece.getDomain())));
+        this.pieces.forEach(piece ->
+                ranges.addAll(Range.intersection(List.of(piece.range()), piece.function().getDomain())));
         return Range.union(ranges);
     }
 
@@ -120,7 +146,9 @@ public class PieceWiseFunction implements Function {
     @Override
     public List<Range> getRange() {
         final List<Range> values = new LinkedList<>();
-        this.functionsToRangesMap.forEach((piece, range) -> {
+        this.pieces.forEach(entry -> {
+            final Function piece = entry.function();
+            final Range range = entry.range();
             if (piece instanceof PolynomialFunction polynomial) {
                 values.addAll(polynomial.getRange(range));
             } else if (piece instanceof ConstantFunction constant) {
@@ -144,9 +172,10 @@ public class PieceWiseFunction implements Function {
 
     @Override
     public double evaluate(Double... values) {
-        final Optional<Function> funcToEval = functionsToRangesMap.keySet().stream().filter(
-                function -> functionsToRangesMap.get(function).includes(values[0])
-        ).findFirst();
+        final Optional<Function> funcToEval = this.pieces.stream()
+                .filter(piece -> piece.range().includes(values[0]))
+                .map(Piece::function)
+                .findFirst();
 
         if (funcToEval.isPresent()) {
             return funcToEval.get().evaluate(values);
@@ -158,27 +187,24 @@ public class PieceWiseFunction implements Function {
     @Override
     /**
      * Simplifies every piece, keeping its range. A single piece over all real numbers simplifies
-     * to that piece itself.
-     * @throws IllegalStateException when two pieces simplify to equal functions, which one map
-     * can't hold
+     * to that piece itself. Pieces that simplify to equal functions stay separate pieces.
      */
     public Function simplify() {
-        final Map<Function, Range> simplifiedPieces = new LinkedHashMap<>();
-        this.functionsToRangesMap.forEach((piece, range) -> simplifiedPieces.put(piece.simplify(), range));
-        if (simplifiedPieces.size() != this.functionsToRangesMap.size()) {
-            throw new IllegalStateException("Two pieces simplify to equal functions: " + this.printFunc());
-        }
-        if (simplifiedPieces.size() == 1 && simplifiedPieces.values().iterator().next().equals(Range.all())) {
-            return simplifiedPieces.keySet().iterator().next();
+        final List<Piece> simplifiedPieces = this.pieces.stream()
+                .map(piece -> new Piece(piece.function().simplify(), piece.range()))
+                .toList();
+        if (simplifiedPieces.size() == 1 && simplifiedPieces.get(0).range().equals(Range.all())) {
+            return simplifiedPieces.get(0).function();
         }
         return new PieceWiseFunction(this.funcName, this.varName, simplifiedPieces, this.isIndefiniteIntegral);
     }
 
     @Override
     public Function derivative() {
-        Map<Function, Range> newFunctionsToRangesMap = this.functionsToRangesMap.entrySet().stream()
-                .collect(Collectors.toMap(entry -> entry.getKey().derivative(), Map.Entry::getValue));
-        return new PieceWiseFunction(this.funcName + "'", this.varName, newFunctionsToRangesMap);
+        final List<Piece> derivatives = this.pieces.stream()
+                .map(piece -> new Piece(piece.function().derivative(), piece.range()))
+                .toList();
+        return new PieceWiseFunction(this.funcName + "'", this.varName, derivatives);
     }
 
     /**
@@ -196,17 +222,17 @@ public class PieceWiseFunction implements Function {
      */
     @Override
     public Function integral() {
-        final List<Map.Entry<Function, Range>> pieces = this.functionsToRangesMap.entrySet().stream()
-                .sorted(Comparator.comparingDouble((Map.Entry<Function, Range> entry) -> entry.getValue().getLowerBound())
-                        .thenComparing(entry -> !entry.getValue().isIncludeLowerBound()))
+        final List<Piece> pieces = this.pieces.stream()
+                .sorted(Comparator.comparingDouble((Piece piece) -> piece.range().getLowerBound())
+                        .thenComparing(piece -> !piece.range().isIncludeLowerBound()))
                 .toList();
-        final Map<Function, Range> antiderivatives = new LinkedHashMap<>();
+        final List<Piece> antiderivatives = new LinkedList<>();
         double previousEndValue = Double.NaN;
         for (int i = 0; i < pieces.size(); i++) {
-            final Function piece = pieces.get(i).getKey();
-            final Range range = pieces.get(i).getValue();
+            final Function piece = pieces.get(i).function();
+            final Range range = pieces.get(i).range();
             if (i > 0) {
-                final Range previous = pieces.get(i - 1).getValue();
+                final Range previous = pieces.get(i - 1).range();
                 final boolean boundsMeet = previous.getUpperBound().doubleValue() == range.getLowerBound().doubleValue();
                 if (!boundsMeet || !(previous.isIncludeUpperBound() || range.isIncludeLowerBound())) {
                     throw new ArithmeticException(String.format(
@@ -225,10 +251,7 @@ public class PieceWiseFunction implements Function {
             if (i < pieces.size() - 1) {
                 previousEndValue = finiteValue(antiderivative, range.getUpperBound());
             }
-            antiderivatives.put(antiderivative, range);
-        }
-        if (antiderivatives.size() != pieces.size()) {
-            throw new IllegalStateException("Two pieces have equal antiderivatives: " + this.printFunc());
+            antiderivatives.add(new Piece(antiderivative, range));
         }
         return new PieceWiseFunction("∫" + this.funcName, this.varName, antiderivatives, true);
     }
@@ -266,8 +289,8 @@ public class PieceWiseFunction implements Function {
 
     @Override
     public String printBody() {
-        return this.functionsToRangesMap.entrySet().stream()
-                .map(entry ->  entry.getKey().printBody() + "  for " + entry.getValue().toString())
+        return this.pieces.stream()
+                .map(piece -> piece.function().printBody() + "  for " + piece.range().toString())
                 .collect(Collectors.joining(", "));
     }
 
@@ -276,8 +299,10 @@ public class PieceWiseFunction implements Function {
         return new PieceWiseFunction(
                 newFuncName,
                 this.varName,
-                this.functionsToRangesMap.entrySet().stream()
-                        .collect(Collectors.toMap(entry -> entry.getKey().deepCopy(entry.getKey().getFuncName()), Map.Entry::getValue)));
+                this.pieces.stream()
+                        .map(piece -> new Piece(piece.function().deepCopy(piece.function().getFuncName()), piece.range()))
+                        .toList(),
+                this.isIndefiniteIntegral);
     }
 
     /**
@@ -288,8 +313,8 @@ public class PieceWiseFunction implements Function {
      */
     @Override
     public double getMaxValue() {
-        return this.functionsToRangesMap.entrySet().stream()
-                .mapToDouble(piece -> piece.getKey().getMaxValue(piece.getValue()))
+        return this.pieces.stream()
+                .mapToDouble(piece -> piece.function().getMaxValue(piece.range()))
                 .max().orElseThrow();
     }
 
@@ -312,8 +337,8 @@ public class PieceWiseFunction implements Function {
      */
     @Override
     public double getMinValue() {
-        return this.functionsToRangesMap.entrySet().stream()
-                .mapToDouble(piece -> piece.getKey().getMinValue(piece.getValue()))
+        return this.pieces.stream()
+                .mapToDouble(piece -> piece.function().getMinValue(piece.range()))
                 .min().orElseThrow();
     }
 
