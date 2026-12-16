@@ -43,8 +43,16 @@ public class ExponentialFunction implements Function {
     }
 
     @Override
+    /**
+     * base^g(x) is defined wherever the exponent g is, for a positive base.
+     * @throws UnsupportedOperationException for a base of 0 or less, where base^g is only
+     * defined for some values of g (0^g needs g > 0, and a negative base needs a whole-number g)
+     */
     public List<Range> getDomain() {
-        return List.of(Range.atLeast(0.0));
+        if (!(this.base > 0)) {
+            throw new UnsupportedOperationException("getDomain is only supported for a positive base, not " + this.base);
+        }
+        return this.exponent.getDomain();
     }
 
     @Override
@@ -160,12 +168,17 @@ public class ExponentialFunction implements Function {
 
     @Override
     public double getMaxValue(Range range) {
-        final Range overlap = range.intersection(this.exponent.getDomain().get(0));
-        double maxValue = Double.MIN_VALUE;
-        for (double i = overlap.getLowerBound(); i <= overlap.getUpperBound(); i += 0.01) {
-            final double value = this.evaluate(i);
-            if (value > maxValue) {
-                maxValue = value;
+        // Sampled every 0.01 over each part of the range inside the domain, skipping excluded points
+        double maxValue = Double.NEGATIVE_INFINITY;
+        for (final Range part : Range.intersection(List.of(range), this.getDomain())) {
+            for (double i = part.getLowerBound(); i <= part.getUpperBound(); i += 0.01) {
+                if (!part.includes(i)) {
+                    continue;
+                }
+                final double value = this.evaluate(i);
+                if (value > maxValue) {
+                    maxValue = value;
+                }
             }
         }
         return maxValue;
@@ -178,12 +191,17 @@ public class ExponentialFunction implements Function {
 
     @Override
     public double getMinValue(Range range) {
-        final Range overlap = range.intersection(this.exponent.getDomain().get(0));
-        double minValue = Double.MAX_VALUE;
-        for (double i = overlap.getLowerBound(); i <= overlap.getUpperBound(); i += 0.01) {
-            final double value = this.evaluate(i);
-            if (value < minValue) {
-                minValue = value;
+        // Sampled every 0.01 over each part of the range inside the domain, skipping excluded points
+        double minValue = Double.POSITIVE_INFINITY;
+        for (final Range part : Range.intersection(List.of(range), this.getDomain())) {
+            for (double i = part.getLowerBound(); i <= part.getUpperBound(); i += 0.01) {
+                if (!part.includes(i)) {
+                    continue;
+                }
+                final double value = this.evaluate(i);
+                if (value < minValue) {
+                    minValue = value;
+                }
             }
         }
         return minValue;
