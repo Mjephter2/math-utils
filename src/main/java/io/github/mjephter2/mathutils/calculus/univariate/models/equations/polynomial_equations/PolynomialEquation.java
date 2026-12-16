@@ -7,7 +7,6 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
 
 import java.util.HashMap;
-import java.util.LinkedList;
 import java.util.stream.Stream;
 
 /**
@@ -51,9 +50,23 @@ public class PolynomialEquation implements Equation {
                 .orElse(0);
     }
 
+    /**
+     * Solves left - right = 0. The solutions map each root, as a single-point range, to its
+     * multiplicity. Degrees 1 and 2 use {@link LinearEquation} and {@link QuadraticEquation}.
+     * A higher degree uses {@link PolynomialFunction#realRoots}, and a root's multiplicity is the
+     * number of derivatives (starting from the polynomial itself) that are 0 there: x³ - x² gives
+     * 0 twice and 1 once. Degree 0 has no solution, unless both sides are equal, when every x is a
+     * solution: {@link Range#all()} mapped to -1, as in {@code GeneralEquation}.
+     */
     @Override
     public void solve() {
-        if (this.degree == 1) {
+        if (this.degree == 0) {
+            final boolean zero = this.leftSide.getTerms().stream().allMatch(term -> term.getCoefficient() == 0);
+            this.solutions = new HashMap<>();
+            if (zero) {
+                this.solutions.put(Range.all(), -1);
+            }
+        } else if (this.degree == 1) {
             final LinearEquation linearEquation =  new LinearEquation(this.leftSide, this.rightSide);
             linearEquation.solve();
             this.solutions = linearEquation.getSolutions();
@@ -62,15 +75,42 @@ public class PolynomialEquation implements Equation {
             quadraticEquation.solve();
             this.solutions = new HashMap<>(quadraticEquation.getSolutions());
         } else {
-            final HashMap<PolynomialFunction, Integer> factors = this.leftSide.factor();
-            factors.keySet().stream()
-                    .filter(factor -> factor.getDegree() == 1)
-                    .forEach(factor -> {
-                        final LinearEquation linearEquation = new LinearEquation(factor, new PolynomialFunction(new LinkedList<>(), "irrelevant", factor.getVarName()));
-                        linearEquation.solve();
-                        this.solutions.put(linearEquation.getSolutions().keySet().iterator().next(), factors.get(factor));
-                    });
+            this.solutions = new HashMap<>();
+            for (final double root : PolynomialFunction.realRoots(this.leftSide)) {
+                this.solutions.put(Range.singleton(root), multiplicity(this.leftSide, root));
+            }
         }
+    }
+
+    /**
+     * How many times a root repeats: the number of derivatives p, p', p'', ... that are 0 at it,
+     * each within a tolerance relative to the size of its terms there.
+     */
+    private static int multiplicity(final PolynomialFunction polynomial, final double root) {
+        final int degree = polynomial.getDegree();
+        int count = 0;
+        for (int k = 0; k < degree; k++) {
+            double value = 0;
+            double scale = 0;
+            for (final PolynomialTerm term : polynomial.getTerms()) {
+                final int exponent = term.getExponent();
+                if (exponent < k) {
+                    continue;
+                }
+                double factor = term.getCoefficient();
+                for (int j = 0; j < k; j++) {
+                    factor *= exponent - j;
+                }
+                final double termValue = factor * Math.pow(root, exponent - k);
+                value += termValue;
+                scale += Math.abs(termValue);
+            }
+            if (Math.abs(value) > 1e-9 * Math.max(1, scale)) {
+                break;
+            }
+            count++;
+        }
+        return Math.max(count, 1);
     }
 
     public HashMap<Double, Integer> solutionRangeToDouble() {
