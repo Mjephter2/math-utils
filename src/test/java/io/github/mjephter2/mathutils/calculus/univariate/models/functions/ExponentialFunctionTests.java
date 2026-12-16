@@ -6,6 +6,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combin
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.ExponentialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedList;
@@ -25,7 +26,8 @@ public class ExponentialFunctionTests {
         assertEquals(8.0, expFunc.evaluate(1.0), 0);
 
         assertEquals(FunctionType.EXPONENTIAL, expFunc.getFuncType());
-        assertEquals(0.0, expFunc.getDomain().get(0).getLowerBound(), 0);
+        // 2^(2x² + x) is defined for every x; see ExponentialDomainTests
+        assertEquals(List.of(Range.all()), expFunc.getDomain());
         assertEquals(2, expFunc.getBase(), 0);
         assertEquals("f", expFunc.getFuncName());
         assertEquals("x", expFunc.getVarName());
