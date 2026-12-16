@@ -66,12 +66,18 @@ public class PolynomialTerm {
         return new PolynomialTerm(newVariableToExponentMap, newCoefficient);
     }
 
+    /**
+     * The term's value: the coefficient times each of the term's variables raised to its
+     * exponent. Values for variables the term does not have are ignored, so 3x² at
+     * (x = 2, y = 5) is 12.
+     * @throws IllegalArgumentException when a variable of the term has no value
+     */
     public Double evaluate(final Map<Variable, Double> inputVariableToValueMap) {
         verifyCompleteInputValues(inputVariableToValueMap);
         return this.coefficient
                 *
-                inputVariableToValueMap.entrySet().stream()
-                .mapToDouble(entry -> Math.pow(entry.getValue(), this.variableToExponentMap.get(entry.getKey())))
+                this.variableToExponentMap.entrySet().stream()
+                .mapToDouble(entry -> Math.pow(inputVariableToValueMap.get(entry.getKey()), entry.getValue()))
                 .reduce(1.0, (a, b) -> a * b);
     }
 
