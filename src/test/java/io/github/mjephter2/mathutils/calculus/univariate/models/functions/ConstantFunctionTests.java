@@ -12,7 +12,6 @@ import java.util.LinkedList;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class ConstantFunctionTests {
 
@@ -77,13 +76,14 @@ public class ConstantFunctionTests {
     }
 
     @Test
-    public void exceptions_test() {
+    public void no_arg_integral_test() {
         final ConstantFunction constantFunction = ConstantFunction.builder()
                 .funcName("f")
                 .value(1.0)
                 .build();
 
-        assertThrows(UnsupportedOperationException.class, constantFunction::integral);
+        // ∫1 = x, in the default variable x (more cases in ConstantIntegralTests)
+        assertEquals(2.5, constantFunction.integral().evaluate(2.5));
     }
 
     @Test
