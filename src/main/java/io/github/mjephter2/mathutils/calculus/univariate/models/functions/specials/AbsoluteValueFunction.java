@@ -8,6 +8,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combin
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
+import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericExtremes;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -165,16 +166,15 @@ public final class AbsoluteValueFunction implements Function {
         );
     }
 
+    /**
+     * The highest value of the absolute value over a range, found numerically by
+     * {@link NumericExtremes#max(Function, Range)}: every piece of the range inside the domain is sampled.
+     * @throws ArithmeticException if the range and the domain share no value
+     * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
+     */
     @Override
-    public double getMaxValue(Range range) {
-        final Range overlap = range.intersection(this.getDomain().get(0));
-        double maxValue = Double.MIN_VALUE;
-        for (double i = overlap.getLowerBound(); i <= overlap.getUpperBound(); i += 0.01) {
-            if (this.evaluate(i) > maxValue) {
-                maxValue = this.evaluate(i);
-            }
-        }
-        return maxValue;
+    public double getMaxValue(final Range range) {
+        return NumericExtremes.max(this, range);
     }
 
     @Override
@@ -185,15 +185,14 @@ public final class AbsoluteValueFunction implements Function {
         );
     }
 
+    /**
+     * The lowest value of the absolute value over a range, found numerically by
+     * {@link NumericExtremes#min(Function, Range)}: every piece of the range inside the domain is sampled.
+     * @throws ArithmeticException if the range and the domain share no value
+     * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
+     */
     @Override
-    public double getMinValue(Range range) {
-        final Range overlap = range.intersection(this.getDomain().get(0));
-        double minValue = Double.MAX_VALUE;
-        for (double i = overlap.getLowerBound(); i <= overlap.getUpperBound(); i += 0.01) {
-            if (this.evaluate(i) < minValue) {
-                minValue = this.evaluate(i);
-            }
-        }
-        return minValue;
+    public double getMinValue(final Range range) {
+        return NumericExtremes.min(this, range);
     }
 }

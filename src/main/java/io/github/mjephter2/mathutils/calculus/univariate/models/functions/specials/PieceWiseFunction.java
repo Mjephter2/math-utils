@@ -9,6 +9,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combin
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
+import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericExtremes;
 
 import java.util.Collections;
 import java.util.Comparator;
@@ -285,16 +286,15 @@ public class PieceWiseFunction implements Function {
                 .mapToDouble(Function::getMaxValue).max().orElse(Double.MAX_VALUE);
     }
 
+    /**
+     * The highest value of the piecewise function over a range, found numerically by
+     * {@link NumericExtremes#max(Function, Range)}: every piece of the range inside the domain is sampled.
+     * @throws ArithmeticException if the range and the domain share no value
+     * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
+     */
     @Override
-    public double getMaxValue(Range range) {
-        double maxValue = Double.MIN_VALUE;
-        for ( double i = range.getLowerBound(); i <= range.getUpperBound(); i++ ) {
-            double value = this.evaluate(i);
-            if (value > maxValue) {
-                maxValue = value;
-            }
-        }
-        return maxValue;
+    public double getMaxValue(final Range range) {
+        return NumericExtremes.max(this, range);
     }
 
     @Override
@@ -303,15 +303,14 @@ public class PieceWiseFunction implements Function {
                 .mapToDouble(Function::getMinValue).min().orElse(Double.MIN_VALUE);
     }
 
+    /**
+     * The lowest value of the piecewise function over a range, found numerically by
+     * {@link NumericExtremes#min(Function, Range)}: every piece of the range inside the domain is sampled.
+     * @throws ArithmeticException if the range and the domain share no value
+     * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
+     */
     @Override
-    public double getMinValue(Range range) {
-        double minValue = Double.MAX_VALUE;
-        for ( double i = range.getLowerBound(); i <= range.getUpperBound(); i++ ) {
-            double value = this.evaluate(i);
-            if (value < minValue) {
-                minValue = value;
-            }
-        }
-        return minValue;
+    public double getMinValue(final Range range) {
+        return NumericExtremes.min(this, range);
     }
 }
