@@ -38,9 +38,10 @@ public class ConstantFunction extends Function {
         return Map.of(Variable.ALL, Range.all());
     }
 
+    /** The single value of the constant. */
     @Override
     public List<Range> computeRange() {
-        return List.of(Range.all());
+        return List.of(Range.singleton(this.value));
     }
 
     @Override
