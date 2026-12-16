@@ -12,6 +12,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /** This class implements a multi term multi variate polynomial.
@@ -153,7 +154,12 @@ public class PolynomialFunction extends Function {
             return this;
         }
 
-        if (this.terms.stream().noneMatch(term -> term.isLikeTerm(newTerm))) {
+        // Split the terms into the one like the new term (at most one, since like terms are always combined) and the rest
+        final Map<Boolean, List<PolynomialTerm>> termsByLikeness = this.terms.stream()
+                .collect(Collectors.partitioningBy(term -> term.isLikeTerm(newTerm)));
+        final List<PolynomialTerm> likeTerms = termsByLikeness.get(true);
+
+        if (likeTerms.isEmpty()) {
             return new PolynomialFunction(
                     funcName,
                     this.getVariableSet().stream().toList(),
@@ -163,11 +169,7 @@ public class PolynomialFunction extends Function {
             );
         }
 
-        final PolynomialTerm likeTerm = this.terms.stream()
-                .filter(term -> term.isLikeTerm(newTerm))
-                // TODO: Refactor to avoid using optional
-                .findFirst().get();
-        final List<PolynomialTerm> newTerms = this.terms.stream().filter(term -> !term.isLikeTerm(newTerm))
+        final List<PolynomialTerm> otherTerms = termsByLikeness.get(false).stream()
                 .map(PolynomialTerm::copy)
                 .toList();
         return new PolynomialFunction(
@@ -175,7 +177,7 @@ public class PolynomialFunction extends Function {
                 Stream.concat(this.getVariableSet().stream(), newTerm.getVariableToExponentMap().keySet().stream())
                         .toList(),
                 this.getIsIndefiniteIntegral(),
-                Stream.concat(newTerms.stream(), Stream.of(likeTerm.add(newTerm).get(0)))
+                Stream.concat(otherTerms.stream(), Stream.of(likeTerms.get(0).add(newTerm).get(0)))
                         .toList()
         );
     }
