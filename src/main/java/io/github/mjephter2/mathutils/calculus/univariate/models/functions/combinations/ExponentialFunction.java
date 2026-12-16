@@ -151,10 +151,37 @@ public class ExponentialFunction implements Function {
     }
 
 
+    /**
+     * The limit of base^(exponent) as x approaches a value: base raised to the exponent's limit,
+     * since b^y is continuous in y. The special cases:
+     * <ul>
+     *   <li>an exponent going to ±∞ gives ∞ or 0: 2^(1/x²) gives ∞ at 0, 2^(-1/x²) gives 0,
+     *   and a base between 0 and 1 swaps them;</li>
+     *   <li>a base of 1 gives 1 even when the exponent goes to ±∞ (where {@link Math#pow} gives
+     *   NaN);</li>
+     *   <li>when the exponent has no limit (its two sides differ), the function may still have
+     *   one, so it falls back to the numeric limit of the whole function (see
+     *   {@link Function#limit(double)}): 1^(1/x) gives 1 at 0, and 2^(1/x) throws.</li>
+     * </ul>
+     * @throws UnsupportedOperationException when the base is not positive, as for
+     * {@link #getDomain()}
+     * @throws ArithmeticException when the limit does not exist
+     */
     @Override
-    public double limit(double value) {
-        // TODO: Handle special limit cases for ExponentialFunction
-        return Math.pow(base, exponent.limit(value));
+    public double limit(final double value) {
+        if (!(this.base > 0)) {
+            throw new UnsupportedOperationException("limit is only supported for a positive base, not " + this.base);
+        }
+        final double exponentLimit;
+        try {
+            exponentLimit = this.exponent.limit(value);
+        } catch (final ArithmeticException e) {
+            return Function.super.limit(value);
+        }
+        if (this.base == 1) {
+            return 1.0;
+        }
+        return Math.pow(this.base, exponentLimit);
     }
 
     @Override
