@@ -8,6 +8,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.ArcTangentFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.utils.DerivativeUtils;
+import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericExtremes;
 
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
 
@@ -860,51 +861,47 @@ public class RationalFunction implements Function {
         return false;
     }
 
+    /**
+     * The largest value of the fraction over its whole domain: the top of {@link #getRange()}, so
+     * x²/(x² + 1) gives 1 (approached, never reached) and 1/x gives +∞. When the fraction only gets close to its top value
+     * without reaching it, this is that value anyway (the supremum).
+     * @throws UnsupportedOperationException when {@link #getRange()} is not exact for this fraction
+     */
     @Override
     public double getMaxValue() {
-        // TODO: Implement getMaxValue for RationalFunction
-        throw new UnsupportedOperationException("Unimplemented function 'getMaxValue'");
+        return Range.supremum(this.getRange());
     }
 
+    /**
+     * The highest value of the fraction over a range, found numerically by
+     * {@link NumericExtremes#max(Function, Range)}: every piece of the range inside the domain is sampled.
+     * @throws ArithmeticException if the range and the domain share no value
+     * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
+     */
     @Override
-    public double getMaxValue(Range range) {
-        // Sampled every 0.01 over each part of the range inside the domain, skipping excluded points
-        double maxValue = Double.NEGATIVE_INFINITY;
-        for (final Range part : Range.intersection(List.of(range), this.getDomain())) {
-            for (double i = part.getLowerBound(); i <= part.getUpperBound(); i += 0.01) {
-                if (!part.includes(i)) {
-                    continue;
-                }
-                final double value = this.evaluate(i);
-                if (value > maxValue) {
-                    maxValue = value;
-                }
-            }
-        }
-        return maxValue;
+    public double getMaxValue(final Range range) {
+        return NumericExtremes.max(this, range);
     }
 
+    /**
+     * The smallest value of the fraction over its whole domain: the bottom of {@link #getRange()}, so
+     * x²/(x² + 1) gives 0 and 1/x gives -∞. When the fraction only gets close to its bottom value
+     * without reaching it, this is that value anyway (the infimum).
+     * @throws UnsupportedOperationException when {@link #getRange()} is not exact for this fraction
+     */
     @Override
     public double getMinValue() {
-        // TODO: Implement getMinValue for RationalFunction
-        throw new UnsupportedOperationException("Unimplemented function 'getMinValue'");
+        return Range.infimum(this.getRange());
     }
 
+    /**
+     * The lowest value of the fraction over a range, found numerically by
+     * {@link NumericExtremes#min(Function, Range)}: every piece of the range inside the domain is sampled.
+     * @throws ArithmeticException if the range and the domain share no value
+     * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
+     */
     @Override
-    public double getMinValue(Range range) {
-        // Sampled every 0.01 over each part of the range inside the domain, skipping excluded points
-        double minValue = Double.POSITIVE_INFINITY;
-        for (final Range part : Range.intersection(List.of(range), this.getDomain())) {
-            for (double i = part.getLowerBound(); i <= part.getUpperBound(); i += 0.01) {
-                if (!part.includes(i)) {
-                    continue;
-                }
-                final double value = this.evaluate(i);
-                if (value < minValue) {
-                    minValue = value;
-                }
-            }
-        }
-        return minValue;
+    public double getMinValue(final Range range) {
+        return NumericExtremes.min(this, range);
     }
 }

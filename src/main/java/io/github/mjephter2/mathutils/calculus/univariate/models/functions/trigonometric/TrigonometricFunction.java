@@ -563,13 +563,13 @@ public class TrigonometricFunction implements Function {
         if (values.isEmpty()) {
             throw new ArithmeticException(this.printFunc() + " takes no value there");
         }
-        return values.get(values.size() - 1).getUpperBound();
+        return Range.supremum(values);
     }
 
     private double lowest(final List<Range> values) {
         if (values.isEmpty()) {
             throw new ArithmeticException(this.printFunc() + " takes no value there");
         }
-        return values.get(0).getLowerBound();
+        return Range.infimum(values);
     }
 }

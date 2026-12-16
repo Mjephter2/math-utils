@@ -692,10 +692,15 @@ public class CompositeFunction implements Function {
         return false;
     }
 
+    /**
+     * The largest value of the product over its whole domain: the top of {@link #getRange()}, so
+     * -2 · sin x gives 2, and x · x gives +∞. When the product only gets close to its top value
+     * without reaching it, this is that value anyway (the supremum).
+     * @throws UnsupportedOperationException when {@link #getRange()} is not exact for this product
+     */
     @Override
     public double getMaxValue() {
-        // TODO: Implement getMaxValue for CompositeFunction
-        throw new UnsupportedOperationException("Unimplemented function 'getMaxValue'");
+        return Range.supremum(this.getRange());
     }
 
     /**
@@ -709,10 +714,15 @@ public class CompositeFunction implements Function {
         return NumericExtremes.max(this, range);
     }
 
+    /**
+     * The smallest value of the product over its whole domain: the bottom of {@link #getRange()}, so
+     * -2 · sin x gives -2, and x · x gives 0. When the product only gets close to its bottom value
+     * without reaching it, this is that value anyway (the infimum).
+     * @throws UnsupportedOperationException when {@link #getRange()} is not exact for this product
+     */
     @Override
     public double getMinValue() {
-        // TODO: Implement getMinValue for CompositeFunction
-        throw new UnsupportedOperationException("Unimplemented function 'getMinValue'");
+        return Range.infimum(this.getRange());
     }
 
     /**

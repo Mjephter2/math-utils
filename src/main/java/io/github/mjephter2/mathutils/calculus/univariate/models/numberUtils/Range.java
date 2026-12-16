@@ -485,6 +485,34 @@ public class Range implements Comparable {
     }
 
     /**
+     * The least upper bound of a union of ranges: the largest upper bound, whether or not it is
+     * included. [0, 1) ∪ [2, 5] gives 5, (-∞, 0) ∪ (0, ∞) gives +∞, and [0, 1) gives 1.
+     * @param ranges - the ranges, in any order
+     * @return the supremum of the union
+     * @throws ArithmeticException when there are no ranges
+     */
+    public static double supremum(final List<Range> ranges) {
+        return ranges.stream()
+                .mapToDouble(Range::getUpperBound)
+                .max()
+                .orElseThrow(() -> new ArithmeticException("An empty set of values has no supremum"));
+    }
+
+    /**
+     * The greatest lower bound of a union of ranges: the smallest lower bound, whether or not it is
+     * included. [0, 1) ∪ [2, 5] gives 0, (-∞, 0) ∪ (0, ∞) gives -∞, and (1, 2] gives 1.
+     * @param ranges - the ranges, in any order
+     * @return the infimum of the union
+     * @throws ArithmeticException when there are no ranges
+     */
+    public static double infimum(final List<Range> ranges) {
+        return ranges.stream()
+                .mapToDouble(Range::getLowerBound)
+                .min()
+                .orElseThrow(() -> new ArithmeticException("An empty set of values has no infimum"));
+    }
+
+    /**
      * Two ranges are equal when they have the same bounds, compared by value (so [-0.0, 1] equals
      * [0.0, 1]), and include the same bounds.
      */
