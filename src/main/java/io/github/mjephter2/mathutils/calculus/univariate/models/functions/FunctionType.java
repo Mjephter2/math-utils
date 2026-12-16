@@ -11,6 +11,7 @@ public enum FunctionType {
     CONSTANT("Constant"),
     POLYNOMIAL("Polynomial"),
     TRIGONOMETRIC("Trigonometric"),
+    INVERSE_TRIGONOMETRIC("Inverse Trigonometric"),
     EXPONENTIAL("Exponential"),
     LOGARITHMIC("Logarithmic"),
     RATIONAL("Rational"),
