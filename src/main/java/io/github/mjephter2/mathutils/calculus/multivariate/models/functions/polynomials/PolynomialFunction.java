@@ -1,6 +1,7 @@
 package io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials;
 
 import lombok.NonNull;
+import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.univariate.models.Variable;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
@@ -333,10 +334,54 @@ public class PolynomialFunction extends Function {
         }
     }
 
+    /**
+     * Divides by a nonzero constant or by a single nonzero term c · x^a · y^b · ...: each term's
+     * coefficient is divided by c and each variable's exponent is lowered by the divisor's, so
+     * (6x²y + 3xy²) / (3xy) is 2x + y. An exponent that reaches 0 drops the variable, and one
+     * below 0 stays (x / x² is x^-1).
+     * @throws ArithmeticException when dividing by 0
+     * @throws UnsupportedOperationException when dividing by a polynomial with more than one term,
+     * or by a function that is not a polynomial or a constant
+     */
     @Override
     public Function divide(final Function other) {
-        // TODO: Implement Multivariate polynomial division
-        throw new UnsupportedOperationException("Multivariate polynomial division not supported");
+        final PolynomialTerm divisor;
+        if (other instanceof ConstantFunction constant) {
+            divisor = new PolynomialTerm(Map.of(), constant.getValue());
+        } else if (other instanceof PolynomialFunction polynomial) {
+            final List<PolynomialTerm> nonZero = polynomial.terms.stream()
+                    .filter(term -> term.getCoefficient() != 0.0)
+                    .toList();
+            if (nonZero.isEmpty()) {
+                throw new ArithmeticException("Division by the zero polynomial " + other.getFuncName());
+            }
+            if (nonZero.size() > 1) {
+                throw new UnsupportedOperationException("Multivariate polynomial division is only supported by a"
+                        + " constant or a single term, not by " + polynomial);
+            }
+            divisor = nonZero.get(0);
+        } else {
+            throw new UnsupportedOperationException(
+                    String.format("Multivariate polynomial division by function type %s not supported", other.getClass().getName()));
+        }
+        if (divisor.getCoefficient() == 0.0) {
+            throw new ArithmeticException("Division by zero");
+        }
+
+        final List<PolynomialTerm> quotientTerms = new ArrayList<>();
+        for (final PolynomialTerm term : this.terms) {
+            final Map<Variable, Double> exponents = new TreeMap<>(term.getVariableToExponentMap());
+            divisor.getVariableToExponentMap().forEach((variable, exponent) ->
+                    exponents.merge(variable, -exponent, Double::sum));
+            exponents.values().removeIf(exponent -> exponent == 0.0);
+            quotientTerms.add(new PolynomialTerm(exponents, term.getCoefficient() / divisor.getCoefficient()));
+        }
+        return new PolynomialFunction(
+                String.format("(%s / %s)", this.getFuncName(), other.getFuncName()),
+                Stream.concat(this.getVariableSet().stream(), other.getVariableSet().stream()).distinct().toList(),
+                this.getIsIndefiniteIntegral(),
+                quotientTerms
+        );
     }
 
     @Override
