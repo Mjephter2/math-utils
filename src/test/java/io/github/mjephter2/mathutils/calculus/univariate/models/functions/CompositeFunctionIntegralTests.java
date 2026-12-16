@@ -239,7 +239,7 @@ public class CompositeFunctionIntegralTests {
                     .funcName("s").varName("x")
                     .functions(List.of(
                             product(polynomial(1, 0), polynomial(1, 0)),
-                            product(polynomial(1, 0), trig(TrigonometricFunctionType.SINE, polynomial(1, 0)))))
+                            product(polynomial(1, 0), trig(TrigonometricFunctionType.TANGENT, polynomial(1, 0)))))
                     .build();
             assertThrows(UnsupportedOperationException.class, sum::integral);
         }
@@ -251,9 +251,10 @@ public class CompositeFunctionIntegralTests {
     class Unsupported {
 
         @Test
-        void polynomialTimesSineNeedsIntegrationByParts() {
+        void polynomialTimesTangentThrows() {
+            // x·sin x now integrates by parts (CompositeIntegrationByPartsTests); x·tan x does not
             final UnsupportedOperationException e = assertThrows(UnsupportedOperationException.class,
-                    () -> product(polynomial(1, 0), trig(TrigonometricFunctionType.SINE, polynomial(1, 0))).integral());
+                    () -> product(polynomial(1, 0), trig(TrigonometricFunctionType.TANGENT, polynomial(1, 0))).integral());
             assertTrue(e.getMessage().contains("constant times one other function"), e.getMessage());
         }
 
@@ -273,9 +274,9 @@ public class CompositeFunctionIntegralTests {
 
         @Test
         void definiteIntegralOfAnUnsupportedProductStillUsesTheNumericFallback() {
-            // ∫_0^π x sin x dx = π
-            assertEquals(Math.PI,
-                    product(polynomial(1, 0), trig(TrigonometricFunctionType.SINE, polynomial(1, 0))).integral(0.0, Math.PI),
+            // ∫_0^1 x·√(x² + 1) dx = (2√2 - 1) / 3
+            assertEquals((2 * Math.sqrt(2) - 1) / 3,
+                    product(polynomial(1, 0), new SquareRootFunction("r", "x", polynomial(1, 0, 1))).integral(0.0, 1.0),
                     1e-8);
         }
     }
