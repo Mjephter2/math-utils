@@ -56,9 +56,8 @@ public class SquareRootEquationTests {
         assertEquals(lhs, equation.getLeftSide());
         assertEquals(rhs, equation.getRightSide());
 
-        assertEquals(1, solutions.size());
-        assertEquals(1.0, ((Range) solutions.keySet().toArray()[0]).getLowerBound());
-        assertEquals(1.0, ((Range) solutions.keySet().toArray()[0]).getUpperBound());
+        // Squaring gives x² = (x - 2)², so x = 1, but √(1²) = 1 while 1 - 2 = -1: no solution
+        assertEquals(0, solutions.size());
     }
 
     /**
@@ -138,14 +137,9 @@ public class SquareRootEquationTests {
         assertEquals(lhs, equation.getLeftSide());
         assertEquals(rhs, equation.getRightSide());
 
-        assertEquals(2, solutions.size());
-
-        final List<Double> expected = List.of(0.0, 4.0);
-
-        assertTrue(expected.contains(((Range) solutions.keySet().toArray()[0]).getLowerBound()));
-        assertTrue(expected.contains(((Range) solutions.keySet().toArray()[0]).getUpperBound()));
-        assertTrue(expected.contains(((Range) solutions.keySet().toArray()[1]).getLowerBound()));
-        assertTrue(expected.contains(((Range) solutions.keySet().toArray()[1]).getUpperBound()));
+        // Squaring gives 4 = (x - 2)², so x = 0 or 4, but at 0 the right side is -2: only 4
+        assertEquals(1, solutions.size());
+        assertEquals(Range.singleton(4.0), solutions.keySet().iterator().next());
     }
 
     @Test
