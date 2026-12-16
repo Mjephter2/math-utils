@@ -15,6 +15,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Rang
 import lombok.Builder;
 import lombok.Getter;
 
+import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -63,9 +64,30 @@ public class LogFunction implements Function {
         return inequality.getSolution();
     }
 
+    /**
+     * The body's positive values mapped through the logarithm, which is increasing for a base
+     * above 1 and decreasing for a base between 0 and 1. A bound of 0 maps to ∓∞, so ln x gives
+     * all reals, ln(x² + 1) gives [0, ∞) and log base 1/2 of (x² + 1) gives (-∞, 0].
+     * @throws UnsupportedOperationException when the base is not positive or is 1
+     */
     @Override
     public List<Range> getRange() {
-        return List.of(Range.all());
+        if (!(this.base > 0) || this.base == 1) {
+            throw new UnsupportedOperationException("A logarithm needs a positive base other than 1, not " + this.base);
+        }
+        final boolean increasing = this.base > 1;
+        final List<Range> positiveValues = Range.intersection(this.body.getRange(), List.of(Range.greaterThan(0)));
+        final List<Range> values = new ArrayList<>();
+        for (final Range range : positiveValues) {
+            final double low = Math.log(range.getLowerBound()) / Math.log(this.base) + 0.0;
+            final double high = Math.log(range.getUpperBound()) / Math.log(this.base) + 0.0;
+            final boolean includeLow = range.isIncludeLowerBound() && Double.isFinite(low);
+            final boolean includeHigh = range.isIncludeUpperBound() && Double.isFinite(high);
+            values.add(increasing
+                    ? new Range(low, high, includeLow, includeHigh)
+                    : new Range(high, low, includeHigh, includeLow));
+        }
+        return Range.union(values);
     }
 
     @Override
