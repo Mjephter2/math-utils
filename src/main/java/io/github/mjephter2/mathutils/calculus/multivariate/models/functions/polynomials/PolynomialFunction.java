@@ -9,9 +9,11 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Rang
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -63,16 +65,114 @@ public class PolynomialFunction extends Function {
         return this.terms.stream().allMatch(PolynomialTerm::isConstant);
     }
 
+    /**
+     * The values each variable can take, given the exponents it is raised to:
+     * <ul>
+     *   <li>only whole exponents of 0 or more: every real number;</li>
+     *   <li>some positive exponent that is not whole (x^0.5): x ≥ 0;</li>
+     *   <li>some negative exponent that is not whole (x^-0.5): x &gt; 0.</li>
+     * </ul>
+     * @throws UnsupportedOperationException when a variable has a negative whole exponent and no
+     * exponent that is not whole (x^-1), since every x except 0 is not a single range
+     */
     @Override
     public Map<Variable, Range> computeDomain() {
-        // TODO: Implement domain computation for multivariate PolynomialFunction
-        return Map.of();
+        final Map<Variable, Range> domain = new TreeMap<>();
+        for (final Variable variable : this.getVariableSet()) {
+            domain.put(variable, Range.all());
+        }
+        final Map<Variable, List<Double>> exponents = this.exponentsByVariable();
+        for (final Map.Entry<Variable, List<Double>> entry : exponents.entrySet()) {
+            final List<Double> powers = entry.getValue();
+            final boolean negativeFraction = powers.stream().anyMatch(e -> e < 0 && !isWhole(e));
+            final boolean positiveFraction = powers.stream().anyMatch(e -> e > 0 && !isWhole(e));
+            final boolean negativeWhole = powers.stream().anyMatch(e -> e < 0 && isWhole(e));
+            if (negativeFraction) {
+                domain.put(entry.getKey(), Range.greaterThan(0));
+            } else if (negativeWhole && positiveFraction) {
+                domain.put(entry.getKey(), Range.greaterThan(0));
+            } else if (negativeWhole) {
+                throw new UnsupportedOperationException("The domain of " + entry.getKey().getName()
+                        + " is every number except 0, which is not a single range");
+            } else if (positiveFraction) {
+                domain.put(entry.getKey(), Range.atLeast(0));
+            } else {
+                domain.put(entry.getKey(), Range.all());
+            }
+        }
+        return domain;
     }
 
+    /**
+     * The values the polynomial takes, when they are simple to find exactly:
+     * <ul>
+     *   <li>a constant c (or no terms, which is 0): [c, c];</li>
+     *   <li>a polynomial in one variable with whole exponents of 0 or more: the exact range of
+     *   that one-variable polynomial, so x² + 1 gives [1, ∞);</li>
+     *   <li>a linear polynomial in several variables (whole exponents of 0 or 1, no products of
+     *   variables), such as 2x - y + 3: every real number.</li>
+     * </ul>
+     * @throws UnsupportedOperationException for any other polynomial, such as x² + y² or xy
+     */
     @Override
     public List<Range> computeRange() {
-        // TODO: Implement range computation for multivariate PolynomialFunction
-        return List.of();
+        final List<PolynomialTerm> nonZero = this.terms.stream()
+                .filter(term -> term.getCoefficient() != 0.0)
+                .toList();
+        final Map<Variable, List<Double>> exponents = this.exponentsByVariable();
+        final boolean wholeNonNegative = exponents.values().stream()
+                .flatMap(List::stream)
+                .allMatch(e -> e >= 0 && isWhole(e));
+
+        if (exponents.isEmpty()) {
+            final double constant = nonZero.stream().mapToDouble(PolynomialTerm::getCoefficient).sum();
+            return List.of(Range.singleton(constant));
+        }
+        if (wholeNonNegative && exponents.size() == 1) {
+            final Variable variable = exponents.keySet().iterator().next();
+            final LinkedList<io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm>
+                    univariateTerms = new LinkedList<>();
+            for (final PolynomialTerm term : nonZero) {
+                final double exponent = term.getVariableToExponentMap().getOrDefault(variable, 0.0);
+                univariateTerms.add(new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm(
+                        term.getCoefficient(), variable.getName(), (int) exponent));
+            }
+            return new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction(
+                    univariateTerms, this.getFuncName(), variable.getName()).getRange();
+        }
+        final boolean linear = wholeNonNegative && nonZero.stream()
+                .allMatch(term -> variablesIn(term) <= 1 && term.getVariableToExponentMap().values().stream()
+                        .allMatch(e -> e == 0.0 || e == 1.0));
+        if (linear) {
+            return List.of(Range.all());
+        }
+        throw new UnsupportedOperationException("The range of a multivariate polynomial is only implemented for"
+                + " constants, polynomials in one variable and linear polynomials, not " + this);
+    }
+
+    /** The exponents each variable is raised to in the terms with a nonzero coefficient, leaving out 0. */
+    private Map<Variable, List<Double>> exponentsByVariable() {
+        final Map<Variable, List<Double>> exponents = new TreeMap<>();
+        for (final PolynomialTerm term : this.terms) {
+            if (term.getCoefficient() == 0.0) {
+                continue;
+            }
+            term.getVariableToExponentMap().forEach((variable, exponent) -> {
+                if (exponent != 0.0) {
+                    exponents.computeIfAbsent(variable, v -> new ArrayList<>()).add(exponent);
+                }
+            });
+        }
+        return exponents;
+    }
+
+    /** How many variables appear in a term with an exponent other than 0. */
+    private static long variablesIn(final PolynomialTerm term) {
+        return term.getVariableToExponentMap().values().stream().filter(e -> e != 0.0).count();
+    }
+
+    private static boolean isWhole(final double value) {
+        return value == Math.rint(value);
     }
 
     @Override

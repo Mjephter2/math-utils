@@ -17,8 +17,6 @@ public abstract class Function {
     @NonNull private final Set<Variable> variableSet;
     @NonNull private final FunctionType functionType;
     private final Boolean isIndefiniteIntegral;
-    @NonNull private final Map<Variable, Range> domain;
-    @NonNull private final List<Range> range;
     private final Boolean isEval;
     private Map<Variable, Double> evalValues = null;
 
@@ -38,8 +36,6 @@ public abstract class Function {
         this.variableSet = new HashSet<>(variableList);
         this.functionType = functionType;
         this.isIndefiniteIntegral = isIndefiniteIntegral;
-        this.domain = computeDomain();
-        this.range = computeRange();
     }
 
     public Function(
@@ -61,13 +57,26 @@ public abstract class Function {
         this.variableSet = new HashSet<>(variableList);
         this.functionType = functionType;
         this.isIndefiniteIntegral = isIndefiniteIntegral;
-        this.domain = computeDomain();
-        this.range = computeRange();
     }
 
     public abstract boolean containsVariable(final Variable variable);
 
     public abstract boolean isConstant();
+
+    /**
+     * The values each variable can take. Computed when asked for, so a subclass can use its own
+     * fields, which are not yet set while this class's constructor runs.
+     */
+    public Map<Variable, Range> getDomain() {
+        return this.computeDomain();
+    }
+
+    /**
+     * The values the function takes. Computed when asked for, like {@link #getDomain()}.
+     */
+    public List<Range> getRange() {
+        return this.computeRange();
+    }
 
     public abstract Map<Variable, Range> computeDomain();
 
