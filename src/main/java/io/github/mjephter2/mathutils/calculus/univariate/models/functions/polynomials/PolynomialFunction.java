@@ -35,7 +35,7 @@ public class PolynomialFunction implements Function {
 
     /**
      * The Terms of the polynomial expression: one per exponent, none with a zero coefficient,
-     * highest exponent first. The list cannot be changed, and {@link #getTerms()} hands out copies.
+     * highest exponent first. The list cannot be changed, and neither can the terms in it.
      */
     @NonNull
     private final List<PolynomialTerm> terms;
@@ -127,10 +127,10 @@ public class PolynomialFunction implements Function {
     }
 
     /**
-     * @return copies of the terms, so changing them does not change this polynomial
+     * @return the terms, in a list that cannot be changed; the terms cannot be changed either
      */
     public List<PolynomialTerm> getTerms() {
-        return this.terms.stream().map(PolynomialTerm::deepCopy).collect(Collectors.toUnmodifiableList());
+        return this.terms;
     }
 
     private PolynomialFunctionType typeFromDegree(final int degree) {

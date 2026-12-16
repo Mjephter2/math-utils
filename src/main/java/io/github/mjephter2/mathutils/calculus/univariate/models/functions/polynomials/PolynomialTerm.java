@@ -9,15 +9,15 @@ import java.util.regex.Pattern;
 
 import lombok.Builder;
 import lombok.Getter;
-import lombok.Setter;
 
 import static io.github.mjephter2.mathutils.calculus.univariate.utils.SuperscriptUtil.convertToSuperscript;
 
 /** This class implements a single term / variate polynomial in the form c * x ^ p.
- * c is the coefficient and p is the exponent of the independent variable x
+ * c is the coefficient and p is the exponent of the independent variable x.
+ * A PolynomialTerm never changes once built: operations such as multiplyBy, negate and
+ * derivative return a new term.
  */
 @Getter
-@Setter
 @Builder
 public class PolynomialTerm {
 
@@ -30,16 +30,18 @@ public class PolynomialTerm {
             (PolynomialTerm t1, PolynomialTerm t2) -> (t2.exponent - t1.exponent);
 
     /**
-     * Default DecimalFormat of form #.####.
+     * Pattern of the coefficients in {@link #toString(boolean)}: up to 4 decimals, rounded half
+     * to even. A DecimalFormat is made for each call, since one shared instance is neither
+     * thread-safe nor unchangeable.
      */
-    private static final DecimalFormat DECIMAL_FORMAT = new DecimalFormat("#.####");
+    private static final String DECIMAL_PATTERN = "#.####";
 
     // Instance members
 
     /**
      * coefficient of polynomial term.
      */
-    private double coefficient;
+    private final double coefficient;
 
     /**
      * variable name.
@@ -49,7 +51,7 @@ public class PolynomialTerm {
     /**
      * exponent/degree of polynomial term.
      */
-    private int exponent;
+    private final int exponent;
 
     /**
      * Creates a PolynomialTerm with provided coefficient, variable name and exponent.
@@ -136,15 +138,17 @@ public class PolynomialTerm {
     }
 
     /**
-     * Multiply the current Term by another one.
+     * The product of the current Term and another one: c₁x^p₁ · c₂x^p₂ = (c₁c₂)x^(p₁ + p₂).
+     * Neither term changes.
      * @param other Term to multiply by
+     * @return a new Term holding the product
+     * @throws IllegalArgumentException when the terms have different variables
      */
-    public void multiplyBy(final PolynomialTerm other) {
+    public PolynomialTerm multiplyBy(final PolynomialTerm other) {
         if (!this.varName.contains(other.varName)) {
             throw new IllegalArgumentException("This operation is not implemented for terms with different variable names!");
         }
-        this.coefficient = this.coefficient * other.coefficient;
-        this.exponent = this.exponent + other.exponent;
+        return new PolynomialTerm(this.coefficient * other.coefficient, this.varName, this.exponent + other.exponent);
     }
 
     /**
@@ -160,7 +164,8 @@ public class PolynomialTerm {
      * @return a String representation of the Term.
      */
     public String toString(final boolean isFirstTerm) {
-        this.DECIMAL_FORMAT.setRoundingMode(RoundingMode.HALF_EVEN);
+        final DecimalFormat decimalFormat = new DecimalFormat(DECIMAL_PATTERN);
+        decimalFormat.setRoundingMode(RoundingMode.HALF_EVEN);
 
         if (this.coefficient == 0.0) {
             return "0.0";
@@ -170,7 +175,7 @@ public class PolynomialTerm {
         if ((this.coefficient == 1.0 || this.coefficient == -1.0) && this.exponent != 0) {
             coefString = "";
         } else {
-            coefString = this.DECIMAL_FORMAT.format(Math.abs(this.coefficient));
+            coefString = decimalFormat.format(Math.abs(this.coefficient));
         }
 
         String sign;
