@@ -3,6 +3,7 @@ package io.github.mjephter2.mathutils.calculus.univariate.models.functions.combi
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
+import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericExtremes;
 
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 
@@ -198,17 +199,15 @@ public class ComplexFunction implements Function {
         throw new UnsupportedOperationException("Unimplemented function 'getMaxValue'");
     }
 
+    /**
+     * The highest value of the sum over a range, found numerically by
+     * {@link NumericExtremes#max(Function, Range)}: every piece of the range inside the domain is sampled.
+     * @throws ArithmeticException if the range and the domain share no value
+     * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
+     */
     @Override
-    public double getMaxValue(Range range) {
-        final Range overlap = range.intersection(this.getDomain().get(8));
-        double maxValue = Double.NEGATIVE_INFINITY;
-        for (double i = overlap.getLowerBound(); i <= overlap.getUpperBound(); i += 0.01) {
-            final double val = this.evaluate(i);
-            if (val > maxValue) {
-                maxValue = val;
-            }
-        }
-        return maxValue;
+    public double getMaxValue(final Range range) {
+        return NumericExtremes.max(this, range);
     }
 
     @Override
@@ -217,16 +216,14 @@ public class ComplexFunction implements Function {
         throw new UnsupportedOperationException("Unimplemented function 'getMinValue'");
     }
 
+    /**
+     * The lowest value of the sum over a range, found numerically by
+     * {@link NumericExtremes#min(Function, Range)}: every piece of the range inside the domain is sampled.
+     * @throws ArithmeticException if the range and the domain share no value
+     * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
+     */
     @Override
-    public double getMinValue(Range range) {
-        final Range overlap = range.intersection(this.getDomain().get(0));
-        double minValue = Double.POSITIVE_INFINITY;
-        for (double i = overlap.getLowerBound(); i <= overlap.getUpperBound(); i += 0.01) {
-            final double val = this.evaluate(i);
-            if (val < minValue) {
-                minValue = val;
-            }
-        }
-        return minValue;
+    public double getMinValue(final Range range) {
+        return NumericExtremes.min(this, range);
     }
 }
