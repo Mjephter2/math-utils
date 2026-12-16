@@ -4,6 +4,7 @@ import lombok.Getter;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * A class representing a range of numbers
@@ -423,19 +424,16 @@ public class Range implements Comparable {
     }
 
     /**
-     * Returns whether this range overlaps with another range
+     * Returns whether this range and another range can be merged into one range: they share at
+     * least one value, or they meet at a bound that one of them includes (such as [0, 1) and
+     * [1, 2]). Ranges that meet at a bound neither includes (such as (0, 1) and (1, 2)) do not.
+     * The check is symmetric, and a range inside another (such as [2, 3] in [0, 10]) overlaps it.
      * @param other - the other range to check for overlap
-     * @return true when the ranges overlap
+     * @return true when the ranges overlap or touch at an included bound
      *       false otherwise
      */
     public boolean overlaps(final Range other) {
-        if ((this.upperBound.equals(other.lowerBound) && (other.includeLowerBound || this.isIncludeUpperBound()))
-                ||
-                (this.lowerBound.equals(other.upperBound) && (this.includeLowerBound || other.isIncludeUpperBound()))
-        ) {
-            return true;
-        }
-        return this.includes(other.lowerBound) || this.includes(other.upperBound);
+        return union(List.of(this, other)).size() == 1;
     }
 
     /**
@@ -459,6 +457,10 @@ public class Range implements Comparable {
         return value.toString();
     }
 
+    /**
+     * Orders ranges by lower bound, then included lower bound first, then upper bound, then
+     * included upper bound first. Bounds compare by value, so -0.0 and 0.0 are the same bound.
+     */
     @Override
     public int compareTo(final Object o) {
         if (this == o) return 0;
@@ -466,12 +468,15 @@ public class Range implements Comparable {
             throw new IllegalArgumentException("Cannot compare Range to different cla " + o.getClass().getName());
         }
 
-        if (!this.lowerBound.equals(other.lowerBound)) {
-            return this.lowerBound < other.lowerBound ? -1 : 1;
+        final int byLower = compareBounds(this.lowerBound, other.lowerBound);
+        if (byLower != 0) {
+            return byLower;
         } else if (this.includeLowerBound != other.includeLowerBound) {
             return this.includeLowerBound ? -1 : 1;
-        } else if (!this.upperBound.equals(other.upperBound)) {
-            return this.upperBound < other.upperBound ? -1 : 1;
+        }
+        final int byUpper = compareBounds(this.upperBound, other.upperBound);
+        if (byUpper != 0) {
+            return byUpper;
         } else if (this.includeUpperBound != other.includeUpperBound) {
             return this.includeUpperBound ? -1 : 1;
         } else {
@@ -479,29 +484,36 @@ public class Range implements Comparable {
         }
     }
 
+    /**
+     * Two ranges are equal when they have the same bounds, compared by value (so [-0.0, 1] equals
+     * [0.0, 1]), and include the same bounds.
+     */
     @Override
     public boolean equals(final Object other) {
         return  other instanceof Range && this.compareTo(other) == 0;
     }
 
     /**
+     * Consistent with {@link #equals(Object)}: -0.0 and 0.0 bounds hash the same.
+     */
+    @Override
+    public int hashCode() {
+        return Objects.hash(this.lowerBound + 0.0, this.includeLowerBound, this.upperBound + 0.0, this.includeUpperBound);
+    }
+
+    /**
      * Merge two ranges
-     * If the ranges overlap, then merge them into one range
-     * If the ranges do not overlap, then return a list of the two ranges
+     * If the ranges overlap (see {@link #overlaps(Range)}), then merge them into one range
+     * If the ranges do not overlap, then return a list of the two ranges, this range first
      * @param other - the other range to merge with this range
      * @return a list of the merged ranges
      **/
     public List<Range> merge(final Range other) {
-        if (this.overlaps(other)) {
-            final Double newLowerBound = this.lowerBound.compareTo(other.lowerBound) < 0 ? this.lowerBound : other.lowerBound;
-            final Double newUpperBound = this.upperBound.compareTo(other.upperBound) > 0 ? this.upperBound : other.upperBound;
-            final boolean newIncludeLowerBound = this.lowerBound.compareTo(other.lowerBound) < 0 ? this.includeLowerBound : other.includeLowerBound;
-            final boolean newIncludeUpperBound = this.upperBound.compareTo(other.upperBound) > 0 ? this.includeUpperBound : other.includeUpperBound;
-
-            return List.of(new Range(newLowerBound, newUpperBound, newIncludeLowerBound, newIncludeUpperBound));
-        } else {
-            return List.of(this.deepCopy(), other.deepCopy());
+        final List<Range> merged = union(List.of(this, other));
+        if (merged.size() == 1) {
+            return merged;
         }
+        return List.of(this.deepCopy(), other.deepCopy());
     }
 
     /**

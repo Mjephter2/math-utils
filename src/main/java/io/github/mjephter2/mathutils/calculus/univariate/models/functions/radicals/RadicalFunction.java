@@ -274,39 +274,61 @@ public class RadicalFunction implements Function {
                 .build();
     }
 
+    /**
+     * The largest value over the whole domain. See {@link #getMaxValue(Range)}.
+     */
     @Override
     public double getMaxValue() {
-        return nthRoot(body.getMaxValue(), rootIndex);
+        return getMaxValue(Range.all());
     }
 
+    /**
+     * The largest value over a range. The nth root is increasing, so this is the nth root of the
+     * body's largest value there: max of ∛(x³) on [-2, -1] is ∛(-1) = -1.
+     * @throws ArithmeticException when the root is even and the body is negative everywhere on the
+     * range, so the function is not defined there
+     */
     @Override
-    public double getMaxValue(Range range) {
-        final Range overlap = range.intersection(this.getDomain().get(0));
-        double maxValue = Double.MIN_VALUE;
-        for (double i = overlap.getLowerBound(); i <= overlap.getUpperBound(); i += 0.01) {
-            final double value = this.evaluate(i);
-            if (value > maxValue) {
-                maxValue = value;
-            }
+    public double getMaxValue(final Range range) {
+        final double bodyMax = body.getMaxValue(range);
+        if (rootIndex % 2 == 0 && !(bodyMax >= 0)) {
+            throw new ArithmeticException("An even root is undefined where its body is negative, so "
+                    + this.printFunc() + " has no value on " + range);
         }
-        return maxValue;
+        return nthRoot(bodyMax, rootIndex);
     }
 
+    /**
+     * The smallest value over the whole domain. See {@link #getMinValue(Range)}.
+     */
     @Override
     public double getMinValue() {
-        return nthRoot(body.getMinValue(), rootIndex);
+        return getMinValue(Range.all());
     }
 
+    /**
+     * The smallest value over a range. The nth root is increasing, so this is the nth root of the
+     * body's smallest value there: min of ∛(x³) on [-2, -1] is -2. For an even root, only the part
+     * of the range where the body is 0 or more counts: when the body dips below 0 on the range but
+     * is also 0 or more somewhere, a polynomial body (which is continuous) passes through 0, so the
+     * minimum is 0, as for √(x² - 1) on [0, 2].
+     * @throws ArithmeticException when the root is even and the body is negative everywhere on the
+     * range, so the function is not defined there
+     * @throws UnsupportedOperationException when the root is even, the body is not a polynomial
+     * and it is negative somewhere on the range, since the body may skip over 0
+     */
     @Override
-    public double getMinValue(Range range) {
-        final Range overlap = range.intersection(this.getDomain().get(0));
-        double minValue = Double.MAX_VALUE;
-        for (double i = overlap.getLowerBound(); i <= overlap.getUpperBound(); i += 0.01) {
-            final double value = this.evaluate(i);
-            if (value < minValue) {
-                minValue = value;
-            }
+    public double getMinValue(final Range range) {
+        final double bodyMin = body.getMinValue(range);
+        if (rootIndex % 2 == 1 || bodyMin >= 0) {
+            return nthRoot(bodyMin, rootIndex);
         }
-        return minValue;
+        // Throws when the body is negative everywhere on the range
+        getMaxValue(range);
+        if (body instanceof PolynomialFunction) {
+            return 0;
+        }
+        throw new UnsupportedOperationException("Minimum of an even root is only implemented for a polynomial body "
+                + "when the body is negative somewhere on the range: " + this.printFunc());
     }
 }
