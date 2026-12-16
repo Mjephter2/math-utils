@@ -280,10 +280,17 @@ public class PieceWiseFunction implements Function {
                         .collect(Collectors.toMap(entry -> entry.getKey().deepCopy(entry.getKey().getFuncName()), Map.Entry::getValue)));
     }
 
+    /**
+     * The highest value of the piecewise function: the highest of each piece's
+     * {@link Function#getMaxValue(Range)} over the range where that piece applies. A piece whose
+     * highest value is not reached (such as x on (-∞, 0)) contributes its supremum.
+     * @throws UnsupportedOperationException if a piece cannot find its max over its range
+     */
     @Override
     public double getMaxValue() {
-        return this.functionsToRangesMap.keySet().stream()
-                .mapToDouble(Function::getMaxValue).max().orElse(Double.MAX_VALUE);
+        return this.functionsToRangesMap.entrySet().stream()
+                .mapToDouble(piece -> piece.getKey().getMaxValue(piece.getValue()))
+                .max().orElseThrow();
     }
 
     /**
@@ -297,10 +304,17 @@ public class PieceWiseFunction implements Function {
         return NumericExtremes.max(this, range);
     }
 
+    /**
+     * The lowest value of the piecewise function: the lowest of each piece's
+     * {@link Function#getMinValue(Range)} over the range where that piece applies. A piece whose
+     * lowest value is not reached (such as x on (0, ∞)) contributes its infimum.
+     * @throws UnsupportedOperationException if a piece cannot find its min over its range
+     */
     @Override
     public double getMinValue() {
-        return this.functionsToRangesMap.keySet().stream()
-                .mapToDouble(Function::getMinValue).min().orElse(Double.MIN_VALUE);
+        return this.functionsToRangesMap.entrySet().stream()
+                .mapToDouble(piece -> piece.getKey().getMinValue(piece.getValue()))
+                .min().orElseThrow();
     }
 
     /**
