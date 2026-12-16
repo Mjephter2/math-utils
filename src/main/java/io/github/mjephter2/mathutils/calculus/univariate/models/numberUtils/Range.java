@@ -209,16 +209,34 @@ public class Range implements Comparable {
     }
 
     /**
-     * Returns the absolute value of a range
+     * The values |r| for r in the range.
+     * <ul>
+     *   <li>A range with no negative values is returned as is.</li>
+     *   <li>A range with no positive values is mirrored: (a, b] becomes [-b, -a).</li>
+     *   <li>A range around 0 becomes [0, m], where m is the larger of |lower| and |upper|. m is
+     *   included when the bound it comes from is included (either bound when |lower| = |upper|).</li>
+     * </ul>
+     * @param range - the range to take the absolute value of
+     * @return the absolute values of the range
      */
     public static Range abs(final Range range) {
         if (range.getLowerBound() >= 0) {
             return range;
         } else if (range.getUpperBound() <= 0) {
-            return new Range(-range.getUpperBound(), -range.getLowerBound(), range.isIncludeUpperBound(), range.includeLowerBound);
+            // + 0.0 turns -0.0 into 0.0
+            return new Range(-range.getUpperBound() + 0.0, -range.getLowerBound(), range.isIncludeUpperBound(), range.isIncludeLowerBound());
         } else {
-            // TODO: Unit test to check if this is correct
-            return new Range(0.0, Math.max(-range.getLowerBound(), range.getUpperBound()), true, range.includeUpperBound);
+            final double negativeSide = -range.getLowerBound();
+            final double positiveSide = range.getUpperBound();
+            final boolean includeMax;
+            if (negativeSide > positiveSide) {
+                includeMax = range.isIncludeLowerBound();
+            } else if (positiveSide > negativeSide) {
+                includeMax = range.isIncludeUpperBound();
+            } else {
+                includeMax = range.isIncludeLowerBound() || range.isIncludeUpperBound();
+            }
+            return new Range(0.0, Math.max(negativeSide, positiveSide), true, includeMax);
         }
     }
 
