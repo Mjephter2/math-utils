@@ -17,22 +17,35 @@ import java.util.List;
 public class DerivativeUtils {
 
     /**
+     * The variable of f and g together. A ConstantFunction has no variable (null), so it takes
+     * the other function's; two constants give null.
+     * @throws IllegalArgumentException when both functions have a variable and they differ
+     */
+    private static String sharedVarName(final Function f, final Function g) {
+        final String fVar = f.getVarName();
+        final String gVar = g.getVarName();
+        if (fVar != null && gVar != null && !fVar.equals(gVar)) {
+            throw new IllegalArgumentException("Function variables must be the same");
+        }
+        return fVar != null ? fVar : gVar;
+    }
+
+    /**
      * Calculates the derivative of the product of two functions.
+     * Either function may be a ConstantFunction, which has no variable.
      * @param f first function
      * @param g second function
      * @return the derivative of f * g
      */
     public static Function productRule(final Function f, final Function g) {
-        if (!f.getVarName().equals(g.getVarName())) {
-            throw new IllegalArgumentException("Function variables must be the same");
-        }
+        final String varName = sharedVarName(f, g);
 
         final Function fPrime = f.derivative();
         final Function gPrime = g.derivative();
 
         return ComplexFunction.builder()
                 .funcName("(" + f.getFuncName() + " * " + g.getFuncName() + ")'")
-                .varName(f.getVarName())
+                .varName(varName)
                 .functions(new LinkedList<>(){{
                     add(new CompositeFunction(fPrime.getFuncName() + " * " + g.getFuncName(), List.of(fPrime, g)));
                     add(new CompositeFunction(f.getFuncName() + " * " + gPrime.getFuncName(), List.of(f, gPrime)));
@@ -42,14 +55,13 @@ public class DerivativeUtils {
 
     /**
      * Calculates the derivative of the quotient of two functions: (f / g)' = (f'g - fg') / g².
+     * Either function may be a ConstantFunction, which has no variable.
      * @param f numerator
      * @param g denominator
      * @return the derivative of f / g
      */
     public static Function quotientRule(final Function f, final Function g) {
-        if (!f.getVarName().equals(g.getVarName())) {
-            throw new IllegalArgumentException("Function variables must be the same");
-        }
+        final String varName = sharedVarName(f, g);
 
         final Function fPrime = f.derivative();
         final Function gPrime = g.derivative();
@@ -58,7 +70,7 @@ public class DerivativeUtils {
         // f'g - fg': the second product carries a factor of -1, since ComplexFunction is a sum
         final Function numerator = ComplexFunction.builder()
                 .funcName(fPrime.getFuncName() + " * " + g.getFuncName() + " - " + f.getFuncName() + " * " + gPrime.getFuncName())
-                .varName(f.getVarName())
+                .varName(varName)
                 .functions(new LinkedList<>(){{
                     add(new CompositeFunction(fPrime.getFuncName() + " * " + g.getFuncName(), List.of(fPrime, g)));
                     add(new CompositeFunction("-" + f.getFuncName() + " * " + gPrime.getFuncName(), List.of(minusOne, f, gPrime)));
@@ -72,7 +84,7 @@ public class DerivativeUtils {
 
         return ComplexFunction.builder()
                 .funcName("(" + f.getFuncName() + " / " + g.getFuncName() + ")'")
-                .varName(f.getVarName())
+                .varName(varName)
                 .functions(new LinkedList<>(){{
                     add(new CompositeFunction("( " + numerator.getFuncName() + " / " + denominator.getFuncName() + " )'", List.of(rationalFunc)));
                 }})
