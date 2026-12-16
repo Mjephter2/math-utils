@@ -14,6 +14,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -203,11 +204,11 @@ public class AbsRationalPieceWiseSimplifyTests {
             final PieceWiseFunction f = pieces(polynomial(3), Range.lessThan(0), abs(polynomial(1, -1)), Range.atLeast(0));
             final Function simplified = f.simplify();
             assertInstanceOf(PieceWiseFunction.class, simplified);
-            final Map<Function, Range> simplifiedPieces = ((PieceWiseFunction) simplified).getFunctionsToRangesMap();
+            final List<PieceWiseFunction.Piece> simplifiedPieces = ((PieceWiseFunction) simplified).getPieces();
             assertEquals(2, simplifiedPieces.size());
-            assertTrue(simplifiedPieces.keySet().stream().anyMatch(ConstantFunction.class::isInstance));
-            assertTrue(simplifiedPieces.containsValue(Range.lessThan(0)));
-            assertTrue(simplifiedPieces.containsValue(Range.atLeast(0)));
+            assertInstanceOf(ConstantFunction.class, simplifiedPieces.get(0).function());
+            assertEquals(Range.lessThan(0), simplifiedPieces.get(0).range());
+            assertEquals(Range.atLeast(0), simplifiedPieces.get(1).range());
             assertSameValues(f, simplified);
         }
 
@@ -233,11 +234,14 @@ public class AbsRationalPieceWiseSimplifyTests {
         }
 
         @Test
-        void piecesThatSimplifyToEqualFunctionsThrow() {
-            // x and x / 1 simplify to equal polynomials
+        void piecesThatSimplifyToEqualFunctionsStaySeparate() {
+            // x and x / 1 simplify to equal polynomials, each kept on its own range
             final PolynomialFunction x = polynomial(1, 0);
             final PieceWiseFunction f = pieces(x, Range.lessThan(0), ratio(polynomial(1, 0), constant(1)), Range.atLeast(0));
-            assertThrows(IllegalStateException.class, f::simplify);
+            final PieceWiseFunction simplified = (PieceWiseFunction) f.simplify();
+            assertEquals(2, simplified.getPieces().size());
+            assertEquals(simplified.getPieces().get(0).function(), simplified.getPieces().get(1).function());
+            assertSameValues(f, simplified);
         }
 
         @Test
@@ -245,8 +249,7 @@ public class AbsRationalPieceWiseSimplifyTests {
             final PolynomialFunction three = polynomial(3);
             final PieceWiseFunction f = pieces(three, Range.lessThan(0), polynomial(1, 0), Range.atLeast(0));
             f.simplify();
-            assertTrue(f.getFunctionsToRangesMap().containsKey(three));
-            assertSame(three, f.getFunctionsToRangesMap().keySet().iterator().next());
+            assertSame(three, f.getPieces().get(0).function());
         }
     }
 }

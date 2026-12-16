@@ -28,8 +28,7 @@ public class PieceWiseFunctionTests {
                         func.printFunc().equals("f(x) = x - 1  for Range::(0.0 --> ∞), x²  for Range::(-∞ --> 0.0]")
         );
         assertEquals(FunctionType.PIECEWISE, func.getFuncType());
-        assertEquals(this.funcToRangeSample().keySet().size(), func.getFunctionsToRangesMap().keySet().size());
-        assertEquals(this.funcToRangeSample().values().size(), func.getFunctionsToRangesMap().values().size());
+        assertEquals(this.funcToRangeSample().size(), func.getPieces().size());
     }
 
     @Test

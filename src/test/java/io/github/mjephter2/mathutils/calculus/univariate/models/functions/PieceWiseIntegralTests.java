@@ -172,7 +172,7 @@ public class PieceWiseIntegralTests {
             assertValues(antiderivative, new double[]{-2, -0.5}, x -> -Math.cos(x));
             assertValues(antiderivative, new double[]{0, 1, Math.PI / 2, 4}, x -> Math.sin(x) - 1);
             final PieceWiseFunction result = (PieceWiseFunction) antiderivative;
-            assertTrue(result.getFunctionsToRangesMap().keySet().stream().anyMatch(ComplexFunction.class::isInstance));
+            assertTrue(result.getPieces().stream().map(PieceWiseFunction.Piece::function).anyMatch(ComplexFunction.class::isInstance));
         }
 
         @Test
@@ -268,9 +268,9 @@ public class PieceWiseIntegralTests {
         @Test
         void resultKeepsTheRanges() {
             final PieceWiseFunction antiderivative = (PieceWiseFunction) f.integral();
-            assertEquals(2, antiderivative.getFunctionsToRangesMap().size());
-            assertTrue(antiderivative.getFunctionsToRangesMap().containsValue(Range.lessThan(0)));
-            assertTrue(antiderivative.getFunctionsToRangesMap().containsValue(Range.atLeast(0)));
+            assertEquals(2, antiderivative.getPieces().size());
+            assertEquals(Range.lessThan(0), antiderivative.getPieces().get(0).range());
+            assertEquals(Range.atLeast(0), antiderivative.getPieces().get(1).range());
         }
 
         @Test
