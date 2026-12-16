@@ -4,6 +4,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Consta
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
+import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericExtremes;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radicals.RadicalFunction;
@@ -697,17 +698,15 @@ public class CompositeFunction implements Function {
         throw new UnsupportedOperationException("Unimplemented function 'getMaxValue'");
     }
 
+    /**
+     * The highest value of the product over a range, found numerically by
+     * {@link NumericExtremes#max(Function, Range)}: every piece of the range inside the domain is sampled.
+     * @throws ArithmeticException if the range and the domain share no value
+     * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
+     */
     @Override
     public double getMaxValue(final Range range) {
-        final Range overlap = range.intersection(this.getDomain().get(0));
-        double maxValue = Double.MIN_VALUE;
-        for (double i = overlap.getLowerBound(); i <= overlap.getUpperBound(); i += 0.01) {
-            final double value = this.evaluate(i);
-            if (value > maxValue) {
-                maxValue = value;
-            }
-        }
-        return maxValue;
+        return NumericExtremes.max(this, range);
     }
 
     @Override
@@ -716,16 +715,14 @@ public class CompositeFunction implements Function {
         throw new UnsupportedOperationException("Unimplemented function 'getMinValue'");
     }
 
+    /**
+     * The lowest value of the product over a range, found numerically by
+     * {@link NumericExtremes#min(Function, Range)}: every piece of the range inside the domain is sampled.
+     * @throws ArithmeticException if the range and the domain share no value
+     * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
+     */
     @Override
     public double getMinValue(final Range range) {
-        final Range overlap = range.intersection(this.getDomain().get(0));
-        double minValue = Double.MAX_VALUE;
-        for (double i = overlap.getLowerBound(); i <= overlap.getUpperBound(); i += 0.01) {
-            final double value = this.evaluate(i);
-            if (value < minValue) {
-                minValue = value;
-            }
-        }
-        return minValue;
+        return NumericExtremes.min(this, range);
     }
 }
