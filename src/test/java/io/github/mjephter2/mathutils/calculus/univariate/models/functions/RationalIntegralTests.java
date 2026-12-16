@@ -234,10 +234,11 @@ public class RationalIntegralTests {
                 .innerFunction(polynomial(1, 0)).build();
 
         @Test
-        void quadraticDenominatorThrows() {
+        void denominatorWithNoRealRootsThrows() {
+            // x² + 1 has no real roots (partial fractions are in RationalPartialFractionsTests)
             final UnsupportedOperationException e = assertThrows(UnsupportedOperationException.class,
                     () -> ratio(polynomial(1), polynomial(1, 0, 1)).integral());
-            assertTrue(e.getMessage().contains("linear denominator"), e.getMessage());
+            assertTrue(e.getMessage().contains("no real roots"), e.getMessage());
         }
 
         @Test

@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.OptionalDouble;
 
 /**
  * Class implementing a Rational function
@@ -344,24 +345,29 @@ public class RationalFunction implements Function {
     }
 
     /**
-     * Antiderivative of P / (ax + b) for a polynomial (or constant) numerator P and a linear
-     * (or constant) denominator, the constant of integration left out.
+     * Antiderivative of P / D for a polynomial (or constant) numerator P and denominator D, the
+     * constant of integration left out.
      * <ul>
-     *   <li>a ≠ 0: dividing P by x - r, where r = -b/a is the root of the denominator, gives
-     *   P = (x - r)·Q + P(r), so P / (ax + b) = Q / a + P(r) / (ax + b) and
+     *   <li>D = ax + b with a ≠ 0: dividing P by x - r, where r = -b/a is the root of the
+     *   denominator, gives P = (x - r)·Q + P(r), so P / (ax + b) = Q / a + P(r) / (ax + b) and
      *   ∫ = (1/a)·∫Q + (P(r) / a)·ln|ax + b|. The log term is left out when P(r) = 0.</li>
-     *   <li>a = 0: the denominator is the constant b, and ∫ = (1/b)·∫P.</li>
+     *   <li>D = b, a constant: ∫ = (1/b)·∫P.</li>
+     *   <li>D of degree 2 or more that splits into real linear factors: partial fractions, see
+     *   {@link #partialFractionsIntegral()}.</li>
      * </ul>
-     * Other numerators and denominators (such as 1 / (x² + 1)) throw; their definite integrals
-     * still use the numeric fallback.
-     * @throws UnsupportedOperationException when the numerator is not a polynomial or the
-     * denominator is not linear
+     * Other numerators and denominators (such as 1 / (x² + 1), whose denominator has no real
+     * root) throw; their definite integrals still use the numeric fallback.
+     * @throws UnsupportedOperationException when the numerator or denominator is not a
+     * polynomial, or the denominator has a factor with no real roots
      * @throws ArithmeticException when the denominator is the constant 0
      */
     @Override
     public Function integral() {
-        final double slope = PolynomialFunction.linearSlope(this.denominator).orElseThrow(() -> new UnsupportedOperationException(
-                "Indefinite integral of a rational function is only implemented for a linear denominator (ax + b)"));
+        final OptionalDouble linearSlope = PolynomialFunction.linearSlope(this.denominator);
+        if (linearSlope.isEmpty()) {
+            return this.partialFractionsIntegral();
+        }
+        final double slope = linearSlope.getAsDouble();
         final double[] numeratorCoefficients = coefficientsLowToHigh(this.numerator);
         final String name = "∫" + this.funcName;
         final double intercept = this.denominator.evaluate(0.0);
@@ -396,6 +402,183 @@ public class RationalFunction implements Function {
                 .varName(this.varName)
                 .functions(List.of(new CompositeFunction(name, List.of(polynomialPart)), logPart))
                 .build();
+    }
+
+    /**
+     * Antiderivative of P / D by partial fractions, when D (degree 2 or more) splits into real
+     * linear factors: D = c·(x - r₁)^m₁ ··· (x - rₖ)^mₖ.
+     * <ol>
+     *   <li>Long division gives P = Q·D + R with deg R &lt; deg D, so P / D = Q + R / D.</li>
+     *   <li>R / D = Σ A_ij / (x - rᵢ)^j for j = 1..mᵢ. The A_ij come from matching the
+     *   coefficients of R = Σ A_ij · D / (x - rᵢ)^j, a square linear system.</li>
+     *   <li>∫A / (x - r) = A·ln|x - r|, and ∫A / (x - r)^j = A / ((1 - j)·(x - r)^(j - 1)) for
+     *   j ≥ 2.</li>
+     * </ol>
+     * For example, ∫1 / (x² - 1) = ∫1 / ((x - 1)(x + 1)) = ½·ln|x - 1| - ½·ln|x + 1|, and
+     * ∫1 / (x² - 2x + 1) = ∫1 / (x - 1)² = -1 / (x - 1).
+     * @throws UnsupportedOperationException when the numerator or denominator is not a
+     * polynomial, or the denominator has a factor with no real roots (such as x² + 1)
+     */
+    private Function partialFractionsIntegral() {
+        final double[] denominatorCoefficients = polynomialCoefficients(this.denominator);
+        if (denominatorCoefficients == null) {
+            throw new UnsupportedOperationException(
+                    "Indefinite integral of a rational function is only implemented for a polynomial denominator");
+        }
+        final double[] numeratorCoefficients = coefficientsLowToHigh(this.numerator);
+        final String name = "∫" + this.funcName;
+
+        final double[][] quotientAndRemainder = divide(numeratorCoefficients, denominatorCoefficients);
+        final double[] quotient = quotientAndRemainder[0];
+        final double[] remainder = quotientAndRemainder[1];
+
+        final List<double[]> factors = linearFactors(denominatorCoefficients, this.varName);
+        final double leading = denominatorCoefficients[denominatorCoefficients.length - 1];
+        final double[] fractionCoefficients = fractionCoefficients(remainder, factors, leading);
+
+        final List<CompositeFunction> parts = new ArrayList<>();
+        if (trimmed(quotient).length > 0) {
+            parts.add(new CompositeFunction(name, List.of(integralOf(quotient, 1, name))));
+        }
+        int unknown = 0;
+        for (final double[] factor : factors) {
+            final double root = factor[0];
+            for (int power = 1; power <= (int) factor[1]; power++) {
+                final double coefficient = fractionCoefficients[unknown++];
+                if (coefficient == 0) {
+                    continue;
+                }
+                if (power == 1) {
+                    parts.add(new CompositeFunction(name, List.of(
+                            PolynomialFunction.constant(coefficient, name, this.varName),
+                            NaturalLogFunction.lnOfAbs(polynomial(new double[]{-root + 0.0, 1}), this.varName))));
+                } else {
+                    parts.add(new CompositeFunction(name, List.of(RationalFunction.builder()
+                            .funcName(name)
+                            .varName(this.varName)
+                            .numerator(PolynomialFunction.constant(coefficient / (1 - power), name, this.varName))
+                            .denominator(polynomial(power(new double[]{-root + 0.0, 1}, power - 1)))
+                            .build())));
+                }
+            }
+        }
+        if (parts.isEmpty()) {
+            return new PolynomialFunction(new LinkedList<>(), name, this.varName, true);
+        }
+        if (parts.size() == 1) {
+            return parts.get(0);
+        }
+        return ComplexFunction.builder()
+                .funcName(name)
+                .varName(this.varName)
+                .functions(parts)
+                .build();
+    }
+
+    /**
+     * Long division of polynomials given by coefficients indexed by exponent.
+     * @return {quotient, remainder}, with deg remainder &lt; deg divisor
+     */
+    private static double[][] divide(final double[] dividend, final double[] divisor) {
+        final int divisorDegree = divisor.length - 1;
+        final double[] remainder = Arrays.copyOf(dividend, Math.max(dividend.length, divisor.length));
+        final double[] quotient = new double[Math.max(dividend.length - divisorDegree, 0)];
+        for (int k = quotient.length - 1; k >= 0; k--) {
+            final double factor = remainder[k + divisorDegree] / divisor[divisorDegree];
+            quotient[k] = factor;
+            for (int i = 0; i <= divisorDegree; i++) {
+                remainder[k + i] -= factor * divisor[i];
+            }
+            remainder[k + divisorDegree] = 0;
+        }
+        return new double[][]{quotient, Arrays.copyOf(remainder, divisorDegree)};
+    }
+
+    /**
+     * The real roots of a polynomial with their multiplicities, as {root, multiplicity} pairs
+     * in increasing order of root. Each root found by {@link PolynomialFunction#realRoots} is
+     * divided out once, then again while the rest is still 0 there (up to rounding).
+     * @throws UnsupportedOperationException when a factor with no real roots is left over
+     */
+    private static List<double[]> linearFactors(final double[] coefficients, final String varName) {
+        double[] rest = coefficients;
+        final List<double[]> factors = new ArrayList<>();
+        for (final double root : PolynomialFunction.realRoots(polynomial(coefficients, varName))) {
+            int multiplicity = 0;
+            do {
+                rest = divideByRoot(rest, root);
+                multiplicity++;
+            } while (rest.length > 1 && isRoot(rest, root));
+            factors.add(new double[]{root, multiplicity});
+        }
+        if (rest.length > 1) {
+            throw new UnsupportedOperationException("Indefinite integral of a rational function is only implemented "
+                    + "for a denominator that splits into real linear factors; this one has a factor with no real roots: "
+                    + polynomial(rest, varName).printBody());
+        }
+        return factors;
+    }
+
+    /** The polynomial p raised to a whole power, by coefficients. */
+    private static double[] power(final double[] p, final int exponent) {
+        double[] result = {1};
+        for (int i = 0; i < exponent; i++) {
+            result = multiply(result, p);
+        }
+        return result;
+    }
+
+    /**
+     * The A_ij of R / D = Σ A_ij / (x - rᵢ)^j, in the order of the factors and then of j, found
+     * by matching coefficients of R = Σ A_ij · D / (x - rᵢ)^j and solving with Gaussian
+     * elimination (partial pivoting).
+     */
+    private static double[] fractionCoefficients(final double[] remainder, final List<double[]> factors,
+                                                 final double leading) {
+        final List<double[]> columns = new ArrayList<>();
+        for (int i = 0; i < factors.size(); i++) {
+            final int multiplicity = (int) factors.get(i)[1];
+            for (int power = 1; power <= multiplicity; power++) {
+                double[] column = {leading};
+                for (int s = 0; s < factors.size(); s++) {
+                    final int exponent = s == i ? multiplicity - power : (int) factors.get(s)[1];
+                    column = multiply(column, power(new double[]{-factors.get(s)[0], 1}, exponent));
+                }
+                columns.add(column);
+            }
+        }
+        final int n = columns.size();
+        final double[][] system = new double[n][n + 1];
+        for (int row = 0; row < n; row++) {
+            for (int col = 0; col < n; col++) {
+                system[row][col] = row < columns.get(col).length ? columns.get(col)[row] : 0;
+            }
+            system[row][n] = row < remainder.length ? remainder[row] : 0;
+        }
+        for (int pivot = 0; pivot < n; pivot++) {
+            int best = pivot;
+            for (int row = pivot + 1; row < n; row++) {
+                if (Math.abs(system[row][pivot]) > Math.abs(system[best][pivot])) {
+                    best = row;
+                }
+            }
+            final double[] swap = system[pivot];
+            system[pivot] = system[best];
+            system[best] = swap;
+            for (int row = 0; row < n; row++) {
+                if (row != pivot) {
+                    final double factor = system[row][pivot] / system[pivot][pivot];
+                    for (int col = pivot; col <= n; col++) {
+                        system[row][col] -= factor * system[pivot][col];
+                    }
+                }
+            }
+        }
+        final double[] solution = new double[n];
+        for (int i = 0; i < n; i++) {
+            solution[i] = system[i][n] / system[i][i] + 0.0;
+        }
+        return solution;
     }
 
     /**
