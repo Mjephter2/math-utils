@@ -9,6 +9,8 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radicals.RadicalFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.logarithmic.LogFunction;
 
 import java.util.Arrays;
 import java.util.LinkedList;
@@ -334,15 +336,28 @@ public class CompositeFunction implements Function {
     }
 
     /**
-     * Antiderivative of the product, the constant of integration left out, in two cases:
+     * Antiderivative of the product, the constant of integration left out, in these cases:
      * <ul>
      *   <li>Every factor is a constant or a polynomial: the factors are multiplied into one
      *   polynomial and integrated.</li>
      *   <li>One factor is of another type, g, and the rest multiply to a constant c (constant
      *   factors, or polynomials of degree 0): ∫c·g = c·∫g, using g's own indefinite integral.</li>
+     *   <li>Integration by parts, every inner function linear (ax + b) and P a polynomial of
+     *   degree 1 or more (constant factors scale the result):
+     *   <ul>
+     *     <li>P · g for g an exponential, sine or cosine: repeated parts (the tabular method),
+     *     ∫P·g = P·G₁ - P'·G₂ + P''·G₃ - ..., where G₁ = ∫g and Gₖ₊₁ = ∫Gₖ. So
+     *     ∫x·eˣ = x·eˣ - eˣ and ∫x·sin x = -x·cos x + sin x.</li>
+     *     <li>P · log_B(u) for u = ax + b: with Q = ∫P, ∫P·log_B(u) = Q·log_B(u) - (1/ln B)·∫(a·Q / u),
+     *     the last integral by {@link RationalFunction#integral()}. So ∫x·ln x = (x²/2)·ln x - x²/4.</li>
+     *     <li>B^(ax+b) · sin(cx+d) or cos(cx+d), with k = a·ln B, by parts twice (the integral
+     *     comes back and is solved for): ∫B^u·sin v = B^u·(k·sin v - c·cos v) / (k² + c²) and
+     *     ∫B^u·cos v = B^u·(k·cos v + c·sin v) / (k² + c²).</li>
+     *   </ul></li>
      * </ul>
-     * Other products (such as x·sin x, which needs integration by parts) throw; their definite
-     * integrals still use the numeric fallback.
+     * An exponential, trigonometric or log factor whose inner function is constant counts as a
+     * constant. Other products (such as x·tan x, or x·eˣ·sin x) throw; their definite integrals
+     * still use the numeric fallback.
      * The result is a CompositeFunction named ∫f (with the polynomial as its only factor in the
      * first case), so that a sum of products ({@link ComplexFunction}) integrates term by term.
      * @throws UnsupportedOperationException for other products, or when g has no indefinite integral
@@ -356,8 +371,8 @@ public class CompositeFunction implements Function {
         PolynomialFunction polynomial = PolynomialFunction.constant(1, name, variable);
         final List<Function> others = new LinkedList<>();
         for (final Function factor : this.allFactors().toList()) {
-            if (factor instanceof ConstantFunction) {
-                constant *= factor.evaluate();
+            if (factor instanceof ConstantFunction || hasConstantInner(factor)) {
+                constant *= factor.evaluate(0.0);
             } else if (factor instanceof PolynomialFunction polynomialFactor) {
                 polynomial = polynomial.multiplyBy(polynomialFactor);
             } else {
@@ -375,11 +390,175 @@ public class CompositeFunction implements Function {
             final Function antiderivative = others.get(0).integral();
             return new CompositeFunction(name, List.of(PolynomialFunction.constant(scale, name, variable), antiderivative));
         }
+        if (others.size() == 1 && isLinearExponentialOrSineOrCosine(others.get(0))) {
+            return tabularIntegral(polynomial, constant, others.get(0), name, variable);
+        }
+        if (others.size() == 1 && others.get(0) instanceof LogFunction log
+                && PolynomialFunction.linearSlope(log.getBody()).isPresent()) {
+            return polynomialTimesLogIntegral(polynomial, constant, log, name, variable);
+        }
+        if (others.size() == 2 && polynomial.getDegree() <= 0) {
+            final double scale = constant * polynomial.evaluate(0.0);
+            final Optional<CompositeFunction> cyclic = exponentialTimesSineOrCosineIntegral(
+                    others.get(0), others.get(1), scale, name, variable)
+                    .or(() -> exponentialTimesSineOrCosineIntegral(others.get(1), others.get(0), scale, name, variable));
+            if (cyclic.isPresent()) {
+                return cyclic.get();
+            }
+        }
         throw new UnsupportedOperationException(
-                "Indefinite integral of a product is only implemented for polynomials, or a constant times one other function; "
+                "Indefinite integral of a product is only implemented for polynomials, a constant times one other function, "
+                        + "a polynomial times an exponential, sine, cosine or log of a linear function, "
+                        + "or an exponential times a sine or cosine of linear functions; "
                         + "got " + this.printFunc());
     }
 
+
+    /** The inner function of an exponential, trigonometric or log factor; null for other factors. */
+    private static Function innerOf(final Function factor) {
+        if (factor instanceof ExponentialFunction exponential) {
+            return exponential.getExponent();
+        } else if (factor instanceof TrigonometricFunction trig) {
+            return trig.getInnerFunction();
+        } else if (factor instanceof LogFunction log) {
+            return log.getBody();
+        }
+        return null;
+    }
+
+    /** Whether the factor is an exponential, trigonometric or log of a constant, so a constant itself. */
+    private static boolean hasConstantInner(final Function factor) {
+        final Function inner = innerOf(factor);
+        return inner != null && PolynomialFunction.linearSlope(inner).orElse(Double.NaN) == 0;
+    }
+
+    /** Whether g is an exponential, sine or cosine of a linear function. */
+    private static boolean isLinearExponentialOrSineOrCosine(final Function g) {
+        final boolean sineOrCosine = g instanceof TrigonometricFunction trig
+                && (trig.getTrigonometricFunctionType() == TrigonometricFunctionType.SINE
+                || trig.getTrigonometricFunctionType() == TrigonometricFunctionType.COSINE);
+        return (g instanceof ExponentialFunction || sineOrCosine) && PolynomialFunction.linearSlope(innerOf(g)).isPresent();
+    }
+
+    /**
+     * ∫c·P·g = c·(P·G₁ - P'·G₂ + P''·G₃ - ...), for g an exponential, sine or cosine of ax + b,
+     * where Gₖ is the kth repeated antiderivative of g: g / (a·ln B)ᵏ for g = B^(ax+b), and for
+     * sin and cos a sine or cosine again, divided by aᵏ, with the sign and type cycling every
+     * four steps.
+     */
+    private static CompositeFunction tabularIntegral(final PolynomialFunction polynomial, final double constant,
+                                                     final Function g, final String name, final String variable) {
+        final double slope = PolynomialFunction.linearSlope(innerOf(g)).getAsDouble();
+        final List<CompositeFunction> terms = new LinkedList<>();
+        PolynomialFunction derivative = polynomial;
+        for (int k = 0; derivative.getDegree() >= 0 && !derivative.getTerms().isEmpty(); k++) {
+            final double sign = k % 2 == 0 ? 1 : -1;
+            final Function antiderivative;
+            final double scale;
+            if (g instanceof ExponentialFunction exponential) {
+                if (!(exponential.getBase() > 0)) {
+                    throw new ArithmeticException("The base of an exponential function must be positive, but is "
+                            + exponential.getBase());
+                }
+                antiderivative = exponential.deepCopy(exponential.getFuncName());
+                scale = Math.pow(1 / (slope * Math.log(exponential.getBase())), k + 1);
+            } else {
+                final TrigonometricFunction trig = (TrigonometricFunction) g;
+                // The (k + 1)th antiderivative of sin is -cos, -sin, cos, sin, ... and of cos is
+                // sin, -cos, -sin, cos, ...: one step of cos is a step of sin, a quarter turn ahead
+                final int step = (k + (trig.getTrigonometricFunctionType() == TrigonometricFunctionType.COSINE ? 3 : 0)) % 4;
+                final TrigonometricFunctionType[] types = {TrigonometricFunctionType.COSINE, TrigonometricFunctionType.SINE,
+                        TrigonometricFunctionType.COSINE, TrigonometricFunctionType.SINE};
+                final double[] signs = {-1, -1, 1, 1};
+                antiderivative = TrigonometricFunction.builder()
+                        .funcName(trig.getFuncName())
+                        .varName(trig.getVarName())
+                        .trigonometricFunctionType(types[step])
+                        .innerFunction(trig.getInnerFunction().deepCopy(trig.getInnerFunction().getFuncName()))
+                        .build();
+                scale = signs[step] / Math.pow(slope, k + 1);
+            }
+            terms.add(new CompositeFunction(name, List.of(
+                    PolynomialFunction.constant(constant * sign * scale, name, variable),
+                    derivative.deepCopy(derivative.getFuncName()),
+                    antiderivative)));
+            derivative = (PolynomialFunction) derivative.derivative();
+        }
+        return new CompositeFunction(name, List.of(ComplexFunction.builder()
+                .funcName(name)
+                .varName(variable)
+                .functions(terms)
+                .build()));
+    }
+
+    /**
+     * ∫c·P·log_B(u) for u = ax + b: with Q = ∫c·P, parts gives Q·log_B(u) - ∫Q·a / (u·ln B), and
+     * the last integral is the rational function a·Q / u over a linear denominator.
+     */
+    private static CompositeFunction polynomialTimesLogIntegral(final PolynomialFunction polynomial, final double constant,
+                                                                final LogFunction log, final String name,
+                                                                final String variable) {
+        if (!(log.getBase() > 0) || log.getBase() == 1) {
+            throw new ArithmeticException("The base of a logarithm must be positive and not 1, but is " + log.getBase());
+        }
+        final double slope = PolynomialFunction.linearSlope(log.getBody()).getAsDouble();
+        final PolynomialFunction q = new PolynomialFunction(((PolynomialFunction) polynomial
+                .multiplyBy(PolynomialFunction.constant(constant, name, variable)).integral()).getTerms(), name, variable);
+        final Function rest = RationalFunction.builder()
+                .funcName(name)
+                .varName(variable)
+                .numerator(q.multiplyBy(PolynomialFunction.constant(slope, name, variable)))
+                .denominator(log.getBody().deepCopy(log.getBody().getFuncName()))
+                .build()
+                .integral();
+        return new CompositeFunction(name, List.of(ComplexFunction.builder()
+                .funcName(name)
+                .varName(variable)
+                .functions(List.of(
+                        new CompositeFunction(name, List.of(q, log.deepCopy(log.getFuncName()))),
+                        new CompositeFunction(name, List.of(
+                                PolynomialFunction.constant(-1 / Math.log(log.getBase()), name, variable), rest))))
+                .build()));
+    }
+
+    /**
+     * ∫c·B^(ax+b)·sin(v) and ∫c·B^(ax+b)·cos(v) for v = cx + d, with k = a·ln B:
+     * c·B^u·(k·sin v - c·cos v) / (k² + c²) and c·B^u·(k·cos v + c·sin v) / (k² + c²).
+     * @return empty unless the first factor is such an exponential and the second a sine or cosine
+     */
+    private static Optional<CompositeFunction> exponentialTimesSineOrCosineIntegral(
+            final Function first, final Function second, final double scale, final String name, final String variable) {
+        if (!(first instanceof ExponentialFunction exponential) || !(second instanceof TrigonometricFunction trig)
+                || !isLinearExponentialOrSineOrCosine(first) || !isLinearExponentialOrSineOrCosine(second)) {
+            return Optional.empty();
+        }
+        if (!(exponential.getBase() > 0)) {
+            throw new ArithmeticException("The base of an exponential function must be positive, but is " + exponential.getBase());
+        }
+        final double k = PolynomialFunction.linearSlope(exponential.getExponent()).getAsDouble() * Math.log(exponential.getBase());
+        final double c = PolynomialFunction.linearSlope(trig.getInnerFunction()).getAsDouble();
+        final double denominator = k * k + c * c;
+        final boolean sine = trig.getTrigonometricFunctionType() == TrigonometricFunctionType.SINE;
+        final TrigonometricFunction other = TrigonometricFunction.builder()
+                .funcName(trig.getFuncName())
+                .varName(trig.getVarName())
+                .trigonometricFunctionType(sine ? TrigonometricFunctionType.COSINE : TrigonometricFunctionType.SINE)
+                .innerFunction(trig.getInnerFunction().deepCopy(trig.getInnerFunction().getFuncName()))
+                .build();
+        return Optional.of(new CompositeFunction(name, List.of(ComplexFunction.builder()
+                .funcName(name)
+                .varName(variable)
+                .functions(List.of(
+                        new CompositeFunction(name, List.of(
+                                PolynomialFunction.constant(scale * k / denominator, name, variable),
+                                exponential.deepCopy(exponential.getFuncName()),
+                                trig.deepCopy(trig.getFuncName()))),
+                        new CompositeFunction(name, List.of(
+                                PolynomialFunction.constant((sine ? -1 : 1) * scale * c / denominator, name, variable),
+                                exponential.deepCopy(exponential.getFuncName()),
+                                other))))
+                .build())));
+    }
 
     /**
      * Returns the limit as the product of each factor's limit, when every factor has a finite
