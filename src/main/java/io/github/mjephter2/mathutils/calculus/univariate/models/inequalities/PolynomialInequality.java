@@ -7,6 +7,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -33,13 +34,10 @@ public class PolynomialInequality implements Inequality {
         this.reduce();
     }
 
+    /** Moves everything to the left side: left - right (type) 0. The polynomials passed in are unchanged. */
     protected void reduce() {
-        while (!this.rightSide.getTerms().isEmpty()) {
-            PolynomialTerm term = this.rightSide.getTerms().get(0);
-            PolynomialTerm subtractedTerm = new PolynomialTerm(-1 * term.getCoefficient(), term.getVarName(), term.getExponent());
-            this.leftSide.addTerm(subtractedTerm);
-            this.rightSide.addTerm(subtractedTerm);
-        }
+        this.leftSide = this.leftSide.subtract(this.rightSide);
+        this.rightSide = this.rightSide.subtract(this.rightSide);
         this.degree = computeDegree();
     }
 
@@ -67,20 +65,20 @@ public class PolynomialInequality implements Inequality {
         }
 
         final PolynomialFunction reducedLeftSide = this.leftSide.deepCopy(this.leftSide.getFuncName() + "_reduced");
-        reducedLeftSide.factor();
+        final HashMap<PolynomialFunction, Integer> factors = reducedLeftSide.factor();
 
         // the only relevant factors are those with degree 1
         List<PolynomialFunction> relevantFactors = new LinkedList<>();
-        for (PolynomialFunction factor : reducedLeftSide.getFactorsToMultiplicity().keySet()) {
-            if (factor.getDegree() == 1 && reducedLeftSide.getFactorsToMultiplicity().get(factor) % 2 == 1) {
+        for (PolynomialFunction factor : factors.keySet()) {
+            if (factor.getDegree() == 1 && factors.get(factor) % 2 == 1) {
                 relevantFactors.add(factor);
             }
         }
 
         // In there are no factor with degree 1 and odd multiplicity
         if (relevantFactors.isEmpty()) {
-            relevantFactors = reducedLeftSide.getFactorsToMultiplicity().keySet().stream().filter(
-                    factor -> factor.getDegree() == 1 && reducedLeftSide.getFactorsToMultiplicity().get(factor) % 2 == 0
+            relevantFactors = factors.keySet().stream().filter(
+                    factor -> factor.getDegree() == 1 && factors.get(factor) % 2 == 0
             ).toList();
         }
 

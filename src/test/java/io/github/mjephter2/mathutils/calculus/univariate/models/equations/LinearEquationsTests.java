@@ -99,8 +99,9 @@ public class LinearEquationsTests {
 
         final LinearEquation linearEquation = new LinearEquation(leftSide, rightSide);
 
-        assertEquals(leftSide, linearEquation.getLeftSide());
-        assertEquals(rightSide, linearEquation.getRightSide());
+        // The sides are reduced to left - right = 0; the polynomials passed in are unchanged
+        assertEquals(leftSide.subtract(rightSide), linearEquation.getLeftSide());
+        assertEquals(rightSide.subtract(rightSide), linearEquation.getRightSide());
 
         linearEquation.solve();
         final HashMap<Range, Integer> solutions = linearEquation.getSolutions();

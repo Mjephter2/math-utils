@@ -36,8 +36,9 @@ public class PolynomialInequalityTests {
         final PolynomialInequality inequality = new PolynomialInequality(InequalityType.GREATER_THAN, leftSide, rightSide);
 
         assertEquals(InequalityType.GREATER_THAN, inequality.getType());
-        assertEquals(leftSide, inequality.getLeftSide());
-        assertEquals(rightSide, inequality.getRightSide());
+        // The sides are reduced to left - right = 0; the polynomials passed in are unchanged
+        assertEquals(leftSide.subtract(rightSide), inequality.getLeftSide());
+        assertEquals(rightSide.subtract(rightSide), inequality.getRightSide());
 
         inequality.solve();
         List<Range> solution = inequality.getSolution();
@@ -64,8 +65,9 @@ public class PolynomialInequalityTests {
 
         final PolynomialInequality inequality1 = new PolynomialInequality(InequalityType.GREATER_THAN, leftSide, rightSide);
         assertEquals(InequalityType.GREATER_THAN, inequality1.getType());
-        assertEquals(leftSide, inequality1.getLeftSide());
-        assertEquals(rightSide, inequality1.getRightSide());
+        // The sides are reduced to left - right = 0; the polynomials passed in are unchanged
+        assertEquals(leftSide.subtract(rightSide), inequality1.getLeftSide());
+        assertEquals(rightSide.subtract(rightSide), inequality1.getRightSide());
         assertEquals(5, inequality1.getDegree());
 
         inequality1.solve();
@@ -77,8 +79,9 @@ public class PolynomialInequalityTests {
 
         final PolynomialInequality inequality2 = new PolynomialInequality(InequalityType.LESS_THAN, leftSide, rightSide);
         assertEquals(InequalityType.LESS_THAN, inequality2.getType());
-        assertEquals(leftSide, inequality2.getLeftSide());
-        assertEquals(rightSide, inequality2.getRightSide());
+        // The sides are reduced to left - right = 0; the polynomials passed in are unchanged
+        assertEquals(leftSide.subtract(rightSide), inequality2.getLeftSide());
+        assertEquals(rightSide.subtract(rightSide), inequality2.getRightSide());
 
         inequality2.solve();
         List<Range> solution2 = inequality2.getSolution();
@@ -103,5 +106,23 @@ public class PolynomialInequalityTests {
 
         assertThrows(IllegalArgumentException.class, () -> new PolynomialInequality(InequalityType.GREATER_THAN, nonNullSide, null));
         assertThrows(IllegalArgumentException.class, () -> new PolynomialInequality(InequalityType.GREATER_THAN, null, nonNullSide));
+    }
+
+    @Test
+    public void sidesPassedInAreUnchanged() {
+        // x² > x reduces to x² - x > 0 without changing the two polynomials passed in
+        final PolynomialFunction leftSide = new PolynomialFunction(new LinkedList<>() {{
+            add(new PolynomialTerm(1, "x", 2));
+        }}, "f", "x");
+        final PolynomialFunction rightSide = new PolynomialFunction(new LinkedList<>() {{
+            add(new PolynomialTerm(1, "x", 1));
+        }}, "g", "x");
+
+        final PolynomialInequality inequality = new PolynomialInequality(InequalityType.GREATER_THAN, leftSide, rightSide);
+        inequality.solve();
+
+        assertEquals("f(x) = x²", leftSide.toString());
+        assertEquals("g(x) = x", rightSide.toString());
+        assertEquals("f(x) = x² - x", inequality.getLeftSide().toString());
     }
 }

@@ -26,22 +26,23 @@ public class LinearEquation extends PolynomialEquation {
 
     @Override
     public void solve() {
-        PolynomialFunction leftSideCopy = this.getLeftSide().deepCopy(this.getLeftSide().getFuncName());
-        PolynomialFunction rightSideCopy = this.getRightSide().deepCopy(this.getRightSide().getFuncName());
+        PolynomialFunction leftSideCopy = this.getLeftSide();
+        PolynomialFunction rightSideCopy = this.getRightSide();
 
-        for (PolynomialTerm term : leftSideCopy.getTerms()) {
+        // Move the constant to the right and the x term to the left: a·x = c
+        for (PolynomialTerm term : this.getLeftSide().getTerms()) {
             if (term.getExponent() == 0) {
                 PolynomialTerm subtractedTerm = new PolynomialTerm(-1 * term.getCoefficient(), term.getVarName(), 0);
-                leftSideCopy.addTerm(subtractedTerm);
-                rightSideCopy.addTerm(subtractedTerm);
+                leftSideCopy = leftSideCopy.addTerm(subtractedTerm);
+                rightSideCopy = rightSideCopy.addTerm(subtractedTerm);
             }
         }
 
-        for (PolynomialTerm term : rightSideCopy.getTerms()) {
+        for (PolynomialTerm term : this.getRightSide().getTerms()) {
             if (term.getExponent() > 0) {
                 PolynomialTerm subtractedTerm = new PolynomialTerm(-1 * term.getCoefficient(), term.getVarName(), term.getExponent());
-                leftSideCopy.addTerm(subtractedTerm);
-                rightSideCopy.addTerm(subtractedTerm);
+                leftSideCopy = leftSideCopy.addTerm(subtractedTerm);
+                rightSideCopy = rightSideCopy.addTerm(subtractedTerm);
             }
         }
 

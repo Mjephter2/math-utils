@@ -251,15 +251,15 @@ public class PolynomialFunctionTests {
         PolynomialFunction func3 = functionSample1().get(2); // S(x) = + 3.1x^2 + 3.2x^3 + 3.3x
 
         // add func2 to func1
-        func2.add(func1);
+        func2 = func2.add(func1);
         // add func2 to func3
-        func3.add(func2);
+        func3 = func3.add(func2);
 
         assertEquals("Q(x) = 2.3x² + 1.1x + 2.1", func2.toString(false));
         assertEquals("S(x) = 3.2x³ + 5.4x² + 4.4x + 2.1", func3.toString(false));
 
         // add func2 to func3
-        func3.add(func2);
+        func3 = func3.add(func2);
 
         assertEquals("S(x) = 3.2x³ + 7.7x² + 5.5x + 4.2", func3.toString(false));
 
@@ -281,9 +281,9 @@ public class PolynomialFunctionTests {
         PolynomialFunction func3 = functionSample1().get(2); // S(x) = + 3.1x^2 + 3.2x^3 + 3.3x
 
         // subtract func1 from func2
-        func2.subtract(func1);
+        func2 = func2.subtract(func1);
         // subtract func2 from func3
-        func3.subtract(func2);
+        func3 = func3.subtract(func2);
 
         assertEquals("Q(x) = 2.3x² - 1.1x + 2.1", func2.toString(false));
 
@@ -291,7 +291,7 @@ public class PolynomialFunctionTests {
         assertEquals("S(x) = 3.2x³ + 0.8x² + 4.4x - 2.1", func3.toString(false));
 
         // subtract func2 from func3
-        func3.subtract(func2);
+        func3 = func3.subtract(func2);
 
         assertEquals("S(x) = 3.2x³ - 1.5x² + 5.5x - 4.2", func3.toString(false));
 
@@ -339,7 +339,7 @@ public class PolynomialFunctionTests {
         PolynomialFunction res = (PolynomialFunction) result.keySet().toArray()[0];
         res = res.multiplyBy(f1);
         PolynomialFunction rem = (PolynomialFunction) result.values().toArray()[0];
-        res.add(rem);
+        res = res.add(rem);
         assertEquals(f2.toString(false), res.toString(false));
     }
 
@@ -417,17 +417,17 @@ public class PolynomialFunctionTests {
                             .build());
                 }}, "f", "x", false); // f(x) = x + 1
 
-        func.factor();
+        final HashMap<PolynomialFunction, Integer> factors = func.factor();
 
-        assertEquals(3, func.getFactorsToMultiplicity().size());
+        assertEquals(3, factors.size());
 
-        assertTrue(func.getFactorsToMultiplicity().keySet().contains(expectedFunc1));
-        assertTrue(func.getFactorsToMultiplicity().keySet().contains(expectedFunc2));
-        assertTrue(func.getFactorsToMultiplicity().keySet().contains(expectedFunc3));
+        assertTrue(factors.keySet().contains(expectedFunc1));
+        assertTrue(factors.keySet().contains(expectedFunc2));
+        assertTrue(factors.keySet().contains(expectedFunc3));
 
-        assertEquals(2, func.getFactorsToMultiplicity().get(expectedFunc1));
-        assertEquals(1, func.getFactorsToMultiplicity().get(expectedFunc2));
-        assertEquals(2, func.getFactorsToMultiplicity().get(expectedFunc3));
+        assertEquals(2, factors.get(expectedFunc1));
+        assertEquals(1, factors.get(expectedFunc2));
+        assertEquals(2, factors.get(expectedFunc3));
 
         PolynomialFunction reconstructedFunc = new PolynomialFunction(new LinkedList<>(){{
             add(PolynomialTerm.builder()
@@ -436,8 +436,8 @@ public class PolynomialFunctionTests {
                     .coefficient(1)
                     .build());
         }}, "f", "x", false);
-        for (PolynomialFunction factor : func.getFactorsToMultiplicity().keySet()) {
-            reconstructedFunc = reconstructedFunc.multiplyBy(factor.power(func.getFactorsToMultiplicity().get(factor)));
+        for (PolynomialFunction factor : factors.keySet()) {
+            reconstructedFunc = reconstructedFunc.multiplyBy(factor.power(factors.get(factor)));
         }
         assertEquals("f(x) = x⁵ + x⁴ - x³ - x²", reconstructedFunc.toString(false));
     }
@@ -457,11 +457,10 @@ public class PolynomialFunctionTests {
                     .build());
         }}, "f", "x", false); // f(x) = x - 1
 
-        func.factor();
+        final HashMap<PolynomialFunction, Integer> factors = func.factor();
 
-        System.out.println(func.getFactorsToMultiplicity().keySet());
-        assertEquals(1, func.getFactorsToMultiplicity().keySet().size());
-        assertTrue(func.getFactorsToMultiplicity().containsKey(func));
+        assertEquals(1, factors.keySet().size());
+        assertTrue(factors.containsKey(func));
     }
 
     @Test
