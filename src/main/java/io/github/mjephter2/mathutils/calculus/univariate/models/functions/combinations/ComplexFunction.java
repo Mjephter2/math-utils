@@ -4,7 +4,11 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Functi
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
 
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
+
+import java.util.LinkedList;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import lombok.AllArgsConstructor;
@@ -51,10 +55,36 @@ public class ComplexFunction implements Function {
                 .reduce(List.of(Range.all()), Range::intersection);
     }
 
+    /**
+     * The exact values of the sum when it is a polynomial (every term a product of polynomials
+     * and constants), using {@link PolynomialFunction#getRange()}, or a constant plus one other
+     * term, whose values are that term's shifted by the constant: 1 + sin x gives [0, 2].
+     * @throws UnsupportedOperationException for any other sum, such as x + sin x
+     */
     @Override
     public List<Range> getRange() {
-        // TODO: Implement range for ComplexFunction
-        throw new UnsupportedOperationException("Unimplemented method 'getRange'");
+        final String variable = this.varName == null ? "x" : this.varName;
+        PolynomialFunction polynomial = PolynomialFunction.constant(0, this.funcName, variable);
+        final List<CompositeFunction> others = new LinkedList<>();
+        for (final CompositeFunction term : this.functions) {
+            final Optional<PolynomialFunction> asPolynomial = term.asPolynomial();
+            if (asPolynomial.isPresent()) {
+                polynomial = polynomial.add(asPolynomial.get());
+            } else {
+                others.add(term);
+            }
+        }
+        if (others.isEmpty()) {
+            return polynomial.getRange();
+        }
+        if (others.size() == 1 && polynomial.getDegree() <= 0) {
+            final double shift = polynomial.evaluate(0.0);
+            return Range.union(others.get(0).getRange().stream()
+                    .map(range -> Range.add(range, shift))
+                    .toList());
+        }
+        throw new UnsupportedOperationException("getRange of a sum is only implemented for polynomials,"
+                + " or a constant plus one other term; got " + this.printFunc());
     }
 
     @Override
