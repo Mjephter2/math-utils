@@ -13,9 +13,9 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Rang
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class TrigonometricFunctionTests {
 
@@ -43,7 +43,7 @@ public class TrigonometricFunctionTests {
         assertEquals(innerFunction, sinFunc.getInnerFunction());
 
         assertEquals(Range.all(), sinFunc.getDomain().get(0));
-        assertThrows(UnsupportedOperationException.class, sinFunc::getRange);
+        assertEquals(List.of(Range.closed(-1, 1)), sinFunc.getRange());
 
         assertEquals(0.0, sinFunc.evaluate(0.0), 0.0);
         assertEquals(1.0, sinFunc.evaluate(Math.PI / 2), 0.0);
