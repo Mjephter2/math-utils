@@ -46,6 +46,12 @@ public class TrigonometricFunction implements Function {
         return FunctionType.TRIGONOMETRIC;
     }
 
+    /**
+     * The inner function's domain. For tan and sec (asymptotes where cos g(x) = 0) and for
+     * cot and csc (where sin g(x) = 0) the asymptote points are not removed: there can be
+     * infinitely many of them, which a list of ranges cannot hold, and {@link #evaluate}
+     * returns the limit from the right (±∞) at those points instead of failing.
+     */
     @Override
     public List<Range> getDomain() {
         return this.innerFunction.getDomain();
