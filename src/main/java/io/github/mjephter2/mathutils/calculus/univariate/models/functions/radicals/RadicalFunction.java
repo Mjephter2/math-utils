@@ -35,7 +35,7 @@ public class RadicalFunction implements Function {
     private final String varName;
     private final double rootIndex;
     private final Function body;
-    private boolean isIndefiniteIntegral;
+    private final boolean isIndefiniteIntegral;
 
     /**
      * @param rootIndex the n of the nth root: a whole number, at least 2

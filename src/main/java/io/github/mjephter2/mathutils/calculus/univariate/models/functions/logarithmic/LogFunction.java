@@ -23,11 +23,11 @@ import java.util.List;
 @Builder
 public class LogFunction implements Function {
 
-    private String funcName;
-    private String varName;
-    private Function body;
-    private double base;
-    private boolean isIndefiniteIntegral;
+    private final String funcName;
+    private final String varName;
+    private final Function body;
+    private final double base;
+    private final boolean isIndefiniteIntegral;
 
     public static Function defaultFunction() {
         return LogFunction.builder()

@@ -10,6 +10,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
 
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
@@ -26,6 +27,7 @@ public class PieceWiseFunction implements Function {
 
     final private String funcName;
     final private String varName;
+    /** Each piece and where it applies, copied into a map that cannot be changed. */
     final private Map<Function, Range> functionsToRangesMap;
     private final boolean isIndefiniteIntegral;
 
@@ -47,7 +49,7 @@ public class PieceWiseFunction implements Function {
                               final boolean isIndefiniteIntegral) {
         this.funcName = functionName;
         this.varName = variableName;
-        this.functionsToRangesMap = funcToRangeMap;
+        this.functionsToRangesMap = Collections.unmodifiableMap(new LinkedHashMap<>(funcToRangeMap));
         this.isIndefiniteIntegral = isIndefiniteIntegral;
         if (funcToRangeMap.isEmpty()) {
             throw new IllegalArgumentException("A piecewise function needs at least one piece");
