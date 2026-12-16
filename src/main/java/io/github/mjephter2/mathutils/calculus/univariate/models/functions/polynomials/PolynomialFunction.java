@@ -677,6 +677,53 @@ public class PolynomialFunction implements Function {
     }
 
     /**
+     * The exact values the polynomial takes for x in a range: from the smallest to the largest
+     * of its values at the range's bounds and at the roots of its derivative inside the range.
+     * A value is included when the polynomial reaches it, at an included bound or a turning
+     * point: x² over (-1, 2) gives [0, 4), and x³ over (-∞, 1] gives (-∞, 1].
+     * @param range - the values of x
+     * @return the values of the polynomial there, as a single range
+     */
+    public List<Range> getRange(final Range range) {
+        final double[] c = this.coefficientArray();
+        if (c.length <= 1) {
+            return List.of(Range.singleton(c.length == 0 ? 0.0 : c[0] + 0.0));
+        }
+        final double lower = range.getLowerBound();
+        final double upper = range.getUpperBound();
+        if (lower == upper) {
+            return List.of(Range.singleton(evaluate(c, lower) + 0.0));
+        }
+        // each candidate: {value, 1 if reached}
+        final List<double[]> candidates = new ArrayList<>();
+        candidates.add(new double[] {valueAtBound(c, lower), range.isIncludeLowerBound() ? 1 : 0});
+        candidates.add(new double[] {valueAtBound(c, upper), range.isIncludeUpperBound() ? 1 : 0});
+        final double[] derivative = new double[c.length - 1];
+        for (int i = 1; i < c.length; i++) {
+            derivative[i - 1] = i * c[i];
+        }
+        for (final double criticalPoint : realRoots(derivative)) {
+            if (criticalPoint > lower && criticalPoint < upper) {
+                candidates.add(new double[] {evaluate(c, criticalPoint), 1});
+            }
+        }
+        double min = Double.POSITIVE_INFINITY;
+        double max = Double.NEGATIVE_INFINITY;
+        for (final double[] candidate : candidates) {
+            min = Math.min(min, candidate[0]);
+            max = Math.max(max, candidate[0]);
+        }
+        boolean includeMin = false;
+        boolean includeMax = false;
+        for (final double[] candidate : candidates) {
+            includeMin |= candidate[1] == 1 && candidate[0] == min;
+            includeMax |= candidate[1] == 1 && candidate[0] == max;
+        }
+        return List.of(new Range(min + 0.0, max + 0.0,
+                includeMin && Double.isFinite(min), includeMax && Double.isFinite(max)));
+    }
+
+    /**
      * Evaluates the current Polynomial with the given input values.
      * @param values : input values to evaluate the Polynomial with
      * @return the evaluated number
