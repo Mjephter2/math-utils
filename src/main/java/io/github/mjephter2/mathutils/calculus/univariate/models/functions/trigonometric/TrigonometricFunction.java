@@ -496,41 +496,80 @@ public class TrigonometricFunction implements Function {
         return false;
     }
 
+    /**
+     * The largest value over the whole domain: the top of {@link #getRange()}, so 1 for sin x and
+     * +∞ for tan x or sec x. When the function only gets close to its top value without reaching
+     * it, this is that value anyway (the supremum): sin x for x in (0, π/2) gives 1.
+     * @throws ArithmeticException when the function takes no value at all
+     */
     @Override
     public double getMaxValue() {
-        // TODO: Implement getMaxValue for TrigonometricFunction
-        throw new UnsupportedOperationException("Unimplemented method 'getMaxValue'");
+        return highest(this.getRange());
     }
 
+    /**
+     * The largest value for x in a range, exact (the supremum, as in {@link #getMaxValue()}):
+     * sin x over [0, π/4] gives √2/2, and tan x over [0, π/2] gives +∞.
+     * @throws UnsupportedOperationException when the inner function is not a polynomial or a
+     * constant, since only those give exact angles over a range of x
+     * @throws ArithmeticException when the function takes no value for x in the range
+     */
     @Override
-    public double getMaxValue(Range range) {
-        final Range overlap = range.intersection(this.getDomain().get(0));
-        double maxValue = Double.NEGATIVE_INFINITY;
-        for (double x = overlap.getLowerBound(); x <= overlap.getUpperBound(); x += 0.01) {
-            final double y = this.evaluate(x);
-            if (y > maxValue) {
-                maxValue = y;
-            }
-        }
-        return maxValue;
+    public double getMaxValue(final Range range) {
+        return highest(this.valuesFor(range));
     }
 
+    /**
+     * The smallest value over the whole domain: the bottom of {@link #getRange()}, so -1 for
+     * sin x and -∞ for tan x or sec x (the infimum when it is not reached).
+     * @throws ArithmeticException when the function takes no value at all
+     */
     @Override
     public double getMinValue() {
-        // TODO: Implement getMinValue for TrigonometricFunction
-        throw new UnsupportedOperationException("Unimplemented method 'getMinValue'");
+        return lowest(this.getRange());
     }
 
+    /**
+     * The smallest value for x in a range, exact (the infimum, as in {@link #getMinValue()}):
+     * cos x over [0, 2π/3] gives -1/2.
+     * @throws UnsupportedOperationException when the inner function is not a polynomial or a
+     * constant, since only those give exact angles over a range of x
+     * @throws ArithmeticException when the function takes no value for x in the range
+     */
     @Override
-    public double getMinValue(Range range) {
-        final Range overlap = range.intersection(this.getDomain().get(0));
-        double minValue = Double.POSITIVE_INFINITY;
-        for (double x = overlap.getLowerBound(); x <= overlap.getUpperBound(); x += 0.01) {
-            final double y = this.evaluate(x);
-            if (y < minValue) {
-                minValue = y;
-            }
+    public double getMinValue(final Range range) {
+        return lowest(this.valuesFor(range));
+    }
+
+    /** The values this function takes for x in a range, through the exact angles there. */
+    private List<Range> valuesFor(final Range range) {
+        final List<Range> angles;
+        if (this.innerFunction instanceof ConstantFunction) {
+            angles = List.of(Range.singleton(this.innerFunction.evaluate()));
+        } else if (this.innerFunction instanceof PolynomialFunction polynomial) {
+            angles = polynomial.getRange(range);
+        } else {
+            throw new UnsupportedOperationException("The maximum and minimum of a trigonometric function over a range "
+                    + "are only implemented for a polynomial or constant inner function: " + this.printFunc());
         }
-        return minValue;
+        final List<Range> values = new ArrayList<>();
+        for (final Range angleRange : angles) {
+            values.addAll(this.valuesOver(angleRange));
+        }
+        return Range.union(values);
+    }
+
+    private double highest(final List<Range> values) {
+        if (values.isEmpty()) {
+            throw new ArithmeticException(this.printFunc() + " takes no value there");
+        }
+        return values.get(values.size() - 1).getUpperBound();
+    }
+
+    private double lowest(final List<Range> values) {
+        if (values.isEmpty()) {
+            throw new ArithmeticException(this.printFunc() + " takes no value there");
+        }
+        return values.get(0).getLowerBound();
     }
 }
