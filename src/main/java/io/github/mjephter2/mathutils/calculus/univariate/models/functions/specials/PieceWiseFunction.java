@@ -106,10 +106,37 @@ public class PieceWiseFunction implements Function {
         return Range.union(ranges);
     }
 
+    /**
+     * The values of every piece over its own range, merged. A polynomial piece is exact over any
+     * range (see {@link PolynomialFunction#getRange(Range)}) and a constant piece gives its value.
+     * Any other piece gives its own range, which is only right when the piece's range covers
+     * everywhere that function is defined (such as √x on [0, ∞)).
+     * @throws UnsupportedOperationException when another kind of piece is cut short by its range,
+     *     such as sin x on [0, 1]
+     */
     @Override
     public List<Range> getRange() {
-        // TODO: Implement getRange for PieceWiseFunction
-        throw new UnsupportedOperationException("Unimplemented method 'getRange'");
+        final List<Range> values = new LinkedList<>();
+        this.functionsToRangesMap.forEach((piece, range) -> {
+            if (piece instanceof PolynomialFunction polynomial) {
+                values.addAll(polynomial.getRange(range));
+            } else if (piece instanceof ConstantFunction constant) {
+                values.add(Range.singleton(constant.getValue() + 0.0));
+            } else {
+                final List<Range> pieceDomain = Range.union(piece.getDomain());
+                final List<Range> used = Range.union(Range.intersection(List.of(range), pieceDomain));
+                if (used.isEmpty()) {
+                    return;
+                }
+                if (!used.equals(pieceDomain)) {
+                    throw new UnsupportedOperationException("getRange of a piecewise function is only implemented"
+                            + " for polynomial and constant pieces, or pieces whose range covers their whole domain;"
+                            + " got " + piece.printFunc() + " on " + range);
+                }
+                values.addAll(piece.getRange());
+            }
+        });
+        return Range.union(values);
     }
 
     @Override
