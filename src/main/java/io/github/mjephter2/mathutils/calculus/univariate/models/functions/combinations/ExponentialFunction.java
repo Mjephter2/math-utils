@@ -55,10 +55,33 @@ public class ExponentialFunction implements Function {
         return this.exponent.getDomain();
     }
 
+    /**
+     * The exponent's range mapped through t ↦ base^t, which is increasing for a base above 1
+     * and decreasing for a base below 1, so each range of the exponent maps to one range with
+     * its bounds kept (an infinite bound becomes 0 or ∞, never reached). Base 1 gives {1}.
+     * @throws UnsupportedOperationException for a base of 0 or less, as getDomain does
+     */
     @Override
     public List<Range> getRange() {
-        // TODO: Implement range for ExponentialFunction
-        throw new UnsupportedOperationException("Unimplemented method 'getRange'");
+        if (!(this.base > 0)) {
+            throw new UnsupportedOperationException("getRange is only supported for a positive base, not " + this.base);
+        }
+        if (this.base == 1) {
+            return List.of(Range.singleton(1.0));
+        }
+        final boolean increasing = this.base > 1;
+        final List<Range> mapped = new LinkedList<>();
+        for (final Range range : this.exponent.getRange()) {
+            final double low = Math.pow(this.base, range.getLowerBound());
+            final double high = Math.pow(this.base, range.getUpperBound());
+            final Range image = increasing
+                    ? new Range(low, high, range.isIncludeLowerBound() && Double.isFinite(low) && low > 0,
+                            range.isIncludeUpperBound() && Double.isFinite(high))
+                    : new Range(high, low, range.isIncludeUpperBound() && Double.isFinite(high) && high > 0,
+                            range.isIncludeLowerBound() && Double.isFinite(low));
+            mapped.add(image);
+        }
+        return Range.union(mapped);
     }
 
     @Override

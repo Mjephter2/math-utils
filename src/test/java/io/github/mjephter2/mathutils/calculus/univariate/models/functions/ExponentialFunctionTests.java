@@ -37,6 +37,7 @@ public class ExponentialFunctionTests {
     public void exceptions_test() {
         final ExponentialFunction func = ExponentialFunction.builder().build();
 
+        // The builder default base is 0, which getRange does not support; see ExponentialRangeTests
         assertThrows(UnsupportedOperationException.class, func::getRange);
         assertThrows(UnsupportedOperationException.class, func::integral);
         // The definite integral now has a numeric fallback; see DefiniteIntegralFallbackTests.
