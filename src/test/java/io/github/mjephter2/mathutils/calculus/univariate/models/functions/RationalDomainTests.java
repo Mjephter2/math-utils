@@ -192,11 +192,11 @@ public class RationalDomainTests {
         }
 
         @Test
-        void rangeOutsideTheDomainGivesNoValue() {
+        void rangeOutsideTheDomainThrows() {
             // √x / x on [-2, -1]: nothing to sample
             final RationalFunction f = quotient(new SquareRootFunction("r", "x", polynomial(1, 0)), polynomial(1, 0));
-            assertEquals(Double.NEGATIVE_INFINITY, f.getMaxValue(Range.closed(-2, -1)));
-            assertEquals(Double.POSITIVE_INFINITY, f.getMinValue(Range.closed(-2, -1)));
+            assertThrows(ArithmeticException.class, () -> f.getMaxValue(Range.closed(-2, -1)));
+            assertThrows(ArithmeticException.class, () -> f.getMinValue(Range.closed(-2, -1)));
         }
     }
 }

@@ -193,10 +193,15 @@ public class ComplexFunction implements Function {
         return false;
     }
 
+    /**
+     * The largest value of the sum over its whole domain: the top of {@link #getRange()}, so
+     * 1 + sin x gives 2, and x² + 1 gives +∞. When the sum only gets close to its top value
+     * without reaching it, this is that value anyway (the supremum).
+     * @throws UnsupportedOperationException when {@link #getRange()} is not exact for this sum
+     */
     @Override
     public double getMaxValue() {
-        // TODO: Implement getMaxValue for ComplexFunction
-        throw new UnsupportedOperationException("Unimplemented function 'getMaxValue'");
+        return Range.supremum(this.getRange());
     }
 
     /**
@@ -210,10 +215,15 @@ public class ComplexFunction implements Function {
         return NumericExtremes.max(this, range);
     }
 
+    /**
+     * The smallest value of the sum over its whole domain: the bottom of {@link #getRange()}, so
+     * 1 + sin x gives 0, and x² + 1 gives 1. When the sum only gets close to its bottom value
+     * without reaching it, this is that value anyway (the infimum).
+     * @throws UnsupportedOperationException when {@link #getRange()} is not exact for this sum
+     */
     @Override
     public double getMinValue() {
-        // TODO: Implement getMinValue for ComplexFunction
-        throw new UnsupportedOperationException("Unimplemented function 'getMinValue'");
+        return Range.infimum(this.getRange());
     }
 
     /**
