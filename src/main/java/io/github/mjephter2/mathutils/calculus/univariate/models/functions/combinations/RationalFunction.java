@@ -28,11 +28,11 @@ import java.util.OptionalDouble;
 @Builder
 public class RationalFunction implements Function {
 
-    final Function numerator;
-    final Function denominator;
-    final String funcName;
-    final String varName;
-    private boolean isIndefiniteIntegral;
+    private final Function numerator;
+    private final Function denominator;
+    private final String funcName;
+    private final String varName;
+    private final boolean isIndefiniteIntegral;
 
     public static Function defaultFunc() {
         return RationalFunction.builder()

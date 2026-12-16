@@ -12,16 +12,16 @@ import java.util.LinkedList;
 import java.util.List;
 
 /**
- * Class implementing a Constant function
+ * Class implementing a Constant function. It never changes once built.
  */
 @AllArgsConstructor
 @Builder
 @Getter
 public class ConstantFunction implements Function {
 
-    private String funcName;
-    private double value;
-    private boolean isIndefiniteIntegral;
+    private final String funcName;
+    private final double value;
+    private final boolean isIndefiniteIntegral;
 
 
     @Override

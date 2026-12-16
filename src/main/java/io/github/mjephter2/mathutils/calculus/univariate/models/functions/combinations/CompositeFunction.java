@@ -21,65 +21,48 @@ import java.util.OptionalDouble;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 
 /**
  * This class implements a composite function.
  * A composite function is a function that is made up of two or more functions as factors.
+ * It never changes once built: every list of factors is a copy that cannot be changed.
  */
-@Builder
 @Getter
-@AllArgsConstructor
 public class CompositeFunction implements Function {
 
     private final String funcName;
-    private String varName;
-    private boolean isIndefiniteIntegral;
+    private final String varName;
+    private final boolean isIndefiniteIntegral;
 
     private final List<PolynomialFunction> polynomialFactors;
     private final List<RadicalFunction> radicalFactors;
     private final List<ExponentialFunction> exponentialFunctions;
     private final List<RationalFunction> rationalFunctions;
     private final List<TrigonometricFunction> trigonometricFunctions;
-    private List<Function> others;
-    private List<ConstantFunction> constantFunctions;
+    private final List<Function> others;
+    private final List<ConstantFunction> constantFunctions;
 
+    /**
+     * Sorts the factors by type. The constant factors are multiplied into one, named
+     * "combConstant" (1 when there are none).
+     * @param funcName the function's name
+     * @param compositeFactors the factors; the variable name is the first factor's
+     */
     public CompositeFunction(final String funcName, final List<Function> compositeFactors) {
         this.funcName = funcName;
         this.varName = compositeFactors.get(0).getVarName();
+        this.isIndefiniteIntegral = false;
 
-        this.constantFunctions = compositeFactors.stream()
-                .filter(ConstantFunction.class::isInstance)
-                .map(ConstantFunction.class::cast)
-                .collect(Collectors.toList());
-
-        this.polynomialFactors = compositeFactors.stream()
-                .filter(PolynomialFunction.class::isInstance)
-                .map(PolynomialFunction.class::cast)
-                .collect(Collectors.toList());
-
-        this.radicalFactors = compositeFactors.stream()
-                .filter(SquareRootFunction.class::isInstance)
-                .map(SquareRootFunction.class::cast)
-                .collect(Collectors.toList());
-
-        this.exponentialFunctions = compositeFactors.stream()
-                .filter(ExponentialFunction.class::isInstance)
-                .map(ExponentialFunction.class::cast)
-                .collect(Collectors.toList());
-
-        this.rationalFunctions = compositeFactors.stream()
-                .filter(RationalFunction.class::isInstance)
-                .map(RationalFunction.class::cast)
-                .collect(Collectors.toList());
-
-        this.trigonometricFunctions = compositeFactors.stream()
-                .filter(TrigonometricFunction.class::isInstance)
-                .map(TrigonometricFunction.class::cast)
-                .collect(Collectors.toList());
-
+        final List<ConstantFunction> constants = ofType(compositeFactors, ConstantFunction.class);
+        this.polynomialFactors = ofType(compositeFactors, PolynomialFunction.class);
+        this.radicalFactors = ofType(compositeFactors, SquareRootFunction.class).stream()
+                .map(RadicalFunction.class::cast)
+                .toList();
+        this.exponentialFunctions = ofType(compositeFactors, ExponentialFunction.class);
+        this.rationalFunctions = ofType(compositeFactors, RationalFunction.class);
+        this.trigonometricFunctions = ofType(compositeFactors, TrigonometricFunction.class);
         this.others = compositeFactors.stream()
                 .filter(func -> !(
                         func instanceof ConstantFunction ||
@@ -89,22 +72,53 @@ public class CompositeFunction implements Function {
                         func instanceof RationalFunction ||
                         func instanceof TrigonometricFunction
                 ))
-                .collect(Collectors.toList());
+                .toList();
 
-        if (constantFunctions.size() + polynomialFactors.size() + radicalFactors.size() + exponentialFunctions.size() + rationalFunctions.size() + trigonometricFunctions.size() + this.others.size() != compositeFactors.size()) {
+        if (constants.size() + polynomialFactors.size() + radicalFactors.size() + exponentialFunctions.size() + rationalFunctions.size() + trigonometricFunctions.size() + this.others.size() != compositeFactors.size()) {
             throw new IllegalArgumentException("Composite functions is not implemented for requested function types");
         }
-        this.reduceConstantFunctions();
-    }
-
-    private void reduceConstantFunctions() {
-        final double combValue = this.constantFunctions.stream().map(func -> func.getValue()).reduce(1.0, (d1, d2) -> d1 * d2);
+        final double combValue = constants.stream().map(ConstantFunction::getValue).reduce(1.0, (d1, d2) -> d1 * d2);
         this.constantFunctions = List.of(ConstantFunction.builder()
-                        .value(combValue)
-                        .funcName("combConstant")
+                .value(combValue)
+                .funcName("combConstant")
                 .build());
     }
 
+    /** The factors of the given type, in order, in a list that cannot be changed. */
+    private static <T> List<T> ofType(final List<Function> factors, final Class<T> type) {
+        return factors.stream().filter(type::isInstance).map(type::cast).toList();
+    }
+
+    /**
+     * Builds a composite function from factors already sorted by type. Every list is copied into
+     * one that cannot be changed, so changing a given list later leaves this function alone; a
+     * null list means no factors of that type.
+     */
+    @Builder
+    public CompositeFunction(
+            final String funcName,
+            final String varName,
+            final boolean isIndefiniteIntegral,
+            final List<PolynomialFunction> polynomialFactors,
+            final List<RadicalFunction> radicalFactors,
+            final List<ExponentialFunction> exponentialFunctions,
+            final List<RationalFunction> rationalFunctions,
+            final List<TrigonometricFunction> trigonometricFunctions,
+            final List<Function> others,
+            final List<ConstantFunction> constantFunctions) {
+        this.funcName = funcName;
+        this.varName = varName;
+        this.isIndefiniteIntegral = isIndefiniteIntegral;
+        this.polynomialFactors = copy(polynomialFactors);
+        this.radicalFactors = copy(radicalFactors);
+        this.exponentialFunctions = copy(exponentialFunctions);
+        this.rationalFunctions = copy(rationalFunctions);
+        this.trigonometricFunctions = copy(trigonometricFunctions);
+        this.others = copy(others);
+        this.constantFunctions = copy(constantFunctions);
+    }
+
+    /** Factors sorted by type, with no variable name, other factors or constants. */
     public CompositeFunction(
             final String funcName,
             final List<PolynomialFunction> polynomialFactors,
@@ -112,12 +126,12 @@ public class CompositeFunction implements Function {
             final List<ExponentialFunction> exponentialFunctions,
             final List<RationalFunction> rationalFunctions,
             final List<TrigonometricFunction> trigonometricFunctions) {
-        this.funcName = funcName;
-        this.polynomialFactors = polynomialFactors;
-        this.radicalFactors = radicalFactors;
-        this.exponentialFunctions = exponentialFunctions;
-        this.rationalFunctions = rationalFunctions;
-        this.trigonometricFunctions = trigonometricFunctions;
+        this(funcName, null, false, polynomialFactors, radicalFactors, exponentialFunctions, rationalFunctions,
+                trigonometricFunctions, null, null);
+    }
+
+    private static <T> List<T> copy(final List<T> factors) {
+        return factors == null ? List.of() : List.copyOf(factors);
     }
 
     /**

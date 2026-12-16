@@ -45,7 +45,7 @@ public class TrigonometricFunction implements Function {
     private final String varName;
     private final TrigonometricFunctionType trigonometricFunctionType;
     private final Function innerFunction;
-    private boolean isIndefiniteIntegral;
+    private final boolean isIndefiniteIntegral;
 
     @Override
     public FunctionType getFuncType() {
