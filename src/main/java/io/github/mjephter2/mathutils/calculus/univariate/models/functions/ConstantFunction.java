@@ -87,14 +87,22 @@ public class ConstantFunction implements Function {
                 .build();
     }
 
-    // This method should never be called as a ConstantFunction does not have an explicit independent variable
+    /** The variable used by {@link #integral()}, since a constant has none of its own. */
+    public static final String DEFAULT_INTEGRAL_VARIABLE = "x";
+
+    /**
+     * The antiderivative c·x, in the variable x, since a constant has no variable of its own;
+     * the constant of integration is left out. Use {@link #integral(String)} for another variable.
+     * @return c·x as a PolynomialFunction in x
+     */
     @Override
     public Function integral() {
-        throw new UnsupportedOperationException("Unimplemented method 'integral'");
+        return integral(DEFAULT_INTEGRAL_VARIABLE);
     }
 
     /**
-     * Returns the integral of the function with respect to the given variable
+     * Returns the integral of the function with respect to the given variable: c·v for the
+     * variable v, with the constant of integration left out.
      *
      * @param integralVarName the name of the variable with respect to which the integral is taken
      * @return the integral of the function with respect to the given variable
@@ -103,12 +111,13 @@ public class ConstantFunction implements Function {
         return new PolynomialFunction(
                 new LinkedList<>() {{ add(new PolynomialTerm(value, integralVarName, 1)); }},
                 "∫" + this.funcName,
-                integralVarName);
+                integralVarName,
+                true);
     }
 
     @Override
     public double integral(final double lowerBound, final double upperBound) {
-        final Function indefiniteIntegral = this.integral("x");
+        final Function indefiniteIntegral = this.integral();
         return indefiniteIntegral.evaluate(upperBound) - indefiniteIntegral.evaluate(lowerBound);
     }
 
