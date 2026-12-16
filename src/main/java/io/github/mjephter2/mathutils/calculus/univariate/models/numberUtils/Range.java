@@ -222,6 +222,35 @@ public class Range implements Comparable {
     }
 
     /**
+     * The values r · factor for r in the range. A negative factor swaps the bounds, and 0
+     * gives {0}.
+     * @param range - the range to scale
+     * @param factor - the number to multiply by
+     * @return the scaled range
+     */
+    public static Range multiply(final Range range, final double factor) {
+        if (factor == 0) {
+            return Range.singleton(0.0);
+        }
+        final double lower = range.lowerBound * factor + 0.0;
+        final double upper = range.upperBound * factor + 0.0;
+        return factor > 0
+                ? new Range(lower, upper, range.includeLowerBound, range.includeUpperBound)
+                : new Range(upper, lower, range.includeUpperBound, range.includeLowerBound);
+    }
+
+    /**
+     * The values r + shift for r in the range.
+     * @param range - the range to shift
+     * @param shift - the number to add
+     * @return the shifted range
+     */
+    public static Range add(final Range range, final double shift) {
+        return new Range(range.lowerBound + shift + 0.0, range.upperBound + shift + 0.0,
+                range.includeLowerBound, range.includeUpperBound);
+    }
+
+    /**
      * Returns a range that includes all numbers between the provided bounds
      * @param sortedBounds - the bounds of the range
      * @return a list of ranges that includes all numbers between the bounds

@@ -14,6 +14,8 @@ import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -160,10 +162,68 @@ public class CompositeFunction implements Function {
                 .reduce(List.of(Range.all()), Range::intersection);
     }
 
+    /**
+     * The exact values of the product when it is a polynomial (every factor a polynomial or a
+     * constant), using {@link PolynomialFunction#getRange()}, or a constant c times one other
+     * function f, whose values are those of f scaled by c: 3 · √x gives [0, ∞) and -2 · sin x
+     * gives [-2, 2].
+     * @throws UnsupportedOperationException for any other product, such as x · sin x
+     */
     @Override
     public List<Range> getRange() {
-        // TODO: Implement range for CompositeFunction
-        throw new UnsupportedOperationException("Unimplemented method 'getRange'");
+        final Factors factors = this.splitFactors();
+        if (factors.others().isEmpty()) {
+            return factors.polynomial().getRange();
+        }
+        final OptionalDouble scale = factors.constantScale();
+        if (factors.others().size() == 1 && scale.isPresent()) {
+            return Range.union(factors.others().get(0).getRange().stream()
+                    .map(range -> Range.multiply(range, scale.getAsDouble()))
+                    .toList());
+        }
+        throw new UnsupportedOperationException("getRange of a product is only implemented for polynomials,"
+                + " or a constant times one other function; got " + this.printFunc());
+    }
+
+    /**
+     * The product as a single polynomial, when every factor is a polynomial or a constant.
+     * @return the product, or empty when another kind of factor is present
+     */
+    public Optional<PolynomialFunction> asPolynomial() {
+        final Factors factors = this.splitFactors();
+        return factors.others().isEmpty() ? Optional.of(factors.polynomial()) : Optional.empty();
+    }
+
+    /**
+     * The factors split into the product of the polynomial and constant ones, and the rest.
+     * @param polynomial the product of every polynomial and constant factor (1 when there is none)
+     * @param others every other factor, in order
+     */
+    private record Factors(PolynomialFunction polynomial, List<Function> others) {
+
+        /** The polynomial part as a number, when it is a constant. */
+        OptionalDouble constantScale() {
+            return this.polynomial.getDegree() <= 0
+                    ? OptionalDouble.of(this.polynomial.evaluate(0.0))
+                    : OptionalDouble.empty();
+        }
+    }
+
+    private Factors splitFactors() {
+        final String variable = this.allFactors().map(Function::getVarName).filter(Objects::nonNull)
+                .findFirst().orElse("x");
+        PolynomialFunction polynomial = PolynomialFunction.constant(1, this.funcName, variable);
+        final List<Function> others = new LinkedList<>();
+        for (final Function factor : this.allFactors().toList()) {
+            if (factor instanceof ConstantFunction) {
+                polynomial = polynomial.multiplyBy(PolynomialFunction.constant(factor.evaluate(), this.funcName, variable));
+            } else if (factor instanceof PolynomialFunction polynomialFactor) {
+                polynomial = polynomial.multiplyBy(polynomialFactor);
+            } else {
+                others.add(factor);
+            }
+        }
+        return new Factors(polynomial, others);
     }
 
     /**
