@@ -85,15 +85,13 @@ public class PolynomialEqualityTests {
         @Test
         void termsThatCancelAfterSubtractingAreIgnored() {
             // (x + 1) - x leaves a 0x term behind, which still equals the constant 1
-            final PolynomialFunction a = polynomial(1, 1);
-            a.subtract(polynomial(1, 0));
+            final PolynomialFunction a = polynomial(1, 1).subtract(polynomial(1, 0));
             assertEqualWithSameHash(a, PolynomialFunction.constant(1, "c", "x"));
         }
 
         @Test
         void polynomialsBuiltByAddingAreEqualToTheirSum() {
-            final PolynomialFunction a = polynomial(1, 0, 0);
-            a.add(polynomial(2, 3));
+            final PolynomialFunction a = polynomial(1, 0, 0).add(polynomial(2, 3));
             assertEqualWithSameHash(a, polynomial(1, 2, 3));
         }
 

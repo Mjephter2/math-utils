@@ -49,8 +49,9 @@ public class PolynomialEquationTests {
 
         assertEquals("x² + x - 2 = 0.0", equation.print());
 
-        assertEquals(lhs, equation.getLeftSide());
-        assertEquals(rhs, equation.getRightSide());
+        // The sides are reduced to left - right = 0; the polynomials passed in are unchanged
+        assertEquals(lhs.subtract(rhs), equation.getLeftSide());
+        assertEquals(rhs.subtract(rhs), equation.getRightSide());
         assertEquals(2, equation.getDegree());
 
         equation.solve();
@@ -85,8 +86,9 @@ public class PolynomialEquationTests {
 
         final PolynomialEquation equation = new PolynomialEquation(lhs, rhs);
 
-        assertEquals(lhs, equation.getLeftSide());
-        assertEquals(rhs, equation.getRightSide());
+        // The sides are reduced to left - right = 0; the polynomials passed in are unchanged
+        assertEquals(lhs.subtract(rhs), equation.getLeftSide());
+        assertEquals(rhs.subtract(rhs), equation.getRightSide());
         assertEquals(1, equation.getDegree());
 
         equation.solve();
@@ -210,5 +212,26 @@ public class PolynomialEquationTests {
         }}, "f", "x");
 
         assertThrows(IllegalArgumentException.class, () -> new PolynomialEquation(lhs, null));
+    }
+
+    @Test
+    public void sidesPassedInAreUnchanged() {
+        // x² + 2x = x + 6 reduces to x² + x - 6 = 0 without changing the two polynomials passed in
+        final PolynomialFunction lhs = new PolynomialFunction(new LinkedList<>() {{
+            add(new PolynomialTerm(1, "x", 2));
+            add(new PolynomialTerm(2, "x", 1));
+        }}, "f", "x");
+        final PolynomialFunction rhs = new PolynomialFunction(new LinkedList<>() {{
+            add(new PolynomialTerm(1, "x", 1));
+            add(new PolynomialTerm(6, "x", 0));
+        }}, "g", "x");
+
+        final PolynomialEquation equation = new PolynomialEquation(lhs, rhs);
+        equation.solve();
+
+        assertEquals("f(x) = x² + 2x", lhs.toString());
+        assertEquals("g(x) = x + 6", rhs.toString());
+        assertEquals("f(x) = x² + x - 6", equation.getLeftSide().toString());
+        assertEquals(Set.of(-3.0, 2.0), equation.solutionRangeToDouble().keySet());
     }
 }

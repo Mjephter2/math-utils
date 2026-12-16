@@ -220,8 +220,7 @@ public class PieceWiseFunction implements Function {
             return antiderivative;
         }
         if (antiderivative instanceof PolynomialFunction polynomial) {
-            polynomial.addTerm(new PolynomialTerm(shift, this.varName, 0));
-            return polynomial;
+            return polynomial.addTerm(new PolynomialTerm(shift, this.varName, 0));
         }
         return ComplexFunction.builder()
                 .funcName(antiderivative.getFuncName())

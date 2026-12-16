@@ -36,8 +36,9 @@ public class QuadraticEquationsTests {
 
         final QuadraticEquation quadraticEquation = new QuadraticEquation(leftSide, rightSide);
 
-        assertEquals(leftSide, quadraticEquation.getLeftSide());
-        assertEquals(rightSide, quadraticEquation.getRightSide());
+        // The sides are reduced to left - right = 0; the polynomials passed in are unchanged
+        assertEquals(leftSide.subtract(rightSide), quadraticEquation.getLeftSide());
+        assertEquals(rightSide.subtract(rightSide), quadraticEquation.getRightSide());
 
         quadraticEquation.solve();
         final HashMap<Range, Integer> solutions = quadraticEquation.getSolutions();

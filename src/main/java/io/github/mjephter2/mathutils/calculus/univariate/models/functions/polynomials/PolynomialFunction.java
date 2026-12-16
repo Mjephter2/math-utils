@@ -6,6 +6,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Functi
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -25,13 +26,16 @@ import lombok.NonNull;
 /**
  * This class implements a multi Term polynomial expression in one variable (for now)
  * of the form a_0 + a_1*x^1 + a_2*x^2 + ... + a_n*x^n
- * where a_i is a double value and x, the independent variable name
+ * where a_i is a double value and x, the independent variable name.
+ * A PolynomialFunction never changes once built: operations such as add, subtract and
+ * multiplyBy return a new polynomial.
  */
 @Getter
 public class PolynomialFunction implements Function {
 
     /**
-     * A LinkedList of Terms representing the polynomial expression.
+     * The Terms of the polynomial expression: one per exponent, none with a zero coefficient,
+     * highest exponent first. The list cannot be changed, and {@link #getTerms()} hands out copies.
      */
     @NonNull
     private final List<PolynomialTerm> terms;
@@ -51,65 +55,42 @@ public class PolynomialFunction implements Function {
     /**
      * degree of the polynomial expression.
      */
-    private int degree;
+    private final int degree;
 
     /**
      * type of the polynomial function
      */
-    private PolynomialFunctionType type;
+    private final PolynomialFunctionType type;
 
     /**
-     * maximum value of the polynomial function
+     * maximum value of the polynomial function over all real numbers, computed once when it is built
      */
-    private double maxValue;
+    private final double maxValue;
 
     /**
-     * minimum value of the polynomial function
+     * minimum value of the polynomial function over all real numbers, computed once when it is built
      */
-    private double minValue;
-
-    /**
-     * HashMap of factors to multiplicities of the polynomial function
-     */
-    private HashMap<PolynomialFunction, Integer> factorsToMultiplicity = new HashMap<>();
+    private final double minValue;
 
     /**
      * boolean representing whether the polynomial is an indefinite integral or not.
      */
-    private boolean isIndefiniteIntegral;
+    private final boolean isIndefiniteIntegral;
 
     /**
-     * Creates a polynomial function from a list of terms.
+     * Creates a polynomial function from a list of terms. Terms with the same exponent are
+     * added together and zero terms are dropped; the list passed in is not kept or changed.
      * @param pTerms -> list of terms
      * @param funcName -> name of the polynomial function
      * @param varName -> name of the independent variable
      */
     public PolynomialFunction(final @NonNull List<PolynomialTerm> pTerms, final @NonNull String funcName, final @NonNull String varName) {
-        validate(pTerms, varName);
-
-        this.terms = new LinkedList<>();
-        pTerms.forEach(this::addTerm);
-
-        this.degree = this.terms.stream().mapToInt(PolynomialTerm::getExponent).max().orElse(0);
-        if (degree > 3) {
-            this.type = PolynomialFunctionType.HIGHER_DEGREES;
-        } else if (degree == 3) {
-            this.type = PolynomialFunctionType.CUBIC;
-        } else if (degree == 2) {
-            this.type = PolynomialFunctionType.QUADRATIC;
-        } else {
-            this.type = PolynomialFunctionType.LINEAR;
-        }
-
-        this.funcName = funcName;
-        this.varName = varName;
-
-        this.removeZeroTerms();
-        this.terms.sort(TERM_COMPARATOR);
+        this(pTerms, funcName, varName, false);
     }
 
     /**
-     * Creates a polynomial function from a list of terms.
+     * Creates a polynomial function from a list of terms. Terms with the same exponent are
+     * added together and zero terms are dropped; the list passed in is not kept or changed.
      * @param pTerms -> list of terms
      * @param funcName -> name of the polynomial function
      * @param varName -> name of the independent variable
@@ -118,19 +99,38 @@ public class PolynomialFunction implements Function {
     public PolynomialFunction(final @NonNull List<PolynomialTerm> pTerms, final @NonNull String funcName, final @NonNull String varName, final boolean isIndefiniteIntegral) {
         validate(pTerms, varName);
 
-        this.terms = new LinkedList<>();
-        pTerms.forEach(this::addTerm);
-
+        this.terms = normalized(pTerms, varName);
         this.degree = this.terms.stream().mapToInt(PolynomialTerm::getExponent).max().orElse(0);
-
-        this.funcName = funcName;
-        this.isIndefiniteIntegral = isIndefiniteIntegral;
-        this.varName = varName;
-
-        this.removeZeroTerms();
-        this.terms.sort(TERM_COMPARATOR);
-
         this.type = typeFromDegree(this.degree);
+        this.funcName = funcName;
+        this.varName = varName;
+        this.isIndefiniteIntegral = isIndefiniteIntegral;
+        this.maxValue = this.extremeValue(true, Range.all());
+        this.minValue = this.extremeValue(false, Range.all());
+    }
+
+    /**
+     * New terms, one per exponent with the coefficients added, zero ones dropped, highest
+     * exponent first, in a list that cannot be changed.
+     */
+    private static List<PolynomialTerm> normalized(final List<PolynomialTerm> pTerms, final String varName) {
+        final TreeMap<Integer, Double> coefficients = new TreeMap<>();
+        pTerms.forEach(term -> coefficients.merge(term.getExponent(), term.getCoefficient(), Double::sum));
+        final List<PolynomialTerm> result = new ArrayList<>();
+        coefficients.forEach((exponent, coefficient) -> {
+            if (coefficient != 0) {
+                result.add(new PolynomialTerm(coefficient, varName, exponent));
+            }
+        });
+        result.sort(TERM_COMPARATOR);
+        return Collections.unmodifiableList(result);
+    }
+
+    /**
+     * @return copies of the terms, so changing them does not change this polynomial
+     */
+    public List<PolynomialTerm> getTerms() {
+        return this.terms.stream().map(PolynomialTerm::deepCopy).collect(Collectors.toUnmodifiableList());
     }
 
     private PolynomialFunctionType typeFromDegree(final int degree) {
@@ -188,19 +188,75 @@ public class PolynomialFunction implements Function {
      * @throws ArithmeticException for the zero polynomial, which is 0 everywhere
      */
     public static List<Double> realRoots(final PolynomialFunction polynomial) {
-        final double[] coefficients = new double[polynomial.getTerms().stream()
+        final double[] coefficients = polynomial.coefficientArray();
+        if (coefficients.length == 0) {
+            throw new ArithmeticException("The zero polynomial is 0 everywhere, so it has no isolated roots.");
+        }
+        return realRoots(coefficients);
+    }
+
+    /**
+     * The coefficients indexed by exponent, with terms of the same exponent added and no zero
+     * leading coefficient. The zero polynomial gives an empty array.
+     */
+    private double[] coefficientArray() {
+        final double[] coefficients = new double[this.terms.stream()
                 .mapToInt(PolynomialTerm::getExponent).max().orElse(0) + 1];
-        polynomial.getTerms().forEach(term -> coefficients[term.getExponent()] += term.getCoefficient());
+        this.terms.forEach(term -> coefficients[term.getExponent()] += term.getCoefficient());
         int degree = coefficients.length - 1;
         while (degree >= 0 && coefficients[degree] == 0) {
             degree--;
         }
-        if (degree < 0) {
-            throw new ArithmeticException("The zero polynomial is 0 everywhere, so it has no isolated roots.");
-        }
         final double[] trimmed = new double[degree + 1];
         System.arraycopy(coefficients, 0, trimmed, 0, degree + 1);
-        return realRoots(trimmed);
+        return trimmed;
+    }
+
+    /**
+     * The largest (or smallest) value of the polynomial on a range: the values at the bounds and
+     * at the roots of the derivative inside the range. At an open bound that is the value the
+     * polynomial approaches there; at an infinite bound it is ±∞, by the sign of the leading
+     * coefficient and the parity of the degree.
+     */
+    private double extremeValue(final boolean largest, final Range range) {
+        final double[] c = this.coefficientArray();
+        if (c.length == 0) {
+            return 0.0;
+        }
+        for (final double coefficient : c) {
+            if (!Double.isFinite(coefficient)) {
+                return Double.NaN;
+            }
+        }
+        if (c.length == 1) {
+            return c[0];
+        }
+        final List<Double> candidates = new ArrayList<>();
+        candidates.add(valueAtBound(c, range.getLowerBound()));
+        candidates.add(valueAtBound(c, range.getUpperBound()));
+        final double[] derivative = new double[c.length - 1];
+        for (int i = 1; i < c.length; i++) {
+            derivative[i - 1] = i * c[i];
+        }
+        for (final double criticalPoint : realRoots(derivative)) {
+            if (criticalPoint > range.getLowerBound() && criticalPoint < range.getUpperBound()) {
+                candidates.add(evaluate(c, criticalPoint));
+            }
+        }
+        return largest
+                ? candidates.stream().mapToDouble(Double::doubleValue).max().orElseThrow()
+                : candidates.stream().mapToDouble(Double::doubleValue).min().orElseThrow();
+    }
+
+    /** p at a bound, or its limit at ±∞ for an infinite bound. */
+    private static double valueAtBound(final double[] c, final double bound) {
+        if (Double.isInfinite(bound)) {
+            final int degree = c.length - 1;
+            final boolean towardsPlusInfinity = bound > 0;
+            final boolean positive = (c[degree] > 0) == (towardsPlusInfinity || degree % 2 == 0);
+            return positive ? Double.POSITIVE_INFINITY : Double.NEGATIVE_INFINITY;
+        }
+        return evaluate(c, bound);
     }
 
     /** realRoots on coefficients indexed by exponent, with a nonzero leading coefficient. */
@@ -283,7 +339,7 @@ public class PolynomialFunction implements Function {
         final boolean lowIsNegative = lowValue < 0;
         while (true) {
             final double middle = low + (high - low) / 2;
-            if (middle <= low || middle >= high) {
+            if (Double.isNaN(middle) || middle <= low || middle >= high) {
                 return middle;
             }
             final double value = evaluate(c, middle);
@@ -322,107 +378,54 @@ public class PolynomialFunction implements Function {
     public static PolynomialFunction from(final String polynomialString, final String funcName, final String varName)  {
         final String[] terms = polynomialString.split("[+-]");
         int latestIndex = 0;
-        final PolynomialFunction func = new PolynomialFunction(new LinkedList<>(), funcName, varName, false);
+        final List<PolynomialTerm> parsedTerms = new ArrayList<>();
         for (String part: terms) {
             final String cleaned = part.trim();
             int index = polynomialString.indexOf(part, latestIndex);
             latestIndex = index;
             final String sign = index == 0 ? "+" : polynomialString.substring(latestIndex - 1, latestIndex);
             if (!cleaned.isEmpty()) {
-                func.addTerm(PolynomialTerm.from(sign + " " + cleaned, varName));
+                parsedTerms.add(PolynomialTerm.from(sign + " " + cleaned, varName));
             }
         }
-        func.degree = func.terms.stream().mapToInt(PolynomialTerm::getExponent).max().orElse(0);
-        return func;
+        return new PolynomialFunction(parsedTerms, funcName, varName, false);
     }
 
     /**
-     * Removes zero terms from the polynomial.
+     * Adds a Term to the current polynomial.
+     * @param t : Term to add
+     * @return a new polynomial, the sum; the current one is unchanged
      */
-    private void removeZeroTerms() {
-        final List<PolynomialTerm> zeroTerms = new ArrayList<>();
-        for (PolynomialTerm term : this.terms) {
-            if (term.getCoefficient() == 0) {
-                zeroTerms.add(term);
-            }
-        }
-        this.terms.removeAll(zeroTerms);
+    public PolynomialFunction addTerm(final PolynomialTerm t) {
+        final List<PolynomialTerm> sum = new ArrayList<>(this.terms);
+        sum.add(new PolynomialTerm(t.getCoefficient(), this.varName, t.getExponent()));
+        return new PolynomialFunction(sum, this.funcName, this.varName, this.isIndefiniteIntegral);
     }
 
     /**
-     * Compute the maximum value of this function
+     * Adds a Polynomial to the current Polynomial.
+     * @param other : Polynomial to add
+     * @return a new polynomial, the sum; neither polynomial is changed
      */
-    private void computeMaxValue() {
-        if (this.degree % 2 == 0) {
-            this.maxValue = this.terms.stream()
-                    .filter(term -> term.getCoefficient() == this.getDegree())
-                    .findFirst().orElse(new PolynomialTerm(0.0, this.varName, 0))
-                    .getCoefficient() > 0.0 ? Double.POSITIVE_INFINITY : Double.NEGATIVE_INFINITY;
-        } else {
-            this.maxValue = Double.POSITIVE_INFINITY;
-        }
-    }
-
-    /**
-     * Compute the minimum value of this function
-     */
-    private void computeMinValue() {
-        if (this.getDegree() % 2 == 0) {
-            this.minValue = this.getMaxValue();
-        } else {
-            this.minValue = Double.NEGATIVE_INFINITY;
-        }
-    }
-
-
-    /**
-     * Adds a Term to current polynomial.
-     * @param t : Term to add to current polynomial
-     */
-    public void addTerm(final PolynomialTerm t) {
-        PolynomialTerm match = degExists(t);
-        if (match != null) {
-            double newCoefficient = match.getCoefficient() + t.getCoefficient();
-            match.setCoefficient(newCoefficient);
-        } else {
-            PolynomialTerm newTerm = PolynomialTerm.builder()
-                    .coefficient(t.getCoefficient())
-                    .varName(t.getVarName())
-                    .exponent(t.getExponent())
-                    .build();
-            this.terms.add(newTerm);
-            this.terms.sort(TERM_COMPARATOR);
-        }
-        this.removeZeroTerms();
-        this.degree = this.terms.stream().mapToInt(PolynomialTerm::getExponent).max().orElse(0);
-    }
-
-    /**
-     * Adds a Polynomial to current Polynomial.
-     * @param other : Polynomial to add to current Polynomial
-     */
-    public void add(final PolynomialFunction other) {
+    public PolynomialFunction add(final PolynomialFunction other) {
         if (!this.varName.equals(other.varName)) {
             throw new IllegalArgumentException("This operation is not implemented for terms with different variable names!");
         }
-        for (PolynomialTerm term : other.terms) {
-            this.addTerm(term);
-        }
-        this.degree = this.terms.stream().mapToInt(PolynomialTerm::getExponent).max().orElse(0);
+        final List<PolynomialTerm> sum = new ArrayList<>(this.terms);
+        sum.addAll(other.terms);
+        return new PolynomialFunction(sum, this.funcName, this.varName, this.isIndefiniteIntegral);
     }
 
     /**
-     * Subtracts a Polynomial from current Polynomial.
-     * @param other : Polynomial to subtract from current Polynomial
+     * Subtracts a Polynomial from the current Polynomial.
+     * @param other : Polynomial to subtract
+     * @return a new polynomial, the difference; neither polynomial is changed
      */
-    public void subtract(final PolynomialFunction other) {
+    public PolynomialFunction subtract(final PolynomialFunction other) {
         if (!this.varName.equals(other.varName)) {
             throw new IllegalArgumentException("This operation is not implemented for terms with different variable names!");
         }
-        for (PolynomialTerm term : other.terms) {
-            this.addTerm(term.negate());
-        }
-        this.degree = this.terms.stream().mapToInt(PolynomialTerm::getExponent).max().orElse(0);
+        return this.add(other.negate());
     }
 
     /**
@@ -430,24 +433,21 @@ public class PolynomialFunction implements Function {
      * @return the negation of the current Polynomial
      */
     public PolynomialFunction negate() {
-        final PolynomialFunction negated = new PolynomialFunction(new LinkedList<>(), this.funcName, this.varName, false);
-        for (PolynomialTerm term : this.terms) {
-            negated.addTerm(term.negate());
-        }
-        return negated;
+        return new PolynomialFunction(this.terms.stream().map(PolynomialTerm::negate).collect(Collectors.toList()),
+                this.funcName, this.varName, false);
     }
 
     /**
      * Checks if a Term with given exponent exists in current Polynomial.
-     * if there is such a Term, return it
+     * if there is such a Term, return a copy of it
      * else return null
      * @param t : Term whose degree we are looking for in current Polynomial
-     * @return the Term with the given exponent if it exists, null otherwise
+     * @return a copy of the Term with the given exponent if it exists, null otherwise
      */
     public PolynomialTerm degExists(final PolynomialTerm t) {
         for (PolynomialTerm term : this.terms) {
             if (term.getExponent() == t.getExponent()) {
-                return term;
+                return term.deepCopy();
             }
         }
         return null;
@@ -456,12 +456,13 @@ public class PolynomialFunction implements Function {
     /**
      * Multiply the current Polynomial by the given Term.
      * @param other : Term to multiply the current polynomial by
+     * @return a new polynomial, the product; the current one is unchanged
      */
-    public void multiplyByTerm(final PolynomialTerm other) {
-        for (PolynomialTerm term : this.terms) {
-            term.multiplyBy(other);
-        }
-        this.degree = this.terms.stream().mapToInt(PolynomialTerm::getExponent).max().orElse(0);
+    public PolynomialFunction multiplyByTerm(final PolynomialTerm other) {
+        return new PolynomialFunction(this.terms.stream()
+                .map(term -> new PolynomialTerm(term.getCoefficient() * other.getCoefficient(), this.varName,
+                        term.getExponent() + other.getExponent()))
+                .collect(Collectors.toList()), this.funcName, this.varName, this.isIndefiniteIntegral);
     }
 
     /**
@@ -470,16 +471,14 @@ public class PolynomialFunction implements Function {
      * @return the resulting Polynomial (product)
      */
     public PolynomialFunction multiplyBy(final PolynomialFunction other) {
-        final PolynomialFunction result = new PolynomialFunction(new LinkedList<>(), this.funcName, this.varName, false);
+        final List<PolynomialTerm> products = new ArrayList<>();
         for (PolynomialTerm t : other.terms) {
-            PolynomialFunction copy = new PolynomialFunction(new LinkedList<>(), this.funcName, this.varName, false);
             for (PolynomialTerm term : this.terms) {
-                copy.terms.add(new PolynomialTerm(term.getCoefficient(), this.varName, term.getExponent()));
+                products.add(new PolynomialTerm(term.getCoefficient() * t.getCoefficient(), this.varName,
+                        term.getExponent() + t.getExponent()));
             }
-            copy.multiplyByTerm(t);
-            result.add(copy);
         }
-        return result;
+        return new PolynomialFunction(products, this.funcName, this.varName, false);
     }
 
     /**
@@ -490,21 +489,16 @@ public class PolynomialFunction implements Function {
      */
     public HashMap<PolynomialFunction, PolynomialFunction> divideBy(final PolynomialFunction divider) {
         final HashMap<PolynomialFunction, PolynomialFunction> result = new HashMap<>();
-        final PolynomialFunction quotient = new PolynomialFunction(new LinkedList<>(), this.funcName, this.varName, false);
-        final PolynomialFunction remainder = new PolynomialFunction(new LinkedList<>(), this.funcName, this.varName, false);
-        for (PolynomialTerm term : this.terms) {
-            remainder.addTerm(term);
-        }
-        while (remainder.degree >= divider.degree) {
+        PolynomialFunction quotient = new PolynomialFunction(new LinkedList<>(), this.funcName, this.varName, false);
+        PolynomialFunction remainder = new PolynomialFunction(this.terms, this.funcName, this.varName, false);
+        while (!remainder.terms.isEmpty() && remainder.degree >= divider.degree) {
             final PolynomialTerm term = PolynomialTerm.builder()
                     .coefficient(remainder.terms.get(0).getCoefficient() / divider.terms.get(0).getCoefficient())
                     .varName(this.varName)
                     .exponent(remainder.terms.get(0).getExponent() - divider.terms.get(0).getExponent())
                     .build();
-            quotient.addTerm(term);
-            final PolynomialFunction dividerCopy = divider.deepCopy("dividerCopy");
-            dividerCopy.multiplyByTerm(term);
-            remainder.subtract(dividerCopy);
+            quotient = quotient.addTerm(term);
+            remainder = remainder.subtract(divider.multiplyByTerm(term));
         }
         result.put(quotient, remainder);
         return result;
@@ -513,12 +507,13 @@ public class PolynomialFunction implements Function {
     /**
      * Factor the current Polynomial.
      * A product of the factors should be equal to the current Polynomial
-     * @return the factors of the current Polynomial
+     * @return the factors of the current Polynomial, each with its multiplicity
      */
-    public void factor() {
+    public HashMap<PolynomialFunction, Integer> factor() {
         if (this.degree <= 1) {
-            this.factorsToMultiplicity.put(deepCopy(funcName + "_factor_0"), 1);
-            return;
+            final HashMap<PolynomialFunction, Integer> single = new HashMap<>();
+            single.put(deepCopy(funcName + "_factor_0"), 1);
+            return single;
         }
 
         final PolynomialFunction gcd = this.termsGcd();
@@ -577,7 +572,7 @@ public class PolynomialFunction implements Function {
         if (funcCopy.degree > 0) {
             result.put(funcCopy.deepCopy(funcName + "_factor_" + (result.size())), 1);
         }
-        this.factorsToMultiplicity = result;
+        return result;
     }
 
     /**
@@ -602,20 +597,10 @@ public class PolynomialFunction implements Function {
      * @return the resulting Polynomial (composition)
      */
     public PolynomialFunction composeWith(final PolynomialFunction other) {
-        final List<PolynomialFunction> compositionParts = new ArrayList<>();
+        PolynomialFunction result = new PolynomialFunction(new LinkedList<>(), this.funcName, this.varName, false);
         for (PolynomialTerm term : this.terms) {
-            final PolynomialFunction part = other.power(term.getExponent());
-            part.multiplyByTerm(PolynomialTerm.builder()
-                            .varName(term.getVarName())
-                            .coefficient(term.getCoefficient())
-                            .exponent(0)
-                    .build());
-            compositionParts.add(part);
-        }
-
-        final PolynomialFunction result = new PolynomialFunction(new LinkedList<>(), this.funcName, this.varName, false);
-        for (PolynomialFunction func : compositionParts) {
-            result.add(func);
+            result = result.add(other.power(term.getExponent())
+                    .multiplyByTerm(new PolynomialTerm(term.getCoefficient(), this.varName, 0)));
         }
         return result;
     }
@@ -647,8 +632,7 @@ public class PolynomialFunction implements Function {
                 add(new PolynomialTerm(1.0, varName, 0));
             } }, this.funcName, this.varName, false);
         }
-        PolynomialFunction result = new PolynomialFunction(new LinkedList<>(), this.funcName, this.varName, false);
-        result.add(this);
+        PolynomialFunction result = new PolynomialFunction(this.terms, this.funcName, this.varName, false);
         for (int i = 1; i < p; i++) {
             result = result.multiplyBy(this);
         }
@@ -673,9 +657,23 @@ public class PolynomialFunction implements Function {
         return List.of(Range.all());
     }
 
+    /**
+     * The exact set of values: a single value for a constant, every real number for an odd
+     * degree, and for an even degree everything from the lowest value up (positive leading
+     * coefficient) or up to the highest value (negative leading coefficient).
+     */
     @Override
     public List<Range> getRange() {
-        return List.of(Range.all());
+        final double[] c = this.coefficientArray();
+        if (c.length <= 1) {
+            return List.of(Range.singleton(c.length == 0 ? 0.0 : c[0] + 0.0));
+        }
+        if ((c.length - 1) % 2 == 1) {
+            return List.of(Range.all());
+        }
+        return c[c.length - 1] > 0
+                ? List.of(Range.atLeast(this.getMinValue()))
+                : List.of(Range.atMost(this.getMaxValue()));
     }
 
     /**
@@ -840,38 +838,28 @@ public class PolynomialFunction implements Function {
                 && this.coefficientsByExponent().equals(otherPolynomial.coefficientsByExponent());
     }
 
+    /** The largest value over all real numbers: +∞ unless the degree is even and the leading coefficient negative. */
     @Override
     public double getMaxValue() {
         return this.maxValue;
     }
 
+    /** The largest value on the range (at an open or infinite bound, the value approached there). */
     @Override
     public double getMaxValue(final Range range) {
-        double maxValue = Double.MIN_VALUE;
-        for (double i = range.getLowerBound(); i <= range.getUpperBound(); i += 0.01) {
-            double value = this.evaluate(i);
-            if (value > maxValue) {
-                maxValue = value;
-            }
-        }
-        return maxValue;
+        return this.extremeValue(true, range);
     }
 
+    /** The smallest value over all real numbers: -∞ unless the degree is even and the leading coefficient positive. */
     @Override
     public double getMinValue() {
         return this.minValue;
     }
 
+    /** The smallest value on the range (at an open or infinite bound, the value approached there). */
     @Override
     public double getMinValue(final Range range) {
-        double minValue = Double.MAX_VALUE;
-        for (double i = range.getLowerBound(); i <= range.getUpperBound(); i += 0.01) {
-            double value = this.evaluate(i);
-            if (value < minValue) {
-                minValue = value;
-            }
-        }
-        return minValue;
+        return this.extremeValue(false, range);
     }
 
     /** Consistent with {@link #equals(Object)}: built from the same values it compares. */
