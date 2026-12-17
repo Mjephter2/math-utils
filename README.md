@@ -1,5 +1,5 @@
 # math-utils
-![workflow badge](https://github.com/mjephter2/math-utils/actions/workflows/maven.yml/badge.svg)
+![workflow badge](https://github.com/mjephter2/math-utils/actions/workflows/pipeline.yml/badge.svg)
 ![line coverage](https://raw.githubusercontent.com/Mjephter2/math-utils/badges/jacoco.svg)
 ![branch coverage](https://raw.githubusercontent.com/Mjephter2/math-utils/badges/branches.svg)
 

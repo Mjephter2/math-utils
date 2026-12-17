@@ -47,13 +47,25 @@ In the repository's **Settings → Secrets and variables → Actions**, add:
 | `GPG_PRIVATE_KEY` | output of `gpg --armor --export-secret-keys <KEY_ID>` |
 | `GPG_PASSPHRASE` | the key's passphrase |
 
+## One-time setup: manual approval before each release
+
+The **CI/CD Pipeline** workflow (`.github/workflows/pipeline.yml`) runs its publish job in a
+GitHub environment called `maven-central`. To make every release wait for your approval:
+
+1. Open **Settings → Environments** and select `maven-central` (or press **New environment** and name it that).
+2. Tick **Required reviewers**, add yourself, and press **Save protection rules**.
+3. Optionally, under **Deployment branches and tags**, choose **Selected branches and tags** and add the tag rule `v*`.
+
+Without a required reviewer the publish job starts as soon as the build passes.
+
 ## Publishing a release
 
 1. Make sure `main` is green.
-2. Create a GitHub release with a tag like `v0.1.0`.
-   The **Publish to Maven Central** workflow (`.github/workflows/release.yml`) sets the
-   project version from the tag (`v0.1.0` → `0.1.0`), builds, signs and uploads it.
-   You can also start it by hand from the Actions tab and type the version.
+2. Create a GitHub release with a new tag like `v0.2.0` (or push the tag yourself).
+   The pipeline runs **build** (all tests and the coverage gate), then **Publish to Maven Central**,
+   which waits for your approval on the run's page. It sets the project version from the tag
+   (`v0.2.0` → `0.2.0`), builds, signs and uploads it.
+   You can also start the pipeline by hand from the Actions tab and type the version.
 3. The upload is validated but **not** published automatically (`autoPublish=false`).
    Open https://central.sonatype.com/publishing/deployments, check the deployment, and press **Publish**.
    Releases on Central are permanent: a version can never be changed or deleted.
