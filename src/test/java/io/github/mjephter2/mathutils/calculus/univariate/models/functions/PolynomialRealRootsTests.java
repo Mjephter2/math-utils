@@ -173,6 +173,31 @@ public class PolynomialRealRootsTests {
         }
 
         @Test
+        void hugeCoefficientsDoNotOverflow() {
+            // x³ + 10¹²⁰ has the one root -10⁴⁰
+            final List<Double> roots = PolynomialFunction.realRoots(polynomial(1, 0, 0, 1e120));
+            assertEquals(1, roots.size(), "roots: " + roots);
+            assertEquals(-1e40, roots.get(0), 1e40 * 1e-12);
+        }
+
+        @Test
+        void tinyCoefficients() {
+            // x³ - 10⁻¹²⁰ has the one root 10⁻⁴⁰
+            final List<Double> roots = PolynomialFunction.realRoots(polynomial(1, 0, 0, -1e-120));
+            assertEquals(1, roots.size(), "roots: " + roots);
+            assertEquals(1e-40, roots.get(0), 1e-40 * 1e-12);
+        }
+
+        @Test
+        void hugeRootsOfAQuartic() {
+            // (x² - 10¹⁴⁰)(x² + 1) = x⁴ + (1 - 10¹⁴⁰)x² - 10¹⁴⁰, roots ±10⁷⁰
+            final List<Double> roots = PolynomialFunction.realRoots(polynomial(1, 0, 1 - 1e140, 0, -1e140));
+            assertEquals(2, roots.size(), "roots: " + roots);
+            assertEquals(-1e70, roots.get(0), 1e70 * 1e-12);
+            assertEquals(1e70, roots.get(1), 1e70 * 1e-12);
+        }
+
+        @Test
         void everyRootEvaluatesToZero() {
             final PolynomialFunction p = polynomial(3, -7, 0, 11, -2, -5);
             final List<Double> roots = PolynomialFunction.realRoots(p);
