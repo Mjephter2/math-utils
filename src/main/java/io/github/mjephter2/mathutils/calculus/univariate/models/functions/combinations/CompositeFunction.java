@@ -622,7 +622,7 @@ public class CompositeFunction implements Function {
 
         if (this.radicalFactors != null && !this.radicalFactors.isEmpty()) {
             for (final RadicalFunction radicalFunction : this.radicalFactors) {
-                stringBuilder.append(" ").append(radicalFunction.printBody()).append(" )");
+                stringBuilder.append("( ").append(radicalFunction.printBody()).append(" )");
             }
         }
 
@@ -653,41 +653,50 @@ public class CompositeFunction implements Function {
         return stringBuilder.toString();
     }
 
+    /**
+     * A copy with a new name and copies of every factor: constants, polynomials, radicals,
+     * exponentials, fractions, trigonometric functions and any other factors.
+     */
     @Override
     public Function deepCopy(final String newFuncName) {
         return CompositeFunction.builder()
-                .funcName(this.funcName)
-                .polynomialFactors(this.polynomialFactors.stream()
-                        .map(func -> func.deepCopy(func.getFuncName()))
-                        .map(PolynomialFunction.class::cast)
-                        .collect(Collectors.toList()))
-                .radicalFactors(this.radicalFactors.stream()
-                        .map(func -> func.deepCopy(func.getFuncName()))
-                        .map(RadicalFunction.class::cast)
-                        .collect(Collectors.toList()))
-                .trigonometricFunctions(this.trigonometricFunctions.stream()
-                        .map(func -> func.deepCopy(func.getFuncName()))
-                        .map(TrigonometricFunction.class::cast)
-                        .collect(Collectors.toList()))
-                .exponentialFunctions(this.exponentialFunctions.stream()
-                        .map(func -> func.deepCopy(func.getFuncName()))
-                        .map(ExponentialFunction.class::cast)
-                        .collect(Collectors.toList()))
-                .rationalFunctions(this.rationalFunctions.stream()
-                        .map(func -> func.deepCopy(func.getFuncName()))
-                        .map(RationalFunction.class::cast)
-                        .collect(Collectors.toList()))
+                .funcName(newFuncName)
+                .varName(this.varName)
+                .isIndefiniteIntegral(this.isIndefiniteIntegral)
+                .constantFunctions(copyAll(this.constantFunctions, ConstantFunction.class))
+                .polynomialFactors(copyAll(this.polynomialFactors, PolynomialFunction.class))
+                .radicalFactors(copyAll(this.radicalFactors, RadicalFunction.class))
+                .trigonometricFunctions(copyAll(this.trigonometricFunctions, TrigonometricFunction.class))
+                .exponentialFunctions(copyAll(this.exponentialFunctions, ExponentialFunction.class))
+                .rationalFunctions(copyAll(this.rationalFunctions, RationalFunction.class))
+                .others(copyAll(this.others, Function.class))
                 .build();
     }
 
+    private static <T extends Function> List<T> copyAll(final List<T> factors, final Class<T> type) {
+        return factors.stream()
+                .map(func -> func.deepCopy(func.getFuncName()))
+                .map(type::cast)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Equal when every kind of factor matches: constants, polynomials, radicals, exponentials,
+     * fractions, trigonometric functions and other factors, each compared in order.
+     */
     @Override
     public boolean equals(final Object other) {
         if (other.hashCode() == this.hashCode()) {
             return true;
         }
-        if (other instanceof CompositeFunction) {
-            final CompositeFunction otherCompositeFunction = (CompositeFunction) other;
-            return this.polynomialFactors.equals(otherCompositeFunction.polynomialFactors) && this.radicalFactors.equals(otherCompositeFunction.radicalFactors);
+        if (other instanceof CompositeFunction composite) {
+            return this.constantFunctions.equals(composite.constantFunctions)
+                    && this.polynomialFactors.equals(composite.polynomialFactors)
+                    && this.radicalFactors.equals(composite.radicalFactors)
+                    && this.exponentialFunctions.equals(composite.exponentialFunctions)
+                    && this.rationalFunctions.equals(composite.rationalFunctions)
+                    && this.trigonometricFunctions.equals(composite.trigonometricFunctions)
+                    && this.others.equals(composite.others);
         }
         return false;
     }
