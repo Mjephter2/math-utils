@@ -167,15 +167,22 @@ public class Range implements Comparable {
     }
 
     /**
-     * Returns a range that excludes a range
+     * Returns every number outside a range: the part below it and the part above it. A side
+     * where the excepted range is unbounded has no part.
      * @param exceptedRange - the range to exclude
-     * @return a list of two ranges that excludes the range
+     * @return the ranges below and above the excepted range, lowest first
      */
     public static List<Range> allExcept(final Range exceptedRange) {
-        return List.of(
-                new Range(Double.NEGATIVE_INFINITY, exceptedRange.getLowerBound(), false, !exceptedRange.isIncludeUpperBound()),
-                new Range(exceptedRange.getUpperBound(), Double.POSITIVE_INFINITY, !exceptedRange.isIncludeUpperBound(), false)
-        );
+        final List<Range> ranges = new ArrayList<>();
+        if (!exceptedRange.getLowerBound().isInfinite()) {
+            ranges.add(new Range(Double.NEGATIVE_INFINITY, exceptedRange.getLowerBound(),
+                    false, !exceptedRange.isIncludeLowerBound()));
+        }
+        if (!exceptedRange.getUpperBound().isInfinite()) {
+            ranges.add(new Range(exceptedRange.getUpperBound(), Double.POSITIVE_INFINITY,
+                    !exceptedRange.isIncludeUpperBound(), false));
+        }
+        return List.copyOf(ranges);
     }
 
     /**
@@ -284,7 +291,8 @@ public class Range implements Comparable {
 
         final List<Range> ranges = new ArrayList<>();
         for (int i = 0; i < sortedBounds.size() - 1; i += 1) {
-            ranges.add(new Range(sortedBounds.get(i), sortedBounds.get(i + 1), !sortedBounds.get(i).isInfinite(), !sortedBounds.get(i).isInfinite() && (i == sortedBounds.size() - 2)));
+            ranges.add(new Range(sortedBounds.get(i), sortedBounds.get(i + 1), !sortedBounds.get(i).isInfinite(),
+                    !sortedBounds.get(i + 1).isInfinite() && (i == sortedBounds.size() - 2)));
         }
         return ranges;
     }
@@ -292,8 +300,15 @@ public class Range implements Comparable {
     /**
      * @return a shortened list of all the values in this range
      * @param precision - difference between two consecutive values
+     * @throws IllegalArgumentException if precision is not a positive finite number or the range is unbounded
      */
     public List<Double> toList(final double precision) {
+        if (!(precision > 0) || Double.isInfinite(precision)) {
+            throw new IllegalArgumentException("Precision must be a positive finite number, got " + precision);
+        }
+        if (lowerBound.isInfinite() || upperBound.isInfinite()) {
+            throw new IllegalArgumentException("Cannot list the values of the unbounded range " + this);
+        }
         final List<Double> list = new ArrayList<>();
         if (includeLowerBound) {
             list.add(lowerBound);
@@ -483,7 +498,7 @@ public class Range implements Comparable {
     public int compareTo(final Object o) {
         if (this == o) return 0;
         if (!(o instanceof Range other)) {
-            throw new IllegalArgumentException("Cannot compare Range to different cla " + o.getClass().getName());
+            throw new IllegalArgumentException("Cannot compare Range to different class " + o.getClass().getName());
         }
 
         final int byLower = compareBounds(this.lowerBound, other.lowerBound);
