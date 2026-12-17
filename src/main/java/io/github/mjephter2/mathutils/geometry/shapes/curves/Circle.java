@@ -1,7 +1,6 @@
 package io.github.mjephter2.mathutils.geometry.shapes.curves;
 
 import static java.lang.Math.PI;
-import static io.github.mjephter2.mathutils.calculus.univariate.utils.NumberUtils.round;
 
 public class Circle implements ClosedCurve {
 
@@ -16,11 +15,11 @@ public class Circle implements ClosedCurve {
 
     @Override
     public double perimeter() {
-        return round(2 * PI * this.radius, 2);
+        return 2 * PI * this.radius;
     }
 
     @Override
     public double area() {
-        return round(PI * Math.pow(this.radius, 2), 2);
+        return PI * this.radius * this.radius;
     }
 }

@@ -26,8 +26,7 @@ public class Triangle implements Polygon {
         // use Heron's formula
         // reference: https://en.wikipedia.org/wiki/Heron%27s_formula
         final double s = this.perimeter() / 2;
-        final double area =  Math.sqrt(s * (s - this.sides[0]) * (s - this.sides[1]) * (s - this.sides[2]));
-        return Math.round(area * 100.0) / 100.0;
+        return Math.sqrt(s * (s - this.sides[0]) * (s - this.sides[1]) * (s - this.sides[2]));
     }
 
     /**
@@ -51,8 +50,8 @@ public class Triangle implements Polygon {
         // reference: https://en.wikipedia.org/wiki/Law_of_cosines
         double[] angles = new double[3];
         for (int i = 0; i < sides.length; i++) {
-            final float cosine = (float) ((Math.pow(sides[(i + 1) % 3], 2) + Math.pow(sides[(i + 2) % 3], 2) - Math.pow(sides[i], 2)) / (2 * sides[(i + 1) % 3] * sides[(i + 2) % 3]));
-            angles[i] = Math.round(Math.toDegrees(Math.acos(cosine)) * 100.0) / 100.0;
+            final double cosine = (Math.pow(sides[(i + 1) % 3], 2) + Math.pow(sides[(i + 2) % 3], 2) - Math.pow(sides[i], 2)) / (2 * sides[(i + 1) % 3] * sides[(i + 2) % 3]);
+            angles[i] = Math.toDegrees(Math.acos(cosine));
         }
         return angles;
     }
