@@ -92,6 +92,14 @@ public class PieceWiseIntegralTests {
         }
 
         @Test
+        void singlePointPieceComesBeforeThePieceStartingJustAfterIt() {
+            // 5 at x = 0 only, x on (0, 2], given in that reverse order: ∫ = 5x at 0, then x²/2
+            final Function antiderivative = pieces(polynomial(1, 0), Range.openClosed(0, 2),
+                    constant(5), Range.closed(0, 0)).integral();
+            assertValues(antiderivative, new double[]{0, 1, 2}, x -> x * x / 2);
+        }
+
+        @Test
         void absoluteValueAsTwoPieces() {
             // -x on (-∞, 0), x on [0, ∞): ∫ = -x²/2 then x²/2, continuous at 0
             final Function antiderivative = pieces(polynomial(-1, 0), Range.lessThan(0), polynomial(1, 0), Range.atLeast(0)).integral();
