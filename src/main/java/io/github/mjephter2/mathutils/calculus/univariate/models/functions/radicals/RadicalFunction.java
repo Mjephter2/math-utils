@@ -199,9 +199,8 @@ public class RadicalFunction implements Function {
         for (final Range range : bodyRange) {
             final double low = nthRoot(range.getLowerBound(), rootIndex);
             final double high = nthRoot(range.getUpperBound(), rootIndex);
-            mapped.add(new Range(low, high,
-                    range.isIncludeLowerBound() && Double.isFinite(low),
-                    range.isIncludeUpperBound() && Double.isFinite(high)));
+            // an included bound is finite, so its root is finite too
+            mapped.add(new Range(low, high, range.isIncludeLowerBound(), range.isIncludeUpperBound()));
         }
         return Range.union(mapped);
     }
