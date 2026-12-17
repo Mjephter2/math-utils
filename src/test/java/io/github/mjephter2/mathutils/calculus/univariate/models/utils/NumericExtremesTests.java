@@ -149,4 +149,15 @@ public class NumericExtremesTests {
                     () -> NumericExtremes.max(xWithAHoleAtZero(), Range.closed(0, 0)));
         }
     }
+
+    @Nested
+    class UndefinedValues {
+
+        @Test
+        void functionWithoutAnyValueThrows() {
+            final Function undefined = new ConstantFunction("c", Double.NaN, false);
+            assertThrows(ArithmeticException.class, () -> NumericExtremes.max(undefined, Range.closed(0, 1)));
+            assertThrows(ArithmeticException.class, () -> NumericExtremes.min(undefined, Range.closed(0, 1)));
+        }
+    }
 }

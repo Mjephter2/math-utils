@@ -397,4 +397,38 @@ public class NumericIntegrationTests {
             assertEquals(4.0, NumericIntegration.integrate(abs, -1, 3), ALLOWED_ERROR);
         }
     }
+
+    @Nested
+    class IntervalsTooNarrowToSplit {
+
+        /** Intervals a few doubles wide, each making a different one of the split points collide. */
+        @ParameterizedTest
+        @CsvSource({
+                "0.9999999999999991, 0.9999999999999992",
+                "0.9999999999999992, 0.9999999999999993",
+                "0.9999999999999991, 0.9999999999999994",
+                "0.9999999999999999, 1.0000000000000004"
+        })
+        void integralOfXIsWidthTimesMidpoint(final double lower, final double upper) {
+            final double expected = (upper - lower) * (lower + upper) / 2;
+            assertEquals(expected, NumericIntegration.integrate(x -> x, lower, upper), Math.abs(expected) * 1e-9);
+        }
+    }
+
+    @Nested
+    class DepthLimit {
+
+        @Test
+        void stopsSplittingAtMaxDepth() {
+            final AtomicInteger evaluations = new AtomicInteger();
+            final DoubleUnaryOperator step = x -> {
+                evaluations.incrementAndGet();
+                return x < Math.PI / 4 ? 0 : 1;
+            };
+            final double result = NumericIntegration.integrate(step, 0, 1, 1e-300, NumericIntegration.MIN_DEPTH);
+            // a tree of depth 4 has at most 2^5 - 1 nodes, each sampling 2 points, plus the 3 first samples
+            assertTrue(evaluations.get() <= 3 + 2 * 31);
+            assertEquals(1 - Math.PI / 4, result, 0.1);
+        }
+    }
 }
