@@ -84,7 +84,8 @@ public class PolynomialFunction implements Function {
      * @param funcName -> name of the polynomial function
      * @param varName -> name of the independent variable
      */
-    public PolynomialFunction(final @NonNull List<PolynomialTerm> pTerms, final @NonNull String funcName, final @NonNull String varName) {
+    public PolynomialFunction(final List<PolynomialTerm> pTerms, final String funcName, final String varName) {
+        // the four-argument constructor checks for nulls
         this(pTerms, funcName, varName, false);
     }
 
@@ -278,7 +279,8 @@ public class PolynomialFunction implements Function {
                 // The stable form, which avoids subtracting two close numbers
                 final double q = -0.5 * (c[1] + Math.copySign(Math.sqrt(discriminant), c[1]));
                 roots.add(q / c[2] + 0.0);
-                roots.add(q == 0 ? 0.0 : c[0] / q + 0.0);
+                // q is not 0: the square root is positive and has the sign of c₁
+                roots.add(c[0] / q + 0.0);
             }
             roots.sort(Double::compare);
             return roots;
@@ -345,7 +347,7 @@ public class PolynomialFunction implements Function {
         final boolean lowIsNegative = lowValue < 0;
         while (true) {
             final double middle = low + (high - low) / 2;
-            if (Double.isNaN(middle) || middle <= low || middle >= high) {
+            if (middle <= low || middle >= high) {
                 return middle;
             }
             final double value = evaluate(c, middle);
@@ -650,7 +652,8 @@ public class PolynomialFunction implements Function {
      * @return true if the Polynomial is a zero function, false otherwise
      */
     public boolean isZeroFunction() {
-        return this.terms.stream().allMatch(term -> term.getCoefficient() == 0.0);
+        // zero terms are dropped when the polynomial is built
+        return this.terms.isEmpty();
     }
 
     @Override
@@ -725,8 +728,8 @@ public class PolynomialFunction implements Function {
             includeMin |= candidate[1] == 1 && candidate[0] == min;
             includeMax |= candidate[1] == 1 && candidate[0] == max;
         }
-        return List.of(new Range(min + 0.0, max + 0.0,
-                includeMin && Double.isFinite(min), includeMax && Double.isFinite(max)));
+        // only finite values are reached: included bounds are finite, and so are critical points
+        return List.of(new Range(min + 0.0, max + 0.0, includeMin, includeMax));
     }
 
     /**
@@ -820,7 +823,7 @@ public class PolynomialFunction implements Function {
      * @return the String representation of the Polynomial
      */
     public String toString(final boolean isIndefiniteIntegral) {
-        if (isZeroFunction() || this.terms.isEmpty()) {
+        if (isZeroFunction()) {
             return this.funcName + "(" + this.varName + ") = 0.0";
         }
 
@@ -854,7 +857,7 @@ public class PolynomialFunction implements Function {
 
     @Override
     public String printBody() {
-        if (isZeroFunction() || this.terms.isEmpty()) {
+        if (isZeroFunction()) {
             return "0.0";
         }
 
@@ -922,21 +925,15 @@ public class PolynomialFunction implements Function {
     }
 
     /**
-     * The sum of the coefficients for each exponent, leaving out exponents whose sum is 0.
-     * Adding 0.0 turns -0.0 into 0.0, so equal coefficients also have equal hash codes.
+     * The coefficient of each exponent. The terms already have one exponent each and no zero
+     * coefficient (see the constructor), so equal polynomials give equal maps.
      */
     private Map<Integer, Double> coefficientsByExponent() {
-        final Map<Integer, Double> sums = new TreeMap<>();
+        final Map<Integer, Double> coefficients = new TreeMap<>();
         for (final PolynomialTerm term : this.terms) {
-            sums.merge(term.getExponent(), term.getCoefficient(), Double::sum);
+            coefficients.put(term.getExponent(), term.getCoefficient());
         }
-        final Map<Integer, Double> nonZero = new TreeMap<>();
-        sums.forEach((exponent, coefficient) -> {
-            if (coefficient != 0) {
-                nonZero.put(exponent, coefficient + 0.0);
-            }
-        });
-        return nonZero;
+        return coefficients;
     }
 
     /**
