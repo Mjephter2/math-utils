@@ -110,7 +110,7 @@ public class PolynomialTerm {
         String coefficientString = matcher.group(2);
 
         if (coefficientString == null) {
-            coefficientString = matcher.group(1) == null ? "1" : matcher.group(1) +  "1";
+            coefficientString = sign + "1";
         } else {
             coefficientString = sign + coefficientString;
         }
