@@ -63,7 +63,8 @@ mvn verify
 ```
 
 This runs the tests and writes a JaCoCo (Java Code Coverage) report to
-`target/site/jacoco/index.html`.
+`target/site/jacoco/index.html`. The build fails if line or branch coverage drops below
+the minimums set by `coverage.minimum.lines` and `coverage.minimum.branches` in `pom.xml`.
 
 ## Releasing
 
