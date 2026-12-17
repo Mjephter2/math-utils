@@ -7,6 +7,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
 import io.github.mjephter2.mathutils.calculus.univariate.utils.NumberUtils;
+import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericExtremes;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -211,49 +212,45 @@ public class ExponentialFunction implements Function {
         return false;
     }
 
+    /**
+     * The largest value over the whole domain: the top of {@link #getRange()}, so 2^x gives +∞ and
+     * (1/2)^(x²) gives 1.
+     * @throws UnsupportedOperationException for a base of 0 or less, as getRange does
+     */
     @Override
     public double getMaxValue() {
-        return Math.pow(this.base, this.exponent.getMaxValue());
+        return Range.supremum(this.getRange());
     }
 
+    /**
+     * The highest value over a range, found numerically by
+     * {@link NumericExtremes#max(Function, Range)}: every piece of the range inside the domain is sampled.
+     * @throws ArithmeticException if the range and the domain share no value
+     * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
+     */
     @Override
-    public double getMaxValue(Range range) {
-        // Sampled every 0.01 over each part of the range inside the domain, skipping excluded points
-        double maxValue = Double.NEGATIVE_INFINITY;
-        for (final Range part : Range.intersection(List.of(range), this.getDomain())) {
-            for (double i = part.getLowerBound(); i <= part.getUpperBound(); i += 0.01) {
-                if (!part.includes(i)) {
-                    continue;
-                }
-                final double value = this.evaluate(i);
-                if (value > maxValue) {
-                    maxValue = value;
-                }
-            }
-        }
-        return maxValue;
+    public double getMaxValue(final Range range) {
+        return NumericExtremes.max(this, range);
     }
 
+    /**
+     * The smallest value over the whole domain: the bottom of {@link #getRange()}, so 2^x gives 0
+     * (approached, never reached) and (1/2)^(x²) gives 0 too.
+     * @throws UnsupportedOperationException for a base of 0 or less, as getRange does
+     */
     @Override
     public double getMinValue() {
-        return Math.pow(this.base, this.exponent.getMinValue());
+        return Range.infimum(this.getRange());
     }
 
+    /**
+     * The lowest value over a range, found numerically by
+     * {@link NumericExtremes#min(Function, Range)}: every piece of the range inside the domain is sampled.
+     * @throws ArithmeticException if the range and the domain share no value
+     * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
+     */
     @Override
-    public double getMinValue(Range range) {
-        // Sampled every 0.01 over each part of the range inside the domain, skipping excluded points
-        double minValue = Double.POSITIVE_INFINITY;
-        for (final Range part : Range.intersection(List.of(range), this.getDomain())) {
-            for (double i = part.getLowerBound(); i <= part.getUpperBound(); i += 0.01) {
-                if (!part.includes(i)) {
-                    continue;
-                }
-                final double value = this.evaluate(i);
-                if (value < minValue) {
-                    minValue = value;
-                }
-            }
-        }
-        return minValue;
+    public double getMinValue(final Range range) {
+        return NumericExtremes.min(this, range);
     }
 }
