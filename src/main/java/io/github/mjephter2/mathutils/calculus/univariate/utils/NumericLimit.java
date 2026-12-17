@@ -145,10 +145,8 @@ public class NumericLimit {
         while (true) {
             step /= 2;
             final double x = point + direction * step;
-            final boolean atFloor = step < minStep || x == point;
-            if (x == point) {
-                break;
-            }
+            // minStep is far above the spacing of doubles near point, so x never equals point.
+            final boolean atFloor = step < minStep;
             final double value = sample(f, x, point, side);
             // First round removes the error proportional to h, the second the one proportional to h².
             final double firstOrder = 2 * value - previousValue;

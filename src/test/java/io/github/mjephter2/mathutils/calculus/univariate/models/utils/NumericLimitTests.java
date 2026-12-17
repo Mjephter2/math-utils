@@ -317,4 +317,26 @@ public class NumericLimitTests {
             assertEquals(-1.0, NumericLimit.limit(cos, Math.PI / 2), ALLOWED_ERROR);
         }
     }
+
+    @Nested
+    class RemainingCases {
+
+        @Test
+        void finiteLeftAndInfiniteRightSideThrow() {
+            // 0 from the left, 1/x grows without bound from the right
+            final DoubleUnaryOperator f = x -> x < 0 ? 0 : 1 / x;
+            assertThrows(ArithmeticException.class, () -> NumericLimit.limit(f, 0));
+        }
+
+        @Test
+        void positiveValuesFallingWithoutSettlingThrow() {
+            // 100 + ln x stays positive while it falls towards -∞ too slowly to be called divergent
+            assertThrows(ArithmeticException.class, () -> NumericLimit.rightLimit(x -> 100 + Math.log(x), 0));
+        }
+
+        @Test
+        void limitAtALargePointUsesARelativeStep() {
+            assertEquals(2e15, NumericLimit.limit(x -> 2 * x, 1e15), 1e15 * ALLOWED_ERROR);
+        }
+    }
 }

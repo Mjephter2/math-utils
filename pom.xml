@@ -64,7 +64,7 @@
         <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
         <!-- Minimum test coverage; `mvn verify` fails below these. Raised with each coverage PR until both reach 1.00. -->
         <coverage.minimum.lines>0.98</coverage.minimum.lines>
-        <coverage.minimum.branches>0.96</coverage.minimum.branches>
+        <coverage.minimum.branches>0.97</coverage.minimum.branches>
         <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
     </properties>
 
