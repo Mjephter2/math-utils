@@ -134,40 +134,38 @@ public class RationalFunction implements Function {
         return Range.union(values);
     }
 
-    /** The values of p / q on one part of the domain, where q has no zero. */
+    /**
+     * The values of p / q on one part of the domain, where q has no zero. With a polynomial or
+     * constant numerator and denominator, the domain is every real number but the zeros of q, so
+     * each part is an open interval whose ends (zeros of q, or ±∞) are never reached: only the
+     * values at turning points are.
+     */
     private static Range valuesOn(final Range part, final double[] p, final double[] q, final List<Double> turningPoints) {
         final double lower = part.getLowerBound();
         final double upper = part.getUpperBound();
-        if (lower == upper) {
-            return Range.singleton(evaluate(p, lower) / evaluate(q, lower) + 0.0);
-        }
-        // each candidate: {value, 1 if reached}
-        final List<double[]> candidates = new ArrayList<>();
-        candidates.add(new double[] {limitAt(p, q, lower, 1), part.isIncludeLowerBound() ? 1 : 0});
-        candidates.add(new double[] {limitAt(p, q, upper, -1), part.isIncludeUpperBound() ? 1 : 0});
+        final double atLower = limitAt(p, q, lower, 1);
+        final double atUpper = limitAt(p, q, upper, -1);
+        final List<Double> reached = new ArrayList<>();
         for (final double point : turningPoints) {
             if (point > lower && point < upper) {
-                candidates.add(new double[] {evaluate(p, point) / evaluate(q, point), 1});
+                reached.add(evaluate(p, point) / evaluate(q, point));
             }
         }
-        double min = Double.POSITIVE_INFINITY;
-        double max = Double.NEGATIVE_INFINITY;
-        for (final double[] candidate : candidates) {
-            min = Math.min(min, candidate[0]);
-            max = Math.max(max, candidate[0]);
+        double min = Math.min(atLower, atUpper);
+        double max = Math.max(atLower, atUpper);
+        for (final double value : reached) {
+            min = Math.min(min, value);
+            max = Math.max(max, value);
         }
         if (min == max) {
             // constant on this part, such as (2x + 2)/(x + 1)
             return Range.singleton(min + 0.0);
         }
-        boolean includeMin = false;
-        boolean includeMax = false;
-        for (final double[] candidate : candidates) {
-            final boolean reached = candidate[1] == 1;
-            includeMin |= reached && sameValue(candidate[0], min);
-            includeMax |= reached && sameValue(candidate[0], max);
-        }
-        return new Range(min + 0.0, max + 0.0, includeMin && Double.isFinite(min), includeMax && Double.isFinite(max));
+        final double lowest = min;
+        final double highest = max;
+        final boolean includeMin = reached.stream().anyMatch(value -> sameValue(value, lowest));
+        final boolean includeMax = reached.stream().anyMatch(value -> sameValue(value, highest));
+        return new Range(min + 0.0, max + 0.0, includeMin, includeMax);
     }
 
     /**
@@ -212,12 +210,12 @@ public class RationalFunction implements Function {
         return (ratio > 0) != flips ? Double.POSITIVE_INFINITY : Double.NEGATIVE_INFINITY;
     }
 
-    /** Whether two values are equal up to rounding (exactly equal when either is infinite). */
-    private static boolean sameValue(final double first, final double second) {
-        if (Double.isInfinite(first) || Double.isInfinite(second)) {
-            return first == second;
+    /** Whether a value reached at a turning point (always finite) equals a bound up to rounding. */
+    private static boolean sameValue(final double reached, final double bound) {
+        if (Double.isInfinite(bound)) {
+            return false;
         }
-        return Math.abs(first - second) <= 1e-12 * Math.max(1, Math.max(Math.abs(first), Math.abs(second)));
+        return Math.abs(reached - bound) <= 1e-12 * Math.max(1, Math.max(Math.abs(reached), Math.abs(bound)));
     }
 
     /** Whether a is a root of the polynomial, up to rounding relative to the size of its terms. */
@@ -387,7 +385,8 @@ public class RationalFunction implements Function {
             carry = numeratorCoefficients[k] + carry * root;
             quotient[k - 1] = carry;
         }
-        final double remainder = numeratorCoefficients.length == 0 ? 0 : numeratorCoefficients[0] + carry * root;
+        // numeratorCoefficients is never empty: a 0 numerator gives {0}
+        final double remainder = numeratorCoefficients[0] + carry * root;
         final PolynomialFunction polynomialPart = integralOf(quotient, 1 / slope, name);
         if (remainder == 0) {
             return polynomialPart;
@@ -758,7 +757,7 @@ public class RationalFunction implements Function {
             for (int col = 0; col < n; col++) {
                 system[row][col] = row < columns.get(col).length ? columns.get(col)[row] : 0;
             }
-            system[row][n] = row < remainder.length ? remainder[row] : 0;
+            system[row][n] = remainder[row]; // the remainder has exactly n coefficients
         }
         for (int pivot = 0; pivot < n; pivot++) {
             int best = pivot;
@@ -801,7 +800,7 @@ public class RationalFunction implements Function {
 
     /**
      * The coefficients of a polynomial or constant, indexed by exponent, without zero leading
-     * ones (empty for 0); null for any other function, or a polynomial with a negative exponent.
+     * ones (empty for 0); null for any other function.
      */
     private static double[] polynomialCoefficients(final Function function) {
         if (function instanceof ConstantFunction) {
@@ -813,9 +812,6 @@ public class RationalFunction implements Function {
         final int degree = polynomial.getTerms().stream().mapToInt(PolynomialTerm::getExponent).max().orElse(0);
         final double[] coefficients = new double[Math.max(degree, 0) + 1];
         for (final PolynomialTerm term : polynomial.getTerms()) {
-            if (term.getExponent() < 0) {
-                return null;
-            }
             coefficients[term.getExponent()] += term.getCoefficient();
         }
         return trimmed(coefficients);
