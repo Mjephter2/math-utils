@@ -68,8 +68,7 @@ public class SquareRootEquation implements Equation {
         }
 
         this.solutions = new HashMap<>();
-        final boolean squaredHoldsEverywhere = squaredLeft.subtract(squaredRight).getTerms().stream()
-                .allMatch(term -> term.getCoefficient() == 0);
+        final boolean squaredHoldsEverywhere = squaredLeft.subtract(squaredRight).isZeroFunction();
         if (squaredHoldsEverywhere) {
             final PolynomialInequality holds = new PolynomialInequality(InequalityType.GREATER_THAN_OR_EQUAL_TO,
                     mustBeNonNegative, PolynomialFunction.constant(0, "zero", varName));
@@ -91,10 +90,8 @@ public class SquareRootEquation implements Equation {
     private boolean holdsAt(final double x) {
         final double left = this.leftSide.evaluate(x);
         final double right = this.rightSide.evaluate(x);
-        if (Double.isNaN(left) || Double.isNaN(right)) {
-            return false;
-        }
-        return Math.abs(left - right) <= TOLERANCE * Math.max(1, Math.abs(right));
+        // a NaN on either side makes the comparison false
+        return Math.abs(left - right) <= TOLERANCE * Math.max(1, Math.abs(left));
     }
 
     /** The function as a polynomial: a polynomial, a constant, or a product of those. */

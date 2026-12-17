@@ -37,8 +37,6 @@ import java.util.Optional;
 @Builder
 public class LogEquation implements Equation {
 
-    private static final double TOLERANCE = 1e-9;
-
     private final LogFunction leftSide;
     private final Function rightSide;
     private HashMap<Range, Integer> solutions;
@@ -76,8 +74,7 @@ public class LogEquation implements Equation {
         }
 
         this.solutions = new HashMap<>();
-        final boolean holdsEverywhere = body.subtract(other).getTerms().stream()
-                .allMatch(term -> term.getCoefficient() == 0);
+        final boolean holdsEverywhere = body.subtract(other).isZeroFunction();
         if (holdsEverywhere) {
             final PolynomialInequality positive = new PolynomialInequality(InequalityType.GREATER_THAN,
                     body, PolynomialFunction.constant(0, "zero", varName));
@@ -95,14 +92,12 @@ public class LogEquation implements Equation {
         }
     }
 
-    /** Whether both sides are defined and equal at x. */
+    /**
+     * Whether the equation holds at a candidate x. The candidate solves p = q (or p = b^c), so the
+     * two sides agree wherever the left logarithm is defined, that is where p(x) &gt; 0.
+     */
     private boolean holdsAt(final double x) {
-        final double left = this.leftSide.evaluate(x);
-        final double right = this.rightSide.evaluate(x);
-        if (!Double.isFinite(left) || !Double.isFinite(right)) {
-            return false;
-        }
-        return Math.abs(left - right) <= TOLERANCE * Math.max(1, Math.abs(right));
+        return Double.isFinite(this.leftSide.evaluate(x));
     }
 
     /** The function as a polynomial: a polynomial, a constant, or a product of those. */

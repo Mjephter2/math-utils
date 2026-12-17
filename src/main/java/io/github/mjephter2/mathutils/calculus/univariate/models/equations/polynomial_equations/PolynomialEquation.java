@@ -61,9 +61,8 @@ public class PolynomialEquation implements Equation {
     @Override
     public void solve() {
         if (this.degree == 0) {
-            final boolean zero = this.leftSide.getTerms().stream().allMatch(term -> term.getCoefficient() == 0);
             this.solutions = new HashMap<>();
-            if (zero) {
+            if (this.leftSide.isZeroFunction()) {
                 this.solutions.put(Range.all(), -1);
             }
         } else if (this.degree == 1) {
@@ -111,6 +110,14 @@ public class PolynomialEquation implements Equation {
             count++;
         }
         return Math.max(count, 1);
+    }
+
+    /** The sum of the coefficients of the polynomial's terms with the given exponent. */
+    static double coefficient(final PolynomialFunction polynomial, final int exponent) {
+        return polynomial.getTerms().stream()
+                .filter(term -> term.getExponent() == exponent)
+                .mapToDouble(PolynomialTerm::getCoefficient)
+                .sum();
     }
 
     public HashMap<Double, Integer> solutionRangeToDouble() {

@@ -1,11 +1,9 @@
 package io.github.mjephter2.mathutils.calculus.univariate.models.equations.polynomial_equations;
 
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
 
 import java.util.HashMap;
-import java.util.Optional;
 
 /**
  * Class representing a quadratic equation.
@@ -20,37 +18,31 @@ public class QuadraticEquation extends PolynomialEquation {
         }
     }
 
+    /**
+     * Solves a·x² + b·x + c = 0, the equation with every term moved to the left. Without an x²
+     * term it is solved as a {@link LinearEquation}. Two distinct real roots each map to 1, a
+     * double root maps to 2, and no real root leaves the solutions empty.
+     */
     @Override
     public void solve() {
-        final Optional<PolynomialTerm> deg2  = this.getLeftSide().getTerms().stream().filter(term -> term.getExponent() == 2).findFirst();
-        // In case the quadratic equation reduces to a linear equation
-        if (deg2.isEmpty()) {
+        final double a = coefficient(this.getLeftSide(), 2);
+        if (a == 0) {
             final LinearEquation linearEquation = new LinearEquation(this.getLeftSide(), this.getRightSide());
             linearEquation.solve();
             this.solutions = linearEquation.getSolutions();
+            return;
         }
-        final double a = deg2.map(PolynomialTerm::getCoefficient).orElse(0.0);
-
-        final Optional<PolynomialTerm> deg1 = this.getLeftSide().getTerms().stream().filter(term -> term.getExponent() == 1).findFirst();
-        final double b = deg1.map(PolynomialTerm::getCoefficient).orElse(0.0);
-
-        final Optional<PolynomialTerm> deg0 = this.getLeftSide().getTerms().stream().filter(term -> term.getExponent() == 0).findFirst();
-        final double c = deg0.map(PolynomialTerm::getCoefficient).orElse(0.0);
+        final double b = coefficient(this.getLeftSide(), 1);
+        final double c = coefficient(this.getLeftSide(), 0);
 
         final double discriminant = Math.pow(b, 2) - 4 * a * c;
 
+        this.solutions = new HashMap<>();
         if (discriminant > 0) {
-            final double x1 = (-b + Math.sqrt(discriminant)) / (2 * a);
-            final double x2 = (-b - Math.sqrt(discriminant)) / (2 * a);
-            this.solutions = new HashMap<>() {{
-                put(Range.singleton(x1), 1);
-                put(Range.singleton(x2), 1);
-            }};
+            this.solutions.put(Range.singleton((-b + Math.sqrt(discriminant)) / (2 * a)), 1);
+            this.solutions.put(Range.singleton((-b - Math.sqrt(discriminant)) / (2 * a)), 1);
         } else if (discriminant == 0) {
-            final double x = -b / (2 * a);
-            this.solutions = new HashMap<>() {{
-                put(Range.singleton(x), 2);
-            }};
+            this.solutions.put(Range.singleton(-b / (2 * a)), 2);
         }
     }
 

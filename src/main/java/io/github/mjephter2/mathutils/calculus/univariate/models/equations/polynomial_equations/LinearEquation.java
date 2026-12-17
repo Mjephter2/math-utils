@@ -1,8 +1,6 @@
 package io.github.mjephter2.mathutils.calculus.univariate.models.equations.polynomial_equations;
 
-import lombok.Getter;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
 
 import java.util.HashMap;
@@ -10,62 +8,35 @@ import java.util.HashMap;
 /**
  * Class representing a linear equation.
  */
-@Getter
 public class LinearEquation extends PolynomialEquation {
 
-    private HashMap<Range, Integer> solutions;
-
+    /**
+     * @throws IllegalArgumentException if a side is null, or if left - right has a degree above 1
+     */
     public LinearEquation(final PolynomialFunction leftSide, final PolynomialFunction rightSide) {
         super(leftSide, rightSide);
 
-        if (leftSide.getTerms().stream().anyMatch(term -> term.getExponent() > 1) ||
-                rightSide.getTerms().stream().anyMatch(term -> term.getExponent() > 1)) {
+        if (this.getDegree() > 1) {
             throw new IllegalArgumentException("Invalid degree(s) passed.");
         }
     }
 
+    /**
+     * Solves a·x + c = 0, the equation with every term moved to the left. One solution -c/a when
+     * a is not 0; otherwise every x when c is 0 ({@link Range#all()} mapped to -1), and none
+     * (an empty map) when it is not.
+     */
     @Override
     public void solve() {
-        PolynomialFunction leftSideCopy = this.getLeftSide();
-        PolynomialFunction rightSideCopy = this.getRightSide();
-
-        // Move the constant to the right and the x term to the left: a·x = c
-        for (PolynomialTerm term : this.getLeftSide().getTerms()) {
-            if (term.getExponent() == 0) {
-                PolynomialTerm subtractedTerm = new PolynomialTerm(-1 * term.getCoefficient(), term.getVarName(), 0);
-                leftSideCopy = leftSideCopy.addTerm(subtractedTerm);
-                rightSideCopy = rightSideCopy.addTerm(subtractedTerm);
-            }
+        final double a = coefficient(this.getLeftSide(), 1);
+        final double c = coefficient(this.getLeftSide(), 0);
+        this.solutions = new HashMap<>();
+        if (a != 0) {
+            // Adding 0.0 turns a -0.0 solution into 0.0
+            this.solutions.put(Range.singleton(-c / a + 0.0), 1);
+        } else if (c == 0) {
+            this.solutions.put(Range.all(), -1);
         }
-
-        for (PolynomialTerm term : this.getRightSide().getTerms()) {
-            if (term.getExponent() > 0) {
-                PolynomialTerm subtractedTerm = new PolynomialTerm(-1 * term.getCoefficient(), term.getVarName(), term.getExponent());
-                leftSideCopy = leftSideCopy.addTerm(subtractedTerm);
-                rightSideCopy = rightSideCopy.addTerm(subtractedTerm);
-            }
-        }
-
-        final double leftCoefficient = !leftSideCopy.getTerms().isEmpty() ? leftSideCopy.getTerms().get(0).getCoefficient() : 0.0;
-        final double rightCoefficient = !rightSideCopy.getTerms().isEmpty() ? rightSideCopy.getTerms().get(0).getCoefficient() : 0.0;
-
-        if (leftCoefficient == 0.0 && rightCoefficient != 0.0) {
-            return;
-        } else if (leftCoefficient == 0.0 && rightCoefficient == 0.0) {
-            this.solutions = new HashMap<>(){{
-                put(Range.all(), -1);
-            }};
-            return;
-        } else if (rightCoefficient == 0.0) {
-            this.solutions = new HashMap<>(){{
-                put(Range.singleton(0.0), 1);
-            }};
-            return;
-        }
-
-        this.solutions = new HashMap<>(){{
-            put(Range.singleton(rightCoefficient / leftCoefficient), 1);
-        }};
     }
 
     public String toString() {
