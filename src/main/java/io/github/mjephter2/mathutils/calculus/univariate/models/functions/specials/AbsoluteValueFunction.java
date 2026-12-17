@@ -158,12 +158,13 @@ public final class AbsoluteValueFunction implements Function {
         return false;
     }
 
+    /**
+     * The largest value over the whole domain: the top of {@link #getRange()}, so |x² - 4| gives +∞
+     * and |sin x| gives 1.
+     */
     @Override
     public double getMaxValue() {
-        return Math.max(
-                Math.abs(this.getInnerFunction().getMaxValue()),
-                Math.abs(this.getInnerFunction().getMinValue())
-        );
+        return Range.supremum(this.getRange());
     }
 
     /**
@@ -177,12 +178,13 @@ public final class AbsoluteValueFunction implements Function {
         return NumericExtremes.max(this, range);
     }
 
+    /**
+     * The smallest value over the whole domain: the bottom of {@link #getRange()}, so |x| and
+     * |x² - 4| give 0 and |x² + 1| gives 1.
+     */
     @Override
     public double getMinValue() {
-        return Math.min(
-                Math.abs(this.getInnerFunction().getMaxValue()),
-                Math.abs(this.getInnerFunction().getMinValue())
-        );
+        return Range.infimum(this.getRange());
     }
 
     /**
