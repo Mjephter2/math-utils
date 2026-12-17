@@ -20,3 +20,12 @@ htmlReport/
 .vscode
 # JDT-specific (Eclipse Java Development Tools)
 .classpath
+# IntelliJ module files
+*.iml
+# Eclipse settings folder
+.settings/
+# IntelliJ and Eclipse compiler output
+out/
+bin/
+# macOS folder metadata
+.DS_Store
