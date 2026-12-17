@@ -136,11 +136,11 @@ public class ExponentialDomainTests {
         }
 
         @Test
-        void rangeOutsideTheDomainGivesNoValue() {
+        void rangeOutsideTheDomainThrows() {
             // e^√x on [-2, -1]: nothing to sample
             final ExponentialFunction f = power(Math.E, new SquareRootFunction("r", "x", polynomial(1, 0)));
-            assertEquals(Double.NEGATIVE_INFINITY, f.getMaxValue(Range.closed(-2, -1)));
-            assertEquals(Double.POSITIVE_INFINITY, f.getMinValue(Range.closed(-2, -1)));
+            assertThrows(ArithmeticException.class, () -> f.getMaxValue(Range.closed(-2, -1)));
+            assertThrows(ArithmeticException.class, () -> f.getMinValue(Range.closed(-2, -1)));
         }
     }
 }
