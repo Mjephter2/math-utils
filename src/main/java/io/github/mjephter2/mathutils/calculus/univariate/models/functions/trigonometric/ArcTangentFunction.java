@@ -87,10 +87,10 @@ public class ArcTangentFunction implements Function {
         return Range.union(values);
     }
 
+    /** arctan is increasing, so it maps a range bound to bound; ±∞ bounds are never included. */
     private static Range map(final Range range) {
         return new Range(Math.atan(range.getLowerBound()), Math.atan(range.getUpperBound()),
-                range.isIncludeLowerBound() && Double.isFinite(range.getLowerBound()),
-                range.isIncludeUpperBound() && Double.isFinite(range.getUpperBound()));
+                range.isIncludeLowerBound(), range.isIncludeUpperBound());
     }
 
     @Override
