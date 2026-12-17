@@ -117,13 +117,23 @@ public class PolynomialTerm {
         return this.variableToExponentMap.equals(other.getVariableToExponentMap());
     }
 
+    /**
+     * The term's partial derivative with respect to {@code variable}: c · x^p becomes c·p · x^(p-1),
+     * and the variable is dropped when its new exponent is 0, so ∂/∂x (3x·y) is 3y. A term without
+     * the variable is constant in it, so its derivative is the zero term.
+     */
     public PolynomialTerm partialDerivative(final Variable variable) {
         if (!this.variableToExponentMap.containsKey(variable)) {
-            return this.copy();
+            return new PolynomialTerm(Map.of(), 0.0);
         }
         final Map<Variable, Double> newVariableToExponentMap = new HashMap<>(this.variableToExponentMap);
-        final Double newCoefficient = this.coefficient * newVariableToExponentMap.get(variable);
-        newVariableToExponentMap.put(variable, newVariableToExponentMap.get(variable) - 1.0);
+        final double exponent = newVariableToExponentMap.get(variable);
+        final Double newCoefficient = this.coefficient * exponent;
+        if (exponent == 1.0) {
+            newVariableToExponentMap.remove(variable);
+        } else {
+            newVariableToExponentMap.put(variable, exponent - 1.0);
+        }
         return new PolynomialTerm(newVariableToExponentMap, newCoefficient);
     }
 
