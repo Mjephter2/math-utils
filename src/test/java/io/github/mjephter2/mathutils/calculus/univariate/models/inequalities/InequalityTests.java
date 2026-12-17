@@ -5,7 +5,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.Inequality;
 import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.InequalityType;
 import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.LinearInequality;
-import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
+import io.github.mjephter2.mathutils.calculus.univariate.models.numberutils.Range;
 import org.junit.jupiter.api.Test;
 
 import java.util.Collections;

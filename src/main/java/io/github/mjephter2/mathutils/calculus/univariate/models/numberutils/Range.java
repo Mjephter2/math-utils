@@ -1,4 +1,4 @@
-package io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils;
+package io.github.mjephter2.mathutils.calculus.univariate.models.numberutils;
 
 import lombok.Getter;
 

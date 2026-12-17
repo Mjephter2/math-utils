@@ -3,7 +3,7 @@ package io.github.mjephter2.mathutils.calculus.univariate.models.inequalities;
 import lombok.Getter;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
+import io.github.mjephter2.mathutils.calculus.univariate.models.numberutils.Range;
 
 import java.util.ArrayList;
 import java.util.List;

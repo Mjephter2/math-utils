@@ -1,7 +1,7 @@
 package io.github.mjephter2.mathutils.calculus.univariate.models.functions;
 
 //import com.google.common.collect.Range;// replacing with models.Range to keep external dependencies to a minimum
-import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
+import io.github.mjephter2.mathutils.calculus.univariate.models.numberutils.Range;
 import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericIntegration;
 import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericLimit;
 

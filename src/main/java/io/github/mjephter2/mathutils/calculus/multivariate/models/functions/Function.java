@@ -4,7 +4,7 @@ import lombok.Getter;
 import lombok.NonNull;
 import io.github.mjephter2.mathutils.calculus.univariate.models.Variable;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
-import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
+import io.github.mjephter2.mathutils.calculus.univariate.models.numberutils.Range;
 
 import java.util.Set;
 import java.util.HashSet;

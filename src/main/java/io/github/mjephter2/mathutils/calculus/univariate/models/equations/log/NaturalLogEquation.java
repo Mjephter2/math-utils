@@ -1,4 +1,4 @@
-package io.github.mjephter2.mathutils.calculus.univariate.models.equations.log_equations;
+package io.github.mjephter2.mathutils.calculus.univariate.models.equations.log;
 
 import lombok.Getter;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;

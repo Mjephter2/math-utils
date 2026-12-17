@@ -1,13 +1,13 @@
 package io.github.mjephter2.mathutils.calculus.univariate.models.equations;
 
-import io.github.mjephter2.mathutils.calculus.univariate.models.equations.log_equations.LogEquation;
+import io.github.mjephter2.mathutils.calculus.univariate.models.equations.log.LogEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.logarithmic.LogFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radicals.RadicalFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
+import io.github.mjephter2.mathutils.calculus.univariate.models.numberutils.Range;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
