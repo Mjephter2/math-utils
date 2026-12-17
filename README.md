@@ -60,6 +60,9 @@ All code lives under `io.github.mjephter2.mathutils`:
 mvn verify
 ```
 
+This runs the tests and writes a JaCoCo (Java Code Coverage) report to
+`target/site/jacoco/index.html`.
+
 ## Releasing
 
 See [RELEASING.md](RELEASING.md).
