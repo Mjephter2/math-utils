@@ -32,18 +32,8 @@ import java.util.Optional;
 public class GeneralEquation implements Equation {
 
     private final Function leftSide;
-    final Function rightSide;
+    private final Function rightSide;
     private HashMap<Range, Integer> solutions;
-
-    @Override
-    public Function getLeftSide() {
-        return this.leftSide;
-    }
-
-    @Override
-    public Function getRightSide() {
-        return this.rightSide;
-    }
 
     /**
      * @throws UnsupportedOperationException for any other pair of sides, or when the chosen solver
@@ -104,10 +94,5 @@ public class GeneralEquation implements Equation {
             return product.asPolynomial();
         }
         return Optional.empty();
-    }
-
-    @Override
-    public String print() {
-        return Equation.super.print();
     }
 }
