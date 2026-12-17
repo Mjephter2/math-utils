@@ -11,6 +11,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.GeneralInequality;
 import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.InequalityType;
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
+import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericExtremes;
 
 import lombok.Builder;
 import lombok.Getter;
@@ -81,11 +82,11 @@ public class LogFunction implements Function {
         for (final Range range : positiveValues) {
             final double low = Math.log(range.getLowerBound()) / Math.log(this.base) + 0.0;
             final double high = Math.log(range.getUpperBound()) / Math.log(this.base) + 0.0;
-            final boolean includeLow = range.isIncludeLowerBound() && Double.isFinite(low);
-            final boolean includeHigh = range.isIncludeUpperBound() && Double.isFinite(high);
+            // An included bound is finite and above 0 (Range never includes ±∞, and 0 is cut off),
+            // so its logarithm is finite and can stay included.
             values.add(increasing
-                    ? new Range(low, high, includeLow, includeHigh)
-                    : new Range(high, low, includeHigh, includeLow));
+                    ? new Range(low, high, range.isIncludeLowerBound(), range.isIncludeUpperBound())
+                    : new Range(high, low, range.isIncludeUpperBound(), range.isIncludeLowerBound()));
         }
         return Range.union(values);
     }
@@ -206,39 +207,45 @@ public class LogFunction implements Function {
         return false;
     }
 
+    /**
+     * The largest value over the whole domain: the top of {@link #getRange()}, so log base 1/2 of
+     * (x² + 1) gives 0 and ln x gives +∞.
+     * @throws UnsupportedOperationException when the base is not positive or is 1
+     */
     @Override
     public double getMaxValue() {
-        return Math.log(body.getMaxValue()) / Math.log(base);
+        return Range.supremum(this.getRange());
     }
 
+    /**
+     * The highest value over a range, found numerically by
+     * {@link NumericExtremes#max(Function, Range)}: every piece of the range inside the domain is sampled.
+     * @throws ArithmeticException if the range and the domain share no value
+     * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
+     */
     @Override
-    public double getMaxValue(Range range) {
-        final Range overlap = range.intersection(this.getDomain().get(0));
-        double maxValue = Double.NEGATIVE_INFINITY;
-        for (double i = overlap.getLowerBound(); i <= overlap.getUpperBound(); i += 0.01) {
-            final double value = this.evaluate(i);
-            if (value > maxValue) {
-                maxValue = value;
-            }
-        }
-        return maxValue;
+    public double getMaxValue(final Range range) {
+        return NumericExtremes.max(this, range);
     }
 
+    /**
+     * The smallest value over the whole domain: the bottom of {@link #getRange()}, so log base 1/2
+     * of (x² + 1) gives -∞ and ln(x² + 1) gives 0.
+     * @throws UnsupportedOperationException when the base is not positive or is 1
+     */
     @Override
     public double getMinValue() {
-        return Math.log(body.getMinValue()) / Math.log(base);
+        return Range.infimum(this.getRange());
     }
 
+    /**
+     * The lowest value over a range, found numerically by
+     * {@link NumericExtremes#min(Function, Range)}: every piece of the range inside the domain is sampled.
+     * @throws ArithmeticException if the range and the domain share no value
+     * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
+     */
     @Override
-    public double getMinValue(Range range) {
-        final Range overlap = range.intersection(this.getDomain().get(0));
-        double minValue = Double.POSITIVE_INFINITY;
-        for (double i = overlap.getLowerBound(); i <= overlap.getUpperBound(); i += 0.01) {
-            final double value = this.evaluate(i);
-            if (value < minValue) {
-                minValue = value;
-            }
-        }
-        return minValue;
+    public double getMinValue(final Range range) {
+        return NumericExtremes.min(this, range);
     }
 }
