@@ -204,16 +204,25 @@ public class PolynomialTerm {
     }
 
     /**
-     * Checks if the current Term is equal to another one.
-     * @param other -> the other Term
-     * @return true if the two Terms are equal, false otherwise
+     * Equal when the coefficient, the variable name and the exponent are all equal. The
+     * coefficients are compared like {@link Double#equals}, as {@link #hashCode()} does.
+     * @param other -> the other object
+     * @return true if other is a Term with the same coefficient, variable name and exponent
      */
-    public boolean equals(final PolynomialTerm other) {
-        if (this == other) return true;
-        if (other == null || getClass() != other.getClass()) return false;
-        return this.hashCode() == other.hashCode();
+    @Override
+    public boolean equals(final Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof PolynomialTerm term)) {
+            return false;
+        }
+        return Double.compare(this.coefficient, term.coefficient) == 0
+                && Objects.equals(this.varName, term.varName)
+                && this.exponent == term.exponent;
     }
 
+    /** Consistent with {@link #equals(Object)}: built from the same three values. */
     @Override
     public int hashCode() {
         return Objects.hash(this.coefficient, this.varName, this.exponent);
