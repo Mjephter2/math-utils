@@ -10,6 +10,7 @@ import java.util.LinkedList;
 import java.util.function.DoubleUnaryOperator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * Tests for {@link RationalFunction#integral()} by partial fractions when the denominator has
@@ -221,6 +222,48 @@ public class RationalQuadraticFactorsTests {
             final Function antiderivative = f.integral();
             assertEquals(Math.PI / 4, antiderivative.evaluate(1.0) - antiderivative.evaluate(0.0), 1e-12);
             assertEquals(Math.PI / 4, f.integral(0.0, 1.0), 1e-8);
+        }
+    }
+
+    @Nested
+    class ExtremeSizes {
+
+        /** ∫ from 0 to √c of 1 / (x² + c) = π / (4√c), whatever the size of c. */
+        private void assertQuarterTurn(final double c) {
+            final Function antiderivative = ratio(polynomial(1), polynomial(1, 0, c)).integral();
+            final double expected = Math.PI / 4 / Math.sqrt(c);
+            final double actual = antiderivative.evaluate(Math.sqrt(c)) - antiderivative.evaluate(0.0);
+            assertEquals(expected, actual, 1e-12 * expected, "for c = " + c);
+        }
+
+        @Test
+        void largeConstantTerms() {
+            assertQuarterTurn(1e110);
+            assertQuarterTurn(1e200);
+            assertQuarterTurn(1e300);
+        }
+
+        @Test
+        void smallConstantTerms() {
+            assertQuarterTurn(1e-30);
+            assertQuarterTurn(1e-200);
+            assertQuarterTurn(1e-300);
+        }
+
+        @Test
+        void twoLargeQuadratics() {
+            // 1 / ((x² + c)(x² + 2c)) = (1/c)·(1 / (x² + c) - 1 / (x² + 2c)) with c = 10¹⁰⁰
+            final double c = 1e100;
+            final Function antiderivative = ratio(polynomial(1), product(polynomial(1, 0, c), polynomial(1, 0, 2 * c))).integral();
+            final double x = Math.sqrt(c);
+            final double expected = (Math.atan(x / Math.sqrt(c)) / Math.sqrt(c) - Math.atan(x / Math.sqrt(2 * c)) / Math.sqrt(2 * c)) / c;
+            assertEquals(expected, antiderivative.evaluate(x) - antiderivative.evaluate(0.0), 1e-9 * expected);
+        }
+
+        @Test
+        void rootsTooFarApartInSizeThrow() {
+            // x⁴ + 10³⁰⁰x² + 1 has roots near ±10¹⁵⁰i and ±10⁻¹⁵⁰i; their fourth powers overflow
+            assertThrows(ArithmeticException.class, () -> ratio(polynomial(1), polynomial(1, 0, 1e300, 0, 1)).integral());
         }
     }
 
