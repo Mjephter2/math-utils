@@ -242,6 +242,12 @@ public class CompositeIntegrationByPartsTests {
             final LogFunction log1 = LogFunction.builder().funcName("log").varName("x").base(1).body(x()).build();
             assertThrows(ArithmeticException.class, () -> product(x(), log1).integral());
         }
+
+        @Test
+        void negativeBaseThrows() {
+            final LogFunction logNegative = LogFunction.builder().funcName("log").varName("x").base(-2).body(x()).build();
+            assertThrows(ArithmeticException.class, () -> product(x(), logNegative).integral());
+        }
     }
 
     @Nested
@@ -272,6 +278,29 @@ public class CompositeIntegrationByPartsTests {
             // 3·2^(x - 1)·cos(2x + 0.5)
             assertDerivativeIsOriginal(product(constant(3), exp(2, polynomial(1, -1)), trig(COSINE, polynomial(2, 0.5))), POINTS);
             assertDerivativeIsOriginal(product(exp(Math.E, polynomial(-0.5, 0)), trig(SINE, polynomial(3, 0))), POINTS);
+        }
+
+        @Test
+        void negativeBaseThrows() {
+            assertThrows(ArithmeticException.class, () -> product(exp(-2, x()), trig(SINE, x())).integral());
+        }
+
+        @Test
+        void tangentIsNotSupported() {
+            assertThrows(UnsupportedOperationException.class, () -> product(exp(Math.E, x()), trig(TANGENT, x())).integral());
+        }
+
+        @Test
+        void nonLinearExponentIsNotSupported() {
+            // e^(x²)·sin x
+            assertThrows(UnsupportedOperationException.class,
+                    () -> product(exp(Math.E, polynomial(1, 0, 0)), trig(SINE, x())).integral());
+        }
+
+        @Test
+        void twoExponentialsAreNotSupported() {
+            assertThrows(UnsupportedOperationException.class,
+                    () -> product(exp(Math.E, x()), exp(2, x())).integral());
         }
 
         @Test

@@ -75,9 +75,6 @@ public class CompositeFunction implements Function {
                 ))
                 .toList();
 
-        if (constants.size() + polynomialFactors.size() + radicalFactors.size() + exponentialFunctions.size() + rationalFunctions.size() + trigonometricFunctions.size() + this.others.size() != compositeFactors.size()) {
-            throw new IllegalArgumentException("Composite functions is not implemented for requested function types");
-        }
         final double combValue = constants.stream().map(ConstantFunction::getValue).reduce(1.0, (d1, d2) -> d1 * d2);
         this.constantFunctions = List.of(ConstantFunction.builder()
                 .value(combValue)
@@ -299,12 +296,11 @@ public class CompositeFunction implements Function {
         }
         final List<Function> factors = new LinkedList<>();
         if (polynomial != null) {
-            final Function product = polynomial
-                    .multiplyBy(PolynomialFunction.constant(constant, polynomial.getFuncName(), polynomial.getVarName()))
-                    .simplify();
-            if (product instanceof ConstantFunction) {
-                constant = product.evaluate();
-            } else if (((PolynomialFunction) product).getTerms().isEmpty()) {
+            // polynomial has degree 1 or more, since a constant polynomial simplified to a
+            // ConstantFunction above, so the product is either 0 or still not constant
+            final PolynomialFunction product = polynomial
+                    .multiplyBy(PolynomialFunction.constant(constant, polynomial.getFuncName(), polynomial.getVarName()));
+            if (product.getTerms().isEmpty()) {
                 constant = 0;
             } else {
                 factors.add(product);
@@ -466,7 +462,7 @@ public class CompositeFunction implements Function {
         final double slope = PolynomialFunction.linearSlope(innerOf(g)).getAsDouble();
         final List<CompositeFunction> terms = new LinkedList<>();
         PolynomialFunction derivative = polynomial;
-        for (int k = 0; derivative.getDegree() >= 0 && !derivative.getTerms().isEmpty(); k++) {
+        for (int k = 0; !derivative.getTerms().isEmpty(); k++) {
             final double sign = k % 2 == 0 ? 1 : -1;
             final Function antiderivative;
             final double scale;
@@ -588,7 +584,8 @@ public class CompositeFunction implements Function {
                     .mapToDouble(func -> func.limit(value))
                     .toArray();
             final double product = Arrays.stream(factorLimits).reduce(1, (a, b) -> a * b);
-            if (Double.isFinite(product) && Arrays.stream(factorLimits).allMatch(Double::isFinite)) {
+            if (Double.isFinite(product)) {
+                // a finite product means every factor limit is finite: ±∞ times anything is ±∞ or NaN
                 return product;
             }
         } catch (final ArithmeticException e) {
@@ -606,51 +603,17 @@ public class CompositeFunction implements Function {
 
     @Override
     public String printBody() {
-        final StringBuilder stringBuilder = new StringBuilder();
-
-        if (this.constantFunctions != null && !this.constantFunctions.isEmpty()) {
-            for (final ConstantFunction constantFunction : this.constantFunctions) {
-                stringBuilder.append("( ").append(constantFunction.printBody()).append(" )");
-            }
-        }
-
-        if (this.polynomialFactors != null && !this.polynomialFactors.isEmpty()) {
-            for (final PolynomialFunction polynomialFunction : this.polynomialFactors) {
-                stringBuilder.append("( ").append(polynomialFunction.printBody()).append(" )");
-            }
-        }
-
-        if (this.radicalFactors != null && !this.radicalFactors.isEmpty()) {
-            for (final RadicalFunction radicalFunction : this.radicalFactors) {
-                stringBuilder.append("( ").append(radicalFunction.printBody()).append(" )");
-            }
-        }
-
-        if (this.exponentialFunctions != null && !this.exponentialFunctions.isEmpty()) {
-            for (final ExponentialFunction exponentialFunction : this.exponentialFunctions) {
-                stringBuilder.append("( ").append(exponentialFunction.printBody()).append(" )");
-            }
-        }
-
-        if (this.rationalFunctions != null && !this.rationalFunctions.isEmpty()) {
-            for (final RationalFunction rationalFunction : this.rationalFunctions) {
-                stringBuilder.append("( ").append(rationalFunction.printBody()).append(" )");
-            }
-        }
-
-        if (this.trigonometricFunctions != null && !this.trigonometricFunctions.isEmpty()) {
-            for (final TrigonometricFunction trigonometricFunction : this.trigonometricFunctions) {
-                stringBuilder.append("( ").append(trigonometricFunction.printBody()).append(" )");
-            }
-        }
-
-        if (this.others != null && !this.others.isEmpty()) {
-            for (final Function other : this.others) {
-                stringBuilder.append("( ").append(other.printBody()).append(" )");
-            }
-        }
-
-        return stringBuilder.toString();
+        return Stream.of(
+                        this.constantFunctions,
+                        this.polynomialFactors,
+                        this.radicalFactors,
+                        this.exponentialFunctions,
+                        this.rationalFunctions,
+                        this.trigonometricFunctions,
+                        this.others)
+                .flatMap(List::stream)
+                .map(factor -> "( " + factor.printBody() + " )")
+                .collect(Collectors.joining());
     }
 
     /**
