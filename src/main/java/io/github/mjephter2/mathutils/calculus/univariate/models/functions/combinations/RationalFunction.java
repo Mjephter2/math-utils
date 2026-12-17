@@ -692,8 +692,13 @@ public class RationalFunction implements Function {
         return roots;
     }
 
-    /** Newton's method for a simple complex root of a polynomial, from a close start. */
-    private static double[] newton(final double[] c, final double re, final double im) {
+    /**
+     * Newton's method for a simple complex root of a polynomial, from a close start. The
+     * polynomial's coefficients are listed from the constant up. When a step is not finite (the
+     * slope is 0 where the iteration stands), the point reached so far is returned.
+     * Package-private so tests can start it where the slope is 0.
+     */
+    static double[] newton(final double[] c, final double re, final double im) {
         final double[] slope = derivative(c);
         double[] z = {re, im};
         for (int i = 0; i < 50; i++) {
