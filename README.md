@@ -1,5 +1,7 @@
 # math-utils
 ![workflow badge](https://github.com/mjephter2/math-utils/actions/workflows/maven.yml/badge.svg)
+![line coverage](https://raw.githubusercontent.com/Mjephter2/math-utils/badges/jacoco.svg)
+![branch coverage](https://raw.githubusercontent.com/Mjephter2/math-utils/badges/branches.svg)
 
 Java library for mathematical computation: evaluating functions, solving equations and
 inequalities, derivatives and integrals, with plans to grow into set theory.
