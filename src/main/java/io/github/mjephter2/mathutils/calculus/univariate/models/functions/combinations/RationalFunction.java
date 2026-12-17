@@ -607,13 +607,19 @@ public class RationalFunction implements Function {
      * found with the Durand-Kerner iteration; roots closer than a small tolerance are one root
      * repeated, which is then refined by Newton's method on the derivative where it is a simple
      * root (the (m - 1)th derivative for multiplicity m). Each root z above the real axis gives
-     * x² - 2·Re(z)·x + |z|² with the multiplicity of z.
+     * x² - 2·Re(z)·x + |z|² with the multiplicity of z. The roots are found for x = s·y, with
+     * s = |c₀ / cₙ|^(1/n) the geometric mean of their sizes, so that the y roots have sizes
+     * around 1; this keeps x² + 10²⁰⁰ and x² + 10⁻⁴⁰ as accurate as x² + 1.
+     * @throws ArithmeticException when the roots are too far apart in size to be found with
+     *     doubles, such as for x⁴ + 10³⁰⁰x² + 1
      */
     private static List<Factor> quadraticFactors(final double[] coefficients) {
         final int degree = coefficients.length - 1;
+        // c₀ is not 0, since 0 would be a real root
+        final double scale = Math.pow(Math.abs(coefficients[0] / coefficients[degree]), 1.0 / degree);
         final double[] monic = new double[coefficients.length];
         for (int i = 0; i <= degree; i++) {
-            monic[i] = coefficients[i] / coefficients[degree];
+            monic[i] = coefficients[i] / coefficients[degree] / Math.pow(scale, degree - i);
         }
         final double[][] roots = complexRoots(monic);
         final List<Factor> factors = new ArrayList<>();
@@ -638,7 +644,8 @@ public class RationalFunction implements Function {
             for (int d = 1; d < multiplicity; d++) {
                 simple = derivative(simple);
             }
-            final double[] root = newton(simple, re / multiplicity, im / multiplicity);
+            final double[] scaledRoot = newton(simple, re / multiplicity, im / multiplicity);
+            final double[] root = {scale * scaledRoot[0], scale * scaledRoot[1]};
             final double squaredModulus = root[0] * root[0] + root[1] * root[1];
             factors.add(new Factor(new double[]{squaredModulus, -2 * root[0] + 0.0, 1}, multiplicity));
         }
@@ -670,8 +677,9 @@ public class RationalFunction implements Function {
                     }
                 }
                 final double[] step = complexDivide(complexEvaluate(monic, roots[i][0], roots[i][1]), denominator);
-                if (!Double.isFinite(step[0]) || !Double.isFinite(step[1])) {
-                    continue;
+                if (!Double.isFinite(step[0] + step[1])) { // NaN or ±∞ in either part
+                    throw new ArithmeticException("The complex roots of the denominator are too far apart in size to"
+                            + " be found with doubles");
                 }
                 roots[i][0] -= step[0];
                 roots[i][1] -= step[1];
@@ -690,7 +698,7 @@ public class RationalFunction implements Function {
         double[] z = {re, im};
         for (int i = 0; i < 50; i++) {
             final double[] step = complexDivide(complexEvaluate(c, z[0], z[1]), complexEvaluate(slope, z[0], z[1]));
-            if (!Double.isFinite(step[0]) || !Double.isFinite(step[1])) {
+            if (!Double.isFinite(step[0] + step[1])) { // NaN or ±∞ in either part
                 break;
             }
             z = new double[]{z[0] - step[0], z[1] - step[1]};
