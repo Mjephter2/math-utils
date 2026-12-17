@@ -4,6 +4,9 @@ import io.github.mjephter2.mathutils.calculus.univariate.utils.NumberUtils;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class NumberUtilsTests {
 
@@ -28,9 +31,43 @@ public class NumberUtilsTests {
 
         final Double[] sortedNums2 = { 2.0, 3.0, 4.0, 5.0 };
         assertEquals(1.0, NumberUtils.gcd(sortedNums2), 0.0);
+    }
 
-        final Double[] sortedNums3 = { 2.0, 3.7, 4.0, 5.0 };
-        assertEquals(1.0, NumberUtils.gcd(sortedNums3), 0.0);
+    @Test
+    public void gcdIgnoresSigns() {
+        assertEquals(4.0, NumberUtils.gcd(new Double[] {-8.0, 12.0}), 0.0);
+    }
+
+    @Test
+    public void gcdOfDecimalsThrows() {
+        assertThrows(IllegalArgumentException.class, () -> NumberUtils.gcd(new Double[] {2.0, 3.7, 4.0}));
+        assertThrows(IllegalArgumentException.class, () -> NumberUtils.gcd(new Double[] {0.5, 1.5}));
+    }
+
+    @Test
+    public void gcdOfNumbersTooLargeToBeExactThrows() {
+        assertThrows(IllegalArgumentException.class, () -> NumberUtils.gcd(new Double[] {1e16, 2e16}));
+        assertThrows(IllegalArgumentException.class, () -> NumberUtils.gcd(new Double[] {Double.POSITIVE_INFINITY}));
+    }
+
+    @Test
+    public void isWhole() {
+        assertTrue(NumberUtils.isWhole(-12.0));
+        assertTrue(NumberUtils.isWhole(0.0));
+        assertFalse(NumberUtils.isWhole(3.7));
+        assertFalse(NumberUtils.isWhole(Double.NaN));
+        assertFalse(NumberUtils.isWhole(9007199254740992.0));
+    }
+
+    @Test
+    public void gcdOfZeroAndANumberIsTheNumber() {
+        assertEquals(6.0, NumberUtils.gcd(new Double[] {0.0, 6.0}), 0.0);
+    }
+
+    @Test
+    public void nullArraysThrow() {
+        assertThrows(NullPointerException.class, () -> NumberUtils.gcd(null));
+        assertThrows(NullPointerException.class, () -> NumberUtils.lcd(null));
     }
 
     @Test
@@ -40,5 +77,16 @@ public class NumberUtilsTests {
 
         assertEquals(2.0, NumberUtils.lcd(sortedNums1), 0.0);
         assertEquals(1.0, NumberUtils.lcd(sortedNums2), 0.0);
+    }
+
+    @Test
+    public void lcdCanBeTheSmallestNumber() {
+        assertEquals(7.0, NumberUtils.lcd(new Double[] {7.0, 14.0, 21.0}), 0.0);
+    }
+
+    @Test
+    public void lcdSkipsNumbersThatDoNotDivideAll() {
+        // 2 does not divide 9 or 27; 3 does
+        assertEquals(3.0, NumberUtils.lcd(new Double[] {9.0, 27.0}), 0.0);
     }
 }

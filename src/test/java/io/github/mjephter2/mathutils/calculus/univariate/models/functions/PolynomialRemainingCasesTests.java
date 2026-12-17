@@ -97,6 +97,15 @@ public class PolynomialRemainingCasesTests {
     }
 
     @Test
+    void factorWithDecimalCoefficientsTakesOutOnlyThePowerOfX() {
+        // 0.5x² + 1.5x: gcd is only for whole numbers, so the common factor is x, not 0.5x
+        final HashMap<PolynomialFunction, Integer> factors = polynomial(0.5, 1.5, 0).factor();
+
+        assertTrue(factors.containsKey(polynomial(1, 0)), "factors: " + factors.keySet());
+        assertEquals(1, factors.get(polynomial(1, 0)));
+    }
+
+    @Test
     void rootWhereThePolynomialNearlyTouchesZeroIsCountedOnce() {
         // x³ - 3x + 2 - 10⁻¹² = (x - 1)²(x + 2) - 10⁻¹²: the two roots next to 1 are within
         // rounding of 1, so 1 is one root, and -2 the other

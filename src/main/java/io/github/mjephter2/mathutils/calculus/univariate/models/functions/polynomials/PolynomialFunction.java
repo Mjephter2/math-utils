@@ -4,8 +4,10 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Consta
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
 import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
+import io.github.mjephter2.mathutils.calculus.univariate.utils.NumberUtils;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedList;
@@ -584,12 +586,15 @@ public class PolynomialFunction implements Function {
     }
 
     /**
-     * Compute the greatest common divisor Term of the current Polynomial terms.
-     * @return
+     * Compute the greatest common divisor Term of the current Polynomial terms: the lowest
+     * power of the variable times the gcd of the coefficients when they are all whole numbers,
+     * or times 1 otherwise.
+     * @return the greatest common divisor Term, as a polynomial
      */
     private PolynomialFunction termsGcd() {
         final int lowestExponent = this.getTerms().stream().map(PolynomialTerm::getExponent).min(Integer::compareTo).orElse(0);
-        final Double coefficientGcd = gcd(this.getTerms().stream().map(PolynomialTerm::getCoefficient).toArray(Double[]::new));
+        final Double[] coefficients = this.getTerms().stream().map(PolynomialTerm::getCoefficient).toArray(Double[]::new);
+        final Double coefficientGcd = Arrays.stream(coefficients).allMatch(NumberUtils::isWhole) ? gcd(coefficients) : 1.0;
         return new PolynomialFunction(new LinkedList<>(){{
             add(PolynomialTerm.builder()
                     .coefficient(coefficientGcd)
