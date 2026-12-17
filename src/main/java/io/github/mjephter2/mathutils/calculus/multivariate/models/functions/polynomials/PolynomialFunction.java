@@ -36,7 +36,7 @@ public class PolynomialFunction extends Function {
     @NonNull private final Set<PolynomialTerm> terms;
 
     public PolynomialFunction(
-            @NonNull final String funcName,
+            final String funcName,
             final List<Variable> variableList,
             final Boolean isIndefiniteIntegral,
             @NonNull final List<PolynomialTerm> terms) {
@@ -46,7 +46,7 @@ public class PolynomialFunction extends Function {
     }
 
     public PolynomialFunction(
-            @NonNull final String funcName,
+            final String funcName,
             final List<Variable> variableList,
             final Boolean isIndefiniteIntegral,
             @NonNull List<PolynomialTerm> terms,
