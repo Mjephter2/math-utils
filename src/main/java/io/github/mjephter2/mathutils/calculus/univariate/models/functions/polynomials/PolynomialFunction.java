@@ -288,11 +288,17 @@ public class PolynomialFunction implements Function {
         for (int i = 1; i <= degree; i++) {
             derivative[i - 1] = i * c[i];
         }
+        // Every root is within 2·max |cᵢ / cₙ|^(1/(n - i)) of 0 (Fujiwara's bound), which, unlike
+        // 1 + max |cᵢ / cₙ|, is about the size of the roots: x³ + 10¹²⁰ gives 2·10⁴⁰, not 10¹²⁰,
+        // whose cube would overflow
         double bound = 0;
         for (int i = 0; i < degree; i++) {
-            bound = Math.max(bound, Math.abs(c[i] / c[degree]));
+            bound = Math.max(bound, 2 * Math.pow(Math.abs(c[i] / c[degree]), 1.0 / (degree - i)));
         }
-        bound += 1;
+        if (bound == 0) {
+            // only xⁿ, whose one root is 0
+            bound = 1;
+        }
 
         final List<Double> points = new ArrayList<>();
         points.add(-bound);
