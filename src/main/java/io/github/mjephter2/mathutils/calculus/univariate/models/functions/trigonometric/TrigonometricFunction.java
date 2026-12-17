@@ -88,18 +88,13 @@ public class TrigonometricFunction implements Function {
         if (!Double.isFinite(lower) || !Double.isFinite(upper) || upper - lower > period) {
             return this.wholeRange();
         }
-        switch (this.trigonometricFunctionType) {
-            case SINE:
-                return List.of(sineOrCosineValues(true, angles));
-            case COSINE:
-                return List.of(sineOrCosineValues(false, angles));
-            case COSECANT:
-                return reciprocals(sineOrCosineValues(true, angles));
-            case SECANT:
-                return reciprocals(sineOrCosineValues(false, angles));
-            default:
-                return this.tangentLikeValues(angles);
-        }
+        return switch (this.trigonometricFunctionType) {
+            case SINE -> List.of(sineOrCosineValues(true, angles));
+            case COSINE -> List.of(sineOrCosineValues(false, angles));
+            case COSECANT -> reciprocals(sineOrCosineValues(true, angles));
+            case SECANT -> reciprocals(sineOrCosineValues(false, angles));
+            case TANGENT, COTANGENT -> this.tangentLikeValues(angles);
+        };
     }
 
     private boolean isTangentLike() {
@@ -108,16 +103,11 @@ public class TrigonometricFunction implements Function {
 
     /** Every value the function takes over a full period. */
     private List<Range> wholeRange() {
-        switch (this.trigonometricFunctionType) {
-            case SINE:
-            case COSINE:
-                return List.of(Range.closed(-1, 1));
-            case SECANT:
-            case COSECANT:
-                return List.of(Range.atMost(-1), Range.atLeast(1));
-            default:
-                return List.of(Range.all());
-        }
+        return switch (this.trigonometricFunctionType) {
+            case SINE, COSINE -> List.of(Range.closed(-1, 1));
+            case SECANT, COSECANT -> List.of(Range.atMost(-1), Range.atLeast(1));
+            case TANGENT, COTANGENT -> List.of(Range.all());
+        };
     }
 
     /**
@@ -261,22 +251,14 @@ public class TrigonometricFunction implements Function {
         if (quarterTurn >= 0) {
             return evaluateAtQuarterTurn(quarterTurn);
         }
-        switch (this.trigonometricFunctionType) {
-            case COSINE:
-                return Math.cos(angle);
-            case SINE:
-                return Math.sin(angle);
-            case TANGENT:
-                return Math.tan(angle);
-            case SECANT:
-                return 1 / Math.cos(angle);
-            case COSECANT:
-                return 1 / Math.sin(angle);
-            case COTANGENT:
-                return 1 / Math.tan(angle);
-            default:
-                throw new IllegalArgumentException("No trigonometric function type with name " + this.trigonometricFunctionType);
-        }
+        return switch (this.trigonometricFunctionType) {
+            case COSINE -> Math.cos(angle);
+            case SINE -> Math.sin(angle);
+            case TANGENT -> Math.tan(angle);
+            case SECANT -> 1 / Math.cos(angle);
+            case COSECANT -> 1 / Math.sin(angle);
+            case COTANGENT -> 1 / Math.tan(angle);
+        };
     }
 
     /**
@@ -309,40 +291,16 @@ public class TrigonometricFunction implements Function {
         final double[] cosines = {1, -0.0, -1, 0.0};
         final double sin = sines[quarterTurn];
         final double cos = cosines[quarterTurn];
-        final double value;
-        switch (this.trigonometricFunctionType) {
-            case SINE:
-                value = sin;
-                break;
-            case COSINE:
-                value = cos;
-                break;
-            case TANGENT:
-                value = sin / cos;
-                break;
-            case SECANT:
-                value = 1 / cos;
-                break;
-            case COSECANT:
-                value = 1 / sin;
-                break;
-            case COTANGENT:
-                value = cos / sin;
-                break;
-            default:
-                throw new IllegalArgumentException("No trigonometric function type with name " + this.trigonometricFunctionType);
-        }
+        final double value = switch (this.trigonometricFunctionType) {
+            case SINE -> sin;
+            case COSINE -> cos;
+            case TANGENT -> sin / cos;
+            case SECANT -> 1 / cos;
+            case COSECANT -> 1 / sin;
+            case COTANGENT -> cos / sin;
+        };
         // Adding 0.0 turns a -0.0 result into 0.0 and leaves every other value unchanged
         return value + 0.0;
-    }
-
-    public static Function defaultFunc() {
-        return TrigonometricFunction.builder()
-                .funcName("DefaultTrigonometricFunction")
-                .varName("x")
-                .trigonometricFunctionType(COSINE)
-                .innerFunction(PolynomialFunction.defaultFunc())
-                .build();
     }
 
     @Override
@@ -377,22 +335,14 @@ public class TrigonometricFunction implements Function {
     public Function derivative() {
         final Function innerDerivative = innerFunction.derivative();
         final PolynomialFunction minusOne = PolynomialFunction.constant(-1, this.funcName, this.varName);
-        switch (this.trigonometricFunctionType) {
-            case SINE:
-                return product(innerDerivative, withType(COSINE));
-            case COSINE:
-                return product(minusOne, innerDerivative, withType(SINE));
-            case TANGENT:
-                return product(innerDerivative, withType(SECANT), withType(SECANT));
-            case SECANT:
-                return product(innerDerivative, withType(SECANT), withType(TANGENT));
-            case COSECANT:
-                return product(minusOne, innerDerivative, withType(COSECANT), withType(COTANGENT));
-            case COTANGENT:
-                return product(minusOne, innerDerivative, withType(COSECANT), withType(COSECANT));
-            default:
-                throw new IllegalArgumentException("No trigonometric function type with name " + this.trigonometricFunctionType);
-        }
+        return switch (this.trigonometricFunctionType) {
+            case SINE -> product(innerDerivative, withType(COSINE));
+            case COSINE -> product(minusOne, innerDerivative, withType(SINE));
+            case TANGENT -> product(innerDerivative, withType(SECANT), withType(SECANT));
+            case SECANT -> product(innerDerivative, withType(SECANT), withType(TANGENT));
+            case COSECANT -> product(minusOne, innerDerivative, withType(COSECANT), withType(COTANGENT));
+            case COTANGENT -> product(minusOne, innerDerivative, withType(COSECANT), withType(COSECANT));
+        };
     }
 
     /** The product of the given factors, named after this function's derivative. */
@@ -435,22 +385,14 @@ public class TrigonometricFunction implements Function {
         }
         final PolynomialFunction oneOverSlope = PolynomialFunction.constant(1 / slope, name, this.varName);
         final PolynomialFunction minusOneOverSlope = PolynomialFunction.constant(-1 / slope, name, this.varName);
-        switch (this.trigonometricFunctionType) {
-            case SINE:
-                return new CompositeFunction(name, List.of(minusOneOverSlope, withType(COSINE)));
-            case COSINE:
-                return new CompositeFunction(name, List.of(oneOverSlope, withType(SINE)));
-            case TANGENT:
-                return new CompositeFunction(name, List.of(minusOneOverSlope, lnOfAbs(withType(COSINE))));
-            case SECANT:
-                return new CompositeFunction(name, List.of(oneOverSlope, lnOfAbs(sum(withType(SECANT), withType(TANGENT)))));
-            case COSECANT:
-                return new CompositeFunction(name, List.of(minusOneOverSlope, lnOfAbs(sum(withType(COSECANT), withType(COTANGENT)))));
-            case COTANGENT:
-                return new CompositeFunction(name, List.of(oneOverSlope, lnOfAbs(withType(SINE))));
-            default:
-                throw new IllegalArgumentException("No trigonometric function type with name " + this.trigonometricFunctionType);
-        }
+        return switch (this.trigonometricFunctionType) {
+            case SINE -> new CompositeFunction(name, List.of(minusOneOverSlope, withType(COSINE)));
+            case COSINE -> new CompositeFunction(name, List.of(oneOverSlope, withType(SINE)));
+            case TANGENT -> new CompositeFunction(name, List.of(minusOneOverSlope, lnOfAbs(withType(COSINE))));
+            case SECANT -> new CompositeFunction(name, List.of(oneOverSlope, lnOfAbs(sum(withType(SECANT), withType(TANGENT)))));
+            case COSECANT -> new CompositeFunction(name, List.of(minusOneOverSlope, lnOfAbs(sum(withType(COSECANT), withType(COTANGENT)))));
+            case COTANGENT -> new CompositeFunction(name, List.of(oneOverSlope, lnOfAbs(withType(SINE))));
+        };
     }
 
     /** ln|g| for the given function g. */
@@ -486,7 +428,7 @@ public class TrigonometricFunction implements Function {
 
     @Override
     public boolean equals(final Object other) {
-        if (other.hashCode() == this.hashCode()) {
+        if (this == other) {
             return true;
         }
         if (other instanceof TrigonometricFunction) {
@@ -494,6 +436,12 @@ public class TrigonometricFunction implements Function {
             return this.trigonometricFunctionType.equals(otherTrigonometricFunction.trigonometricFunctionType) && this.innerFunction.equals(otherTrigonometricFunction.innerFunction);
         }
         return false;
+    }
+
+    /** Consistent with {@link #equals(Object)}: equal functions have the same type. */
+    @Override
+    public int hashCode() {
+        return this.trigonometricFunctionType.hashCode();
     }
 
     /**

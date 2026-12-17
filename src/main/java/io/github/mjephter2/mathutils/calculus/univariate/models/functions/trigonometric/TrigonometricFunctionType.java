@@ -8,17 +8,19 @@ import lombok.Getter;
 @Getter
 public enum  TrigonometricFunctionType {
 
-    COSINE("Cosine"),
-    SINE("Sine"),
-    TANGENT("Tangent"),
-    SECANT("Secant"),
-    COSECANT("Cosecant"),
-    COTANGENT("Cotangent");
+    COSINE("Cosine", "cos"),
+    SINE("Sine", "sin"),
+    TANGENT("Tangent", "tan"),
+    SECANT("Secant", "sec"),
+    COSECANT("Cosecant", "csc"),
+    COTANGENT("Cotangent", "cot");
 
     private final String name;
+    private final String shortName;
 
-    TrigonometricFunctionType(final String name) {
+    TrigonometricFunctionType(final String name, final String shortName) {
         this.name = name;
+        this.shortName = shortName;
     }
 
     public static TrigonometricFunctionType fromString(final String name) {
@@ -30,22 +32,8 @@ public enum  TrigonometricFunctionType {
         throw new IllegalArgumentException("No trigonometric function type with name " + name);
     }
 
+    /** The usual abbreviation of the type's name, such as "sin" for {@link #SINE}. */
     public static String toShortName(final TrigonometricFunctionType type) {
-        switch (type) {
-            case COSINE:
-                return "cos";
-            case SINE:
-                return "sin";
-            case TANGENT:
-                return "tan";
-            case SECANT:
-                return "sec";
-            case COSECANT:
-                return "csc";
-            case COTANGENT:
-                return "cot";
-            default:
-                throw new IllegalArgumentException("No trigonometric function type with name " + type);
-        }
+        return type.getShortName();
     }
 }
