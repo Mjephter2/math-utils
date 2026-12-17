@@ -61,11 +61,11 @@ public class PolynomialInequality implements Inequality {
      */
     @Override
     public void solve() {
-        // This may be redundant
+        // Move everything to the left: left - right (type) 0
         this.reduce();
 
-        // If both sides are linear equations, solve as a linear inequality
-        if (leftSide.getDegree() <= 1 && rightSide.getDegree() <= 1) {
+        // A linear left side is solved as a linear inequality
+        if (this.degree <= 1) {
             final LinearInequality linearInequality = new LinearInequality(this.type, this.leftSide, this.rightSide);
             linearInequality.solve();
             this.solution = linearInequality.getSolution();

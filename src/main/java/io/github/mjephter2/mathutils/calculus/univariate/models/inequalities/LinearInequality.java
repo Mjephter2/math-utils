@@ -69,7 +69,6 @@ public class LinearInequality implements Inequality {
                 case GREATER_THAN_OR_EQUAL_TO -> 0 >= constant;
                 case NOT_EQUAL_TO -> 0 != constant;
                 case EQUAL_TO -> 0 == constant;
-                default -> throw new IllegalArgumentException("Unsupported inequality type " + this.type);
             };
             this.solution = holds ? Collections.singletonList(Range.all()) : Collections.emptyList();
             return;
@@ -88,7 +87,6 @@ public class LinearInequality implements Inequality {
             case GREATER_THAN_OR_EQUAL_TO -> Collections.singletonList(Range.atLeast(bound));
             case NOT_EQUAL_TO -> Range.allExcept(bound);
             case EQUAL_TO -> Collections.singletonList(Range.singleton(bound));
-            default -> throw new IllegalArgumentException("Unsupported inequality type " + solvedType);
         };
     }
 
