@@ -72,10 +72,6 @@ public interface Function {
         return ConstantFunction.zeroFunction();
     }
 
-    static Function defaultFunc() {
-        return null;
-    }
-
     /**
      * Returns the indefinite integral of the function with respect to its independent variable
      */
