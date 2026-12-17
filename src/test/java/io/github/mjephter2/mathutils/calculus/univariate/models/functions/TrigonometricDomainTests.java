@@ -6,7 +6,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
-import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
+import io.github.mjephter2.mathutils.calculus.univariate.models.numberutils.Range;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 

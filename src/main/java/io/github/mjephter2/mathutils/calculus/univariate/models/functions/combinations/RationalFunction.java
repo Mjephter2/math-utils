@@ -10,7 +10,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigon
 import io.github.mjephter2.mathutils.calculus.univariate.utils.DerivativeUtils;
 import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericExtremes;
 
-import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
+import io.github.mjephter2.mathutils.calculus.univariate.models.numberutils.Range;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

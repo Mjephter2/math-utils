@@ -9,7 +9,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.InequalityType;
 import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.PolynomialInequality;
-import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
+import io.github.mjephter2.mathutils.calculus.univariate.models.numberutils.Range;
 
 import java.util.ArrayList;
 import java.util.LinkedList;

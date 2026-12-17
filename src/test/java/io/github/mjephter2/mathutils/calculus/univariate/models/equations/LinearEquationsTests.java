@@ -1,9 +1,9 @@
 package io.github.mjephter2.mathutils.calculus.univariate.models.equations;
 
-import io.github.mjephter2.mathutils.calculus.univariate.models.equations.polynomial_equations.LinearEquation;
+import io.github.mjephter2.mathutils.calculus.univariate.models.equations.polynomial.LinearEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
+import io.github.mjephter2.mathutils.calculus.univariate.models.numberutils.Range;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;

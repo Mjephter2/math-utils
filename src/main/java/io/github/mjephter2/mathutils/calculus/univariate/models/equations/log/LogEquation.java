@@ -1,9 +1,9 @@
-package io.github.mjephter2.mathutils.calculus.univariate.models.equations.log_equations;
+package io.github.mjephter2.mathutils.calculus.univariate.models.equations.log;
 
 import lombok.Builder;
 import lombok.Getter;
 import io.github.mjephter2.mathutils.calculus.univariate.models.equations.Equation;
-import io.github.mjephter2.mathutils.calculus.univariate.models.equations.polynomial_equations.PolynomialEquation;
+import io.github.mjephter2.mathutils.calculus.univariate.models.equations.polynomial.PolynomialEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.logarithmic.LogFunction;
@@ -11,7 +11,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.CompositeFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.InequalityType;
 import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.PolynomialInequality;
-import io.github.mjephter2.mathutils.calculus.univariate.models.numberUtils.Range;
+import io.github.mjephter2.mathutils.calculus.univariate.models.numberutils.Range;
 
 import java.util.HashMap;
 import java.util.Map;
