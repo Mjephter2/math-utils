@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -129,6 +130,38 @@ public final class FiniteSet<T> implements Iterable<T> {
         result.removeAll(other.elements);
         for (final T element : other.elements) {
             if (!this.elements.contains(element)) {
+                result.add(element);
+            }
+        }
+        return build(result);
+    }
+
+    /**
+     * The elements of a universe that are not in this set: Aᶜ, which is U \ A. Its elements
+     * follow the universe's order.
+     * @param universe - the set of every element under consideration; it must contain this set
+     * @return the complement of this set relative to the universe
+     * @throws IllegalArgumentException when this set has an element outside the universe
+     */
+    public FiniteSet<T> complementIn(final FiniteSet<? extends T> universe) {
+        if (!this.isSubsetOf(universe)) {
+            throw new IllegalArgumentException(this + " is not a subset of the universe " + universe);
+        }
+        final LinkedHashSet<T> result = new LinkedHashSet<>(universe.elements);
+        result.removeAll(this.elements);
+        return build(result);
+    }
+
+    /**
+     * The elements of this set that satisfy a condition, as in set-builder notation:
+     * {x ∈ A | condition(x)}. They keep this set's order.
+     * @param condition - the test each element must pass
+     * @return the elements that pass, or the empty set when none does
+     */
+    public FiniteSet<T> filter(final Predicate<? super T> condition) {
+        final LinkedHashSet<T> result = new LinkedHashSet<>();
+        for (final T element : this.elements) {
+            if (condition.test(element)) {
                 result.add(element);
             }
         }
