@@ -1,5 +1,7 @@
 package io.github.mjephter2.mathutils.core;
 
+import io.github.mjephter2.mathutils.sets.MathSet;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -13,8 +15,11 @@ import java.util.stream.Collectors;
  * <p>The set is kept in one canonical form: its intervals are sorted, and no two of them overlap
  * or meet at a bound either includes, so [0, 1) and [1, 2] are stored as [0, 2]. Two sets with
  * the same values are therefore equal however they were built.
+ *
+ * <p>It shares the set operations of {@link MathSet} with
+ * {@link io.github.mjephter2.mathutils.sets.FiniteSet}.
  */
-public final class RealSet {
+public final class RealSet implements MathSet<Double, RealSet> {
 
     private static final RealSet EMPTY = new RealSet(List.of());
     private static final RealSet ALL = new RealSet(List.of(Range.all()));
@@ -88,6 +93,7 @@ public final class RealSet {
     /**
      * Whether this set has no values.
      */
+    @Override
     public boolean isEmpty() {
         return this.intervals.isEmpty();
     }
@@ -107,15 +113,65 @@ public final class RealSet {
     }
 
     /**
+     * Whether the value is in this set. Null, NaN and infinite values never are.
+     */
+    @Override
+    public boolean contains(final Double value) {
+        return value != null && this.contains(value.doubleValue());
+    }
+
+    /**
      * Whether every value of the other set is in this set. The empty set is in every set.
+     * The same as {@link #isSupersetOf}.
      */
     public boolean containsAll(final RealSet other) {
         return other.difference(this).isEmpty();
     }
 
     /**
+     * Whether every value of this set is in the other set: A ⊆ B.
+     */
+    @Override
+    public boolean isSubsetOf(final RealSet other) {
+        return other.containsAll(this);
+    }
+
+    /**
+     * Whether this set is a subset of the other set and not equal to it: A ⊂ B.
+     */
+    @Override
+    public boolean isProperSubsetOf(final RealSet other) {
+        return this.isSubsetOf(other) && !this.equals(other);
+    }
+
+    /**
+     * Whether every value of the other set is in this set: A ⊇ B. The same as {@link #containsAll}.
+     */
+    @Override
+    public boolean isSupersetOf(final RealSet other) {
+        return this.containsAll(other);
+    }
+
+    /**
+     * Whether this set is a superset of the other set and not equal to it: A ⊃ B.
+     */
+    @Override
+    public boolean isProperSupersetOf(final RealSet other) {
+        return other.isProperSubsetOf(this);
+    }
+
+    /**
+     * Whether this set and the other set have no value in common: A ∩ B = ∅.
+     */
+    @Override
+    public boolean isDisjointFrom(final RealSet other) {
+        return this.intersection(other).isEmpty();
+    }
+
+    /**
      * The values in this set, the other set, or both.
      */
+    @Override
     public RealSet union(final RealSet other) {
         final List<Range> combined = new ArrayList<>(this.intervals);
         combined.addAll(other.intervals);
@@ -125,6 +181,7 @@ public final class RealSet {
     /**
      * The values in both this set and the other set.
      */
+    @Override
     public RealSet intersection(final RealSet other) {
         return new RealSet(Range.intersection(this.intervals, other.intervals));
     }
@@ -132,8 +189,30 @@ public final class RealSet {
     /**
      * The values in this set that are not in the other set.
      */
+    @Override
     public RealSet difference(final RealSet other) {
         return this.intersection(other.complement());
+    }
+
+    /**
+     * The values in exactly one of this set and the other set: A △ B, which is (A \ B) ∪ (B \ A).
+     */
+    @Override
+    public RealSet symmetricDifference(final RealSet other) {
+        return this.difference(other).union(other.difference(this));
+    }
+
+    /**
+     * The values of a universe that are not in this set: U \ A. {@link #complement()} is the
+     * complement in every real number.
+     * @throws IllegalArgumentException when this set has a value outside the universe
+     */
+    @Override
+    public RealSet complementIn(final RealSet universe) {
+        if (!this.isSubsetOf(universe)) {
+            throw new IllegalArgumentException(this + " is not a subset of the universe " + universe);
+        }
+        return universe.difference(this);
     }
 
     /**

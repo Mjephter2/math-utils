@@ -348,6 +348,122 @@ class RealSetTests {
             assertEquals(set, set.intersection(closedIntervals(150_000)));
             assertTrue(set.intersection(closedIntervals(150_000).complement()).isEmpty());
         }
+
+        @Test
+        void setVocabularyOnAHundredThousandIntervals() {
+            final RealSet set = closedIntervals(100_000);
+            final RealSet shifted = RealSet.of(set.getIntervals().stream().map(r -> Range.add(r, 0.5)).toList());
+            assertEquals(200_000, set.symmetricDifference(shifted).getIntervals().size());
+            assertTrue(set.intersection(shifted).isProperSubsetOf(set));
+            assertTrue(set.isSupersetOf(set.intersection(shifted)));
+            assertFalse(set.isDisjointFrom(shifted));
+            assertEquals(set.complement(), set.complementIn(RealSet.all()));
+        }
+    }
+
+    @Nested
+    class SetVocabulary {
+
+        private final RealSet zeroToTwo = RealSet.of(Range.closed(0, 2));
+        private final RealSet oneToThree = RealSet.of(Range.closed(1, 3));
+        private final RealSet zeroToThree = RealSet.of(Range.closed(0, 3));
+
+        @Test
+        void containsABoxedValue() {
+            assertTrue(zeroToTwo.contains(Double.valueOf(1.5)));
+            assertFalse(zeroToTwo.contains(Double.valueOf(2.5)));
+        }
+
+        @Test
+        void neverContainsNull() {
+            assertFalse(RealSet.all().contains((Double) null));
+        }
+
+        @Test
+        void symmetricDifference() {
+            assertEquals(RealSet.of(Range.closedOpen(0, 1), Range.openClosed(2, 3)), zeroToTwo.symmetricDifference(oneToThree));
+            assertEquals(zeroToTwo.symmetricDifference(oneToThree), oneToThree.symmetricDifference(zeroToTwo));
+        }
+
+        @Test
+        void symmetricDifferenceWithItselfIsEmpty() {
+            assertTrue(zeroToTwo.symmetricDifference(zeroToTwo).isEmpty());
+        }
+
+        @Test
+        void symmetricDifferenceWithTheEmptySetIsTheSameSet() {
+            assertEquals(zeroToTwo, zeroToTwo.symmetricDifference(RealSet.empty()));
+        }
+
+        @Test
+        void symmetricDifferenceOfDisjointSetsIsTheirUnion() {
+            final RealSet far = RealSet.ofValues(10);
+            assertEquals(zeroToTwo.union(far), zeroToTwo.symmetricDifference(far));
+        }
+
+        @Test
+        void complementInAUniverse() {
+            assertEquals(RealSet.of(Range.openClosed(2, 3)), zeroToTwo.complementIn(zeroToThree));
+        }
+
+        @Test
+        void complementInTheRealsIsTheComplement() {
+            assertEquals(zeroToTwo.complement(), zeroToTwo.complementIn(RealSet.all()));
+        }
+
+        @Test
+        void complementOfTheUniverseIsEmptyAndOfTheEmptySetIsTheUniverse() {
+            assertTrue(zeroToThree.complementIn(zeroToThree).isEmpty());
+            assertEquals(zeroToThree, RealSet.empty().complementIn(zeroToThree));
+        }
+
+        @Test
+        void complementOutsideTheUniverseThrows() {
+            final IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                    () -> oneToThree.complementIn(zeroToTwo));
+            assertEquals("[1.0, 3.0] is not a subset of the universe [0.0, 2.0]", error.getMessage());
+        }
+
+        @Test
+        void subset() {
+            assertTrue(zeroToTwo.isSubsetOf(zeroToThree));
+            assertTrue(zeroToTwo.isSubsetOf(zeroToTwo));
+            assertTrue(RealSet.empty().isSubsetOf(zeroToTwo));
+            assertFalse(zeroToTwo.isSubsetOf(oneToThree));
+            assertFalse(zeroToThree.isSubsetOf(zeroToTwo));
+        }
+
+        @Test
+        void properSubset() {
+            assertTrue(zeroToTwo.isProperSubsetOf(zeroToThree));
+            assertTrue(RealSet.of(Range.open(0, 2)).isProperSubsetOf(zeroToTwo));
+            assertFalse(zeroToTwo.isProperSubsetOf(zeroToTwo));
+            assertFalse(zeroToTwo.isProperSubsetOf(oneToThree));
+            assertFalse(RealSet.empty().isProperSubsetOf(RealSet.empty()));
+        }
+
+        @Test
+        void superset() {
+            assertTrue(zeroToThree.isSupersetOf(zeroToTwo));
+            assertTrue(zeroToTwo.isSupersetOf(zeroToTwo));
+            assertTrue(zeroToTwo.isSupersetOf(RealSet.empty()));
+            assertFalse(zeroToTwo.isSupersetOf(oneToThree));
+        }
+
+        @Test
+        void properSuperset() {
+            assertTrue(RealSet.all().isProperSupersetOf(zeroToThree));
+            assertFalse(zeroToThree.isProperSupersetOf(zeroToThree));
+            assertFalse(zeroToTwo.isProperSupersetOf(zeroToThree));
+        }
+
+        @Test
+        void disjoint() {
+            assertTrue(zeroToTwo.isDisjointFrom(RealSet.of(Range.open(2, 3))));
+            assertFalse(zeroToTwo.isDisjointFrom(RealSet.of(Range.closed(2, 3))));
+            assertFalse(zeroToTwo.isDisjointFrom(oneToThree));
+            assertTrue(zeroToTwo.isDisjointFrom(RealSet.empty()));
+        }
     }
 
     @Nested

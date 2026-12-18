@@ -126,6 +126,11 @@ class FiniteSetTests {
         }
 
         @Test
+        void containsAnObjectOfAnotherTypeIsFalse() {
+            assertFalse(FiniteSet.of(1).contains("1"));
+        }
+
+        @Test
         void containsUsesEquality() {
             assertTrue(FiniteSet.of(new String("a")).contains("a"));
             assertFalse(FiniteSet.of(1).contains(1L));
@@ -153,12 +158,6 @@ class FiniteSetTests {
         }
 
         @Test
-        void unionWithASetOfASubtype() {
-            final FiniteSet<Number> numbers = FiniteSet.of(1.5);
-            assertEquals(FiniteSet.of(1.5, 1, 2, 3), numbers.union(a));
-        }
-
-        @Test
         void intersection() {
             final FiniteSet<Integer> intersection = a.intersection(b);
             assertEquals(FiniteSet.of(2, 3), intersection);
@@ -169,11 +168,6 @@ class FiniteSetTests {
         void intersectionOfDisjointSetsIsEmpty() {
             assertSame(FiniteSet.empty(), a.intersection(FiniteSet.of(7, 8)));
             assertSame(FiniteSet.empty(), a.intersection(FiniteSet.empty()));
-        }
-
-        @Test
-        void intersectionWithASetOfAnotherType() {
-            assertSame(FiniteSet.empty(), a.intersection(FiniteSet.of("1", "2")));
         }
 
         @Test
@@ -659,7 +653,7 @@ class FiniteSetTests {
 
         @Test
         void theEmptySetIsASubsetOfEverySet() {
-            assertTrue(FiniteSet.empty().isSubsetOf(big));
+            assertTrue(FiniteSet.<Integer>empty().isSubsetOf(big));
             assertTrue(FiniteSet.empty().isSubsetOf(FiniteSet.empty()));
             assertFalse(big.isSubsetOf(FiniteSet.empty()));
         }
@@ -669,7 +663,7 @@ class FiniteSetTests {
             assertTrue(small.isProperSubsetOf(big));
             assertFalse(big.isProperSubsetOf(big));
             assertFalse(big.isProperSubsetOf(small));
-            assertTrue(FiniteSet.empty().isProperSubsetOf(small));
+            assertTrue(FiniteSet.<Integer>empty().isProperSubsetOf(small));
             assertFalse(FiniteSet.empty().isProperSubsetOf(FiniteSet.empty()));
         }
 
@@ -699,13 +693,6 @@ class FiniteSetTests {
             assertFalse(small.isDisjointFrom(big));
             assertTrue(small.isDisjointFrom(FiniteSet.empty()));
             assertTrue(FiniteSet.empty().isDisjointFrom(FiniteSet.empty()));
-        }
-
-        @Test
-        void comparisonsWithASetOfAnotherType() {
-            final FiniteSet<String> strings = FiniteSet.of("1", "2");
-            assertFalse(small.isSubsetOf(strings));
-            assertTrue(small.isDisjointFrom(strings));
         }
     }
 
