@@ -379,6 +379,87 @@ public final class FiniteSet<T> implements Iterable<T> {
     }
 
     /**
+     * The Cartesian product A × B: every ordered pair (a, b) with a in this set and b in the
+     * other. Its size is |A| · |B|. The pairs come in lexicographic order, with this set's
+     * element changing slowest: {1, 2} × {x, y} is {(1, x), (1, y), (2, x), (2, y)}.
+     * @param other - the set of second values, B
+     * @param <U> the type of the second values
+     * @return the product, or the empty set when either set is empty
+     * @throws IllegalStateException when the product would have more than Integer.MAX_VALUE pairs
+     */
+    public <U> FiniteSet<OrderedPair<T, U>> cartesianProduct(final FiniteSet<U> other) {
+        checkProductSize(List.of(this, other));
+        final LinkedHashSet<OrderedPair<T, U>> result = new LinkedHashSet<>();
+        for (final T first : this.elements) {
+            for (final U second : other.elements) {
+                result.add(new OrderedPair<>(first, second));
+            }
+        }
+        return build(result);
+    }
+
+    /**
+     * The Cartesian power Aⁿ = A × A × … × A: every tuple of n elements of this set, repeats
+     * allowed. A⁰ is {()}, the set holding only the empty tuple.
+     * @param n - the number of factors
+     * @return the tuples, in lexicographic order as in {@link #cartesianProduct(List)}
+     * @throws IllegalArgumentException when n is negative
+     * @throws IllegalStateException when the result would have more than Integer.MAX_VALUE tuples
+     */
+    public FiniteSet<Tuple<T>> cartesianPower(final int n) {
+        if (n < 0) {
+            throw new IllegalArgumentException("A Cartesian power cannot have a negative exponent: " + n);
+        }
+        return cartesianProduct(Collections.nCopies(n, this));
+    }
+
+    /**
+     * The Cartesian product A₁ × A₂ × … × Aₙ: every tuple (x₁, x₂, …, xₙ) with each xᵢ in Aᵢ.
+     * Its size is the product of the sets' sizes. The tuples come in lexicographic order, with
+     * the first set's element changing slowest. The product of no sets is {()}, the set holding
+     * only the empty tuple.
+     * @param sets - the sets A₁ to Aₙ, in order
+     * @param <T> the type of the tuples' values
+     * @return the product, or the empty set when any set is empty
+     * @throws IllegalStateException when the product would have more than Integer.MAX_VALUE tuples
+     */
+    public static <T> FiniteSet<Tuple<T>> cartesianProduct(final List<? extends FiniteSet<? extends T>> sets) {
+        checkProductSize(sets);
+        List<List<T>> partials = List.of(List.of());
+        for (final FiniteSet<? extends T> set : sets) {
+            final List<List<T>> extended = new ArrayList<>();
+            for (final List<T> partial : partials) {
+                for (final T element : set.elements) {
+                    final List<T> next = new ArrayList<>(partial);
+                    next.add(element);
+                    extended.add(next);
+                }
+            }
+            partials = extended;
+        }
+        final LinkedHashSet<Tuple<T>> result = new LinkedHashSet<>();
+        for (final List<T> values : partials) {
+            result.add(Tuple.of(values));
+        }
+        return build(result);
+    }
+
+    /**
+     * Checks that the product of the sets' sizes is an int.
+     */
+    private static void checkProductSize(final List<? extends FiniteSet<?>> sets) {
+        int size = 1;
+        for (final FiniteSet<?> set : sets) {
+            try {
+                size = Math.multiplyExact(size, set.cardinality());
+            } catch (final ArithmeticException overflow) {
+                throw new IllegalStateException("The Cartesian product is too large: it has more than "
+                        + Integer.MAX_VALUE + " elements", overflow);
+            }
+        }
+    }
+
+    /**
      * Whether every element of this set is in the other set: A ⊆ B. The empty set is a subset of
      * every set, and every set is a subset of itself.
      */
