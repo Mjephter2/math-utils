@@ -4,6 +4,7 @@ import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.Cons
 import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.core.Range;
 import org.junit.jupiter.api.Test;
@@ -54,7 +55,7 @@ public class PolynomialFunctionOperationsTests {
 
         assertEquals("P", p.getFuncName());
         assertTrue(p.isIndefiniteIntegral());
-        assertEquals(Set.of(Y), p.getVariableSet());
+        assertEquals(Set.of(Y), p.getVariables());
     }
 
     @Test
@@ -75,7 +76,7 @@ public class PolynomialFunctionOperationsTests {
         final PolynomialFunction product = assertInstanceOf(PolynomialFunction.class, a.multiply(b));
 
         assertEquals("(A x B)", product.getFuncName());
-        assertEquals(Set.of(X, Y), product.getVariableSet());
+        assertEquals(Set.of(X, Y), product.getVariables());
         assertEquals(8.0, product.evaluate(Map.of(X, 2.0, Y, 5.0)), DELTA);
         assertEquals(-6.0, product.evaluate(Map.of(X, 0.0, Y, 0.0)), DELTA);
     }
@@ -115,11 +116,11 @@ public class PolynomialFunctionOperationsTests {
                 io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType.POLYNOMIAL, false) {
             public boolean containsVariable(final Variable variable) { return false; }
             public boolean isConstant() { return false; }
-            public Map<Variable, Range> computeDomain() { return Map.of(); }
-            public List<Range> computeRange() { return List.of(); }
+            public Map<Variable, RealSet> getDomain() { return Map.of(); }
+            public RealSet getRange() { return RealSet.empty(); }
             public Function simplify() { return this; }
             public Function partialEvaluate(final Map<Variable, Double> values) { return this; }
-            public Double evaluate(final Map<Variable, Double> values) { return 0.0; }
+            public double evaluate(final Map<Variable, Double> values) { return 0.0; }
             public Function partialDerivative(final Variable variable) { return this; }
             public Function add(final Function f) { return this; }
             public Function subtract(final Function f) { return this; }
@@ -148,7 +149,7 @@ public class PolynomialFunctionOperationsTests {
 
         final PolynomialFunction result = assertInstanceOf(PolynomialFunction.class, p.partialEvaluate(Map.of(Y, 0.0)));
 
-        assertEquals(Set.of(X), result.getVariableSet());
+        assertEquals(Set.of(X), result.getVariables());
         assertFalse(result.containsVariable(Y));
         assertEquals(10.0, result.evaluate(Map.of(X, 5.0)), DELTA);
     }
@@ -176,7 +177,7 @@ public class PolynomialFunctionOperationsTests {
         final PolynomialFunction p = poly("P", List.of(X, Y),
                 term(1, Map.of(X, 2.0)), term(0, Map.of(Y, 1.0)), term(1, Map.of()));
 
-        assertEquals(List.of(Range.atLeast(1.0)), p.getRange());
+        assertEquals(RealSet.of(Range.atLeast(1.0)), p.getRange());
     }
 
     @Test
@@ -185,7 +186,7 @@ public class PolynomialFunctionOperationsTests {
         final PolynomialFunction p = poly("P", List.of(X, Y, Z),
                 term(2, Map.of(X, 1.0, Y, 0.0)), term(-1, Map.of(Z, 1.0)));
 
-        assertEquals(List.of(Range.all()), p.getRange());
+        assertEquals(RealSet.of(Range.all()), p.getRange());
     }
 
     @Test

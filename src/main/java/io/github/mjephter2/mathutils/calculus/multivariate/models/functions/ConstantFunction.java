@@ -3,7 +3,7 @@ package io.github.mjephter2.mathutils.calculus.multivariate.models.functions;
 import lombok.Getter;
 import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
-import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 
 import java.util.List;
 import java.util.Map;
@@ -28,15 +28,16 @@ public final class ConstantFunction extends Function {
         return true;
     }
 
+    /** A constant has no variables, so its domain is empty. */
     @Override
-    public Map<Variable, Range> computeDomain() {
-        return Map.of(Variable.ALL, Range.all());
+    public Map<Variable, RealSet> getDomain() {
+        return Map.of();
     }
 
     /** The single value of the constant. */
     @Override
-    public List<Range> computeRange() {
-        return List.of(Range.singleton(this.value));
+    public RealSet getRange() {
+        return RealSet.ofValues(this.value);
     }
 
     /** A constant is already as simple as it gets, so this returns the constant itself. */
@@ -51,7 +52,7 @@ public final class ConstantFunction extends Function {
     }
 
     @Override
-    public Double evaluate(final Map<Variable, Double> values) {
+    public double evaluate(final Map<Variable, Double> values) {
         return this.value;
     }
 

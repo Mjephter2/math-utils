@@ -47,7 +47,7 @@ public class ConstantFunctionTests {
         assertEquals("c", c.getFuncName());
         assertEquals(FunctionType.CONSTANT, c.getFunctionType());
         assertTrue(c.isIndefiniteIntegral());
-        assertTrue(c.getVariableSet().isEmpty());
+        assertTrue(c.getVariables().isEmpty());
     }
 
     @Test
@@ -69,7 +69,7 @@ public class ConstantFunctionTests {
         final ConstantFunction c = constant(4, "c");
 
         assertFalse(c.containsVariable(X));
-        assertFalse(c.containsVariable(Variable.ALL));
+        assertFalse(c.containsVariable(Y));
     }
 
     @Test
@@ -102,7 +102,7 @@ public class ConstantFunctionTests {
         assertEquals(6.0, c.getValue());
         assertEquals("c", c.getFuncName());
         assertTrue(c.isIndefiniteIntegral());
-        assertTrue(c.getVariableSet().isEmpty());
+        assertTrue(c.getVariables().isEmpty());
     }
 
     @Test

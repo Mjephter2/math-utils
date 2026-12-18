@@ -1,26 +1,67 @@
 package io.github.mjephter2.mathutils.calculus.univariate.models.functions;
 
-//import com.google.common.collect.Range;// replacing with models.Range to keep external dependencies to a minimum
+import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
+import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericIntegration;
 import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericLimit;
 
 
-/**
- * Represents a mathematical function
- */
-public interface Function {
+import java.util.Map;
+import java.util.Set;
 
-    /*
-     * Returns the name of the function
+/**
+ * A real-valued function of one variable, such as f(x) = x² + 1. It is a
+ * {@link MultivariateFunction} with a single variable (or none, for a constant), so it can be used
+ * wherever a function of any number of variables is expected.
+ */
+public interface Function extends MultivariateFunction {
+
+    /**
+     * The name of the function, such as "f".
      */
+    @Override
     String getFuncName();
 
-    /*
-     * Returns the name of the independent variable of the function
+    /**
+     * The name of the variable, such as "x", or null for a constant, which has none.
      */
     String getVarName();
+
+    /**
+     * The function's single variable, or no variables for a constant.
+     */
+    @Override
+    default Set<Variable> getVariables() {
+        return this.getVarName() == null ? Set.of() : Set.of(new Variable(this.getVarName()));
+    }
+
+    /**
+     * The value at the given value of the function's variable; values for other variables are
+     * ignored. A constant needs no value.
+     * @throws IllegalArgumentException when the function's variable has no value
+     */
+    @Override
+    default double evaluate(final Map<Variable, Double> values) {
+        if (this.getVarName() == null) {
+            return this.evaluate();
+        }
+        final Double value = values.get(new Variable(this.getVarName()));
+        if (value == null) {
+            throw new IllegalArgumentException("Missing a value for " + this.getVarName());
+        }
+        return this.evaluate(value);
+    }
+
+    /**
+     * The derivative when the variable is the function's own, and 0 otherwise; see
+     * {@link #derivative(String)}.
+     */
+    @Override
+    default Function partialDerivative(final Variable variable) {
+        return this.derivative(variable.getName());
+    }
 
     /**
      * Returns the type of the function
@@ -44,6 +85,7 @@ public interface Function {
     /**
      * The values the function takes over its domain, such as [-1, 1] for sin x.
      */
+    @Override
     RealSet getRange();
 
     /**
@@ -55,6 +97,7 @@ public interface Function {
      * Simplifies / reduces the function
      * @return the simplified function
      */
+    @Override
     Function simplify();
 
     /**
