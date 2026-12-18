@@ -3,9 +3,9 @@ package io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyn
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
+import io.github.mjephter2.mathutils.core.NumberTheory;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
-import io.github.mjephter2.mathutils.internal.NumberUtils;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -20,7 +20,6 @@ import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 import static io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm.TERM_COMPARATOR;
-import static io.github.mjephter2.mathutils.internal.NumberUtils.gcd;
 import static io.github.mjephter2.mathutils.internal.StringUtils.trimTrailingLeadingPlus;
 
 import lombok.Getter;
@@ -594,8 +593,8 @@ public class PolynomialFunction implements Function {
      */
     private PolynomialFunction termsGcd() {
         final int lowestExponent = this.getTerms().stream().map(PolynomialTerm::getExponent).min(Integer::compareTo).orElse(0);
-        final Double[] coefficients = this.getTerms().stream().map(PolynomialTerm::getCoefficient).toArray(Double[]::new);
-        final Double coefficientGcd = Arrays.stream(coefficients).allMatch(NumberUtils::isWhole) ? gcd(coefficients) : 1.0;
+        final double[] coefficients = this.getTerms().stream().mapToDouble(PolynomialTerm::getCoefficient).toArray();
+        final double coefficientGcd = Arrays.stream(coefficients).allMatch(NumberTheory::isWhole) ? NumberTheory.gcd(coefficients) : 1.0;
         return new PolynomialFunction(new LinkedList<>(){{
             add(PolynomialTerm.builder()
                     .coefficient(coefficientGcd)
