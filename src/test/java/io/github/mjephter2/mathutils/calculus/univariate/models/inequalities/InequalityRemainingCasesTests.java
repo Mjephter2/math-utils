@@ -4,10 +4,10 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedList;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -45,7 +45,7 @@ public class InequalityRemainingCasesTests {
         final PolynomialInequality inequality = new PolynomialInequality(InequalityType.GREATER_THAN,
                 polynomial(1, 1, 0), polynomial(1, 0, 2));
         inequality.solve();
-        assertEquals(List.of(Range.greaterThan(2.0)), inequality.getSolution());
+        assertEquals(RealSet.of(Range.greaterThan(2.0)), inequality.getSolution());
     }
 
     @Test

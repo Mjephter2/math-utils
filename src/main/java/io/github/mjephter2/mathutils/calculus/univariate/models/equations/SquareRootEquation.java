@@ -73,7 +73,7 @@ public class SquareRootEquation implements Equation {
             final PolynomialInequality holds = new PolynomialInequality(InequalityType.GREATER_THAN_OR_EQUAL_TO,
                     mustBeNonNegative, PolynomialFunction.constant(0, "zero", varName));
             holds.solve();
-            holds.getSolution().forEach(range -> this.solutions.put(range, -1));
+            holds.getSolution().getIntervals().forEach(range -> this.solutions.put(range, -1));
             return;
         }
 

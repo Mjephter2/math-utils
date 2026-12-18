@@ -6,9 +6,9 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.Ine
 import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.InequalityType;
 import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.LinearInequality;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Test;
 
-import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -56,7 +56,7 @@ public class InequalityTests {
         assertEquals(inequality.getRightSide(), rightSide);
 
         inequality.solve();
-        List<Range> ranges = inequality.getSolution();
+        List<Range> ranges = inequality.getSolution().getIntervals();
         assertEquals(1, ranges.size());
         assertEquals(Range.lessThan(2.0), ranges.get(0));
     }
@@ -100,7 +100,7 @@ public class InequalityTests {
         assertEquals(inequality.getRightSide(), rightSide);
 
         inequality.solve();
-        List<Range> ranges = inequality.getSolution();
+        List<Range> ranges = inequality.getSolution().getIntervals();
         assertEquals(1, ranges.size());
         assertEquals(Range.atMost(2.0), ranges.get(0));
     }
@@ -143,7 +143,7 @@ public class InequalityTests {
         assertEquals(inequality.getRightSide(), rightSide);
 
         inequality.solve();
-        List<Range> ranges = inequality.getSolution();
+        List<Range> ranges = inequality.getSolution().getIntervals();
         assertEquals(1, ranges.size());
         assertEquals(Range.greaterThan(2.0), ranges.get(0));
     }
@@ -171,7 +171,7 @@ public class InequalityTests {
         assertEquals(inequality.getRightSide(), rightSide);
 
         inequality.solve();
-        List<Range> ranges = inequality.getSolution();
+        List<Range> ranges = inequality.getSolution().getIntervals();
         assertEquals(1, ranges.size());
         assertEquals(Range.atLeast(3.0), ranges.get(0));
     }
@@ -199,7 +199,7 @@ public class InequalityTests {
         assertEquals(inequality.getRightSide(), rightSide);
 
         inequality.solve();
-        List<Range> ranges = inequality.getSolution();
+        List<Range> ranges = inequality.getSolution().getIntervals();
         assertEquals(1, ranges.size());
         assertEquals(Range.all(), ranges.get(0));
     }
@@ -214,8 +214,8 @@ public class InequalityTests {
         inequality1.solve();
         inequality2.solve();
 
-        assertEquals(Range.all(), inequality1.getSolution().get(0));
-        assertEquals(Range.all(), inequality2.getSolution().get(0));
+        assertEquals(Range.all(), inequality1.getSolution().getIntervals().get(0));
+        assertEquals(Range.all(), inequality2.getSolution().getIntervals().get(0));
     }
 
     @Test
@@ -228,8 +228,8 @@ public class InequalityTests {
         inequality1.solve();
         inequality2.solve();
 
-        assertEquals(Collections.emptyList(), inequality1.getSolution());
-        assertEquals(Collections.emptyList(), inequality2.getSolution());
+        assertEquals(RealSet.empty(), inequality1.getSolution());
+        assertEquals(RealSet.empty(), inequality2.getSolution());
     }
 
     @Test
@@ -248,8 +248,8 @@ public class InequalityTests {
         inequality1.solve();
         inequality2.solve();
 
-        assertEquals(Collections.emptyList(), inequality1.getSolution());
-        assertEquals(Collections.emptyList(), inequality2.getSolution());
+        assertEquals(RealSet.empty(), inequality1.getSolution());
+        assertEquals(RealSet.empty(), inequality2.getSolution());
     }
 
     @Test
@@ -268,8 +268,8 @@ public class InequalityTests {
         inequality1.solve();
         inequality2.solve();
 
-        assertEquals(Collections.singletonList(Range.all()), inequality1.getSolution());
-        assertEquals(Collections.singletonList(Range.all()), inequality2.getSolution());
+        assertEquals(RealSet.of(Range.all()), inequality1.getSolution());
+        assertEquals(RealSet.of(Range.all()), inequality2.getSolution());
     }
 
     @Test
@@ -288,8 +288,8 @@ public class InequalityTests {
         inequality1.solve();
         inequality2.solve();
 
-        assertEquals(Collections.singletonList(Range.all()), inequality1.getSolution());
-        assertEquals(Collections.singletonList(Range.all()), inequality2.getSolution());
+        assertEquals(RealSet.of(Range.all()), inequality1.getSolution());
+        assertEquals(RealSet.of(Range.all()), inequality2.getSolution());
     }
 
     @Test
@@ -312,7 +312,7 @@ public class InequalityTests {
 
         // 2x = 1 is an equation, solved as one: x = 0.5
         inequality1.solve();
-        assertEquals(Collections.singletonList(Range.singleton(0.5)), inequality1.getSolution());
+        assertEquals(RealSet.of(Range.singleton(0.5)), inequality1.getSolution());
     }
 
     @Test
@@ -331,8 +331,8 @@ public class InequalityTests {
         inequality1.solve();
         inequality2.solve();
 
-        assertEquals(Collections.emptyList(), inequality1.getSolution());
-        assertEquals(Collections.emptyList(), inequality2.getSolution());
+        assertEquals(RealSet.empty(), inequality1.getSolution());
+        assertEquals(RealSet.empty(), inequality2.getSolution());
     }
 
     @Test

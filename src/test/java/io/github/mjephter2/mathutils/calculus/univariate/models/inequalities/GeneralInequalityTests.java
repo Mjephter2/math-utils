@@ -40,7 +40,7 @@ public class GeneralInequalityTests {
                 .build();
 
         generalInequality.solve();
-        List<Range> solution = generalInequality.getSolution();
+        List<Range> solution = generalInequality.getSolution().getIntervals();
         assertEquals(1, solution.size());
         assertEquals(Range.lessThan(1.0), solution.get(0));
     }

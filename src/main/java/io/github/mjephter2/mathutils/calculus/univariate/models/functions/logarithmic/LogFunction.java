@@ -63,7 +63,7 @@ public class LogFunction implements Function {
                 .rightSide(new PolynomialFunction(new LinkedList<>(), this.funcName + "body", this.varName))
                 .build();
         inequality.solve();
-        return RealSet.of(inequality.getSolution());
+        return inequality.getSolution();
     }
 
     /**
