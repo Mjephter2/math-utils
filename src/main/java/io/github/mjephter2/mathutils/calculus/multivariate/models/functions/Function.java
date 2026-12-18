@@ -16,18 +16,13 @@ public abstract class Function {
     @NonNull private final String funcName;
     @NonNull private final Set<Variable> variableSet;
     @NonNull private final FunctionType functionType;
-    private final Boolean isIndefiniteIntegral;
-    private final Boolean isEval;
-    private Map<Variable, Double> evalValues = null;
+    private final boolean indefiniteIntegral;
 
-    public Function(
+    protected Function(
             final String funcName,
             final List<Variable> variableList,
             final FunctionType functionType,
-            final Boolean isIndefiniteIntegral) {
-        this.isEval = false;
-
-        // Minor validations
+            final boolean indefiniteIntegral) {
         if (funcName == null || funcName.isEmpty() || Character.isDigit(funcName.charAt(0))) {
             throw new IllegalArgumentException("Function Name cannot be empty and must start with a letter!");
         }
@@ -35,28 +30,7 @@ public abstract class Function {
         this.funcName = funcName;
         this.variableSet = new HashSet<>(variableList);
         this.functionType = functionType;
-        this.isIndefiniteIntegral = isIndefiniteIntegral;
-    }
-
-    public Function(
-            final String funcName,
-            final List<Variable> variableList,
-            final FunctionType functionType,
-            final Boolean isIndefiniteIntegral,
-            final Map<Variable, Double> evalValues
-    ) {
-        this.isEval = true;
-        this.evalValues = evalValues;
-
-        // Minor validations
-        if (funcName == null || funcName.isEmpty() || Character.isDigit(funcName.charAt(0))) {
-            throw new IllegalArgumentException("Function Name cannot be empty and must start with a letter!");
-        }
-
-        this.funcName = funcName;
-        this.variableSet = new HashSet<>(variableList);
-        this.functionType = functionType;
-        this.isIndefiniteIntegral = isIndefiniteIntegral;
+        this.indefiniteIntegral = indefiniteIntegral;
     }
 
     public abstract boolean containsVariable(final Variable variable);
@@ -92,7 +66,7 @@ public abstract class Function {
 
     public abstract Function add(Function other);
 
-    public abstract Function substract(Function other);
+    public abstract Function subtract(Function other);
 
     public abstract Function multiply(Function other);
 

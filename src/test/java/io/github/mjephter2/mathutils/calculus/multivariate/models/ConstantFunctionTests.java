@@ -17,7 +17,6 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -46,22 +45,13 @@ public class ConstantFunctionTests {
         assertEquals(3.5, c.getValue());
         assertEquals("c", c.getFuncName());
         assertEquals(FunctionType.CONSTANT, c.getFunctionType());
-        assertTrue(c.getIsIndefiniteIntegral());
+        assertTrue(c.isIndefiniteIntegral());
         assertTrue(c.getVariableSet().isEmpty());
-        assertFalse(c.getIsEval());
-        assertNull(c.getEvalValues());
     }
 
     @Test
-    public void constructor_withEvalValues_marksEvaluated() {
-        final Map<Variable, Double> values = Map.of(X, 1.0);
-        final ConstantFunction c = new ConstantFunction(2.0, "c", false, values);
-
-        assertEquals(2.0, c.getValue());
-        assertEquals("c", c.getFuncName());
-        assertFalse(c.getIsIndefiniteIntegral());
-        assertTrue(c.getIsEval());
-        assertEquals(values, c.getEvalValues());
+    public void constructor_notIndefiniteIntegral() {
+        assertFalse(new ConstantFunction(2.0, "c", false).isIndefiniteIntegral());
     }
 
     @ParameterizedTest
@@ -71,14 +61,6 @@ public class ConstantFunctionTests {
         final IllegalArgumentException e =
                 assertThrows(IllegalArgumentException.class, () -> new ConstantFunction(1.0, name, false));
         assertEquals("Function Name cannot be empty and must start with a letter!", e.getMessage());
-    }
-
-    @ParameterizedTest
-    @NullAndEmptySource
-    @ValueSource(strings = {"1c", "9"})
-    public void constructorWithEvalValues_invalidName_throws(final String name) {
-        assertThrows(IllegalArgumentException.class,
-                () -> new ConstantFunction(1.0, name, false, Map.of(X, 1.0)));
     }
 
     @Test
@@ -111,16 +93,15 @@ public class ConstantFunctionTests {
     }
 
     @Test
-    public void partialEvaluate_keepsValueAndRecordsValues() {
+    public void partialEvaluate_keepsValue() {
         final Map<Variable, Double> values = Map.of(X, 5.0);
         final Function result = new ConstantFunction(6.0, "c", true).partialEvaluate(values);
 
         final ConstantFunction c = assertInstanceOf(ConstantFunction.class, result);
         assertEquals(6.0, c.getValue());
         assertEquals("c", c.getFuncName());
-        assertTrue(c.getIsIndefiniteIntegral());
-        assertTrue(c.getIsEval());
-        assertEquals(values, c.getEvalValues());
+        assertTrue(c.isIndefiniteIntegral());
+        assertTrue(c.getVariableSet().isEmpty());
     }
 
     @Test
@@ -130,7 +111,7 @@ public class ConstantFunctionTests {
         final ConstantFunction derivative = assertInstanceOf(ConstantFunction.class, result);
         assertEquals(0.0, derivative.getValue());
         assertEquals("c'", derivative.getFuncName());
-        assertTrue(derivative.getIsIndefiniteIntegral());
+        assertTrue(derivative.isIndefiniteIntegral());
     }
 
     @Test
@@ -153,7 +134,7 @@ public class ConstantFunctionTests {
     @Test
     public void subtract_constant() {
         final ConstantFunction difference = assertInstanceOf(ConstantFunction.class,
-                constant(2, "a").substract(constant(3, "b")));
+                constant(2, "a").subtract(constant(3, "b")));
 
         assertEquals(-1.0, difference.getValue());
         assertEquals("(a - b)", difference.getFuncName());
@@ -162,8 +143,8 @@ public class ConstantFunctionTests {
     @Test
     public void subtract_nonConstant_throws() {
         final UnsupportedOperationException e = assertThrows(UnsupportedOperationException.class,
-                () -> constant(2, "a").substract(polynomial()));
-        assertEquals("Unable to substract a constant from a non-constant function: "
+                () -> constant(2, "a").subtract(polynomial()));
+        assertEquals("Unable to subtract a constant from a non-constant function: "
                 + PolynomialFunction.class.getName() + "!", e.getMessage());
     }
 
@@ -213,9 +194,9 @@ public class ConstantFunctionTests {
     public void arithmetic_keepsLeftOperandsIndefiniteIntegralFlag() {
         final ConstantFunction left = new ConstantFunction(1.0, "a", true);
 
-        assertTrue(((ConstantFunction) left.add(constant(1, "b"))).getIsIndefiniteIntegral());
-        assertTrue(((ConstantFunction) left.substract(constant(1, "b"))).getIsIndefiniteIntegral());
-        assertTrue(((ConstantFunction) left.multiply(constant(1, "b"))).getIsIndefiniteIntegral());
-        assertTrue(((ConstantFunction) left.divide(constant(1, "b"))).getIsIndefiniteIntegral());
+        assertTrue(((ConstantFunction) left.add(constant(1, "b"))).isIndefiniteIntegral());
+        assertTrue(((ConstantFunction) left.subtract(constant(1, "b"))).isIndefiniteIntegral());
+        assertTrue(((ConstantFunction) left.multiply(constant(1, "b"))).isIndefiniteIntegral());
+        assertTrue(((ConstantFunction) left.divide(constant(1, "b"))).isIndefiniteIntegral());
     }
 }
