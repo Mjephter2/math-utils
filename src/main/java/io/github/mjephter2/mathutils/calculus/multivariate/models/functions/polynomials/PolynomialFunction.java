@@ -139,7 +139,7 @@ public class PolynomialFunction extends Function {
                         term.getCoefficient(), variable.getName(), (int) exponent));
             }
             return new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction(
-                    univariateTerms, this.getFuncName(), variable.getName()).getRange();
+                    univariateTerms, this.getFuncName(), variable.getName()).getRange().getIntervals();
         }
         final boolean linear = wholeNonNegative && nonZero.stream()
                 .allMatch(term -> variablesIn(term) <= 1 && term.getVariableToExponentMap().values().stream()

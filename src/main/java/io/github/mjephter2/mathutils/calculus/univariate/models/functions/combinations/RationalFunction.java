@@ -11,6 +11,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.utils.DerivativeUtils;
 import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericExtremes;
 
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -68,16 +69,16 @@ public class RationalFunction implements Function {
      * domain.
      * @throws UnsupportedOperationException when the denominator is any other kind of function
      */
-    public List<Range> getDomain() {
+    public RealSet getDomain() {
         final List<Double> zeros;
         if (this.denominator instanceof ConstantFunction) {
             if (((ConstantFunction) this.denominator).getValue() == 0) {
-                return List.of();
+                return RealSet.of();
             }
             zeros = List.of();
         } else if (this.denominator instanceof PolynomialFunction) {
             if (((PolynomialFunction) this.denominator).isZeroFunction()) {
-                return List.of();
+                return RealSet.of();
             }
             zeros = PolynomialFunction.realRoots((PolynomialFunction) this.denominator);
         } else {
@@ -85,13 +86,9 @@ public class RationalFunction implements Function {
                     + " for polynomial and constant denominators, not " + this.denominator.getFuncType());
         }
 
-        List<Range> domain = Range.intersection(this.numerator.getDomain(), this.denominator.getDomain());
-        for (final double zero : zeros) {
-            domain = domain.stream()
-                    .flatMap(range -> Range.rangeExcept(zero, range).stream())
-                    .toList();
-        }
-        return domain;
+        return this.numerator.getDomain()
+                .intersection(this.denominator.getDomain())
+                .difference(RealSet.of(zeros.stream().map(Range::singleton).toList()));
     }
 
     /**
@@ -106,7 +103,7 @@ public class RationalFunction implements Function {
      *     polynomial or a constant
      */
     @Override
-    public List<Range> getRange() {
+    public RealSet getRange() {
         final double[] p = polynomialCoefficients(this.numerator);
         final double[] q = polynomialCoefficients(this.denominator);
         if (p == null || q == null) {
@@ -115,10 +112,10 @@ public class RationalFunction implements Function {
                     + " / " + this.denominator.getFuncType());
         }
         if (q.length == 0) {
-            return List.of();
+            return RealSet.of();
         }
         if (p.length == 0) {
-            return List.of(Range.singleton(0.0));
+            return RealSet.of(Range.singleton(0.0));
         }
         // p'q - pq', whose roots are the turning points
         final double[] slopeNumerator = subtract(multiply(derivative(p), q), multiply(p, derivative(q)));
@@ -126,10 +123,10 @@ public class RationalFunction implements Function {
                 ? List.of() : PolynomialFunction.realRoots(polynomial(slopeNumerator));
 
         final List<Range> values = new ArrayList<>();
-        for (final Range part : this.getDomain()) {
+        for (final Range part : this.getDomain().getIntervals()) {
             values.add(valuesOn(part, p, q, turningPoints));
         }
-        return Range.union(values);
+        return RealSet.of(values);
     }
 
     /**
@@ -876,7 +873,7 @@ public class RationalFunction implements Function {
      */
     @Override
     public double getMaxValue() {
-        return Range.supremum(this.getRange());
+        return this.getRange().supremum();
     }
 
     /**
@@ -898,7 +895,7 @@ public class RationalFunction implements Function {
      */
     @Override
     public double getMinValue() {
-        return Range.infimum(this.getRange());
+        return this.getRange().infimum();
     }
 
     /**

@@ -186,15 +186,15 @@ public class PolynomialFunctionTests {
     @Test
     public void domain_tests() {
         PolynomialFunction func1 = functionSample1().get(0);
-        assertFalse(func1.getDomain().get(0).isIncludeLowerBound());
-        assertFalse(func1.getDomain().get(0).isIncludeUpperBound());
+        assertFalse(func1.getDomain().getIntervals().get(0).isIncludeLowerBound());
+        assertFalse(func1.getDomain().getIntervals().get(0).isIncludeUpperBound());
     }
 
     @Test
     public void range_tests() {
         PolynomialFunction func1 = functionSample1().get(0);
-        assertFalse(func1.getRange().get(0).isIncludeLowerBound());
-        assertFalse(func1.getRange().get(0).isIncludeUpperBound());
+        assertFalse(func1.getRange().getIntervals().get(0).isIncludeLowerBound());
+        assertFalse(func1.getRange().getIntervals().get(0).isIncludeUpperBound());
     }
 
     @Test

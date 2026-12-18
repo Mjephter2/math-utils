@@ -6,6 +6,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radica
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -51,8 +52,8 @@ public class TrigonometricRangeTests {
     private static Function angles(final Range... ranges) {
         return new PolynomialFunction(new LinkedList<>(List.of(new PolynomialTerm(1, "x", 1))), "g", "x") {
             @Override
-            public List<Range> getRange() {
-                return List.of(ranges);
+            public RealSet getRange() {
+                return RealSet.of(ranges);
             }
         };
     }
@@ -62,11 +63,12 @@ public class TrigonometricRangeTests {
                 .trigonometricFunctionType(type).innerFunction(inner).build();
     }
 
-    private static List<Range> rangeOf(final TrigonometricFunctionType type, final Range angles) {
+    private static RealSet rangeOf(final TrigonometricFunctionType type, final Range angles) {
         return trig(type, angles(angles)).getRange();
     }
 
-    private static void assertRanges(final List<Range> expected, final List<Range> actual) {
+    private static void assertRanges(final List<Range> expected, final RealSet values) {
+        final List<Range> actual = values.getIntervals();
         assertEquals(expected.size(), actual.size(), "ranges: " + actual);
         for (int i = 0; i < expected.size(); i++) {
             assertEquals(expected.get(i).getLowerBound(), actual.get(i).getLowerBound(), DELTA, "lower bound of " + actual);

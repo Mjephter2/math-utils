@@ -35,7 +35,7 @@ public class AbsoluteValueFunctionTests {
         assertEquals("f", f.getFuncName());
         assertEquals("x", f.getVarName());
         assertEquals(FunctionType.ABSOLUTE_VALUE, f.getFuncType());
-        assertEquals(Range.all(), f.getDomain().get(0));
+        assertEquals(Range.all(), f.getDomain().getIntervals().get(0));
 
         assertEquals(5.0, f.evaluate(0.0));
     }
@@ -56,7 +56,7 @@ public class AbsoluteValueFunctionTests {
                 .innerFunction(innerFunc)
                 .build();
 
-        assertEquals(Range.atLeast(0.0), f.getRange().get(0));
+        assertEquals(Range.atLeast(0.0), f.getRange().getIntervals().get(0));
     }
 
     @Test

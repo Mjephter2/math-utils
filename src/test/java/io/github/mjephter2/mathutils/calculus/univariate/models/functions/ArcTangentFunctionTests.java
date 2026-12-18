@@ -6,6 +6,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.ArcTangentFunction;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -58,7 +59,8 @@ public class ArcTangentFunctionTests {
         }
     }
 
-    private static void assertRanges(final List<Range> expected, final List<Range> actual) {
+    private static void assertRanges(final List<Range> expected, final RealSet values) {
+        final List<Range> actual = values.getIntervals();
         assertEquals(expected.size(), actual.size(), "ranges: " + actual);
         for (int i = 0; i < expected.size(); i++) {
             assertEquals(expected.get(i).getLowerBound(), actual.get(i).getLowerBound(), DELTA, "lower bound of " + actual);
@@ -112,7 +114,7 @@ public class ArcTangentFunctionTests {
 
         @Test
         void domainIsTheInnerFunctionsDomain() {
-            assertEquals(List.of(Range.all()), arctan(x()).getDomain());
+            assertEquals(RealSet.of(Range.all()), arctan(x()).getDomain());
             final SquareRootFunction root = new SquareRootFunction("r", "x", x());
             assertEquals(root.getDomain(), arctan(root).getDomain());
         }

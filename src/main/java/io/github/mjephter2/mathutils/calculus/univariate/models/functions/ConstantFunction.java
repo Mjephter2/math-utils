@@ -4,12 +4,12 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 
 import java.text.DecimalFormat;
 import java.util.LinkedList;
-import java.util.List;
 
 /**
  * Class implementing a Constant function. It never changes once built.
@@ -35,13 +35,13 @@ public class ConstantFunction implements Function {
     }
 
     @Override
-    public List<Range> getDomain() {
-        return List.of(Range.all());
+    public RealSet getDomain() {
+        return RealSet.of(Range.all());
     }
 
     @Override
-    public List<Range> getRange() {
-        return List.of(Range.singleton(value));
+    public RealSet getRange() {
+        return RealSet.of(Range.singleton(value));
     }
 
     @Override

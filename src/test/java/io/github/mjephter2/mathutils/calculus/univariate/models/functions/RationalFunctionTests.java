@@ -32,7 +32,7 @@ public class RationalFunctionTests {
         assertEquals(rationalFunction.getNumerator(), numerator);
         assertEquals(rationalFunction.getDenominator(), denominator);
         assertEquals(rationalFunction.getFuncType(), FunctionType.RATIONAL);
-//        assertEquals(rationalFunction.getDomain().get(0), denominator.getDomain().get(0).intersection(numerator.getDomain().get(0)));
+//        assertEquals(rationalFunction.getDomain().getIntervals().get(0), denominator.getDomain().getIntervals().get(0).intersection(numerator.getDomain().getIntervals().get(0)));
 
         assertEquals(rationalFunction.evaluate(1.0), 0.5, 0.0);
         assertEquals(rationalFunction.evaluate(2.0), 0.5, 0.0);

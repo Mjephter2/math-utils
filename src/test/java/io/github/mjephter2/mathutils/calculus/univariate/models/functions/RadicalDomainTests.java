@@ -12,6 +12,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.specia
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -85,20 +86,20 @@ public class RadicalDomainTests {
         @Test
         void differenceOfSquaresFactored() {
             // √((x - 2)(x + 2)) = √(x² - 4): x ≤ -2 or x ≥ 2
-            assertEquals(List.of(Range.atMost(-2), Range.atLeast(2)),
+            assertEquals(RealSet.of(Range.atMost(-2), Range.atLeast(2)),
                     sqrt(product(polynomial(1, -2), polynomial(1, 2))).getDomain());
         }
 
         @Test
         void constantTimesLinear() {
             // √(3 · x) = √(3x): x ≥ 0
-            assertEquals(List.of(Range.atLeast(0)), sqrt(product(constant(3), polynomial(1, 0))).getDomain());
+            assertEquals(RealSet.of(Range.atLeast(0)), sqrt(product(constant(3), polynomial(1, 0))).getDomain());
         }
 
         @Test
         void negativeConstantTimesPositivePolynomial() {
             // ⁴√(-1 · (x² + 1)) = ⁴√(-x² - 1): never 0 or more
-            assertEquals(List.of(), root(4, product(constant(-1), polynomial(1, 0, 1))).getDomain());
+            assertEquals(RealSet.empty(), root(4, product(constant(-1), polynomial(1, 0, 1))).getDomain());
         }
     }
 
@@ -108,37 +109,37 @@ public class RadicalDomainTests {
         @Test
         void exponential() {
             // √(2^x): 2^x > 0 everywhere
-            assertEquals(List.of(Range.all()), sqrt(twoToTheX()).getDomain());
+            assertEquals(RealSet.of(Range.all()), sqrt(twoToTheX()).getDomain());
         }
 
         @Test
         void logOfAPositivePolynomial() {
             // √(ln(x² + 1)): ln(x² + 1) ≥ 0 everywhere
-            assertEquals(List.of(Range.all()), sqrt(ln(polynomial(1, 0, 1))).getDomain());
+            assertEquals(RealSet.of(Range.all()), sqrt(ln(polynomial(1, 0, 1))).getDomain());
         }
 
         @Test
         void absoluteValue() {
             // √|x - 3|: |x - 3| ≥ 0 everywhere
-            assertEquals(List.of(Range.all()), sqrt(abs(polynomial(1, -3))).getDomain());
+            assertEquals(RealSet.of(Range.all()), sqrt(abs(polynomial(1, -3))).getDomain());
         }
 
         @Test
         void shiftedSine() {
             // ⁴√(2 + sin x): 2 + sin x is in [1, 3]
-            assertEquals(List.of(Range.all()), root(4, sum(product(constant(2)), product(sine()))).getDomain());
+            assertEquals(RealSet.of(Range.all()), root(4, sum(product(constant(2)), product(sine()))).getDomain());
         }
 
         @Test
         void nestedSquareRootKeepsTheBodysDomain() {
             // √(√x): √x ≥ 0 wherever it is defined, which is x ≥ 0
-            assertEquals(List.of(Range.atLeast(0)), sqrt(sqrt(polynomial(1, 0))).getDomain());
+            assertEquals(RealSet.of(Range.atLeast(0)), sqrt(sqrt(polynomial(1, 0))).getDomain());
         }
 
         @Test
         void logOfXKeepsTheBodysDomainWhenNeverNegative() {
             // √|ln x|: |ln x| ≥ 0 wherever ln x is defined, which is x > 0
-            assertEquals(List.of(Range.greaterThan(0)), sqrt(abs(ln(polynomial(1, 0)))).getDomain());
+            assertEquals(RealSet.of(Range.greaterThan(0)), sqrt(abs(ln(polynomial(1, 0)))).getDomain());
         }
     }
 
@@ -148,13 +149,13 @@ public class RadicalDomainTests {
         @Test
         void negatedExponential() {
             // √(-1 · 2^x): -2^x < 0 everywhere
-            assertEquals(List.of(), sqrt(product(constant(-1), twoToTheX())).getDomain());
+            assertEquals(RealSet.empty(), sqrt(product(constant(-1), twoToTheX())).getDomain());
         }
 
         @Test
         void shiftedSineBelowZero() {
             // ⁶√(-3 + sin x): -3 + sin x is in [-4, -2]
-            assertEquals(List.of(), root(6, sum(product(constant(-3)), product(sine()))).getDomain());
+            assertEquals(RealSet.empty(), root(6, sum(product(constant(-3)), product(sine()))).getDomain());
         }
     }
 
@@ -195,13 +196,13 @@ public class RadicalDomainTests {
         @Test
         void oddRootKeepsTheBodysDomain() {
             // ∛(ln x): ln x needs x > 0, and a cube root takes any value
-            assertEquals(List.of(Range.greaterThan(0)), root(3, ln(polynomial(1, 0))).getDomain());
+            assertEquals(RealSet.of(Range.greaterThan(0)), root(3, ln(polynomial(1, 0))).getDomain());
         }
 
         @Test
         void oddRootOfABodyThatChangesSign() {
             // ∛(sin x): defined everywhere
-            assertEquals(List.of(Range.all()), root(3, sine()).getDomain());
+            assertEquals(RealSet.of(Range.all()), root(3, sine()).getDomain());
         }
     }
 }

@@ -44,7 +44,7 @@ public class LogRangeTests {
     }
 
     private static void assertRanges(final List<Range> expected, final Function f) {
-        final List<Range> actual = f.getRange();
+        final List<Range> actual = f.getRange().getIntervals();
         assertEquals(expected.size(), actual.size(), "ranges: " + actual);
         for (int i = 0; i < expected.size(); i++) {
             assertEquals(expected.get(i).getLowerBound(), actual.get(i).getLowerBound(), DELTA, "lower bound of " + actual);

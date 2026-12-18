@@ -7,6 +7,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedList;
@@ -99,6 +100,6 @@ public class ComplexFunctionTests {
         final ComplexFunction f = ComplexFunction.builder().funcName("s")
                 .functions(List.of(product(polynomial(1, 0, 0)), product(polynomial(1)))).build();
 
-        assertEquals(List.of(Range.atLeast(1)), f.getRange());
+        assertEquals(RealSet.of(Range.atLeast(1)), f.getRange());
     }
 }

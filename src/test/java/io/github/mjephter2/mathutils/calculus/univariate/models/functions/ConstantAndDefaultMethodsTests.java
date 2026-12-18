@@ -5,6 +5,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.logari
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -67,7 +68,7 @@ public class ConstantAndDefaultMethodsTests {
 
     @Test
     void constantRangeIsItsValue() {
-        assertEquals(List.of(Range.singleton(4.0)), constant(4).getRange());
+        assertEquals(RealSet.of(Range.singleton(4.0)), constant(4).getRange());
     }
 
     @Test

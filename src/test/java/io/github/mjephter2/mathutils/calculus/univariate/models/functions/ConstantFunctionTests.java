@@ -26,8 +26,8 @@ public class ConstantFunctionTests {
         assertEquals(1.0, constantFunction.getValue(), 0.0);
         assertNull(constantFunction.getVarName());
         assertEquals(FunctionType.CONSTANT, constantFunction.getFuncType());
-        assertEquals(Range.all(), constantFunction.getDomain().get(0));
-        assertEquals(Range.singleton(1.0), constantFunction.getRange().get(0));
+        assertEquals(Range.all(), constantFunction.getDomain().getIntervals().get(0));
+        assertEquals(Range.singleton(1.0), constantFunction.getRange().getIntervals().get(0));
         assertEquals(1.0, constantFunction.evaluate(1000.0), 0.0);
 
         assertEquals("f() = 1", constantFunction.toString());

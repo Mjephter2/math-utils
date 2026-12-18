@@ -10,6 +10,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combin
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericExtremes;
 
 import java.util.Comparator;
@@ -128,11 +129,11 @@ public class PieceWiseFunction implements Function {
      * (see {@link Range#union(List)}).
      * @throws UnsupportedOperationException when a piece's domain is not implemented
      */
-    public List<Range> getDomain() {
+    public RealSet getDomain() {
         final List<Range> ranges = new LinkedList<>();
         this.pieces.forEach(piece ->
-                ranges.addAll(Range.intersection(List.of(piece.range()), piece.function().getDomain())));
-        return Range.union(ranges);
+                ranges.addAll(piece.function().getDomain().intersection(RealSet.of(piece.range())).getIntervals()));
+        return RealSet.of(ranges);
     }
 
     /**
@@ -144,18 +145,18 @@ public class PieceWiseFunction implements Function {
      *     such as sin x on [0, 1]
      */
     @Override
-    public List<Range> getRange() {
+    public RealSet getRange() {
         final List<Range> values = new LinkedList<>();
         this.pieces.forEach(entry -> {
             final Function piece = entry.function();
             final Range range = entry.range();
             if (piece instanceof PolynomialFunction polynomial) {
-                values.addAll(polynomial.getRange(range));
+                values.addAll(polynomial.getRange(range).getIntervals());
             } else if (piece instanceof ConstantFunction constant) {
                 values.add(Range.singleton(constant.getValue() + 0.0));
             } else {
-                final List<Range> pieceDomain = Range.union(piece.getDomain());
-                final List<Range> used = Range.union(Range.intersection(List.of(range), pieceDomain));
+                final RealSet pieceDomain = piece.getDomain();
+                final RealSet used = pieceDomain.intersection(RealSet.of(range));
                 if (used.isEmpty()) {
                     return;
                 }
@@ -164,10 +165,10 @@ public class PieceWiseFunction implements Function {
                             + " for polynomial and constant pieces, or pieces whose range covers their whole domain;"
                             + " got " + piece.printFunc() + " on " + range);
                 }
-                values.addAll(piece.getRange());
+                values.addAll(piece.getRange().getIntervals());
             }
         });
-        return Range.union(values);
+        return RealSet.of(values);
     }
 
     @Override

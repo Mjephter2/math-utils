@@ -6,6 +6,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Functi
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.calculus.univariate.utils.NumberUtils;
 import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericExtremes;
 
@@ -49,7 +50,7 @@ public class ExponentialFunction implements Function {
      * @throws UnsupportedOperationException for a base of 0 or less, where base^g is only
      * defined for some values of g (0^g needs g > 0, and a negative base needs a whole-number g)
      */
-    public List<Range> getDomain() {
+    public RealSet getDomain() {
         if (!(this.base > 0)) {
             throw new UnsupportedOperationException("getDomain is only supported for a positive base, not " + this.base);
         }
@@ -63,16 +64,16 @@ public class ExponentialFunction implements Function {
      * @throws UnsupportedOperationException for a base of 0 or less, as getDomain does
      */
     @Override
-    public List<Range> getRange() {
+    public RealSet getRange() {
         if (!(this.base > 0)) {
             throw new UnsupportedOperationException("getRange is only supported for a positive base, not " + this.base);
         }
         if (this.base == 1) {
-            return List.of(Range.singleton(1.0));
+            return RealSet.of(Range.singleton(1.0));
         }
         final boolean increasing = this.base > 1;
         final List<Range> mapped = new LinkedList<>();
-        for (final Range range : this.exponent.getRange()) {
+        for (final Range range : this.exponent.getRange().getIntervals()) {
             final double low = Math.pow(this.base, range.getLowerBound());
             final double high = Math.pow(this.base, range.getUpperBound());
             final double start = increasing ? low : high;
@@ -87,7 +88,7 @@ public class ExponentialFunction implements Function {
                     : new Range(start, end, includeStart, includeEnd);
             mapped.add(image);
         }
-        return Range.union(mapped);
+        return RealSet.of(mapped);
     }
 
     @Override
@@ -224,7 +225,7 @@ public class ExponentialFunction implements Function {
      */
     @Override
     public double getMaxValue() {
-        return Range.supremum(this.getRange());
+        return this.getRange().supremum();
     }
 
     /**
@@ -245,7 +246,7 @@ public class ExponentialFunction implements Function {
      */
     @Override
     public double getMinValue() {
-        return Range.infimum(this.getRange());
+        return this.getRange().infimum();
     }
 
     /**

@@ -2,10 +2,10 @@ package io.github.mjephter2.mathutils.calculus.univariate.models.functions;
 
 //import com.google.common.collect.Range;// replacing with models.Range to keep external dependencies to a minimum
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericIntegration;
 import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericLimit;
 
-import java.util.List;
 
 /**
  * Represents a mathematical function
@@ -37,14 +37,14 @@ public interface Function {
     boolean isIndefiniteIntegral();
 
     /**
-     * Returns the domain of the function
+     * The values of the variable where the function is defined, such as (-∞, 0) ∪ (0, ∞) for 1/x.
      */
-    List<Range> getDomain();
+    RealSet getDomain();
 
     /**
-     * Returns the range of the function
+     * The values the function takes over its domain, such as [-1, 1] for sin x.
      */
-    List<Range> getRange();
+    RealSet getRange();
 
     /**
      * Evaluates the function at the given set of values

@@ -116,8 +116,8 @@ public class RadicalFunctionTests {
         assertEquals(innerFunc2, func2.getBody());
         assertEquals(FunctionType.RADICAL, func2.getFuncType());
 
-        final List<Range> domain1 = func1.getDomain();
-        final List<Range> domain2 = func2.getDomain();
+        final List<Range> domain1 = func1.getDomain().getIntervals();
+        final List<Range> domain2 = func2.getDomain().getIntervals();
         assertEquals(1, domain1.size());
         assertEquals(1, domain2.size());
         assertEquals(Range.all(), domain1.get(0));

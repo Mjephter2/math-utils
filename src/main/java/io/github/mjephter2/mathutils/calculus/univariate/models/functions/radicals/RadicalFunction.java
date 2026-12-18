@@ -10,6 +10,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.InequalityType;
 import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.PolynomialInequality;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 
 import java.util.ArrayList;
 import java.util.LinkedList;
@@ -122,7 +123,7 @@ public class RadicalFunction implements Function {
      * negative in some places and not in others, such as √(sin x), or whose range is not known
      */
     @Override
-    public List<Range> getDomain() {
+    public RealSet getDomain() {
         if (rootIndex % 2 == 0) {
             // Even root: defined where the body is non-negative
             final OptionalDouble slope = PolynomialFunction.linearSlope(body);
@@ -137,7 +138,7 @@ public class RadicalFunction implements Function {
                 final PolynomialInequality equation = new PolynomialInequality(InequalityType.GREATER_THAN_OR_EQUAL_TO, polyBody, new PolynomialFunction(
                         new LinkedList<>(), "tempEquation", this.varName));
                 equation.solve();
-                return equation.getSolution();
+                return RealSet.of(equation.getSolution());
             } else {
                 return nonPolynomialBodyDomain();
             }
@@ -151,22 +152,21 @@ public class RadicalFunction implements Function {
      * The domain of an even root of a body that is not a polynomial, from the body's range: all of
      * the body's domain when the body is never negative, nothing when it is always negative.
      */
-    private List<Range> nonPolynomialBodyDomain() {
-        final List<Range> bodyRange;
+    private RealSet nonPolynomialBodyDomain() {
+        final RealSet bodyRange;
         try {
             bodyRange = this.body.getRange();
         } catch (final UnsupportedOperationException e) {
             throw new UnsupportedOperationException("The domain of " + this.printFunc() + " needs the values of its body,"
                     + " which are not known exactly", e);
         }
-        final boolean neverNegative = bodyRange.stream().allMatch(range -> range.getLowerBound() >= 0);
+        final boolean neverNegative = bodyRange.infimum() >= 0;
         if (neverNegative) {
             return this.body.getDomain();
         }
-        final boolean alwaysNegative = bodyRange.stream().allMatch(range -> range.getUpperBound() < 0
-                || (range.getUpperBound() == 0 && !range.isIncludeUpperBound()));
+        final boolean alwaysNegative = bodyRange.intersection(RealSet.of(Range.atLeast(0))).isEmpty();
         if (alwaysNegative) {
-            return List.of();
+            return RealSet.empty();
         }
         throw new UnsupportedOperationException("The domain of " + this.printFunc() + " is only implemented when its body"
                 + " is a polynomial, never negative, or always negative");
@@ -176,12 +176,12 @@ public class RadicalFunction implements Function {
      * Where a linear body ax + b is non-negative: x ≥ -b/a for a > 0, x ≤ -b/a for a < 0,
      * and everywhere or nowhere for a constant body.
      */
-    private static List<Range> linearBodyDomain(final double slope, final double intercept) {
+    private static RealSet linearBodyDomain(final double slope, final double intercept) {
         if (slope == 0) {
-            return intercept >= 0 ? List.of(Range.all()) : List.of();
+            return intercept >= 0 ? RealSet.all() : RealSet.empty();
         }
         final double root = -intercept / slope + 0.0;
-        return List.of(slope > 0 ? Range.atLeast(root) : Range.atMost(root));
+        return RealSet.of(slope > 0 ? Range.atLeast(root) : Range.atMost(root));
     }
 
     /**
@@ -190,19 +190,19 @@ public class RadicalFunction implements Function {
      * body's range that is 0 or more: √(x² + 4) gives [2, ∞), and √(-x² - 1) gives nothing.
      */
     @Override
-    public List<Range> getRange() {
-        List<Range> bodyRange = this.body.getRange();
+    public RealSet getRange() {
+        RealSet bodyRange = this.body.getRange();
         if (rootIndex % 2 == 0) {
-            bodyRange = Range.intersection(bodyRange, List.of(Range.atLeast(0)));
+            bodyRange = bodyRange.intersection(RealSet.of(Range.atLeast(0)));
         }
         final List<Range> mapped = new ArrayList<>();
-        for (final Range range : bodyRange) {
+        for (final Range range : bodyRange.getIntervals()) {
             final double low = nthRoot(range.getLowerBound(), rootIndex);
             final double high = nthRoot(range.getUpperBound(), rootIndex);
             // an included bound is finite, so its root is finite too
             mapped.add(new Range(low, high, range.isIncludeLowerBound(), range.isIncludeUpperBound()));
         }
-        return Range.union(mapped);
+        return RealSet.of(mapped);
     }
 
     @Override
@@ -287,7 +287,7 @@ public class RadicalFunction implements Function {
 
     @Override
     public double limit(double value) {
-        if (this.getDomain().stream().anyMatch(range -> range.includes(value))) {
+        if (this.getDomain().contains(value)) {
             return this.evaluate(value);
         } else {
             final String message = String.format("Limit for function %s at value %f is undefined", this, value);

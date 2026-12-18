@@ -9,11 +9,11 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedList;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -42,8 +42,8 @@ public class TrigonometricFunctionTests {
         assertEquals(TrigonometricFunctionType.SINE, sinFunc.getTrigonometricFunctionType());
         assertEquals(innerFunction, sinFunc.getInnerFunction());
 
-        assertEquals(Range.all(), sinFunc.getDomain().get(0));
-        assertEquals(List.of(Range.closed(-1, 1)), sinFunc.getRange());
+        assertEquals(Range.all(), sinFunc.getDomain().getIntervals().get(0));
+        assertEquals(RealSet.of(Range.closed(-1, 1)), sinFunc.getRange());
 
         assertEquals(0.0, sinFunc.evaluate(0.0), 0.0);
         assertEquals(1.0, sinFunc.evaluate(Math.PI / 2), 0.0);

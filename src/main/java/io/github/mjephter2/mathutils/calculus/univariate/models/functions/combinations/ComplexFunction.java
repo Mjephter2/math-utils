@@ -3,6 +3,7 @@ package io.github.mjephter2.mathutils.calculus.univariate.models.functions.combi
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericExtremes;
 
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
@@ -65,10 +66,10 @@ public class ComplexFunction implements Function {
      * Where every term is defined: the intersection of the terms' domains.
      * @throws UnsupportedOperationException when a term's domain is not implemented
      */
-    public List<Range> getDomain() {
+    public RealSet getDomain() {
         return this.functions.stream()
                 .map(Function::getDomain)
-                .reduce(List.of(Range.all()), Range::intersection);
+                .reduce(RealSet.all(), RealSet::intersection);
     }
 
     /**
@@ -78,7 +79,7 @@ public class ComplexFunction implements Function {
      * @throws UnsupportedOperationException for any other sum, such as x + sin x
      */
     @Override
-    public List<Range> getRange() {
+    public RealSet getRange() {
         final String variable = this.varName == null ? "x" : this.varName;
         PolynomialFunction polynomial = PolynomialFunction.constant(0, this.funcName, variable);
         final List<CompositeFunction> others = new LinkedList<>();
@@ -95,7 +96,7 @@ public class ComplexFunction implements Function {
         }
         if (others.size() == 1 && polynomial.getDegree() <= 0) {
             final double shift = polynomial.evaluate(0.0);
-            return Range.union(others.get(0).getRange().stream()
+            return RealSet.of(others.get(0).getRange().getIntervals().stream()
                     .map(range -> Range.add(range, shift))
                     .toList());
         }
@@ -201,7 +202,7 @@ public class ComplexFunction implements Function {
      */
     @Override
     public double getMaxValue() {
-        return Range.supremum(this.getRange());
+        return this.getRange().supremum();
     }
 
     /**
@@ -223,7 +224,7 @@ public class ComplexFunction implements Function {
      */
     @Override
     public double getMinValue() {
-        return Range.infimum(this.getRange());
+        return this.getRange().infimum();
     }
 
     /**

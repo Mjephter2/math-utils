@@ -4,6 +4,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Consta
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericExtremes;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
@@ -170,10 +171,10 @@ public class CompositeFunction implements Function {
      * Where every factor is defined: the intersection of the factors' domains.
      * @throws UnsupportedOperationException when a factor's domain is not implemented
      */
-    public List<Range> getDomain() {
+    public RealSet getDomain() {
         return allFactors()
                 .map(Function::getDomain)
-                .reduce(List.of(Range.all()), Range::intersection);
+                .reduce(RealSet.all(), RealSet::intersection);
     }
 
     /**
@@ -184,14 +185,14 @@ public class CompositeFunction implements Function {
      * @throws UnsupportedOperationException for any other product, such as x · sin x
      */
     @Override
-    public List<Range> getRange() {
+    public RealSet getRange() {
         final Factors factors = this.splitFactors();
         if (factors.others().isEmpty()) {
             return factors.polynomial().getRange();
         }
         final OptionalDouble scale = factors.constantScale();
         if (factors.others().size() == 1 && scale.isPresent()) {
-            return Range.union(factors.others().get(0).getRange().stream()
+            return RealSet.of(factors.others().get(0).getRange().getIntervals().stream()
                     .map(range -> Range.multiply(range, scale.getAsDouble()))
                     .toList());
         }
@@ -672,7 +673,7 @@ public class CompositeFunction implements Function {
      */
     @Override
     public double getMaxValue() {
-        return Range.supremum(this.getRange());
+        return this.getRange().supremum();
     }
 
     /**
@@ -694,7 +695,7 @@ public class CompositeFunction implements Function {
      */
     @Override
     public double getMinValue() {
-        return Range.infimum(this.getRange());
+        return this.getRange().infimum();
     }
 
     /**

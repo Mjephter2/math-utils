@@ -2,6 +2,7 @@ package io.github.mjephter2.mathutils.calculus.univariate.utils;
 
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import lombok.experimental.UtilityClass;
 
 import java.util.List;
@@ -62,7 +63,7 @@ public class NumericExtremes {
 
     private static double search(final Function function, final Range range, final double start,
                                  final DoubleBinaryOperator better) {
-        final List<Range> pieces = Range.intersection(List.of(range), function.getDomain());
+        final List<Range> pieces = function.getDomain().intersection(RealSet.of(range)).getIntervals();
         if (pieces.isEmpty()) {
             throw new ArithmeticException("The function has no value in " + range);
         }
