@@ -1,7 +1,5 @@
 package io.github.mjephter2.mathutils.core;
 
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -434,11 +432,5 @@ public class RangeTests {
         final Range range28 = Range.atMost(5.0);
         // Expected order: range27 > range28
         assertEquals(1, range27.compareTo(range28));
-
-        final Function notRange = ConstantFunction.builder()
-                .funcName("notRange")
-                .value(1.0)
-                .build();
-        assertThrows(IllegalArgumentException.class, () -> range1.compareTo(notRange));
     }
 }

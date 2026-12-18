@@ -75,11 +75,16 @@ public class ExponentialFunction implements Function {
         for (final Range range : this.exponent.getRange()) {
             final double low = Math.pow(this.base, range.getLowerBound());
             final double high = Math.pow(this.base, range.getUpperBound());
-            final Range image = increasing
-                    ? new Range(low, high, range.isIncludeLowerBound() && Double.isFinite(low) && low > 0,
-                            range.isIncludeUpperBound() && Double.isFinite(high))
-                    : new Range(high, low, range.isIncludeUpperBound() && Double.isFinite(high) && high > 0,
-                            range.isIncludeLowerBound() && Double.isFinite(low));
+            final double start = increasing ? low : high;
+            final double end = increasing ? high : low;
+            final boolean includeStart = (increasing ? range.isIncludeLowerBound() : range.isIncludeUpperBound())
+                    && Double.isFinite(start) && start > 0;
+            final boolean includeEnd = (increasing ? range.isIncludeUpperBound() : range.isIncludeLowerBound())
+                    && Double.isFinite(end);
+            // Every value is above the largest double, so the image is (largest double, ∞)
+            final Range image = start == Double.POSITIVE_INFINITY
+                    ? Range.greaterThan(Double.MAX_VALUE)
+                    : new Range(start, end, includeStart, includeEnd);
             mapped.add(image);
         }
         return Range.union(mapped);

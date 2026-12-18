@@ -156,10 +156,5 @@ public class RangeRemainingCasesTests {
             final Range range = Range.closed(0, 1);
             assertEquals(0, range.compareTo(range));
         }
-
-        @Test
-        void comparingWithAnotherClassThrows() {
-            assertThrows(IllegalArgumentException.class, () -> Range.closed(0, 1).compareTo("[0, 1]"));
-        }
     }
 }

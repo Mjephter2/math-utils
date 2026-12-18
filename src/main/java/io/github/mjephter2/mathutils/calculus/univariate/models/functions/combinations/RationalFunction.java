@@ -89,8 +89,6 @@ public class RationalFunction implements Function {
         for (final double zero : zeros) {
             domain = domain.stream()
                     .flatMap(range -> Range.rangeExcept(zero, range).stream())
-                    .filter(range -> range.getLowerBound() < range.getUpperBound()
-                            || (range.isIncludeLowerBound() && range.isIncludeUpperBound()))
                     .toList();
         }
         return domain;
