@@ -4,7 +4,7 @@
 ![branch coverage](https://raw.githubusercontent.com/Mjephter2/math-utils/badges/branches.svg)
 
 Java library for mathematical computation: evaluating functions, solving equations and
-inequalities, derivatives and integrals, with plans to grow into set theory.
+inequalities, derivatives and integrals, set theory, and counting and primes.
 
 ## Requirements
 
@@ -18,14 +18,14 @@ Add this to your `pom.xml`:
 <dependency>
     <groupId>io.github.mjephter2</groupId>
     <artifactId>math-utils</artifactId>
-    <version>0.3.0</version>
+    <version>0.4.0</version>
 </dependency>
 ```
 
 Gradle:
 
 ```groovy
-implementation 'io.github.mjephter2:math-utils:0.3.0'
+implementation 'io.github.mjephter2:math-utils:0.4.0'
 ```
 
 ## Quick example
@@ -44,6 +44,48 @@ List<PolynomialTerm> terms = new LinkedList<>(List.of(
 PolynomialFunction p = new PolynomialFunction(terms, "P", "x");   // P(x) = x² - 3
 
 double value = p.evaluate(2.0); // 1.0
+```
+
+### Sets
+
+```java
+import io.github.mjephter2.mathutils.sets.FiniteSet;
+
+FiniteSet<Integer> a = FiniteSet.of(1, 2, 3);
+FiniteSet<Integer> b = FiniteSet.of(3, 4);
+
+a.union(b);                        // {1, 2, 3, 4}
+a.symmetricDifference(b);          // {1, 2, 4}
+a.filter(x -> x % 2 == 1);         // {1, 3}
+a.powerSet();                      // {∅, {1}, {2}, {3}, {1, 2}, {1, 3}, {2, 3}, {1, 2, 3}}
+a.cartesianProduct(b);             // {(1, 3), (1, 4), (2, 3), (2, 4), (3, 3), (3, 4)}
+FiniteSet.of(1, 2).isSubsetOf(a);  // true
+```
+
+`powerSet()` holds every subset in memory, so it suits small sets. For a set of any size,
+`subsets()` and `subsets(k)` give the subsets one at a time as a stream, and `powerSetSize()`
+counts them exactly:
+
+```java
+FiniteSet<Integer> big = FiniteSet.of(IntStream.range(0, 100).boxed().toList());
+big.subsets(3).count();            // 161700, without holding them all
+big.powerSetSize();                // 2^100, as a BigInteger
+```
+
+`FiniteSet` and `RealSet` (sets of real numbers such as [0, 1) ∪ {2}) share the same
+operations through the `MathSet` interface.
+
+### Counting and primes
+
+```java
+import io.github.mjephter2.mathutils.core.Combinatorics;
+import io.github.mjephter2.mathutils.core.NumberTheory;
+
+Combinatorics.binomial(52, 5);     // 2598960, exact as a BigInteger
+Combinatorics.factorial(25);       // 15511210043330985984000000
+NumberTheory.lcm(4, 6);            // 12.0
+NumberTheory.isPrime(1_000_000_007L); // true
+NumberTheory.primeFactors(360);    // {2=3, 3=2, 5=1}
 ```
 
 ## Upgrading from 0.2
@@ -67,7 +109,8 @@ All code lives under `io.github.mjephter2.mathutils`:
 
 | Package | Contents |
 | --- | --- |
-| `core` | Shared building blocks: `Variable`, `Range` (an interval), `RealSet` (a set of real numbers) and `NumberTheory` (gcd) |
+| `core` | Shared building blocks: `Variable`, `Range` (an interval), `RealSet` (a set of real numbers), `Combinatorics` (factorials, n choose k, permutations) and `NumberTheory` (gcd, lcm, primes) |
+| `sets` | Set theory: `FiniteSet`, `MathSet` (the operations every set shares), `OrderedPair` and `Tuple` |
 | `calculus` | `MultivariateFunction`, the common type of every function |
 | `calculus.univariate` | Single-variable functions, equations and inequalities |
 | `calculus.multivariate` | Multi-variable functions (early stage) |
