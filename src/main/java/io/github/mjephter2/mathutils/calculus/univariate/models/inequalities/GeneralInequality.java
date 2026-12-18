@@ -4,9 +4,8 @@ import lombok.Builder;
 import lombok.Getter;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 
-import java.util.List;
 
 @Getter
 @Builder
@@ -15,7 +14,7 @@ public class GeneralInequality implements Inequality {
     private Function leftSide;
     private Function rightSide;
     private InequalityType type;
-    private List<Range> solution;
+    private RealSet solution;
 
     @Override
     public void solve() {

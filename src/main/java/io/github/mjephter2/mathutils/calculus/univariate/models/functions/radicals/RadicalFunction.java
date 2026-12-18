@@ -138,7 +138,7 @@ public class RadicalFunction implements Function {
                 final PolynomialInequality equation = new PolynomialInequality(InequalityType.GREATER_THAN_OR_EQUAL_TO, polyBody, new PolynomialFunction(
                         new LinkedList<>(), "tempEquation", this.varName));
                 equation.solve();
-                return RealSet.of(equation.getSolution());
+                return equation.getSolution();
             } else {
                 return nonPolynomialBodyDomain();
             }

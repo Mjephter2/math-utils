@@ -79,7 +79,7 @@ public class LogEquation implements Equation {
             final PolynomialInequality positive = new PolynomialInequality(InequalityType.GREATER_THAN,
                     body, PolynomialFunction.constant(0, "zero", varName));
             positive.solve();
-            positive.getSolution().forEach(range -> this.solutions.put(range, -1));
+            positive.getSolution().getIntervals().forEach(range -> this.solutions.put(range, -1));
             return;
         }
 

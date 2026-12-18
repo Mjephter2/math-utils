@@ -4,6 +4,7 @@ import lombok.Getter;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,7 +20,7 @@ public class PolynomialInequality implements Inequality {
     private PolynomialFunction rightSide;
     private InequalityType type;
     private int degree;
-    private List<Range> solution;
+    private RealSet solution;
 
     public PolynomialInequality(final InequalityType type, final PolynomialFunction leftSide, final PolynomialFunction rightSide) {
         if (leftSide == null || rightSide == null) {
@@ -92,24 +93,14 @@ public class PolynomialInequality implements Inequality {
         pieces.add(Range.open(previous, Double.POSITIVE_INFINITY));
         kept.add(holds(Math.signum(this.leftSide.evaluate(pointInside(previous, Double.POSITIVE_INFINITY)))));
 
-        // Join each run of kept pieces into one range
+        // Kept pieces that meet (a gap and its kept root) join into one interval
         final List<Range> result = new ArrayList<>();
-        int i = 0;
-        while (i < pieces.size()) {
-            if (!kept.get(i)) {
-                i++;
-                continue;
+        for (int i = 0; i < pieces.size(); i++) {
+            if (kept.get(i)) {
+                result.add(pieces.get(i));
             }
-            final Range first = pieces.get(i);
-            while (i + 1 < pieces.size() && kept.get(i + 1)) {
-                i++;
-            }
-            final Range last = pieces.get(i);
-            result.add(new Range(first.getLowerBound(), last.getUpperBound(),
-                    first.isIncludeLowerBound(), last.isIncludeUpperBound()));
-            i++;
         }
-        this.solution = result;
+        this.solution = RealSet.of(result);
     }
 
     /** Whether a value of left - right with this sign (-1, 0 or 1) satisfies the inequality. */

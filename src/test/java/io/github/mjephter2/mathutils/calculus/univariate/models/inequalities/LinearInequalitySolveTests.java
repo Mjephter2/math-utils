@@ -43,7 +43,7 @@ public class LinearInequalitySolveTests {
     private static List<Range> solve(final InequalityType type, final PolynomialFunction left, final PolynomialFunction right) {
         final LinearInequality inequality = new LinearInequality(type, left, right);
         inequality.solve();
-        return inequality.getSolution();
+        return inequality.getSolution().getIntervals();
     }
 
     private static final PolynomialFunction ZERO = polynomial(0, 0);
@@ -234,7 +234,7 @@ public class LinearInequalitySolveTests {
             final PolynomialInequality inequality = new PolynomialInequality(InequalityType.GREATER_THAN_OR_EQUAL_TO,
                     polynomial(1, 0), ZERO);
             inequality.solve();
-            assertEquals(List.of(Range.atLeast(0)), inequality.getSolution());
+            assertEquals(RealSet.of(Range.atLeast(0)), inequality.getSolution());
         }
 
         @Test

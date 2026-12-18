@@ -1,9 +1,8 @@
 package io.github.mjephter2.mathutils.calculus.univariate.models.inequalities;
 
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
-import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 
-import java.util.List;
 
 /**
  * Represents an inequality
@@ -16,11 +15,14 @@ public interface Inequality {
 
     InequalityType getType();
 
-    List<Range> getSolution();
+    /**
+     * The values of the variable that satisfy the inequality, once {@link #solve()} has run
+     * (null before).
+     */
+    RealSet getSolution();
 
     /**
-     * Solves the inequality
-     * @return the range of values that satisfy the inequality
+     * Solves the inequality, so that {@link #getSolution()} returns the values that satisfy it.
      */
     void solve();
 

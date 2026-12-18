@@ -5,9 +5,8 @@ import lombok.Getter;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 
-import java.util.Collections;
-import java.util.List;
 import java.util.logging.Logger;
 
 
@@ -22,7 +21,7 @@ public class LinearInequality implements Inequality {
     private InequalityType type;
     private PolynomialFunction leftSide;
     private PolynomialFunction rightSide;
-    private List<Range> solution;
+    private RealSet solution;
 
     public LinearInequality(final InequalityType type, final PolynomialFunction leftSide, final PolynomialFunction rightSide) {
         if (leftSide == null || rightSide == null) {
@@ -70,7 +69,7 @@ public class LinearInequality implements Inequality {
                 case NOT_EQUAL_TO -> 0 != constant;
                 case EQUAL_TO -> 0 == constant;
             };
-            this.solution = holds ? Collections.singletonList(Range.all()) : Collections.emptyList();
+            this.solution = holds ? RealSet.all() : RealSet.empty();
             return;
         }
 
@@ -81,12 +80,12 @@ public class LinearInequality implements Inequality {
                 ? InequalityType.reverse(this.type)
                 : this.type;
         this.solution = switch (solvedType) {
-            case LESS_THAN -> Collections.singletonList(Range.lessThan(bound));
-            case LESS_THAN_OR_EQUAL_TO -> Collections.singletonList(Range.atMost(bound));
-            case GREATER_THAN -> Collections.singletonList(Range.greaterThan(bound));
-            case GREATER_THAN_OR_EQUAL_TO -> Collections.singletonList(Range.atLeast(bound));
-            case NOT_EQUAL_TO -> Range.allExcept(bound);
-            case EQUAL_TO -> Collections.singletonList(Range.singleton(bound));
+            case LESS_THAN -> RealSet.of(Range.lessThan(bound));
+            case LESS_THAN_OR_EQUAL_TO -> RealSet.of(Range.atMost(bound));
+            case GREATER_THAN -> RealSet.of(Range.greaterThan(bound));
+            case GREATER_THAN_OR_EQUAL_TO -> RealSet.of(Range.atLeast(bound));
+            case NOT_EQUAL_TO -> RealSet.ofValues(bound).complement();
+            case EQUAL_TO -> RealSet.ofValues(bound);
         };
     }
 
