@@ -1,14 +1,20 @@
 package io.github.mjephter2.mathutils.sets;
 
+import java.math.BigInteger;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
+import java.util.Spliterator;
+import java.util.Spliterators;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 
 /**
  * An immutable finite set, such as {1, 2, 3} or {"a", "b"}.
@@ -26,10 +32,42 @@ public final class FiniteSet<T> implements Iterable<T> {
 
     private static final FiniteSet<?> EMPTY = new FiniteSet<>(new LinkedHashSet<>());
 
+    /**
+     * The most elements a set can have for {@link #powerSet()}: 2³⁰ subsets is the most a set can
+     * count, as its cardinality is an int. {@link #subsets()} has no limit.
+     */
+    public static final int MAX_POWER_SET_SOURCE_SIZE = 30;
+
     private final Set<T> elements;
+
+    /**
+     * The hash code, worked out once since the set cannot change.
+     */
+    private final int hash;
 
     private FiniteSet(final LinkedHashSet<T> elements) {
         this.elements = Collections.unmodifiableSet(elements);
+        int sum = 0;
+        for (final T element : elements) {
+            sum += mix(element.hashCode());
+        }
+        this.hash = sum;
+    }
+
+    /**
+     * Spreads the bits of a hash code (the final step of MurmurHash3). Summing the elements' own
+     * hash codes would give many sets the same total, such as every subset of a few small
+     * integers, and a set of such sets would then compare most of its elements with each other.
+     */
+    private static int mix(final int hashCode) {
+        // The offset keeps an element whose hash code is 0 from mixing to 0 and adding nothing.
+        int h = hashCode + 0x9e3779b9;
+        h ^= h >>> 16;
+        h *= 0x85ebca6b;
+        h ^= h >>> 13;
+        h *= 0xc2b2ae35;
+        h ^= h >>> 16;
+        return h;
     }
 
     /**
@@ -169,6 +207,178 @@ public final class FiniteSet<T> implements Iterable<T> {
     }
 
     /**
+     * The subsets of this set with exactly the given number of elements, the k-combinations of
+     * the set. There are n choose k of them. They come in lexicographic order of this set's
+     * elements: the subsets of size 2 of {a, b, c} are {a, b}, {a, c}, {b, c}.
+     * @param size - the number of elements in each subset, k
+     * @return the subsets, or the empty set when the size is larger than this set
+     * @throws IllegalArgumentException when the size is negative
+     * @throws IllegalStateException when there are more than Integer.MAX_VALUE such subsets;
+     *     {@link #subsets(int)} gives them one at a time instead
+     */
+    public FiniteSet<FiniteSet<T>> subsetsOfSize(final int size) {
+        requireSubsetSize(size);
+        if (binomialExceedsIntRange(this.cardinality(), size)) {
+            throw new IllegalStateException("A set of " + this.cardinality() + " elements has more than "
+                    + Integer.MAX_VALUE + " subsets of size " + size + "; use subsets(int) to go through them one at a time");
+        }
+        return collect(this.subsets(size));
+    }
+
+    /**
+     * The subsets of this set with exactly the given number of elements, made one at a time as
+     * the stream is read, in the order of {@link #subsetsOfSize}. There is no limit on the size
+     * of this set: only the subsets read are ever built.
+     * @param size - the number of elements in each subset, k
+     * @return the subsets; none when the size is larger than this set
+     * @throws IllegalArgumentException when the size is negative
+     */
+    public Stream<FiniteSet<T>> subsets(final int size) {
+        requireSubsetSize(size);
+        return streamOf(new SubsetIterator<>(new ArrayList<>(this.elements), size, size));
+    }
+
+    /**
+     * Every subset of this set, made one at a time as the stream is read, in the order of
+     * {@link #powerSet()}: by size, then as in {@link #subsetsOfSize}. There is no limit on the
+     * size of this set: only the subsets read are ever built, so
+     * {@code set.subsets().filter(...).findFirst()} works on a set of any size.
+     * @return the 2ⁿ subsets, from ∅ to this set
+     */
+    public Stream<FiniteSet<T>> subsets() {
+        return streamOf(new SubsetIterator<>(new ArrayList<>(this.elements), 0, this.cardinality()));
+    }
+
+    /**
+     * The number of subsets of this set, |𝒫(A)| = 2ⁿ, exact for a set of any size.
+     */
+    public BigInteger powerSetSize() {
+        return BigInteger.ONE.shiftLeft(this.cardinality());
+    }
+
+    /**
+     * The set of every subset of this set, 𝒫(A), from ∅ up to the set itself. A set of n elements
+     * has 2ⁿ subsets. They come in order of size, and in each size as in {@link #subsetsOfSize}:
+     * 𝒫({a, b}) is {∅, {a}, {b}, {a, b}}.
+     *
+     * <p>Every subset is built and held in memory, which suits sets of up to about 20 elements.
+     * For larger sets, {@link #subsets()} gives the subsets one at a time and
+     * {@link #powerSetSize()} counts them.
+     * @return the power set
+     * @throws IllegalStateException when this set has more than {@value #MAX_POWER_SET_SOURCE_SIZE}
+     *     elements, as the power set would have more than Integer.MAX_VALUE elements
+     */
+    public FiniteSet<FiniteSet<T>> powerSet() {
+        if (this.cardinality() > MAX_POWER_SET_SOURCE_SIZE) {
+            throw new IllegalStateException("The power set of a set of " + this.cardinality()
+                    + " elements has more than " + Integer.MAX_VALUE + " elements; use subsets() to go through them one at a time");
+        }
+        return collect(this.subsets());
+    }
+
+    private static void requireSubsetSize(final int size) {
+        if (size < 0) {
+            throw new IllegalArgumentException("A subset cannot have a negative size: " + size);
+        }
+    }
+
+    /**
+     * Whether n choose k is more than Integer.MAX_VALUE. The running value C(n − k + i, i) stays at
+     * most Integer.MAX_VALUE before each step, so its product with a number up to n fits in a long.
+     */
+    private static boolean binomialExceedsIntRange(final int n, final int k) {
+        if (k > n) {
+            return false;
+        }
+        final int steps = Math.min(k, n - k);
+        long count = 1;
+        for (int i = 1; i <= steps; i++) {
+            count = count * (n - steps + i) / i;
+            if (count > Integer.MAX_VALUE) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static <T> FiniteSet<FiniteSet<T>> collect(final Stream<FiniteSet<T>> subsets) {
+        final LinkedHashSet<FiniteSet<T>> result = new LinkedHashSet<>();
+        subsets.forEachOrdered(result::add);
+        return build(result);
+    }
+
+    private static <T> Stream<FiniteSet<T>> streamOf(final Iterator<FiniteSet<T>> iterator) {
+        return StreamSupport.stream(Spliterators.spliteratorUnknownSize(iterator,
+                Spliterator.ORDERED | Spliterator.DISTINCT | Spliterator.NONNULL | Spliterator.IMMUTABLE), false);
+    }
+
+    /**
+     * Goes through the subsets of a list of distinct elements with sizes from a first to a last
+     * size, size by size. Each subset is a set of increasing indices into the list, and the next
+     * one moves the rightmost index that can still move one step on and puts the ones after it
+     * right behind it.
+     */
+    private static final class SubsetIterator<T> implements Iterator<FiniteSet<T>> {
+
+        private final List<T> source;
+        private final int lastSize;
+        /**
+         * The indices of the next subset to give, or null when there are no more.
+         */
+        private int[] indices;
+
+        SubsetIterator(final List<T> source, final int firstSize, final int lastSize) {
+            this.source = source;
+            this.lastSize = Math.min(lastSize, source.size());
+            this.indices = firstSize <= this.lastSize ? firstIndices(firstSize) : null;
+        }
+
+        private static int[] firstIndices(final int size) {
+            final int[] first = new int[size];
+            for (int i = 0; i < size; i++) {
+                first[i] = i;
+            }
+            return first;
+        }
+
+        @Override
+        public boolean hasNext() {
+            return this.indices != null;
+        }
+
+        /**
+         * Only called by the stream after {@link #hasNext()} returned true.
+         */
+        @Override
+        public FiniteSet<T> next() {
+            final LinkedHashSet<T> subset = new LinkedHashSet<>();
+            for (final int index : this.indices) {
+                subset.add(this.source.get(index));
+            }
+            this.advance();
+            return build(subset);
+        }
+
+        private void advance() {
+            final int size = this.indices.length;
+            int position = size - 1;
+            while (position >= 0 && this.indices[position] == this.source.size() - size + position) {
+                position--;
+            }
+            if (position >= 0) {
+                this.indices[position]++;
+                for (int i = position + 1; i < size; i++) {
+                    this.indices[i] = this.indices[i - 1] + 1;
+                }
+            } else if (size < this.lastSize) {
+                this.indices = firstIndices(size + 1);
+            } else {
+                this.indices = null;
+            }
+        }
+    }
+
+    /**
      * Whether every element of this set is in the other set: A ⊆ B. The empty set is a subset of
      * every set, and every set is a subset of itself.
      */
@@ -234,9 +444,12 @@ public final class FiniteSet<T> implements Iterable<T> {
         return other instanceof FiniteSet<?> set && this.elements.equals(set.elements);
     }
 
+    /**
+     * Equal sets have equal hash codes, whatever the order of their elements.
+     */
     @Override
     public int hashCode() {
-        return this.elements.hashCode();
+        return this.hash;
     }
 
     /**
