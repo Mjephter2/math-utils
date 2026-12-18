@@ -1,0 +1,221 @@
+package io.github.mjephter2.mathutils.core;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.List;
+import java.util.stream.Collectors;
+
+/**
+ * An immutable set of real numbers: a union of intervals and single values, such as
+ * (-∞, 0) ∪ (0, ∞) or [0, 1) ∪ {2}. It is what a function's domain and range are made of.
+ *
+ * <p>The set is kept in one canonical form: its intervals are sorted, and no two of them overlap
+ * or meet at a bound either includes, so [0, 1) and [1, 2] are stored as [0, 2]. Two sets with
+ * the same values are therefore equal however they were built.
+ */
+public final class RealSet {
+
+    private static final RealSet EMPTY = new RealSet(List.of());
+    private static final RealSet ALL = new RealSet(List.of(Range.all()));
+
+    /**
+     * Sorted intervals that neither overlap nor touch at an included bound.
+     */
+    private final List<Range> intervals;
+
+    private RealSet(final List<Range> canonicalIntervals) {
+        this.intervals = List.copyOf(canonicalIntervals);
+    }
+
+    /**
+     * The set with no values.
+     */
+    public static RealSet empty() {
+        return EMPTY;
+    }
+
+    /**
+     * Every real number, (-∞, ∞).
+     */
+    public static RealSet all() {
+        return ALL;
+    }
+
+    /**
+     * The values in any of the given intervals.
+     * @param intervals - the intervals, in any order; they may overlap
+     * @return the union of the intervals
+     */
+    public static RealSet of(final Range... intervals) {
+        return of(Arrays.asList(intervals));
+    }
+
+    /**
+     * The values in any of the given intervals.
+     * @param intervals - the intervals, in any order; they may overlap
+     * @return the union of the intervals, or the empty set for no intervals
+     * @throws IllegalArgumentException when an interval is null
+     */
+    public static RealSet of(final Collection<Range> intervals) {
+        if (intervals.stream().anyMatch(interval -> interval == null)) {
+            throw new IllegalArgumentException("A RealSet cannot hold a null interval");
+        }
+        if (intervals.isEmpty()) {
+            return EMPTY;
+        }
+        return new RealSet(Range.union(new ArrayList<>(intervals)));
+    }
+
+    /**
+     * The set holding just the given values.
+     * @param values - finite values, in any order; repeats are ignored
+     * @return the set {values}, or the empty set for no values
+     * @throws IllegalArgumentException when a value is infinite or NaN
+     */
+    public static RealSet ofValues(final double... values) {
+        return of(Arrays.stream(values).mapToObj(Range::singleton).toList());
+    }
+
+    /**
+     * The intervals of this set, sorted, none overlapping or touching at an included bound.
+     * The list cannot be changed.
+     */
+    public List<Range> getIntervals() {
+        return this.intervals;
+    }
+
+    /**
+     * Whether this set has no values.
+     */
+    public boolean isEmpty() {
+        return this.intervals.isEmpty();
+    }
+
+    /**
+     * Whether this set is every real number.
+     */
+    public boolean isAll() {
+        return this.equals(ALL);
+    }
+
+    /**
+     * Whether the value is in this set. NaN and infinite values never are.
+     */
+    public boolean contains(final double value) {
+        return Double.isFinite(value) && this.intervals.stream().anyMatch(interval -> interval.includes(value));
+    }
+
+    /**
+     * Whether every value of the other set is in this set. The empty set is in every set.
+     */
+    public boolean containsAll(final RealSet other) {
+        return other.difference(this).isEmpty();
+    }
+
+    /**
+     * The values in this set, the other set, or both.
+     */
+    public RealSet union(final RealSet other) {
+        final List<Range> combined = new ArrayList<>(this.intervals);
+        combined.addAll(other.intervals);
+        return of(combined);
+    }
+
+    /**
+     * The values in both this set and the other set.
+     */
+    public RealSet intersection(final RealSet other) {
+        return new RealSet(Range.intersection(this.intervals, other.intervals));
+    }
+
+    /**
+     * The values in this set that are not in the other set.
+     */
+    public RealSet difference(final RealSet other) {
+        return this.intersection(other.complement());
+    }
+
+    /**
+     * The real numbers not in this set. The complement of the empty set is every real number,
+     * and the other way round.
+     */
+    public RealSet complement() {
+        final List<Range> gaps = new ArrayList<>();
+        double gapStart = Double.NEGATIVE_INFINITY;
+        boolean includeGapStart = false;
+        for (final Range interval : this.intervals) {
+            final double lower = interval.getLowerBound();
+            // Intervals are sorted and apart, so lower is never below gapStart. When they are equal,
+            // the gap is the single value there, and only when neither side includes it.
+            if (lower > gapStart || includeGapStart) {
+                gaps.add(new Range(gapStart, lower, includeGapStart, !interval.isIncludeLowerBound()));
+            }
+            gapStart = interval.getUpperBound();
+            includeGapStart = !interval.isIncludeUpperBound();
+        }
+        if (gapStart < Double.POSITIVE_INFINITY) {
+            gaps.add(new Range(gapStart, Double.POSITIVE_INFINITY, includeGapStart, false));
+        }
+        return new RealSet(gaps);
+    }
+
+    /**
+     * The least upper bound: the largest upper bound, whether or not it is included.
+     * [0, 1) ∪ {2} gives 2, and [0, ∞) gives +∞.
+     * @throws ArithmeticException when the set is empty
+     */
+    public double supremum() {
+        return Range.supremum(this.intervals);
+    }
+
+    /**
+     * The greatest lower bound: the smallest lower bound, whether or not it is included.
+     * (0, 1] gives 0, and (-∞, 0) gives -∞.
+     * @throws ArithmeticException when the set is empty
+     */
+    public double infimum() {
+        return Range.infimum(this.intervals);
+    }
+
+    /**
+     * Two sets are equal when they hold the same values.
+     */
+    @Override
+    public boolean equals(final Object other) {
+        return other instanceof RealSet set && this.intervals.equals(set.intervals);
+    }
+
+    @Override
+    public int hashCode() {
+        return this.intervals.hashCode();
+    }
+
+    /**
+     * The set in interval notation, such as "(-∞, 0) ∪ {1} ∪ [2, 3]", or "∅" when it is empty.
+     */
+    @Override
+    public String toString() {
+        if (this.intervals.isEmpty()) {
+            return "∅";
+        }
+        return this.intervals.stream().map(RealSet::print).collect(Collectors.joining(" ∪ "));
+    }
+
+    private static String print(final Range interval) {
+        if (interval.getLowerBound().equals(interval.getUpperBound())) {
+            return "{" + printBound(interval.getLowerBound()) + "}";
+        }
+        return (interval.isIncludeLowerBound() ? "[" : "(") + printBound(interval.getLowerBound()) + ", "
+                + printBound(interval.getUpperBound()) + (interval.isIncludeUpperBound() ? "]" : ")");
+    }
+
+    private static String printBound(final double bound) {
+        if (bound == Double.POSITIVE_INFINITY) {
+            return "∞";
+        } else if (bound == Double.NEGATIVE_INFINITY) {
+            return "-∞";
+        }
+        return Double.toString(bound + 0.0);
+    }
+}
