@@ -130,18 +130,11 @@ public class ExponentialExtremesTests {
     }
 
     @Test
-    void rangeEntirelyBeyondTheLargestDoubleCollapsesToInfinity() {
+    void rangeEntirelyBeyondTheLargestDoubleIsEverythingAboveIt() {
         // 2^(x² + 2000) and (1/2)^(-x² - 2000) are always at least 2^2000, more than a double
-        // holds, so both ends are ∞ and neither is included
-        final Range increasing = power(2, polynomial(1, 0, 2000)).getRange().get(0);
-        final Range decreasing = power(0.5, polynomial(-1, 0, -2000)).getRange().get(0);
-
-        for (final Range range : List.of(increasing, decreasing)) {
-            assertEquals(Double.POSITIVE_INFINITY, range.getLowerBound());
-            assertEquals(Double.POSITIVE_INFINITY, range.getUpperBound());
-            assertFalse(range.isIncludeLowerBound());
-            assertFalse(range.isIncludeUpperBound());
-        }
+        // holds, so the range is every value above the largest double
+        assertEquals(List.of(Range.greaterThan(Double.MAX_VALUE)), power(2, polynomial(1, 0, 2000)).getRange());
+        assertEquals(List.of(Range.greaterThan(Double.MAX_VALUE)), power(0.5, polynomial(-1, 0, -2000)).getRange());
     }
 
     @Test

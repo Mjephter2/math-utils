@@ -7,10 +7,12 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * A class representing a range of numbers
+ * An immutable interval of real numbers, such as [0, 1), (-∞, 2] or the single value [3, 3].
+ * Bounds are never null or NaN, the lower bound is never above the upper bound, an infinite bound
+ * is never included, and a range always holds at least one value.
  */
 @Getter
-public class Range implements Comparable {
+public final class Range implements Comparable<Range> {
 
     /**
      * The lower bound of the range
@@ -48,8 +50,15 @@ public class Range implements Comparable {
         }
     }
 
-    private boolean validatedBounds(final Double lowerBound, final Double uppperBound, final boolean includeLowerBound, final boolean includeUpperBound) {
-        return (!includeLowerBound || !lowerBound.isInfinite()) && (!includeUpperBound || !uppperBound.isInfinite());
+    private static boolean validatedBounds(final Double lowerBound, final Double upperBound, final boolean includeLowerBound, final boolean includeUpperBound) {
+        if (lowerBound == null || upperBound == null || lowerBound.isNaN() || upperBound.isNaN()) {
+            return false;
+        }
+        if ((includeLowerBound && lowerBound.isInfinite()) || (includeUpperBound && upperBound.isInfinite())) {
+            return false;
+        }
+        final int comparison = Double.compare(lowerBound + 0.0, upperBound + 0.0);
+        return comparison < 0 || (comparison == 0 && includeLowerBound && includeUpperBound);
     }
 
     /**
@@ -139,16 +148,22 @@ public class Range implements Comparable {
      * Excludes a single value from a range.
      * @param exceptedValue - the value to exclude
      * @param range - the range to exclude the value from
-     * @return a list of two ranges that excludes the value
+     * @return the parts of the range below and above the value, leaving out a part that would
+     *       hold no value (so [0, 1] except 0 is (0, 1], and [1, 1] except 1 is empty), or the
+     *       range itself when it does not include the value
      */
     public static List<Range> rangeExcept(final Double exceptedValue, final Range range) {
         if (exceptedValue.isInfinite() || exceptedValue.isNaN()) {
             throw new IllegalArgumentException("Value to except cannot be infinite or invalid");
         } else if (range.includes(exceptedValue)) {
-            return List.of(
-                    new Range(range.getLowerBound(), exceptedValue, range.isIncludeLowerBound(), false),
-                    new Range(exceptedValue, range.getUpperBound(), false, range.isIncludeUpperBound())
-            );
+            final List<Range> parts = new ArrayList<>(2);
+            if (compareBounds(range.getLowerBound(), exceptedValue) < 0) {
+                parts.add(new Range(range.getLowerBound(), exceptedValue, range.isIncludeLowerBound(), false));
+            }
+            if (compareBounds(exceptedValue, range.getUpperBound()) < 0) {
+                parts.add(new Range(exceptedValue, range.getUpperBound(), false, range.isIncludeUpperBound()));
+            }
+            return List.copyOf(parts);
         } else {
             return List.of(range);
         }
@@ -495,11 +510,8 @@ public class Range implements Comparable {
      * included upper bound first. Bounds compare by value, so -0.0 and 0.0 are the same bound.
      */
     @Override
-    public int compareTo(final Object o) {
-        if (this == o) return 0;
-        if (!(o instanceof Range other)) {
-            throw new IllegalArgumentException("Cannot compare Range to different class " + o.getClass().getName());
-        }
+    public int compareTo(final Range other) {
+        if (this == other) return 0;
 
         final int byLower = compareBounds(this.lowerBound, other.lowerBound);
         if (byLower != 0) {
@@ -551,7 +563,7 @@ public class Range implements Comparable {
      */
     @Override
     public boolean equals(final Object other) {
-        return  other instanceof Range && this.compareTo(other) == 0;
+        return other instanceof Range range && this.compareTo(range) == 0;
     }
 
     /**
@@ -574,13 +586,6 @@ public class Range implements Comparable {
         if (merged.size() == 1) {
             return merged;
         }
-        return List.of(this.deepCopy(), other.deepCopy());
-    }
-
-    /**
-     * Returns a deep copy of this range
-     */
-    public Range deepCopy() {
-        return new Range(this.lowerBound, this.upperBound, this.includeLowerBound, this.includeUpperBound);
+        return List.of(this, other);
     }
 }
