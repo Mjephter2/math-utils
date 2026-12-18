@@ -10,6 +10,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.logari
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NonNull;
@@ -69,7 +70,7 @@ public class ArcTangentFunction implements Function {
 
     /** The inner function's domain, since arctan is defined for every real number. */
     @Override
-    public List<Range> getDomain() {
+    public RealSet getDomain() {
         return this.innerFunction.getDomain();
     }
 
@@ -79,12 +80,12 @@ public class ArcTangentFunction implements Function {
      * never reaches, so it is left out: arctan x gives (-π/2, π/2), and arctan(x²) gives [0, π/2).
      */
     @Override
-    public List<Range> getRange() {
+    public RealSet getRange() {
         final List<Range> values = new ArrayList<>();
-        for (final Range range : this.innerFunction.getRange()) {
+        for (final Range range : this.innerFunction.getRange().getIntervals()) {
             values.add(map(range));
         }
-        return Range.union(values);
+        return RealSet.of(values);
     }
 
     /** arctan is increasing, so it maps a range bound to bound; ±∞ bounds are never included. */

@@ -9,6 +9,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radica
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -66,7 +67,8 @@ public class CombinationRangeTests {
         return ComplexFunction.builder().funcName("s").varName("x").functions(List.of(terms)).build();
     }
 
-    private static void assertRanges(final List<Range> expected, final List<Range> actual) {
+    private static void assertRanges(final List<Range> expected, final RealSet values) {
+        final List<Range> actual = values.getIntervals();
         assertEquals(expected.size(), actual.size(), "ranges: " + actual);
         for (int i = 0; i < expected.size(); i++) {
             assertEquals(expected.get(i).getLowerBound(), actual.get(i).getLowerBound(), DELTA, "lower bound of " + actual);

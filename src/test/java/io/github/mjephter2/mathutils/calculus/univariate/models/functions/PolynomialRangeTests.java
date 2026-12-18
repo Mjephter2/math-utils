@@ -3,6 +3,7 @@ package io.github.mjephter2.mathutils.calculus.univariate.models.functions;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +34,7 @@ public class PolynomialRangeTests {
     }
 
     private static void assertRange(final Range expected, final PolynomialFunction p) {
-        final List<Range> range = p.getRange();
+        final List<Range> range = p.getRange().getIntervals();
         assertEquals(1, range.size(), "range of " + p + ": " + range);
         assertEquals(expected.getLowerBound(), range.get(0).getLowerBound(), DELTA, "range of " + p);
         assertEquals(expected.getUpperBound(), range.get(0).getUpperBound(), DELTA, "range of " + p);
@@ -46,22 +47,22 @@ public class PolynomialRangeTests {
 
         @Test
         void constantIsASingleValue() {
-            assertEquals(List.of(Range.singleton(5.0)), polynomial(5).getRange());
-            assertEquals(List.of(Range.singleton(-2.5)), polynomial(-2.5).getRange());
+            assertEquals(RealSet.of(Range.singleton(5.0)), polynomial(5).getRange());
+            assertEquals(RealSet.of(Range.singleton(-2.5)), polynomial(-2.5).getRange());
         }
 
         @Test
         void zeroPolynomialIsZero() {
-            assertEquals(List.of(Range.singleton(0.0)), polynomial().getRange());
+            assertEquals(RealSet.of(Range.singleton(0.0)), polynomial().getRange());
         }
 
         @Test
         void oddDegreeTakesEveryValue() {
             // x, -3x + 1, x³ - x, -x⁵ + 4x²
-            assertEquals(List.of(Range.all()), polynomial(1, 0).getRange());
-            assertEquals(List.of(Range.all()), polynomial(-3, 1).getRange());
-            assertEquals(List.of(Range.all()), polynomial(1, 0, -1, 0).getRange());
-            assertEquals(List.of(Range.all()), polynomial(-1, 0, 0, 4, 0, 0).getRange());
+            assertEquals(RealSet.of(Range.all()), polynomial(1, 0).getRange());
+            assertEquals(RealSet.of(Range.all()), polynomial(-3, 1).getRange());
+            assertEquals(RealSet.of(Range.all()), polynomial(1, 0, -1, 0).getRange());
+            assertEquals(RealSet.of(Range.all()), polynomial(-1, 0, 0, 4, 0, 0).getRange());
         }
 
         @Test
@@ -87,7 +88,7 @@ public class PolynomialRangeTests {
         void quarticWithUnequalMinima() {
             // x⁴ - 2x² + x: the lower of its two minima, near x = -1.10716 (checked with numpy.roots)
             final PolynomialFunction p = polynomial(1, 0, -2, 1, 0);
-            final double lowest = p.getRange().get(0).getLowerBound();
+            final double lowest = p.getRange().getIntervals().get(0).getLowerBound();
             assertEquals(-2.0561728852, lowest, 1e-9);
             assertEquals(lowest, p.evaluate(-1.1071598716887687), 1e-12);
         }

@@ -7,11 +7,11 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedList;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -44,9 +44,9 @@ public class ExponentialDomainTests {
         @Test
         void polynomialExponentIsDefinedEverywhere() {
             // e^x, 2^(2x² + x) and (1/2)^(-x): negative x is fine, unlike the old [0, ∞)
-            assertEquals(List.of(Range.all()), power(Math.E, polynomial(1, 0)).getDomain());
-            assertEquals(List.of(Range.all()), power(2, polynomial(2, 1, 0)).getDomain());
-            assertEquals(List.of(Range.all()), power(0.5, polynomial(-1, 0)).getDomain());
+            assertEquals(RealSet.of(Range.all()), power(Math.E, polynomial(1, 0)).getDomain());
+            assertEquals(RealSet.of(Range.all()), power(2, polynomial(2, 1, 0)).getDomain());
+            assertEquals(RealSet.of(Range.all()), power(0.5, polynomial(-1, 0)).getDomain());
         }
 
         @Test
@@ -57,28 +57,28 @@ public class ExponentialDomainTests {
 
         @Test
         void baseOneIsDefinedEverywhere() {
-            assertEquals(List.of(Range.all()), power(1, polynomial(1, 0)).getDomain());
+            assertEquals(RealSet.of(Range.all()), power(1, polynomial(1, 0)).getDomain());
         }
 
         @Test
         void constantExponentIsDefinedEverywhere() {
-            assertEquals(List.of(Range.all()),
+            assertEquals(RealSet.of(Range.all()),
                     power(3, ConstantFunction.builder().funcName("c").value(2).build()).getDomain());
         }
 
         @Test
         void squareRootExponentKeepsItsDomain() {
             // e^√x on [0, ∞), e^√(4 - x) on (-∞, 4]
-            assertEquals(List.of(Range.atLeast(0)),
+            assertEquals(RealSet.of(Range.atLeast(0)),
                     power(Math.E, new SquareRootFunction("r", "x", polynomial(1, 0))).getDomain());
-            assertEquals(List.of(Range.atMost(4)),
+            assertEquals(RealSet.of(Range.atMost(4)),
                     power(Math.E, new SquareRootFunction("r", "x", polynomial(-1, 4))).getDomain());
         }
 
         @Test
         void logExponentKeepsItsDomain() {
             // 2^(ln x) on (0, ∞)
-            assertEquals(List.of(Range.greaterThan(0)),
+            assertEquals(RealSet.of(Range.greaterThan(0)),
                     power(2, new NaturalLogFunction("l", "x", polynomial(1, 0))).getDomain());
         }
 
@@ -88,7 +88,7 @@ public class ExponentialDomainTests {
             final RationalFunction oneOverX = RationalFunction.builder().funcName("q").varName("x")
                     .numerator(ConstantFunction.builder().funcName("c").value(1).build())
                     .denominator(polynomial(1, 0)).build();
-            assertEquals(Range.allExcept(0.0), power(Math.E, oneOverX).getDomain());
+            assertEquals(RealSet.of(Range.allExcept(0.0)), power(Math.E, oneOverX).getDomain());
         }
     }
 

@@ -7,6 +7,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radicals.RadicalFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -39,7 +40,7 @@ public class RadicalRangeTests {
     }
 
     private static void assertRange(final Range expected, final Function f) {
-        final List<Range> range = f.getRange();
+        final List<Range> range = f.getRange().getIntervals();
         assertEquals(1, range.size(), "range: " + range);
         assertEquals(expected.getLowerBound(), range.get(0).getLowerBound(), DELTA, "lower bound");
         assertEquals(expected.getUpperBound(), range.get(0).getUpperBound(), DELTA, "upper bound");
@@ -80,14 +81,14 @@ public class RadicalRangeTests {
         @Test
         void bodyThatIsAlwaysNegativeGivesNothing() {
             // √(-x² - 1): no x is allowed
-            assertEquals(List.of(), new SquareRootFunction("r", "x", polynomial(-1, 0, -1)).getRange());
+            assertEquals(RealSet.empty(), new SquareRootFunction("r", "x", polynomial(-1, 0, -1)).getRange());
         }
 
         @Test
         void constantBody() {
             // √9 = 3, and √-4 has no value
             assertRange(Range.singleton(3.0), new SquareRootFunction("r", "x", polynomial(9)));
-            assertEquals(List.of(), new SquareRootFunction("r", "x", polynomial(-4)).getRange());
+            assertEquals(RealSet.empty(), new SquareRootFunction("r", "x", polynomial(-4)).getRange());
         }
 
         @Test
@@ -95,7 +96,7 @@ public class RadicalRangeTests {
             // √(e^x): e^x takes (0, ∞), so (0, ∞)
             final ExponentialFunction ex = ExponentialFunction.builder().funcName("e").varName("x")
                     .base(Math.E).exponent(polynomial(1, 0)).build();
-            assertEquals(List.of(Range.greaterThan(0)), new SquareRootFunction("r", "x", ex).getRange());
+            assertEquals(RealSet.of(Range.greaterThan(0)), new SquareRootFunction("r", "x", ex).getRange());
         }
 
         @Test
@@ -111,8 +112,8 @@ public class RadicalRangeTests {
 
         @Test
         void linearBodyTakesEveryValue() {
-            assertEquals(List.of(Range.all()), root(3, polynomial(1, 0)).getRange());
-            assertEquals(List.of(Range.all()), root(5, polynomial(-2, 7)).getRange());
+            assertEquals(RealSet.of(Range.all()), root(3, polynomial(1, 0)).getRange());
+            assertEquals(RealSet.of(Range.all()), root(5, polynomial(-2, 7)).getRange());
         }
 
         @Test
@@ -138,7 +139,7 @@ public class RadicalRangeTests {
             // ∛(e^x): (0, ∞)
             final ExponentialFunction ex = ExponentialFunction.builder().funcName("e").varName("x")
                     .base(Math.E).exponent(polynomial(1, 0)).build();
-            assertEquals(List.of(Range.greaterThan(0)), root(3, ex).getRange());
+            assertEquals(RealSet.of(Range.greaterThan(0)), root(3, ex).getRange());
         }
     }
 

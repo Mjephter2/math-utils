@@ -119,7 +119,7 @@ public class PolynomialRemainingCasesTests {
     @Test
     void rangeRightOfTheCriticalPoint() {
         // x² on [1, 3]: the critical point 0 is outside, so the values run from 1 to 9
-        final List<Range> range = polynomial(1, 0, 0).getRange(new Range(1.0, 3.0, true, true));
+        final List<Range> range = polynomial(1, 0, 0).getRange(new Range(1.0, 3.0, true, true)).getIntervals();
 
         assertEquals(1, range.size());
         assertEquals(1, range.get(0).getLowerBound(), DELTA);
@@ -137,7 +137,7 @@ public class PolynomialRemainingCasesTests {
     @Test
     void rangeLeftOfTheCriticalPoint() {
         // x² on [-3, -1]: the critical point 0 is outside, so the values run from 1 to 9
-        final List<Range> range = polynomial(1, 0, 0).getRange(new Range(-3.0, -1.0, true, true));
+        final List<Range> range = polynomial(1, 0, 0).getRange(new Range(-3.0, -1.0, true, true)).getIntervals();
 
         assertEquals(1, range.size());
         assertEquals(1, range.get(0).getLowerBound(), DELTA);

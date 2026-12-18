@@ -6,6 +6,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigon
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -36,8 +37,8 @@ public class TrigonometricRemainingCasesTests {
     private static Function angles(final Range range) {
         return new PolynomialFunction(new LinkedList<>(List.of(new PolynomialTerm(1, "x", 1))), "g", "x") {
             @Override
-            public List<Range> getRange() {
-                return List.of(range);
+            public RealSet getRange() {
+                return RealSet.of(range);
             }
         };
     }
@@ -118,7 +119,7 @@ public class TrigonometricRemainingCasesTests {
         void sineRangeStartingJustBelowAPeakCountsThePeakOnce() {
             // the peak π/2 is within rounding of the lower bound, so it is the bound's own value
             final double lower = Math.nextDown(Math.PI / 2);
-            final List<Range> range = trig(SINE, angles(Range.closed(lower, 2))).getRange();
+            final List<Range> range = trig(SINE, angles(Range.closed(lower, 2))).getRange().getIntervals();
             assertEquals(1, range.size());
             assertEquals(Math.sin(2), range.get(0).getLowerBound(), DELTA);
             assertEquals(1.0, range.get(0).getUpperBound(), DELTA);
@@ -127,7 +128,7 @@ public class TrigonometricRemainingCasesTests {
 
         @Test
         void cosineRangeStartingAtATurningPoint() {
-            final List<Range> range = trig(COSINE, angles(Range.open(0, 1))).getRange();
+            final List<Range> range = trig(COSINE, angles(Range.open(0, 1))).getRange().getIntervals();
             assertEquals(1, range.size());
             assertEquals(Math.cos(1), range.get(0).getLowerBound(), DELTA);
             assertEquals(1.0, range.get(0).getUpperBound(), DELTA);
@@ -137,7 +138,7 @@ public class TrigonometricRemainingCasesTests {
         @Test
         void secantWhereCosineIsNegativeStaysNegative() {
             // cos runs over [-1, cos(π - 0.5)] around π, all negative, so sec stays in one negative range
-            final List<Range> range = trig(SECANT, angles(Range.closed(Math.PI - 0.5, Math.PI + 0.5))).getRange();
+            final List<Range> range = trig(SECANT, angles(Range.closed(Math.PI - 0.5, Math.PI + 0.5))).getRange().getIntervals();
             assertEquals(1, range.size());
             assertEquals(1 / Math.cos(Math.PI - 0.5), range.get(0).getLowerBound(), DELTA);
             assertEquals(-1.0, range.get(0).getUpperBound(), DELTA);
@@ -185,7 +186,7 @@ public class TrigonometricRemainingCasesTests {
         void rangeOverAClosedRangeKeepsBothBounds() {
             final ArcTangentFunction f = ArcTangentFunction.builder().funcName("a").varName("x")
                     .innerFunction(angles(Range.closed(-1, 1))).build();
-            assertEquals(List.of(Range.closed(-Math.PI / 4, Math.PI / 4)), f.getRange());
+            assertEquals(RealSet.of(Range.closed(-Math.PI / 4, Math.PI / 4)), f.getRange());
         }
     }
 }

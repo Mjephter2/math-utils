@@ -6,6 +6,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -39,7 +40,7 @@ public class ExponentialRangeTests {
     }
 
     private static void assertRange(final Range expected, final Function f) {
-        final List<Range> range = f.getRange();
+        final List<Range> range = f.getRange().getIntervals();
         assertEquals(1, range.size(), "range: " + range);
         assertEquals(expected.getLowerBound(), range.get(0).getLowerBound(), DELTA, "lower bound");
         assertEquals(expected.getUpperBound(), range.get(0).getUpperBound(), DELTA, "upper bound");
@@ -53,8 +54,8 @@ public class ExponentialRangeTests {
         @Test
         void linearExponentGivesAllPositiveNumbers() {
             // e^x and 2^(3x - 1) take every value in (0, ∞), never 0
-            assertEquals(List.of(Range.greaterThan(0)), power(Math.E, polynomial(1, 0)).getRange());
-            assertEquals(List.of(Range.greaterThan(0)), power(2, polynomial(3, -1)).getRange());
+            assertEquals(RealSet.of(Range.greaterThan(0)), power(Math.E, polynomial(1, 0)).getRange());
+            assertEquals(RealSet.of(Range.greaterThan(0)), power(2, polynomial(3, -1)).getRange());
         }
 
         @Test
@@ -78,7 +79,7 @@ public class ExponentialRangeTests {
         @Test
         void logExponentGivesAllPositiveNumbers() {
             // 2^(ln x): ln x takes every value
-            assertEquals(List.of(Range.greaterThan(0)),
+            assertEquals(RealSet.of(Range.greaterThan(0)),
                     power(2, new NaturalLogFunction("l", "x", polynomial(1, 0))).getRange());
         }
 
@@ -94,7 +95,7 @@ public class ExponentialRangeTests {
 
         @Test
         void linearExponentGivesAllPositiveNumbers() {
-            assertEquals(List.of(Range.greaterThan(0)), power(0.5, polynomial(1, 0)).getRange());
+            assertEquals(RealSet.of(Range.greaterThan(0)), power(0.5, polynomial(1, 0)).getRange());
         }
 
         @Test
@@ -121,7 +122,7 @@ public class ExponentialRangeTests {
 
         @Test
         void baseOneIsAlwaysOne() {
-            assertEquals(List.of(Range.singleton(1.0)), power(1, polynomial(1, 0)).getRange());
+            assertEquals(RealSet.of(Range.singleton(1.0)), power(1, polynomial(1, 0)).getRange());
         }
 
         @Test

@@ -44,7 +44,7 @@ public class GeneralEquation implements Equation {
         // Both sides equal: any value where they are defined is a solution
         if (this.leftSide.equals(this.rightSide)) {
             final HashMap<Range, Integer> everywhere = new HashMap<>();
-            this.leftSide.getDomain().forEach(range -> everywhere.put(range, -1));
+            this.leftSide.getDomain().getIntervals().forEach(range -> everywhere.put(range, -1));
             this.solutions = everywhere;
             return;
         }

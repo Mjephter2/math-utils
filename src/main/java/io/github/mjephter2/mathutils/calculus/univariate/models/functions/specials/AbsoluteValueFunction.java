@@ -8,11 +8,11 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combin
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericExtremes;
 
 import java.util.LinkedList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import lombok.Builder;
 import lombok.Getter;
@@ -48,13 +48,13 @@ public final class AbsoluteValueFunction implements Function {
     }
 
     @Override
-    public List<Range> getDomain() {
+    public RealSet getDomain() {
         return this.innerFunction.getDomain();
     }
 
     @Override
-    public List<Range> getRange() {
-        return this.innerFunction.getRange().stream().map(Range::abs).collect(Collectors.toList());
+    public RealSet getRange() {
+        return RealSet.of(this.innerFunction.getRange().getIntervals().stream().map(Range::abs).toList());
     }
 
     @Override
@@ -164,7 +164,7 @@ public final class AbsoluteValueFunction implements Function {
      */
     @Override
     public double getMaxValue() {
-        return Range.supremum(this.getRange());
+        return this.getRange().supremum();
     }
 
     /**
@@ -184,7 +184,7 @@ public final class AbsoluteValueFunction implements Function {
      */
     @Override
     public double getMinValue() {
-        return Range.infimum(this.getRange());
+        return this.getRange().infimum();
     }
 
     /**

@@ -90,7 +90,7 @@ public class RationalRemainingCasesTests {
         @Test
         void zeroAtTheIncludedUpperEndOfTheNumeratorDomain() {
             // √(-x) / x: √(-x) is defined on (-∞, 0], and x = 0 is removed
-            final List<Range> domain = ratio(new SquareRootFunction("r", "x", polynomial(-1, 0)), polynomial(1, 0)).getDomain();
+            final List<Range> domain = ratio(new SquareRootFunction("r", "x", polynomial(-1, 0)), polynomial(1, 0)).getDomain().getIntervals();
 
             assertEquals(1, domain.size(), "domain: " + domain);
             assertRange(new Range(Double.NEGATIVE_INFINITY, 0.0, false, false), domain.get(0));
@@ -99,7 +99,7 @@ public class RationalRemainingCasesTests {
         @Test
         void zeroAtTheIncludedLowerEndOfTheNumeratorDomain() {
             // √x / x: √x is defined on [0, ∞), and x = 0 is removed
-            final List<Range> domain = ratio(new SquareRootFunction("r", "x", polynomial(1, 0)), polynomial(1, 0)).getDomain();
+            final List<Range> domain = ratio(new SquareRootFunction("r", "x", polynomial(1, 0)), polynomial(1, 0)).getDomain().getIntervals();
 
             assertEquals(1, domain.size(), "domain: " + domain);
             assertRange(new Range(0.0, Double.POSITIVE_INFINITY, false, false), domain.get(0));
@@ -112,7 +112,7 @@ public class RationalRemainingCasesTests {
                     new CompositeFunction("a", List.of(new SquareRootFunction("r", "x", polynomial(1, 0)))),
                     new CompositeFunction("b", List.of(new SquareRootFunction("r", "x", polynomial(-1, 0))))), false);
 
-            final List<Range> domain = ratio(numerator, polynomial(1, -1)).getDomain();
+            final List<Range> domain = ratio(numerator, polynomial(1, -1)).getDomain().getIntervals();
 
             assertEquals(1, domain.size(), "domain: " + domain);
             assertRange(Range.singleton(0.0), domain.get(0));
@@ -125,7 +125,7 @@ public class RationalRemainingCasesTests {
         @Test
         void turningPointsReachTheirValues() {
             // x² / (x - 1): a maximum of 0 at x = 0 and a minimum of 4 at x = 2
-            final List<Range> range = ratio(polynomial(1, 0, 0), polynomial(1, -1)).getRange();
+            final List<Range> range = ratio(polynomial(1, 0, 0), polynomial(1, -1)).getRange().getIntervals();
 
             assertEquals(2, range.size(), "range: " + range);
             assertRange(new Range(Double.NEGATIVE_INFINITY, 0.0, false, true), range.get(0));
@@ -135,7 +135,7 @@ public class RationalRemainingCasesTests {
         @Test
         void negatedTurningPointsReachTheirValues() {
             // -x² / (x - 1): a minimum of 0 at x = 0 and a maximum of -4 at x = 2
-            final List<Range> range = ratio(polynomial(-1, 0, 0), polynomial(1, -1)).getRange();
+            final List<Range> range = ratio(polynomial(-1, 0, 0), polynomial(1, -1)).getRange().getIntervals();
 
             assertEquals(2, range.size(), "range: " + range);
             assertRange(new Range(Double.NEGATIVE_INFINITY, -4.0, false, true), range.get(0));

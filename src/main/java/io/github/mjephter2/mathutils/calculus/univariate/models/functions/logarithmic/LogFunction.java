@@ -11,6 +11,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.GeneralInequality;
 import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.InequalityType;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericExtremes;
 
 import lombok.Builder;
@@ -55,14 +56,14 @@ public class LogFunction implements Function {
     }
 
     @Override
-    public List<Range> getDomain() {
+    public RealSet getDomain() {
         final GeneralInequality inequality = GeneralInequality.builder()
                 .type(InequalityType.GREATER_THAN)
                 .leftSide(body)
                 .rightSide(new PolynomialFunction(new LinkedList<>(), this.funcName + "body", this.varName))
                 .build();
         inequality.solve();
-        return inequality.getSolution();
+        return RealSet.of(inequality.getSolution());
     }
 
     /**
@@ -72,14 +73,14 @@ public class LogFunction implements Function {
      * @throws UnsupportedOperationException when the base is not positive or is 1
      */
     @Override
-    public List<Range> getRange() {
+    public RealSet getRange() {
         if (!(this.base > 0) || this.base == 1) {
             throw new UnsupportedOperationException("A logarithm needs a positive base other than 1, not " + this.base);
         }
         final boolean increasing = this.base > 1;
-        final List<Range> positiveValues = Range.intersection(this.body.getRange(), List.of(Range.greaterThan(0)));
+        final RealSet positiveValues = this.body.getRange().intersection(RealSet.of(Range.greaterThan(0)));
         final List<Range> values = new ArrayList<>();
-        for (final Range range : positiveValues) {
+        for (final Range range : positiveValues.getIntervals()) {
             final double low = Math.log(range.getLowerBound()) / Math.log(this.base) + 0.0;
             final double high = Math.log(range.getUpperBound()) / Math.log(this.base) + 0.0;
             // An included bound is finite and above 0 (Range never includes ±∞, and 0 is cut off),
@@ -88,7 +89,7 @@ public class LogFunction implements Function {
                     ? new Range(low, high, range.isIncludeLowerBound(), range.isIncludeUpperBound())
                     : new Range(high, low, range.isIncludeUpperBound(), range.isIncludeLowerBound()));
         }
-        return Range.union(values);
+        return RealSet.of(values);
     }
 
     @Override
@@ -214,7 +215,7 @@ public class LogFunction implements Function {
      */
     @Override
     public double getMaxValue() {
-        return Range.supremum(this.getRange());
+        return this.getRange().supremum();
     }
 
     /**
@@ -235,7 +236,7 @@ public class LogFunction implements Function {
      */
     @Override
     public double getMinValue() {
-        return Range.infimum(this.getRange());
+        return this.getRange().infimum();
     }
 
     /**

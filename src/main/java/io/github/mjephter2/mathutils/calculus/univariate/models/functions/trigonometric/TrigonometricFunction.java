@@ -9,6 +9,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.logari
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 
@@ -55,11 +56,11 @@ public class TrigonometricFunction implements Function {
     /**
      * The inner function's domain. For tan and sec (asymptotes where cos g(x) = 0) and for
      * cot and csc (where sin g(x) = 0) the asymptote points are not removed: there can be
-     * infinitely many of them, which a list of ranges cannot hold, and {@link #evaluate}
+     * infinitely many of them, which a RealSet cannot hold, and {@link #evaluate}
      * returns the limit from the right (±∞) at those points instead of failing.
      */
     @Override
-    public List<Range> getDomain() {
+    public RealSet getDomain() {
         return this.innerFunction.getDomain();
     }
 
@@ -72,12 +73,12 @@ public class TrigonometricFunction implements Function {
      * The ±∞ that {@link #evaluate} returns at an asymptote is not a real value, so it is left out.
      */
     @Override
-    public List<Range> getRange() {
+    public RealSet getRange() {
         final List<Range> values = new ArrayList<>();
-        for (final Range angles : this.innerFunction.getRange()) {
+        for (final Range angles : this.innerFunction.getRange().getIntervals()) {
             values.addAll(this.valuesOver(angles));
         }
-        return Range.union(values);
+        return RealSet.of(values);
     }
 
     /** The values this function takes for the angles in one range. */
@@ -452,7 +453,7 @@ public class TrigonometricFunction implements Function {
      */
     @Override
     public double getMaxValue() {
-        return highest(this.getRange());
+        return highest(this.getRange().getIntervals());
     }
 
     /**
@@ -474,7 +475,7 @@ public class TrigonometricFunction implements Function {
      */
     @Override
     public double getMinValue() {
-        return lowest(this.getRange());
+        return lowest(this.getRange().getIntervals());
     }
 
     /**
@@ -495,7 +496,7 @@ public class TrigonometricFunction implements Function {
         if (this.innerFunction instanceof ConstantFunction) {
             angles = List.of(Range.singleton(this.innerFunction.evaluate()));
         } else if (this.innerFunction instanceof PolynomialFunction polynomial) {
-            angles = polynomial.getRange(range);
+            angles = polynomial.getRange(range).getIntervals();
         } else {
             throw new UnsupportedOperationException("The maximum and minimum of a trigonometric function over a range "
                     + "are only implemented for a polynomial or constant inner function: " + this.printFunc());

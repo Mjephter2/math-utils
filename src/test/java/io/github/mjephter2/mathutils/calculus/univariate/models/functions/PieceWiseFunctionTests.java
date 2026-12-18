@@ -34,12 +34,12 @@ public class PieceWiseFunctionTests {
     @Test
     public void domainTests() {
         final PieceWiseFunction func = new PieceWiseFunction("f", "x", this.funcToRangeSample());
-//        final Range funcDomain = func.getDomain().get(0);
+//        final Range funcDomain = func.getDomain().getIntervals().get(0);
 //        assertEquals(Range.all(), funcDomain);
 
         final PieceWiseFunction func2 = new PieceWiseFunction("f", "x", this.funcToRangeSample2());
 
-//        final Range funcDomain2 = func2.getDomain().get(0);
+//        final Range funcDomain2 = func2.getDomain().getIntervals().get(0);
         // The following test should not succeed. We need to rethink the domain method for PieceWiseFunction
 //        assertEquals(Range.all(), funcDomain2);
     }

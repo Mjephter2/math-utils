@@ -226,27 +226,27 @@ public class PolynomialInequalitySolveTests {
         void squareRootOfAQuadratic() {
             // √(x² - 4) needs x² - 4 ≥ 0
             assertRanges(List.of(Range.atMost(-2), Range.atLeast(2)),
-                    new SquareRootFunction("r", "x", polynomial(1, 0, -4)).getDomain());
+                    new SquareRootFunction("r", "x", polynomial(1, 0, -4)).getDomain().getIntervals());
         }
 
         @Test
         void squareRootOfADownwardQuadratic() {
             // √(4 - x²) needs 4 - x² ≥ 0
             assertRanges(List.of(Range.closed(-2, 2)),
-                    new SquareRootFunction("r", "x", polynomial(-1, 0, 4)).getDomain());
+                    new SquareRootFunction("r", "x", polynomial(-1, 0, 4)).getDomain().getIntervals());
         }
 
         @Test
         void logOfAPositiveQuadratic() {
             // ln(x² + 1) needs x² + 1 > 0, which holds everywhere
-            assertRanges(List.of(Range.all()), new NaturalLogFunction("l", "x", polynomial(1, 0, 1)).getDomain());
+            assertRanges(List.of(Range.all()), new NaturalLogFunction("l", "x", polynomial(1, 0, 1)).getDomain().getIntervals());
         }
 
         @Test
         void logOfXSquared() {
             // ln(x²) needs x² > 0: every x except 0
             assertRanges(List.of(Range.lessThan(0), Range.greaterThan(0)),
-                    new NaturalLogFunction("l", "x", polynomial(1, 0, 0)).getDomain());
+                    new NaturalLogFunction("l", "x", polynomial(1, 0, 0)).getDomain().getIntervals());
         }
     }
 }

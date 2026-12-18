@@ -5,6 +5,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -219,13 +220,13 @@ public class LinearInequalitySolveTests {
 
         @Test
         void naturalLogOfXIsDefinedForPositiveX() {
-            assertEquals(List.of(Range.greaterThan(0)), new NaturalLogFunction("l", "x", polynomial(1, 0)).getDomain());
+            assertEquals(RealSet.of(Range.greaterThan(0)), new NaturalLogFunction("l", "x", polynomial(1, 0)).getDomain());
         }
 
         @Test
         void naturalLogOfALinearBody() {
             // ln(3 - x) for x < 3
-            assertEquals(List.of(Range.lessThan(3)), new NaturalLogFunction("l", "x", polynomial(-1, 3)).getDomain());
+            assertEquals(RealSet.of(Range.lessThan(3)), new NaturalLogFunction("l", "x", polynomial(-1, 3)).getDomain());
         }
 
         @Test
@@ -238,7 +239,7 @@ public class LinearInequalitySolveTests {
 
         @Test
         void squareRootOfXStillWorks() {
-            assertEquals(List.of(Range.atLeast(0)), new SquareRootFunction("r", "x", polynomial(1, 0)).getDomain());
+            assertEquals(RealSet.of(Range.atLeast(0)), new SquareRootFunction("r", "x", polynomial(1, 0)).getDomain());
         }
     }
 }

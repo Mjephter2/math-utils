@@ -5,6 +5,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.specials.PieceWiseFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.specials.PieceWiseFunction.Piece;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -75,7 +76,7 @@ public class PieceWiseRepeatedPiecesTests {
         @Test
         void domainCoversEveryPiece() {
             final PieceWiseFunction f = pieces(polynomial(1, 0), Range.closed(-3, -1), polynomial(1, 0), Range.closed(1, 2));
-            assertEquals(List.of(Range.closed(-3, -1), Range.closed(1, 2)), f.getDomain());
+            assertEquals(RealSet.of(Range.closed(-3, -1), Range.closed(1, 2)), f.getDomain());
         }
 
         @Test

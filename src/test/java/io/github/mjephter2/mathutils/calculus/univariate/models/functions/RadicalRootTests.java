@@ -7,6 +7,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radica
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -14,7 +15,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.LinkedList;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -217,23 +217,23 @@ public class RadicalRootTests {
 
         @Test
         void oddRootOfAPolynomialIsDefinedEverywhere() {
-            assertEquals(List.of(Range.all()), root(3, polynomial(1, 0)).getDomain());
-            assertEquals(List.of(Range.all()), root(5, polynomial(1, 0, -4)).getDomain());
+            assertEquals(RealSet.of(Range.all()), root(3, polynomial(1, 0)).getDomain());
+            assertEquals(RealSet.of(Range.all()), root(5, polynomial(1, 0, -4)).getDomain());
         }
 
         @Test
         void evenRootOfALinearBodyIsDefinedWhereTheBodyIsNonNegative() {
-            assertEquals(List.of(Range.atLeast(0)), root(2, polynomial(1, 0)).getDomain());
-            assertEquals(List.of(Range.atLeast(0.5)), root(2, polynomial(2, -1)).getDomain());
-            assertEquals(List.of(Range.atMost(2)), root(4, polynomial(-1, 2)).getDomain());
-            assertEquals(List.of(Range.atLeast(0)), new SquareRootFunction("f", "x", polynomial(1, 0)).getDomain());
+            assertEquals(RealSet.of(Range.atLeast(0)), root(2, polynomial(1, 0)).getDomain());
+            assertEquals(RealSet.of(Range.atLeast(0.5)), root(2, polynomial(2, -1)).getDomain());
+            assertEquals(RealSet.of(Range.atMost(2)), root(4, polynomial(-1, 2)).getDomain());
+            assertEquals(RealSet.of(Range.atLeast(0)), new SquareRootFunction("f", "x", polynomial(1, 0)).getDomain());
         }
 
         @Test
         void evenRootOfAConstantBody() {
-            assertEquals(List.of(Range.all()), root(2, polynomial(4)).getDomain());
-            assertEquals(List.of(Range.all()), root(2, polynomial(0)).getDomain());
-            assertEquals(List.of(), root(2, polynomial(-1)).getDomain());
+            assertEquals(RealSet.of(Range.all()), root(2, polynomial(4)).getDomain());
+            assertEquals(RealSet.of(Range.all()), root(2, polynomial(0)).getDomain());
+            assertEquals(RealSet.empty(), root(2, polynomial(-1)).getDomain());
         }
 
         @Test
@@ -246,9 +246,9 @@ public class RadicalRootTests {
 
         @Test
         void rangeOfEvenRootIsNonNegativeAndOddRootIsAll() {
-            assertEquals(List.of(Range.allPositive(true)), root(2, polynomial(1, 0)).getRange());
-            assertEquals(List.of(Range.allPositive(true)), root(4, polynomial(1, 0)).getRange());
-            assertEquals(List.of(Range.all()), root(3, polynomial(1, 0)).getRange());
+            assertEquals(RealSet.of(Range.allPositive(true)), root(2, polynomial(1, 0)).getRange());
+            assertEquals(RealSet.of(Range.allPositive(true)), root(4, polynomial(1, 0)).getRange());
+            assertEquals(RealSet.of(Range.all()), root(3, polynomial(1, 0)).getRange());
         }
 
         @Test

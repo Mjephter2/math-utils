@@ -4,6 +4,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Consta
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.calculus.univariate.utils.NumberUtils;
 
 import java.util.ArrayList;
@@ -667,8 +668,8 @@ public class PolynomialFunction implements Function {
     }
 
     @Override
-    public List<Range> getDomain() {
-        return List.of(Range.all());
+    public RealSet getDomain() {
+        return RealSet.of(Range.all());
     }
 
     /**
@@ -677,17 +678,17 @@ public class PolynomialFunction implements Function {
      * coefficient) or up to the highest value (negative leading coefficient).
      */
     @Override
-    public List<Range> getRange() {
+    public RealSet getRange() {
         final double[] c = this.coefficientArray();
         if (c.length <= 1) {
-            return List.of(Range.singleton(c.length == 0 ? 0.0 : c[0] + 0.0));
+            return RealSet.of(Range.singleton(c.length == 0 ? 0.0 : c[0] + 0.0));
         }
         if ((c.length - 1) % 2 == 1) {
-            return List.of(Range.all());
+            return RealSet.of(Range.all());
         }
         return c[c.length - 1] > 0
-                ? List.of(Range.atLeast(this.getMinValue()))
-                : List.of(Range.atMost(this.getMaxValue()));
+                ? RealSet.of(Range.atLeast(this.getMinValue()))
+                : RealSet.of(Range.atMost(this.getMaxValue()));
     }
 
     /**
@@ -696,17 +697,17 @@ public class PolynomialFunction implements Function {
      * A value is included when the polynomial reaches it, at an included bound or a turning
      * point: x² over (-1, 2) gives [0, 4), and x³ over (-∞, 1] gives (-∞, 1].
      * @param range - the values of x
-     * @return the values of the polynomial there, as a single range
+     * @return the values of the polynomial there, a single interval
      */
-    public List<Range> getRange(final Range range) {
+    public RealSet getRange(final Range range) {
         final double[] c = this.coefficientArray();
         if (c.length <= 1) {
-            return List.of(Range.singleton(c.length == 0 ? 0.0 : c[0] + 0.0));
+            return RealSet.of(Range.singleton(c.length == 0 ? 0.0 : c[0] + 0.0));
         }
         final double lower = range.getLowerBound();
         final double upper = range.getUpperBound();
         if (lower == upper) {
-            return List.of(Range.singleton(evaluate(c, lower) + 0.0));
+            return RealSet.of(Range.singleton(evaluate(c, lower) + 0.0));
         }
         // each candidate: {value, 1 if reached}
         final List<double[]> candidates = new ArrayList<>();
@@ -734,7 +735,7 @@ public class PolynomialFunction implements Function {
             includeMax |= candidate[1] == 1 && candidate[0] == max;
         }
         // only finite values are reached: included bounds are finite, and so are critical points
-        return List.of(new Range(min + 0.0, max + 0.0, includeMin, includeMax));
+        return RealSet.of(new Range(min + 0.0, max + 0.0, includeMin, includeMax));
     }
 
     /**

@@ -4,10 +4,10 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combin
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedList;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -105,36 +105,36 @@ public class ExponentialExtremesTests {
     @Test
     void rangeKeepsIncludedFiniteBounds() {
         // 2^(1 - x²) ranges over (0, 2], and (1/2)^x over (0, ∞)
-        assertEquals(List.of(Range.openClosed(0, 2)), power(2, polynomial(-1, 0, 1)).getRange());
-        assertEquals(List.of(Range.greaterThan(0)), power(0.5, polynomial(1, 0)).getRange());
+        assertEquals(RealSet.of(Range.openClosed(0, 2)), power(2, polynomial(-1, 0, 1)).getRange());
+        assertEquals(RealSet.of(Range.greaterThan(0)), power(0.5, polynomial(1, 0)).getRange());
     }
 
     @Test
     void rangeLowerBoundThatUnderflowsToZeroIsExcluded() {
         // 2^(x² - 2000) is at least 2^-2000, which is 0 as a double, so the range is (0, ∞)
-        assertEquals(List.of(Range.greaterThan(0)), power(2, polynomial(1, 0, -2000)).getRange());
+        assertEquals(RealSet.of(Range.greaterThan(0)), power(2, polynomial(1, 0, -2000)).getRange());
     }
 
     @Test
     void rangeUpperBoundThatOverflowsIsExcluded() {
         // 2^(2000 - x²) is at most 2^2000, which is ∞ as a double, so the range is (0, ∞)
-        assertEquals(List.of(Range.greaterThan(0)), power(2, polynomial(-1, 0, 2000)).getRange());
+        assertEquals(RealSet.of(Range.greaterThan(0)), power(2, polynomial(-1, 0, 2000)).getRange());
     }
 
     @Test
     void decreasingRangeBoundsThatOverflowOrUnderflowAreExcluded() {
         // (1/2)^(2000 - x²) is at least 2^-2000 = 0 as a double: (0, ∞)
-        assertEquals(List.of(Range.greaterThan(0)), power(0.5, polynomial(-1, 0, 2000)).getRange());
+        assertEquals(RealSet.of(Range.greaterThan(0)), power(0.5, polynomial(-1, 0, 2000)).getRange());
         // (1/2)^(x² - 2000) is at most 2^2000 = ∞ as a double: (0, ∞)
-        assertEquals(List.of(Range.greaterThan(0)), power(0.5, polynomial(1, 0, -2000)).getRange());
+        assertEquals(RealSet.of(Range.greaterThan(0)), power(0.5, polynomial(1, 0, -2000)).getRange());
     }
 
     @Test
     void rangeEntirelyBeyondTheLargestDoubleIsEverythingAboveIt() {
         // 2^(x² + 2000) and (1/2)^(-x² - 2000) are always at least 2^2000, more than a double
         // holds, so the range is every value above the largest double
-        assertEquals(List.of(Range.greaterThan(Double.MAX_VALUE)), power(2, polynomial(1, 0, 2000)).getRange());
-        assertEquals(List.of(Range.greaterThan(Double.MAX_VALUE)), power(0.5, polynomial(-1, 0, -2000)).getRange());
+        assertEquals(RealSet.of(Range.greaterThan(Double.MAX_VALUE)), power(2, polynomial(1, 0, 2000)).getRange());
+        assertEquals(RealSet.of(Range.greaterThan(Double.MAX_VALUE)), power(0.5, polynomial(-1, 0, -2000)).getRange());
     }
 
     @Test
