@@ -384,23 +384,39 @@ public final class Range implements Comparable<Range> {
     }
 
     /**
-     * The values in both lists of ranges: every non-empty pairwise intersection, merged with
-     * {@link #union(List)}. An empty list means no values, so it gives an empty result.
+     * The values in both lists of ranges. An empty list means no values, so it gives an empty
+     * result.
+     *
+     * <p>Each list is first merged with {@link #union(List)} into sorted ranges that neither
+     * overlap nor touch. One pass then walks both lists together, always moving past the range
+     * that ends first, so the time grows with n log n for n ranges rather than with n².
      * @param first - one set of values, as a list of ranges
      * @param second - the other set of values, as a list of ranges
      * @return the common values, as sorted ranges that neither overlap nor touch
      */
     public static List<Range> intersection(final List<Range> first, final List<Range> second) {
+        final List<Range> a = union(first);
+        final List<Range> b = union(second);
         final List<Range> overlaps = new ArrayList<>();
-        for (final Range a : first) {
-            for (final Range b : second) {
-                final Range overlap = a.intersection(b);
-                if (overlap != null) {
-                    overlaps.add(overlap);
-                }
+        int i = 0;
+        int j = 0;
+        while (i < a.size() && j < b.size()) {
+            final Range left = a.get(i);
+            final Range right = b.get(j);
+            final Range overlap = left.intersection(right);
+            if (overlap != null) {
+                overlaps.add(overlap);
+            }
+            // The range that ends first cannot meet anything further along the other list.
+            // When both end at the same value, one that leaves it out ends first.
+            final int upperComparison = compareBounds(left.upperBound, right.upperBound);
+            if (upperComparison < 0 || (upperComparison == 0 && !left.includeUpperBound)) {
+                i++;
+            } else {
+                j++;
             }
         }
-        return union(overlaps);
+        return overlaps;
     }
 
     /**

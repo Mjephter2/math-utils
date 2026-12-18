@@ -2,6 +2,7 @@ package io.github.mjephter2.mathutils.core;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -9,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -305,6 +307,46 @@ class RealSetTests {
         void twiceGivesTheSameSet() {
             final RealSet set = RealSet.of(Range.closedOpen(-3, -1), Range.singleton(0.0), Range.open(1, 1.5), Range.atLeast(4));
             assertEquals(set, set.complement().complement());
+        }
+    }
+
+    @Nested
+    @Timeout(value = 10, unit = TimeUnit.SECONDS)
+    class LargeSets {
+
+        /**
+         * [0, 1] ∪ [2, 3] ∪ ... with n intervals.
+         */
+        private RealSet closedIntervals(final int n) {
+            final List<Range> intervals = new ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                intervals.add(Range.closed(2 * i, 2 * i + 1));
+            }
+            return RealSet.of(intervals);
+        }
+
+        @Test
+        void operationsOnAHundredThousandIntervals() {
+            final RealSet set = closedIntervals(100_000);
+            final RealSet shifted = RealSet.of(set.getIntervals().stream().map(r -> Range.add(r, 0.5)).toList());
+            assertEquals(100_000, set.intersection(shifted).getIntervals().size());
+            assertEquals(100_000, set.union(shifted).getIntervals().size());
+            assertEquals(100_000, set.difference(shifted).getIntervals().size());
+            assertEquals(100_001, set.complement().getIntervals().size());
+            assertTrue(set.containsAll(set.intersection(shifted)));
+            assertTrue(set.contains(199_998.5));
+        }
+
+        @Test
+        void aHundredThousandValues() {
+            final double[] values = new double[100_000];
+            for (int i = 0; i < values.length; i++) {
+                values[i] = 3.0 * i;
+            }
+            final RealSet set = RealSet.ofValues(values);
+            assertEquals(100_000, set.getIntervals().size());
+            assertEquals(set, set.intersection(closedIntervals(150_000)));
+            assertTrue(set.intersection(closedIntervals(150_000).complement()).isEmpty());
         }
     }
 
