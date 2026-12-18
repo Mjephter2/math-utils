@@ -7,8 +7,8 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
-import io.github.mjephter2.mathutils.calculus.univariate.utils.NumberUtils;
-import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericExtremes;
+import io.github.mjephter2.mathutils.internal.NumberUtils;
+import io.github.mjephter2.mathutils.internal.NumericExtremes;
 
 import java.util.LinkedList;
 import java.util.List;

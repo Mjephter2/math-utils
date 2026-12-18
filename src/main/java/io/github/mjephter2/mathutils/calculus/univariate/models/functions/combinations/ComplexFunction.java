@@ -4,7 +4,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Functi
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
-import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericExtremes;
+import io.github.mjephter2.mathutils.internal.NumericExtremes;
 
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 

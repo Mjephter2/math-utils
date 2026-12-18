@@ -2,7 +2,7 @@ package io.github.mjephter2.mathutils.calculus.univariate.models.functions.radic
 
 import lombok.Getter;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
-import io.github.mjephter2.mathutils.calculus.univariate.utils.SuperscriptUtil;
+import io.github.mjephter2.mathutils.internal.SuperscriptUtil;
 
 /**
  * Class implementing a Square Root function.

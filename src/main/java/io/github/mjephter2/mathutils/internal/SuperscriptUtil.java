@@ -1,8 +1,7 @@
-package io.github.mjephter2.mathutils.calculus.univariate.utils;
+package io.github.mjephter2.mathutils.internal;
 
 import lombok.experimental.UtilityClass;
 
-import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -14,20 +13,18 @@ public final class SuperscriptUtil {
     /**
      * Map of digits to superscript characters
      */
-    public static Map<Integer, SuperscriptEnum> digitToSuperscript = new HashMap<>(){
-        {
-            put(0, SuperscriptEnum.ZERO);
-            put(1, SuperscriptEnum.ONE);
-            put(2, SuperscriptEnum.TWO);
-            put(3, SuperscriptEnum.THREE);
-            put(4, SuperscriptEnum.FOUR);
-            put(5, SuperscriptEnum.FIVE);
-            put(6, SuperscriptEnum.SIX);
-            put(7, SuperscriptEnum.SEVEN);
-            put(8, SuperscriptEnum.EIGHT);
-            put(9, SuperscriptEnum.NINE);
-        }
-    };
+    private static final Map<Integer, SuperscriptEnum> digitToSuperscript = Map.of(
+            0, SuperscriptEnum.ZERO,
+            1, SuperscriptEnum.ONE,
+            2, SuperscriptEnum.TWO,
+            3, SuperscriptEnum.THREE,
+            4, SuperscriptEnum.FOUR,
+            5, SuperscriptEnum.FIVE,
+            6, SuperscriptEnum.SIX,
+            7, SuperscriptEnum.SEVEN,
+            8, SuperscriptEnum.EIGHT,
+            9, SuperscriptEnum.NINE
+    );
 
     /**
      * Converts the given integer to a superscript string

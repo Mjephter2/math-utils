@@ -9,7 +9,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.specia
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.core.Range;
-import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericLimit;
+import io.github.mjephter2.mathutils.internal.NumericLimit;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

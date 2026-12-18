@@ -5,7 +5,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Functi
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
-import io.github.mjephter2.mathutils.calculus.univariate.utils.NumberUtils;
+import io.github.mjephter2.mathutils.internal.NumberUtils;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -20,8 +20,8 @@ import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 import static io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm.TERM_COMPARATOR;
-import static io.github.mjephter2.mathutils.calculus.univariate.utils.NumberUtils.gcd;
-import static io.github.mjephter2.mathutils.calculus.univariate.utils.StringUtils.trimTrailingLeadingPlus;
+import static io.github.mjephter2.mathutils.internal.NumberUtils.gcd;
+import static io.github.mjephter2.mathutils.internal.StringUtils.trimTrailingLeadingPlus;
 
 import lombok.Getter;
 import lombok.NonNull;

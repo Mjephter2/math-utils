@@ -1,6 +1,5 @@
-package io.github.mjephter2.mathutils.calculus.univariate.models.utils;
+package io.github.mjephter2.mathutils.internal;
 
-import io.github.mjephter2.mathutils.calculus.univariate.utils.NumberUtils;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
