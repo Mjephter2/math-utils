@@ -7,7 +7,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radica
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
-import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericIntegration;
+import io.github.mjephter2.mathutils.internal.NumericIntegration;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

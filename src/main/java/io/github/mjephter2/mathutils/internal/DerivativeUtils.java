@@ -1,4 +1,4 @@
-package io.github.mjephter2.mathutils.calculus.univariate.utils;
+package io.github.mjephter2.mathutils.internal;
 
 import lombok.experimental.UtilityClass;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;

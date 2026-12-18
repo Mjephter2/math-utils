@@ -4,8 +4,8 @@ import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.Variable;
-import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericIntegration;
-import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericLimit;
+import io.github.mjephter2.mathutils.internal.NumericIntegration;
+import io.github.mjephter2.mathutils.internal.NumericLimit;
 
 
 import java.util.Map;

@@ -1,4 +1,4 @@
-package io.github.mjephter2.mathutils.calculus.univariate.models.utils;
+package io.github.mjephter2.mathutils.internal;
 
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
@@ -7,7 +7,6 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.core.Range;
-import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericExtremes;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 

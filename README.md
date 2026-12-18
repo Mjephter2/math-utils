@@ -52,9 +52,12 @@ All code lives under `io.github.mjephter2.mathutils`:
 
 | Package | Contents |
 | --- | --- |
-| `calculus.univariate` | Single-variable functions, equations, inequalities, ranges |
+| `core` | Shared building blocks: `Variable`, `Range` (an interval) and `RealSet` (a set of real numbers) |
+| `calculus` | `MultivariateFunction`, the common type of every function |
+| `calculus.univariate` | Single-variable functions, equations and inequalities |
 | `calculus.multivariate` | Multi-variable functions (early stage) |
 | `geometry` | Shapes such as circles, triangles and rectangles |
+| `internal` | Helpers used by the library itself; not part of the public API and may change in any release |
 
 ## Building
 

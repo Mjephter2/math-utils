@@ -1,10 +1,9 @@
-package io.github.mjephter2.mathutils.calculus.univariate.models.utils;
+package io.github.mjephter2.mathutils.internal;
 
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import org.junit.jupiter.api.Test;
-import io.github.mjephter2.mathutils.calculus.univariate.utils.DerivativeUtils;
 
 import java.util.LinkedList;
 

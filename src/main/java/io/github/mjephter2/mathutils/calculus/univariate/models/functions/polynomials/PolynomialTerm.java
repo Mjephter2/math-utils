@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 import lombok.Builder;
 import lombok.Getter;
 
-import static io.github.mjephter2.mathutils.calculus.univariate.utils.SuperscriptUtil.convertToSuperscript;
+import static io.github.mjephter2.mathutils.internal.SuperscriptUtil.convertToSuperscript;
 
 /** This class implements a single term / variate polynomial in the form c * x ^ p.
  * c is the coefficient and p is the exponent of the independent variable x.

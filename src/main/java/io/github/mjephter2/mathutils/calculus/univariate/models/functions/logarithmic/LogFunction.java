@@ -12,7 +12,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.Gen
 import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.InequalityType;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
-import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericExtremes;
+import io.github.mjephter2.mathutils.internal.NumericExtremes;
 
 import lombok.Builder;
 import lombok.Getter;

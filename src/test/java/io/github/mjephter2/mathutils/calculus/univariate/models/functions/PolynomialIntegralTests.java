@@ -2,7 +2,7 @@ package io.github.mjephter2.mathutils.calculus.univariate.models.functions;
 
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericIntegration;
+import io.github.mjephter2.mathutils.internal.NumericIntegration;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

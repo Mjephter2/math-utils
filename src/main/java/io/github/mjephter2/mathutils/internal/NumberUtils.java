@@ -1,4 +1,4 @@
-package io.github.mjephter2.mathutils.calculus.univariate.utils;
+package io.github.mjephter2.mathutils.internal;
 
 import lombok.NonNull;
 import lombok.experimental.UtilityClass;
