@@ -40,23 +40,20 @@ public class PolynomialFunctionOperationsTests {
     @Test
     void constructorRejectsNullTerms() {
         assertThrows(NullPointerException.class, () -> new PolynomialFunction("P", List.of(X), false, null));
-        assertThrows(NullPointerException.class, () -> new PolynomialFunction("P", List.of(X), false, null, Map.of()));
     }
 
     @Test
     void constructorRejectsInvalidName() {
         assertThrows(IllegalArgumentException.class, () -> new PolynomialFunction(null, List.of(X), false, List.of()));
-        assertThrows(IllegalArgumentException.class, () -> new PolynomialFunction("", List.of(X), false, List.of(), Map.of()));
+        assertThrows(IllegalArgumentException.class, () -> new PolynomialFunction("", List.of(X), false, List.of()));
     }
 
     @Test
-    void constructorWithEvalValues() {
-        final PolynomialFunction p = new PolynomialFunction("P", List.of(Y), true,
-                List.of(term(2, Map.of(Y, 1.0))), Map.of(X, 3.0));
+    void constructorSetsFields() {
+        final PolynomialFunction p = new PolynomialFunction("P", List.of(Y), true, List.of(term(2, Map.of(Y, 1.0))));
 
-        assertTrue(p.getIsEval());
-        assertTrue(p.getIsIndefiniteIntegral());
-        assertEquals(Map.of(X, 3.0), p.getEvalValues());
+        assertEquals("P", p.getFuncName());
+        assertTrue(p.isIndefiniteIntegral());
         assertEquals(Set.of(Y), p.getVariableSet());
     }
 
@@ -106,7 +103,7 @@ public class PolynomialFunctionOperationsTests {
         final PolynomialFunction p = poly("P", List.of(X), term(1, Map.of(X, 1.0)));
 
         final UnsupportedOperationException e = assertThrows(UnsupportedOperationException.class,
-                () -> p.substract(new ConstantFunction(2.0, "c", false)));
+                () -> p.subtract(new ConstantFunction(2.0, "c", false)));
         assertEquals("Multivariate polynomial subtraction with function type "
                 + ConstantFunction.class.getName() + " not supported", e.getMessage());
     }
@@ -125,7 +122,7 @@ public class PolynomialFunctionOperationsTests {
             public Double evaluate(final Map<Variable, Double> values) { return 0.0; }
             public Function partialDerivative(final Variable variable) { return this; }
             public Function add(final Function f) { return this; }
-            public Function substract(final Function f) { return this; }
+            public Function subtract(final Function f) { return this; }
             public Function multiply(final Function f) { return this; }
             public Function divide(final Function f) { return this; }
         };
@@ -154,6 +151,23 @@ public class PolynomialFunctionOperationsTests {
         assertEquals(Set.of(X), result.getVariableSet());
         assertFalse(result.containsVariable(Y));
         assertEquals(10.0, result.evaluate(Map.of(X, 5.0)), DELTA);
+    }
+
+    @Test
+    void toStringListsVariablesInAlphabeticalOrder() {
+        final PolynomialFunction p = poly("P", List.of(Z, X, Y), term(2, Map.of(X, 1.0)));
+
+        assertEquals("P(x, y, z) = 2.0 * x^1.0", p.toString());
+    }
+
+    @Test
+    void partiallyEvaluatedFunctionIsAFunctionOfTheRemainingVariables() {
+        // 3x·y at x = 2: 6y
+        final PolynomialFunction p = poly("P", List.of(X, Y), term(3, Map.of(X, 1.0, Y, 1.0)));
+
+        final Function result = p.partialEvaluate(Map.of(X, 2.0));
+
+        assertEquals("P(y) = 6.0 * y^1.0", result.toString());
     }
 
     @Test

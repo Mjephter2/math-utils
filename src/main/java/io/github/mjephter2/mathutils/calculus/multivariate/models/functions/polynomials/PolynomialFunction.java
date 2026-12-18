@@ -8,7 +8,6 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Functi
 import io.github.mjephter2.mathutils.core.Range;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
@@ -38,20 +37,9 @@ public class PolynomialFunction extends Function {
     public PolynomialFunction(
             final String funcName,
             final List<Variable> variableList,
-            final Boolean isIndefiniteIntegral,
+            final boolean indefiniteIntegral,
             @NonNull final List<PolynomialTerm> terms) {
-        super(funcName, variableList, FunctionType.POLYNOMIAL, isIndefiniteIntegral);
-        this.terms = new HashSet<>(terms);
-        this.simplify();
-    }
-
-    public PolynomialFunction(
-            final String funcName,
-            final List<Variable> variableList,
-            final Boolean isIndefiniteIntegral,
-            @NonNull List<PolynomialTerm> terms,
-            final Map<Variable, Double> evalValues) {
-        super(funcName, variableList, FunctionType.POLYNOMIAL, isIndefiniteIntegral, evalValues);
+        super(funcName, variableList, FunctionType.POLYNOMIAL, indefiniteIntegral);
         this.terms = new HashSet<>(terms);
         this.simplify();
     }
@@ -195,9 +183,8 @@ public class PolynomialFunction extends Function {
         PolynomialFunction newPolynomialFunction = new PolynomialFunction(
                 this.getFuncName(),
                 newVariableList,
-                this.getIsIndefiniteIntegral(),
-                newTerms,
-                variableToValuesMap
+                this.isIndefiniteIntegral(),
+                newTerms
         );
         newPolynomialFunction.simplify();
 
@@ -214,7 +201,7 @@ public class PolynomialFunction extends Function {
         return new PolynomialFunction(
                 this.getFuncName(),
                 this.getVariableSet().stream().toList(),
-                this.getIsIndefiniteIntegral(),
+                this.isIndefiniteIntegral(),
                 this.terms.stream()
                         .map(term -> term.partialDerivative(variable))
                         .toList()
@@ -228,7 +215,7 @@ public class PolynomialFunction extends Function {
                     this.getFuncName(),
                     Stream.concat(this.getVariableSet().stream(), other.getVariableSet().stream())
                             .toList(),
-                    this.getIsIndefiniteIntegral(),
+                    this.isIndefiniteIntegral(),
                     this.terms.stream()
                             .map(PolynomialTerm::copy)
                             .toList()
@@ -241,7 +228,7 @@ public class PolynomialFunction extends Function {
             return new PolynomialFunction(
                     String.format("(%s + %s)", this.getFuncName(), other.getFuncName()),
                     sum.getVariableSet().stream().toList(),
-                    this.getIsIndefiniteIntegral(),
+                    this.isIndefiniteIntegral(),
                     sum.terms.stream().toList()
             );
         } else {
@@ -264,7 +251,7 @@ public class PolynomialFunction extends Function {
             return new PolynomialFunction(
                     funcName,
                     this.getVariableSet().stream().toList(),
-                    this.getIsIndefiniteIntegral(),
+                    this.isIndefiniteIntegral(),
                     Stream.concat(this.terms.stream(), Stream.of(newTerm))
                             .toList()
             );
@@ -277,19 +264,19 @@ public class PolynomialFunction extends Function {
                 funcName,
                 Stream.concat(this.getVariableSet().stream(), newTerm.getVariableToExponentMap().keySet().stream())
                         .toList(),
-                this.getIsIndefiniteIntegral(),
+                this.isIndefiniteIntegral(),
                 Stream.concat(otherTerms.stream(), Stream.of(likeTerms.get(0).add(newTerm).get(0)))
                         .toList()
         );
     }
 
     @Override
-    public Function substract(final Function other) {
+    public Function subtract(final Function other) {
         if (other instanceof PolynomialFunction) {
             final PolynomialFunction otherFuncNegated = new PolynomialFunction(
                     other.getFuncName(),
                     other.getVariableSet().stream().toList(),
-                    other.getIsIndefiniteIntegral(),
+                    other.isIndefiniteIntegral(),
                     ((PolynomialFunction) other).terms.stream()
                             .map(PolynomialTerm::negate)
                             .toList()
@@ -298,7 +285,7 @@ public class PolynomialFunction extends Function {
             return new PolynomialFunction(
                     String.format("(%s - %s)", this.getFuncName(), other.getFuncName()),
                     newFunc.getVariableSet().stream().toList(),
-                    this.getIsIndefiniteIntegral(),
+                    this.isIndefiniteIntegral(),
                     newFunc.terms.stream().toList()
             );
         } else {
@@ -324,7 +311,7 @@ public class PolynomialFunction extends Function {
             return new PolynomialFunction(
                     String.format("(%s x %s)", this.getFuncName(), other.getFuncName()),
                     newVariables.stream().toList(),
-                    this.getIsIndefiniteIntegral(),
+                    this.isIndefiniteIntegral(),
                     newTerms
             );
         } else {
@@ -379,7 +366,7 @@ public class PolynomialFunction extends Function {
         return new PolynomialFunction(
                 String.format("(%s / %s)", this.getFuncName(), other.getFuncName()),
                 Stream.concat(this.getVariableSet().stream(), other.getVariableSet().stream()).distinct().toList(),
-                this.getIsIndefiniteIntegral(),
+                this.isIndefiniteIntegral(),
                 quotientTerms
         );
     }
@@ -387,21 +374,11 @@ public class PolynomialFunction extends Function {
     @Override
     public String toString() {
         String lh = this.getFuncName() + "(";
-        if (this.getIsEval()) {
-            lh += Stream.concat(this.getVariableSet().stream(), this.getEvalValues().keySet().stream())
-                    .sorted(Comparator.comparing(Variable::getName))
-                    .map(variable -> {
-                        final String valueString = this.getEvalValues().get(variable) == null ? "" : "=" + this.getEvalValues().get(variable).toString();
-                        return variable.getName() + valueString;
-                    })
-                    .reduce((s1, s2) -> s1 + ", " + s2)
-                    .orElse("");
-        } else {
-            lh += this.getVariableSet().stream()
-                    .map(Variable::getName)
-                    .reduce((s1, s2) -> s1 + ", " + s2)
-                    .orElse("");
-        }
+        lh += this.getVariableSet().stream()
+                .map(Variable::getName)
+                .sorted()
+                .reduce((s1, s2) -> s1 + ", " + s2)
+                .orElse("");
         lh += ") = ";
         return lh + this.terms.stream()
                 .map(PolynomialTerm::toString)

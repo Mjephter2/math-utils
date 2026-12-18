@@ -109,7 +109,7 @@ public class PolynomialFunctionAddTests {
     @Test
     public void subtractingCombinesLikeTerms() {
         // P = 5xy + x²y², Q = 2xy -> P - Q = 3xy + x²y²
-        final Function difference = poly("P", term(5, 1, 1), term(1, 2, 2)).substract(poly("Q", term(2, 1, 1)));
+        final Function difference = poly("P", term(5, 1, 1), term(1, 2, 2)).subtract(poly("Q", term(2, 1, 1)));
         // (2, 3): 18 + 36 = 54
         assertEquals(54.0, at(difference, 2, 3), DELTA);
         assertEquals("(P - Q)", difference.getFuncName());
@@ -118,7 +118,7 @@ public class PolynomialFunctionAddTests {
     @Test
     public void subtractingItselfGivesZero() {
         final PolynomialFunction p = poly("P", term(5, 1, 1), term(-2, 2, 3));
-        final Function difference = p.substract(p);
+        final Function difference = p.subtract(p);
         assertEquals(0.0, at(difference, 2, 3), DELTA);
         assertEquals(0.0, at(difference, -1.5, 4), DELTA);
     }
