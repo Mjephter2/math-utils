@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -79,7 +80,7 @@ public class ConstantFunctionTests {
     @Test
     public void simplify_leavesValueUnchanged() {
         final ConstantFunction c = constant(4, "c");
-        c.simplify();
+        assertSame(c, c.simplify());
 
         assertEquals(4.0, c.getValue());
     }

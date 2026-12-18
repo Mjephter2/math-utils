@@ -7,7 +7,6 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Functi
 import io.github.mjephter2.mathutils.core.Range;
 
 import java.util.Set;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
@@ -28,7 +27,7 @@ public abstract class Function {
         }
 
         this.funcName = funcName;
-        this.variableSet = new HashSet<>(variableList);
+        this.variableSet = Set.copyOf(variableList);
         this.functionType = functionType;
         this.indefiniteIntegral = indefiniteIntegral;
     }
@@ -56,7 +55,10 @@ public abstract class Function {
 
     public abstract List<Range> computeRange();
 
-    public abstract void simplify();
+    /**
+     * A simpler form of this function with the same values. This function is not changed.
+     */
+    public abstract Function simplify();
 
     public abstract Function partialEvaluate(Map<Variable, Double> values);
 

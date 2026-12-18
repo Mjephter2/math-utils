@@ -117,7 +117,7 @@ public class PolynomialFunctionOperationsTests {
             public boolean isConstant() { return false; }
             public Map<Variable, Range> computeDomain() { return Map.of(); }
             public List<Range> computeRange() { return List.of(); }
-            public void simplify() { }
+            public Function simplify() { return this; }
             public Function partialEvaluate(final Map<Variable, Double> values) { return this; }
             public Double evaluate(final Map<Variable, Double> values) { return 0.0; }
             public Function partialDerivative(final Variable variable) { return this; }

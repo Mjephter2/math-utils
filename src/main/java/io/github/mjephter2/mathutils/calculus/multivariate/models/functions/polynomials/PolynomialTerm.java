@@ -3,7 +3,9 @@ package io.github.mjephter2.mathutils.calculus.multivariate.models.functions.pol
 import lombok.Getter;
 import io.github.mjephter2.mathutils.core.Variable;
 
+import java.util.Collections;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.LinkedHashMap;
@@ -12,13 +14,20 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+/**
+ * An immutable term c · x^a · y^b · ... of a multivariate polynomial. Every operation returns a
+ * new term.
+ */
 @Getter
-public class PolynomialTerm {
+public final class PolynomialTerm {
+    /**
+     * Each variable's exponent, sorted by variable name. The map cannot be changed.
+     */
     private final Map<Variable, Double> variableToExponentMap;
     private final Double coefficient;
 
     public PolynomialTerm(final Map<Variable, Double> variableToExponentMap, final Double coefficient) {
-        this.variableToExponentMap = new TreeMap<>(variableToExponentMap);
+        this.variableToExponentMap = Collections.unmodifiableSortedMap(new TreeMap<>(variableToExponentMap));
         this.coefficient = coefficient;
     }
 
@@ -141,8 +150,21 @@ public class PolynomialTerm {
         return new PolynomialTerm(this.variableToExponentMap, -this.coefficient);
     }
 
-    public PolynomialTerm copy() {
-        return new PolynomialTerm(new TreeMap<>(this.variableToExponentMap), this.coefficient);
+    /**
+     * Two terms are equal when they have the same coefficient and the same exponent for each
+     * variable. A variable with exponent 0 counts, so x^0 · y is not equal to y; see
+     * {@link #simplify()}. Coefficients compare by value, so -0.0 equals 0.0.
+     */
+    @Override
+    public boolean equals(final Object other) {
+        return other instanceof PolynomialTerm term
+                && Double.valueOf(this.coefficient + 0.0).equals(term.coefficient + 0.0)
+                && this.variableToExponentMap.equals(term.variableToExponentMap);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(this.coefficient + 0.0, this.variableToExponentMap);
     }
 
     public String toString() {
