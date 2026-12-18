@@ -84,7 +84,7 @@ public class PolynomialFunctionDivideTests {
         // x / z = x · z^-1 uses x and z
         final Function quotient = poly("P", List.of(X), term(1, Map.of(X, 1.0)))
                 .divide(poly("Q", List.of(Z), term(1, Map.of(Z, 1.0))));
-        assertEquals(Set.of(X, Z), quotient.getVariableSet());
+        assertEquals(Set.of(X, Z), quotient.getVariables());
         assertEquals(0.5, quotient.evaluate(Map.of(X, 1.0, Z, 2.0)), DELTA);
     }
 

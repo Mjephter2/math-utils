@@ -164,7 +164,7 @@ class MultivariateImmutabilityTests {
 
         @Test
         void variablesCannotBeChanged() {
-            final Set<Variable> variables = poly(term(1, Map.of(X, 1.0))).getVariableSet();
+            final Set<Variable> variables = poly(term(1, Map.of(X, 1.0))).getVariables();
             assertThrows(UnsupportedOperationException.class, () -> variables.add(new Variable("z")));
         }
 
@@ -176,7 +176,7 @@ class MultivariateImmutabilityTests {
             terms.add(term(5, Map.of()));
             variables.add(Y);
             assertEquals(Set.of(term(1, Map.of(X, 1.0))), p.getTerms());
-            assertEquals(Set.of(X), p.getVariableSet());
+            assertEquals(Set.of(X), p.getVariables());
         }
 
         @Test
@@ -203,7 +203,7 @@ class MultivariateImmutabilityTests {
             assertEquals(Set.of(term(1, Map.of(X, 1.0, Y, 1.0))), simplified.getTerms());
             assertEquals(3, original.getTerms().size());
             assertEquals(original.getFuncName(), simplified.getFuncName());
-            assertEquals(original.getVariableSet(), simplified.getVariableSet());
+            assertEquals(original.getVariables(), simplified.getVariables());
         }
 
         @Test

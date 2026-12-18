@@ -4,16 +4,21 @@ import lombok.Getter;
 import lombok.NonNull;
 import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
-import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
+import io.github.mjephter2.mathutils.core.RealSet;
 
 import java.util.Set;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Base class of the multivariate function types (constants and polynomials of several
+ * variables), with the arithmetic they share.
+ */
 @Getter
-public abstract class Function {
+public abstract class Function implements MultivariateFunction {
     @NonNull private final String funcName;
-    @NonNull private final Set<Variable> variableSet;
+    @NonNull private final Set<Variable> variables;
     @NonNull private final FunctionType functionType;
     private final boolean indefiniteIntegral;
 
@@ -27,7 +32,7 @@ public abstract class Function {
         }
 
         this.funcName = funcName;
-        this.variableSet = Set.copyOf(variableList);
+        this.variables = Set.copyOf(variableList);
         this.functionType = functionType;
         this.indefiniteIntegral = indefiniteIntegral;
     }
@@ -37,34 +42,28 @@ public abstract class Function {
     public abstract boolean isConstant();
 
     /**
-     * The values each variable can take. Computed when asked for, so a subclass can use its own
-     * fields, which are not yet set while this class's constructor runs.
+     * The values each variable can take, by variable. A constant has no variables, so its domain
+     * is empty.
+     * @throws UnsupportedOperationException when the domain is not known exactly for this function
      */
-    public Map<Variable, Range> getDomain() {
-        return this.computeDomain();
-    }
+    public abstract Map<Variable, RealSet> getDomain();
 
-    /**
-     * The values the function takes. Computed when asked for, like {@link #getDomain()}.
-     */
-    public List<Range> getRange() {
-        return this.computeRange();
-    }
-
-    public abstract Map<Variable, Range> computeDomain();
-
-    public abstract List<Range> computeRange();
+    @Override
+    public abstract RealSet getRange();
 
     /**
      * A simpler form of this function with the same values. This function is not changed.
      */
+    @Override
     public abstract Function simplify();
 
     public abstract Function partialEvaluate(Map<Variable, Double> values);
 
-    public abstract Double evaluate(Map<Variable, Double> values);
+    @Override
+    public abstract double evaluate(Map<Variable, Double> values);
 
-    public abstract Function partialDerivative(final Variable variable);
+    @Override
+    public abstract Function partialDerivative(Variable variable);
 
     public abstract Function add(Function other);
 

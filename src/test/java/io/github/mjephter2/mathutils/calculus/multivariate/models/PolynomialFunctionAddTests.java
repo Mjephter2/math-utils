@@ -103,7 +103,7 @@ public class PolynomialFunctionAddTests {
         final PolynomialFunction p = poly("P", term(1, 1, 1));
         final PolynomialFunction q = new PolynomialFunction("Q", List.of(X, Z), false,
                 List.of(new PolynomialTerm(Map.of(X, 1.0, Z, 1.0), 1.0)));
-        assertEquals(Set.of(X, Y, Z), p.add(q).getVariableSet());
+        assertEquals(Set.of(X, Y, Z), p.add(q).getVariables());
     }
 
     @Test

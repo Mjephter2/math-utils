@@ -6,6 +6,7 @@ import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.Func
 import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -87,16 +88,17 @@ public final class PolynomialFunction extends Function {
      * <ul>
      *   <li>only whole exponents of 0 or more: every real number;</li>
      *   <li>some positive exponent that is not whole (x^0.5): x ≥ 0;</li>
-     *   <li>some negative exponent that is not whole (x^-0.5): x &gt; 0.</li>
+     *   <li>some negative exponent that is not whole (x^-0.5), or a negative whole exponent
+     *   together with a positive one that is not whole (x^-1 and x^0.5): x &gt; 0;</li>
+     *   <li>some negative whole exponent and none that is not whole (x^-1): every x except 0.</li>
      * </ul>
-     * @throws UnsupportedOperationException when a variable has a negative whole exponent and no
-     * exponent that is not whole (x^-1), since every x except 0 is not a single range
+     * The map cannot be changed.
      */
     @Override
-    public Map<Variable, Range> computeDomain() {
-        final Map<Variable, Range> domain = new TreeMap<>();
-        for (final Variable variable : this.getVariableSet()) {
-            domain.put(variable, Range.all());
+    public Map<Variable, RealSet> getDomain() {
+        final Map<Variable, RealSet> domain = new TreeMap<>();
+        for (final Variable variable : this.getVariables()) {
+            domain.put(variable, RealSet.all());
         }
         final Map<Variable, List<Double>> exponents = this.exponentsByVariable();
         for (final Map.Entry<Variable, List<Double>> entry : exponents.entrySet()) {
@@ -104,20 +106,17 @@ public final class PolynomialFunction extends Function {
             final boolean negativeFraction = powers.stream().anyMatch(e -> e < 0 && !isWhole(e));
             final boolean positiveFraction = powers.stream().anyMatch(e -> e > 0 && !isWhole(e));
             final boolean negativeWhole = powers.stream().anyMatch(e -> e < 0 && isWhole(e));
-            if (negativeFraction) {
-                domain.put(entry.getKey(), Range.greaterThan(0));
-            } else if (negativeWhole && positiveFraction) {
-                domain.put(entry.getKey(), Range.greaterThan(0));
+            if (negativeFraction || (negativeWhole && positiveFraction)) {
+                domain.put(entry.getKey(), RealSet.of(Range.greaterThan(0)));
             } else if (negativeWhole) {
-                throw new UnsupportedOperationException("The domain of " + entry.getKey().getName()
-                        + " is every number except 0, which is not a single range");
+                domain.put(entry.getKey(), RealSet.ofValues(0).complement());
             } else if (positiveFraction) {
-                domain.put(entry.getKey(), Range.atLeast(0));
+                domain.put(entry.getKey(), RealSet.of(Range.atLeast(0)));
             } else {
-                domain.put(entry.getKey(), Range.all());
+                domain.put(entry.getKey(), RealSet.all());
             }
         }
-        return domain;
+        return Collections.unmodifiableMap(domain);
     }
 
     /**
@@ -132,7 +131,7 @@ public final class PolynomialFunction extends Function {
      * @throws UnsupportedOperationException for any other polynomial, such as x² + y² or xy
      */
     @Override
-    public List<Range> computeRange() {
+    public RealSet getRange() {
         final List<PolynomialTerm> nonZero = this.terms.stream()
                 .filter(term -> term.getCoefficient() != 0.0)
                 .toList();
@@ -143,7 +142,7 @@ public final class PolynomialFunction extends Function {
 
         if (exponents.isEmpty()) {
             final double constant = nonZero.stream().mapToDouble(PolynomialTerm::getCoefficient).sum();
-            return List.of(Range.singleton(constant));
+            return RealSet.ofValues(constant);
         }
         if (wholeNonNegative && exponents.size() == 1) {
             final Variable variable = exponents.keySet().iterator().next();
@@ -155,13 +154,13 @@ public final class PolynomialFunction extends Function {
                         term.getCoefficient(), variable.getName(), (int) exponent));
             }
             return new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction(
-                    univariateTerms, this.getFuncName(), variable.getName()).getRange().getIntervals();
+                    univariateTerms, this.getFuncName(), variable.getName()).getRange();
         }
         final boolean linear = wholeNonNegative && nonZero.stream()
                 .allMatch(term -> term.getVariableToExponentMap().size() <= 1
                         && term.getVariableToExponentMap().values().stream().allMatch(e -> e == 1.0));
         if (linear) {
-            return List.of(Range.all());
+            return RealSet.all();
         }
         throw new UnsupportedOperationException("The range of a multivariate polynomial is only implemented for"
                 + " constants, polynomials in one variable and linear polynomials, not " + this);
@@ -192,7 +191,7 @@ public final class PolynomialFunction extends Function {
     public PolynomialFunction simplify() {
         return new PolynomialFunction(
                 this.getFuncName(),
-                this.getVariableSet().stream().toList(),
+                this.getVariables().stream().toList(),
                 this.isIndefiniteIntegral(),
                 this.terms.stream().filter(term -> term.getCoefficient() != 0.0).toList());
     }
@@ -204,7 +203,7 @@ public final class PolynomialFunction extends Function {
                 .filter(term -> term.getCoefficient() != 0.0)
                 .toList();
 
-        final List<Variable> newVariableList = this.getVariableSet().stream()
+        final List<Variable> newVariableList = this.getVariables().stream()
                 .filter(variable -> !variableToValuesMap.containsKey(variable))
                 .toList();
 
@@ -217,7 +216,7 @@ public final class PolynomialFunction extends Function {
     }
 
     @Override
-    public Double evaluate(final Map<Variable, Double> values) {
+    public double evaluate(final Map<Variable, Double> values) {
         return terms.stream().map(term -> term.evaluate(values)).reduce(0.0, Double::sum);
     }
 
@@ -225,7 +224,7 @@ public final class PolynomialFunction extends Function {
     public Function partialDerivative(Variable variable) {
         return new PolynomialFunction(
                 this.getFuncName(),
-                this.getVariableSet().stream().toList(),
+                this.getVariables().stream().toList(),
                 this.isIndefiniteIntegral(),
                 this.terms.stream()
                         .map(term -> term.partialDerivative(variable))
@@ -244,7 +243,7 @@ public final class PolynomialFunction extends Function {
         if (other instanceof PolynomialFunction polynomial) {
             return new PolynomialFunction(
                     String.format("(%s + %s)", this.getFuncName(), other.getFuncName()),
-                    Stream.concat(this.getVariableSet().stream(), other.getVariableSet().stream()).distinct().toList(),
+                    Stream.concat(this.getVariables().stream(), other.getVariables().stream()).distinct().toList(),
                     this.isIndefiniteIntegral(),
                     Stream.concat(this.terms.stream(), polynomial.terms.stream().filter(term -> term.getCoefficient() != 0.0))
                             .toList()
@@ -260,7 +259,7 @@ public final class PolynomialFunction extends Function {
         if (other instanceof PolynomialFunction) {
             final PolynomialFunction otherFuncNegated = new PolynomialFunction(
                     other.getFuncName(),
-                    other.getVariableSet().stream().toList(),
+                    other.getVariables().stream().toList(),
                     other.isIndefiniteIntegral(),
                     ((PolynomialFunction) other).terms.stream()
                             .map(PolynomialTerm::negate)
@@ -269,7 +268,7 @@ public final class PolynomialFunction extends Function {
             final PolynomialFunction newFunc = (PolynomialFunction) this.add(otherFuncNegated);
             return new PolynomialFunction(
                     String.format("(%s - %s)", this.getFuncName(), other.getFuncName()),
-                    newFunc.getVariableSet().stream().toList(),
+                    newFunc.getVariables().stream().toList(),
                     this.isIndefiniteIntegral(),
                     newFunc.terms.stream().toList()
             );
@@ -284,7 +283,7 @@ public final class PolynomialFunction extends Function {
     public Function multiply(final Function other) {
         if (other instanceof PolynomialFunction) {
             final Set<Variable> newVariables = new HashSet<>(
-                    Stream.concat(this.getVariableSet().stream(), other.getVariableSet().stream())
+                    Stream.concat(this.getVariables().stream(), other.getVariables().stream())
                             .toList()
             );
             final List<PolynomialTerm> newTerms = new ArrayList<>();
@@ -350,7 +349,7 @@ public final class PolynomialFunction extends Function {
         }
         return new PolynomialFunction(
                 String.format("(%s / %s)", this.getFuncName(), other.getFuncName()),
-                Stream.concat(this.getVariableSet().stream(), other.getVariableSet().stream()).distinct().toList(),
+                Stream.concat(this.getVariables().stream(), other.getVariables().stream()).distinct().toList(),
                 this.isIndefiniteIntegral(),
                 quotientTerms
         );
@@ -359,7 +358,7 @@ public final class PolynomialFunction extends Function {
     @Override
     public String toString() {
         String lh = this.getFuncName() + "(";
-        lh += this.getVariableSet().stream()
+        lh += this.getVariables().stream()
                 .map(Variable::getName)
                 .sorted()
                 .reduce((s1, s2) -> s1 + ", " + s2)
