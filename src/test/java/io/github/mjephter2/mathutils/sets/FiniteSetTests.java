@@ -525,6 +525,117 @@ class FiniteSetTests {
             assertEquals(2000, subsets.cardinality());
             assertTrue(subsets.contains(set.difference(FiniteSet.of(1234))));
         }
+
+        @Test
+        void productOfAThousandByAThousandElements() {
+            final FiniteSet<OrderedPair<Integer, Integer>> product = range(1000).cartesianProduct(range(1000));
+            assertEquals(1_000_000, product.cardinality());
+            assertTrue(product.contains(new OrderedPair<>(999, 0)));
+        }
+
+        @Test
+        void cartesianPowerOfTenElementsToTheSixth() {
+            final FiniteSet<Tuple<Integer>> tuples = range(10).cartesianPower(6);
+            assertEquals(1_000_000, tuples.cardinality());
+            assertTrue(tuples.contains(Tuple.of(9, 0, 9, 0, 9, 0)));
+        }
+    }
+
+    @Nested
+    class CartesianProducts {
+
+        private final FiniteSet<Integer> numbers = FiniteSet.of(1, 2);
+        private final FiniteSet<String> letters = FiniteSet.of("x", "y", "z");
+
+        @Test
+        void productOfTwoSets() {
+            final FiniteSet<OrderedPair<Integer, String>> product = numbers.cartesianProduct(letters);
+            assertEquals("{(1, x), (1, y), (1, z), (2, x), (2, y), (2, z)}", product.toString());
+            assertEquals(6, product.cardinality());
+            assertTrue(product.contains(new OrderedPair<>(2, "y")));
+            assertFalse(product.contains(new OrderedPair<>("y", 2)));
+        }
+
+        @Test
+        void productIsNotCommutative() {
+            assertEquals("{(x, 1), (x, 2), (y, 1), (y, 2), (z, 1), (z, 2)}", letters.cartesianProduct(numbers).toString());
+        }
+
+        @Test
+        void productOfASetWithItself() {
+            assertEquals("{(1, 1), (1, 2), (2, 1), (2, 2)}", numbers.cartesianProduct(numbers).toString());
+        }
+
+        @Test
+        void productWithTheEmptySetIsEmpty() {
+            assertSame(FiniteSet.empty(), numbers.cartesianProduct(FiniteSet.empty()));
+            assertSame(FiniteSet.empty(), FiniteSet.empty().cartesianProduct(letters));
+        }
+
+        @Test
+        void productOfManySets() {
+            final FiniteSet<Tuple<Object>> product = FiniteSet.cartesianProduct(
+                    List.of(numbers, letters, FiniteSet.of(true)));
+            assertEquals(6, product.cardinality());
+            assertEquals("{(1, x, true), (1, y, true), (1, z, true), (2, x, true), (2, y, true), (2, z, true)}",
+                    product.toString());
+            assertTrue(product.contains(Tuple.of(2, "z", true)));
+        }
+
+        @Test
+        void productOfOneSetIsItsElementsAsOneValueTuples() {
+            assertEquals(FiniteSet.of(Tuple.of(1), Tuple.of(2)), FiniteSet.cartesianProduct(List.of(numbers)));
+        }
+
+        @Test
+        void productOfNoSetsHoldsOnlyTheEmptyTuple() {
+            assertEquals(FiniteSet.of(Tuple.of()), FiniteSet.cartesianProduct(List.of()));
+        }
+
+        @Test
+        void productOfManySetsWithAnEmptySetIsEmpty() {
+            assertSame(FiniteSet.empty(), FiniteSet.cartesianProduct(List.of(numbers, FiniteSet.empty(), letters)));
+        }
+
+        @Test
+        void cartesianPower() {
+            assertEquals("{(1, 1), (1, 2), (2, 1), (2, 2)}", numbers.cartesianPower(2).toString());
+            assertEquals(8, numbers.cartesianPower(3).cardinality());
+            assertEquals(27, letters.cartesianPower(3).cardinality());
+        }
+
+        @Test
+        void cartesianPowerOfOne() {
+            assertEquals(FiniteSet.of(Tuple.of(1), Tuple.of(2)), numbers.cartesianPower(1));
+        }
+
+        @Test
+        void cartesianPowerOfZeroHoldsOnlyTheEmptyTuple() {
+            assertEquals(FiniteSet.of(Tuple.of()), numbers.cartesianPower(0));
+            assertEquals(FiniteSet.of(Tuple.of()), FiniteSet.empty().cartesianPower(0));
+        }
+
+        @Test
+        void cartesianPowerOfTheEmptySetIsEmpty() {
+            assertSame(FiniteSet.empty(), FiniteSet.empty().cartesianPower(2));
+        }
+
+        @Test
+        void negativeCartesianPowerThrows() {
+            assertThrows(IllegalArgumentException.class, () -> numbers.cartesianPower(-1));
+        }
+
+        @Test
+        void productLargerThanAnIntThrows() {
+            final IllegalStateException error = assertThrows(IllegalStateException.class, () -> numbers.cartesianPower(31));
+            assertEquals("The Cartesian product is too large: it has more than 2147483647 elements", error.getMessage());
+        }
+
+        @Test
+        void productOfTwoLargeSetsThrows() {
+            final FiniteSet<Integer> large = range(50_000);
+            assertThrows(IllegalStateException.class, () -> large.cartesianProduct(large));
+        }
     }
 
     @Nested
