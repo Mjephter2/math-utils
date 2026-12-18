@@ -3,7 +3,7 @@ package io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyn
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
-import io.github.mjephter2.mathutils.calculus.univariate.models.numberutils.Range;
+import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.calculus.univariate.utils.NumberUtils;
 
 import java.util.ArrayList;

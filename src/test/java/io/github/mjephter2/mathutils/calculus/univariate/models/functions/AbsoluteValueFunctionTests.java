@@ -5,7 +5,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Functi
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.specials.AbsoluteValueFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.numberutils.Range;
+import io.github.mjephter2.mathutils.core.Range;
 
 import java.util.LinkedList;
 

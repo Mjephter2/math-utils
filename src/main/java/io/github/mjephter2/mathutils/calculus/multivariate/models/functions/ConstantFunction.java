@@ -1,9 +1,9 @@
 package io.github.mjephter2.mathutils.calculus.multivariate.models.functions;
 
 import lombok.Getter;
-import io.github.mjephter2.mathutils.calculus.univariate.models.Variable;
+import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
-import io.github.mjephter2.mathutils.calculus.univariate.models.numberutils.Range;
+import io.github.mjephter2.mathutils.core.Range;
 
 import java.util.List;
 import java.util.Map;

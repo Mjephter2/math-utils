@@ -10,7 +10,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.equations.log.Lo
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.CompositeFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.logarithmic.LogFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radicals.SquareRootFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.numberutils.Range;
+import io.github.mjephter2.mathutils.core.Range;
 
 import java.util.HashMap;
 import java.util.Optional;

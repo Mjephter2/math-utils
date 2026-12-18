@@ -10,7 +10,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polyno
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.GeneralInequality;
 import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.InequalityType;
-import io.github.mjephter2.mathutils.calculus.univariate.models.numberutils.Range;
+import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.calculus.univariate.utils.NumericExtremes;
 
 import lombok.Builder;

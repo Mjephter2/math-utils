@@ -3,9 +3,9 @@ package io.github.mjephter2.mathutils.calculus.multivariate.models.functions.pol
 import lombok.NonNull;
 import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.Function;
-import io.github.mjephter2.mathutils.calculus.univariate.models.Variable;
+import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
-import io.github.mjephter2.mathutils.calculus.univariate.models.numberutils.Range;
+import io.github.mjephter2.mathutils.core.Range;
 
 import java.util.ArrayList;
 import java.util.Comparator;

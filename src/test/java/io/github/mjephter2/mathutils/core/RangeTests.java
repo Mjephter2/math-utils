@@ -1,8 +1,7 @@
-package io.github.mjephter2.mathutils.calculus.univariate.models.utils;
+package io.github.mjephter2.mathutils.core;
 
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
-import io.github.mjephter2.mathutils.calculus.univariate.models.numberutils.Range;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

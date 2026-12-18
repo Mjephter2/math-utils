@@ -1,7 +1,7 @@
 package io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials;
 
 import lombok.Getter;
-import io.github.mjephter2.mathutils.calculus.univariate.models.Variable;
+import io.github.mjephter2.mathutils.core.Variable;
 
 import java.util.Map;
 import java.util.Set;

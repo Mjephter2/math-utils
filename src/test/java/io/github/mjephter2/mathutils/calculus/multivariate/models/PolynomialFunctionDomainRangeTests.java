@@ -3,8 +3,8 @@ package io.github.mjephter2.mathutils.calculus.multivariate.models;
 import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.calculus.univariate.models.Variable;
-import io.github.mjephter2.mathutils.calculus.univariate.models.numberutils.Range;
+import io.github.mjephter2.mathutils.core.Variable;
+import io.github.mjephter2.mathutils.core.Range;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 

@@ -4,7 +4,7 @@ import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.Cons
 import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.calculus.univariate.models.Variable;
+import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.FunctionType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
