@@ -2,13 +2,18 @@ package io.github.mjephter2.mathutils.sets;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -19,6 +24,17 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FiniteSetTests {
+
+    /**
+     * The set {0, 1, ..., n - 1}.
+     */
+    private static FiniteSet<Integer> range(final int n) {
+        final List<Integer> elements = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
+            elements.add(i);
+        }
+        return FiniteSet.of(elements);
+    }
 
     private static List<Integer> elementsOf(final FiniteSet<Integer> set) {
         final List<Integer> list = new ArrayList<>();
@@ -292,6 +308,226 @@ class FiniteSetTests {
     }
 
     @Nested
+    class Subsets {
+
+        private final FiniteSet<String> abc = FiniteSet.of("a", "b", "c");
+
+        @Test
+        void subsetsOfSizeTwo() {
+            final FiniteSet<FiniteSet<String>> pairs = abc.subsetsOfSize(2);
+            assertEquals(FiniteSet.of(FiniteSet.of("a", "b"), FiniteSet.of("a", "c"), FiniteSet.of("b", "c")), pairs);
+            assertEquals("{{a, b}, {a, c}, {b, c}}", pairs.toString());
+        }
+
+        @Test
+        void subsetsOfSizeOne() {
+            assertEquals("{{a}, {b}, {c}}", abc.subsetsOfSize(1).toString());
+        }
+
+        @Test
+        void theOnlySubsetOfSizeZeroIsTheEmptySet() {
+            assertEquals(FiniteSet.of(FiniteSet.empty()), abc.subsetsOfSize(0));
+            assertEquals(FiniteSet.of(FiniteSet.empty()), FiniteSet.empty().subsetsOfSize(0));
+        }
+
+        @Test
+        void theOnlySubsetOfFullSizeIsTheSetItself() {
+            assertEquals(FiniteSet.of(abc), abc.subsetsOfSize(3));
+        }
+
+        @Test
+        void noSubsetsAreLargerThanTheSet() {
+            assertSame(FiniteSet.empty(), abc.subsetsOfSize(4));
+            assertSame(FiniteSet.empty(), FiniteSet.empty().subsetsOfSize(1));
+        }
+
+        @Test
+        void aNegativeSizeThrows() {
+            assertThrows(IllegalArgumentException.class, () -> abc.subsetsOfSize(-1));
+        }
+
+        @Test
+        void numberOfSubsetsOfEachSizeIsNChooseK() {
+            final FiniteSet<Integer> six = FiniteSet.of(1, 2, 3, 4, 5, 6);
+            final int[] binomials = {1, 6, 15, 20, 15, 6, 1};
+            for (int k = 0; k <= 6; k++) {
+                final FiniteSet<FiniteSet<Integer>> subsets = six.subsetsOfSize(k);
+                assertEquals(binomials[k], subsets.cardinality());
+                for (final FiniteSet<Integer> subset : subsets) {
+                    assertEquals(k, subset.cardinality());
+                    assertTrue(subset.isSubsetOf(six));
+                }
+            }
+        }
+
+        @Test
+        void powerSetIsInOrderOfSize() {
+            assertEquals("{∅, {a}, {b}, {c}, {a, b}, {a, c}, {b, c}, {a, b, c}}", abc.powerSet().toString());
+        }
+
+        @Test
+        void powerSetOfTheEmptySetHoldsOnlyTheEmptySet() {
+            assertEquals(FiniteSet.of(FiniteSet.empty()), FiniteSet.empty().powerSet());
+            assertEquals("{∅}", FiniteSet.empty().powerSet().toString());
+        }
+
+        @Test
+        void powerSetOfASingleElement() {
+            assertEquals(FiniteSet.of(FiniteSet.empty(), FiniteSet.of(1)), FiniteSet.of(1).powerSet());
+        }
+
+        @Test
+        void powerSetHasTwoToTheNElements() {
+            for (int n = 0; n <= 10; n++) {
+                final List<Integer> elements = new ArrayList<>();
+                for (int i = 0; i < n; i++) {
+                    elements.add(i);
+                }
+                assertEquals(1 << n, FiniteSet.of(elements).powerSet().cardinality());
+            }
+        }
+
+        @Test
+        void powerSetHoldsEverySubsetOnce() {
+            final FiniteSet<FiniteSet<String>> power = abc.powerSet();
+            for (final FiniteSet<String> subset : power) {
+                assertTrue(subset.isSubsetOf(abc));
+            }
+            assertTrue(power.contains(abc));
+            assertTrue(power.contains(FiniteSet.of("c", "a")));
+        }
+
+        @Test
+        void powerSetOfASetOverTheLimitThrows() {
+            final IllegalStateException error = assertThrows(IllegalStateException.class,
+                    () -> range(FiniteSet.MAX_POWER_SET_SOURCE_SIZE + 1).powerSet());
+            assertEquals("The power set of a set of 31 elements has more than 2147483647 elements;"
+                    + " use subsets() to go through them one at a time", error.getMessage());
+        }
+
+        @Test
+        void subsetsOfSizeOverAnIntThrows() {
+            final IllegalStateException error = assertThrows(IllegalStateException.class, () -> range(100).subsetsOfSize(50));
+            assertEquals("A set of 100 elements has more than 2147483647 subsets of size 50;"
+                    + " use subsets(int) to go through them one at a time", error.getMessage());
+        }
+
+        @Test
+        void subsetsOfSizeJustWithinAnInt() {
+            // C(34, 17) = 2333606220 is more than Integer.MAX_VALUE; C(34, 33) and C(34, 34) are small.
+            assertThrows(IllegalStateException.class, () -> range(34).subsetsOfSize(17));
+            assertEquals(FiniteSet.of(range(34)), range(34).subsetsOfSize(34));
+            assertEquals(34, range(34).subsetsOfSize(33).cardinality());
+        }
+
+        @Test
+        void streamOfAllSubsetsMatchesThePowerSet() {
+            assertEquals(abc.powerSet().stream().toList(), abc.subsets().toList());
+            assertEquals(List.of(FiniteSet.empty()), FiniteSet.empty().subsets().toList());
+        }
+
+        @Test
+        void streamOfSubsetsOfASizeMatchesSubsetsOfSize() {
+            for (int k = 0; k <= 4; k++) {
+                assertEquals(abc.subsetsOfSize(k).stream().toList(), abc.subsets(k).toList());
+            }
+        }
+
+        @Test
+        void streamOfSubsetsLargerThanTheSetIsEmpty() {
+            assertEquals(0, abc.subsets(4).count());
+        }
+
+        @Test
+        void streamOfSubsetsOfANegativeSizeThrows() {
+            assertThrows(IllegalArgumentException.class, () -> abc.subsets(-1));
+        }
+
+        @Test
+        void streamIteratorEndsAfterTheLastSubset() {
+            final Iterator<FiniteSet<String>> iterator = abc.subsets(3).iterator();
+            assertEquals(abc, iterator.next());
+            assertFalse(iterator.hasNext());
+            assertThrows(NoSuchElementException.class, iterator::next);
+        }
+
+        @Test
+        void powerSetSize() {
+            assertEquals(BigInteger.ONE, FiniteSet.empty().powerSetSize());
+            assertEquals(BigInteger.valueOf(8), abc.powerSetSize());
+            assertEquals(BigInteger.TWO.pow(100), range(100).powerSetSize());
+        }
+    }
+
+    @Nested
+    @Timeout(value = 10, unit = TimeUnit.SECONDS)
+    class LargeSets {
+
+        private final FiniteSet<Integer> million = range(1_000_000);
+        private final FiniteSet<Integer> evens = million.filter(x -> x % 2 == 0);
+
+        @Test
+        void operationsOnAMillionElements() {
+            final FiniteSet<Integer> shifted = FiniteSet.of(million.stream().map(x -> x + 500_000).toList());
+            assertEquals(1_500_000, million.union(shifted).cardinality());
+            assertEquals(500_000, million.intersection(shifted).cardinality());
+            assertEquals(500_000, million.difference(shifted).cardinality());
+            assertEquals(1_000_000, million.symmetricDifference(shifted).cardinality());
+        }
+
+        @Test
+        void comparisonsOnAMillionElements() {
+            assertTrue(evens.isProperSubsetOf(million));
+            assertTrue(million.isSupersetOf(evens));
+            assertTrue(evens.isDisjointFrom(million.difference(evens)));
+            assertEquals(million, FiniteSet.of(million.stream().sorted((a, b) -> b - a).toList()));
+        }
+
+        @Test
+        void filterAndComplementOnAMillionElements() {
+            assertEquals(500_000, evens.cardinality());
+            assertEquals(million.filter(x -> x % 2 == 1), evens.complementIn(million));
+        }
+
+        @Test
+        void powerSetOfTwentyElements() {
+            final FiniteSet<FiniteSet<Integer>> power = range(20).powerSet();
+            assertEquals(1 << 20, power.cardinality());
+            assertTrue(power.contains(FiniteSet.of(19, 3, 7, 0)));
+            assertTrue(power.contains(range(20)));
+        }
+
+        @Test
+        void subsetsOfAHundredElementsAreMadeOnlyAsRead() {
+            final FiniteSet<Integer> hundred = range(100);
+            assertEquals(1_000_000, hundred.subsets().limit(1_000_000).count());
+            assertEquals(FiniteSet.of(98, 99), hundred.subsets(2).filter(s -> s.contains(98) && s.contains(99)).findFirst().orElseThrow());
+            assertEquals(hundred, hundred.subsets(100).findFirst().orElseThrow());
+        }
+
+        @Test
+        void everyTripleOfThreeHundredElementsOneAtATime() {
+            // C(300, 3) = 4455100 subsets, counted without holding them.
+            assertEquals(4_455_100, range(300).subsets(3).count());
+        }
+
+        @Test
+        void pairsOfTwoThousandElements() {
+            final FiniteSet<FiniteSet<Integer>> pairs = range(2000).subsetsOfSize(2);
+            assertEquals(1_999_000, pairs.cardinality());
+            assertTrue(pairs.contains(FiniteSet.of(1999, 0)));
+        }
+
+        @Test
+        void subsetsMissingOneOfTwoThousandElements() {
+            final FiniteSet<Integer> set = range(2000);
+            final FiniteSet<FiniteSet<Integer>> subsets = set.subsetsOfSize(1999);
+            assertEquals(2000, subsets.cardinality());
+            assertTrue(subsets.contains(set.difference(FiniteSet.of(1234))));
+        }
+    }
+
+    @Nested
     class Comparisons {
 
         private final FiniteSet<Integer> small = FiniteSet.of(1, 2);
@@ -413,8 +649,12 @@ class FiniteSetTests {
         }
 
         @Test
-        void hashCodeMatchesASetOfTheSameElements() {
-            assertEquals(Set.of(1, 2).hashCode(), FiniteSet.of(1, 2).hashCode());
+        void hashCodesOfDifferentSetsAreSpread() {
+            final Set<Integer> hashCodes = new HashSet<>();
+            for (final FiniteSet<Integer> subset : range(16).powerSet()) {
+                hashCodes.add(subset.hashCode());
+            }
+            assertTrue(hashCodes.size() > 0.99 * (1 << 16), "only " + hashCodes.size() + " distinct hash codes");
         }
 
         @Test
