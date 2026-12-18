@@ -11,7 +11,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.specia
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.specials.PieceWiseFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
-import io.github.mjephter2.mathutils.calculus.univariate.models.numberutils.Range;
+import io.github.mjephter2.mathutils.core.Range;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;

@@ -1,7 +1,7 @@
 package io.github.mjephter2.mathutils.calculus.univariate.models.inequalities;
 
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
-import io.github.mjephter2.mathutils.calculus.univariate.models.numberutils.Range;
+import io.github.mjephter2.mathutils.core.Range;
 
 import java.util.List;
 

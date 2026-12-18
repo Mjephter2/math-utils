@@ -1,7 +1,7 @@
 package io.github.mjephter2.mathutils.calculus.univariate.utils;
 
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
-import io.github.mjephter2.mathutils.calculus.univariate.models.numberutils.Range;
+import io.github.mjephter2.mathutils.core.Range;
 import lombok.experimental.UtilityClass;
 
 import java.util.List;

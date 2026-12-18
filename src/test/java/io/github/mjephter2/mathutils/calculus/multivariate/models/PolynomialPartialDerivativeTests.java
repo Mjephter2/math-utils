@@ -3,7 +3,7 @@ package io.github.mjephter2.mathutils.calculus.multivariate.models;
 import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.calculus.univariate.models.Variable;
+import io.github.mjephter2.mathutils.core.Variable;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
