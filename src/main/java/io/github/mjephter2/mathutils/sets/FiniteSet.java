@@ -28,7 +28,7 @@ import java.util.stream.StreamSupport;
  *
  * @param <T> the type of the elements
  */
-public final class FiniteSet<T> implements Iterable<T> {
+public final class FiniteSet<T> implements MathSet<T, FiniteSet<T>>, Iterable<T> {
 
     private static final FiniteSet<?> EMPTY = new FiniteSet<>(new LinkedHashSet<>());
 
@@ -122,13 +122,16 @@ public final class FiniteSet<T> implements Iterable<T> {
     /**
      * Whether this set has no elements.
      */
+    @Override
     public boolean isEmpty() {
         return this.elements.isEmpty();
     }
 
     /**
-     * Whether the element is in this set. Null never is.
+     * Whether the element is in this set. Null never is. Any object may be asked about; one of
+     * another type is not in the set.
      */
+    @Override
     public boolean contains(final Object element) {
         return element != null && this.elements.contains(element);
     }
@@ -136,7 +139,8 @@ public final class FiniteSet<T> implements Iterable<T> {
     /**
      * The elements in this set, the other set, or both: A ∪ B.
      */
-    public FiniteSet<T> union(final FiniteSet<? extends T> other) {
+    @Override
+    public FiniteSet<T> union(final FiniteSet<T> other) {
         final LinkedHashSet<T> result = new LinkedHashSet<>(this.elements);
         result.addAll(other.elements);
         return build(result);
@@ -145,7 +149,8 @@ public final class FiniteSet<T> implements Iterable<T> {
     /**
      * The elements in both this set and the other set: A ∩ B.
      */
-    public FiniteSet<T> intersection(final FiniteSet<?> other) {
+    @Override
+    public FiniteSet<T> intersection(final FiniteSet<T> other) {
         final LinkedHashSet<T> result = new LinkedHashSet<>(this.elements);
         result.retainAll(other.elements);
         return build(result);
@@ -154,7 +159,8 @@ public final class FiniteSet<T> implements Iterable<T> {
     /**
      * The elements in this set that are not in the other set: A \ B.
      */
-    public FiniteSet<T> difference(final FiniteSet<?> other) {
+    @Override
+    public FiniteSet<T> difference(final FiniteSet<T> other) {
         final LinkedHashSet<T> result = new LinkedHashSet<>(this.elements);
         result.removeAll(other.elements);
         return build(result);
@@ -163,7 +169,8 @@ public final class FiniteSet<T> implements Iterable<T> {
     /**
      * The elements in exactly one of this set and the other set: A △ B, which is (A \ B) ∪ (B \ A).
      */
-    public FiniteSet<T> symmetricDifference(final FiniteSet<? extends T> other) {
+    @Override
+    public FiniteSet<T> symmetricDifference(final FiniteSet<T> other) {
         final LinkedHashSet<T> result = new LinkedHashSet<>(this.elements);
         result.removeAll(other.elements);
         for (final T element : other.elements) {
@@ -181,7 +188,8 @@ public final class FiniteSet<T> implements Iterable<T> {
      * @return the complement of this set relative to the universe
      * @throws IllegalArgumentException when this set has an element outside the universe
      */
-    public FiniteSet<T> complementIn(final FiniteSet<? extends T> universe) {
+    @Override
+    public FiniteSet<T> complementIn(final FiniteSet<T> universe) {
         if (!this.isSubsetOf(universe)) {
             throw new IllegalArgumentException(this + " is not a subset of the universe " + universe);
         }
@@ -463,35 +471,40 @@ public final class FiniteSet<T> implements Iterable<T> {
      * Whether every element of this set is in the other set: A ⊆ B. The empty set is a subset of
      * every set, and every set is a subset of itself.
      */
-    public boolean isSubsetOf(final FiniteSet<?> other) {
+    @Override
+    public boolean isSubsetOf(final FiniteSet<T> other) {
         return other.elements.containsAll(this.elements);
     }
 
     /**
      * Whether this set is a subset of the other set and not equal to it: A ⊂ B.
      */
-    public boolean isProperSubsetOf(final FiniteSet<?> other) {
+    @Override
+    public boolean isProperSubsetOf(final FiniteSet<T> other) {
         return this.cardinality() < other.cardinality() && this.isSubsetOf(other);
     }
 
     /**
      * Whether every element of the other set is in this set: A ⊇ B.
      */
-    public boolean isSupersetOf(final FiniteSet<?> other) {
+    @Override
+    public boolean isSupersetOf(final FiniteSet<T> other) {
         return other.isSubsetOf(this);
     }
 
     /**
      * Whether this set is a superset of the other set and not equal to it: A ⊃ B.
      */
-    public boolean isProperSupersetOf(final FiniteSet<?> other) {
+    @Override
+    public boolean isProperSupersetOf(final FiniteSet<T> other) {
         return other.isProperSubsetOf(this);
     }
 
     /**
      * Whether this set and the other set have no element in common: A ∩ B = ∅.
      */
-    public boolean isDisjointFrom(final FiniteSet<?> other) {
+    @Override
+    public boolean isDisjointFrom(final FiniteSet<T> other) {
         return Collections.disjoint(this.elements, other.elements);
     }
 
