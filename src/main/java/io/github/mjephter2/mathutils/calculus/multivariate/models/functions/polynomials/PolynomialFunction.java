@@ -8,13 +8,15 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Functi
 import io.github.mjephter2.mathutils.core.Range;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /** This class implements a multi term multi variate polynomial.
@@ -30,18 +32,44 @@ import java.util.stream.Stream;
  *  accounting for n variables and m terms
  * c is the coefficient and p is the exponent of the independent variable x
  */
-public class PolynomialFunction extends Function {
+public final class PolynomialFunction extends Function {
 
-    @NonNull private final Set<PolynomialTerm> terms;
+    /**
+     * The terms, in the order first given, with like terms combined and exponents of 0 dropped.
+     * The set cannot be changed.
+     */
+    private final Set<PolynomialTerm> terms;
 
+    /**
+     * A polynomial with the given terms. Each term is simplified (a variable with exponent 0 is
+     * dropped) and like terms are combined, so x·y + 2x·y + 3 is stored as 3x·y + 3. Terms with a
+     * coefficient of 0 are kept until {@link #simplify()}.
+     */
     public PolynomialFunction(
             final String funcName,
             final List<Variable> variableList,
             final boolean indefiniteIntegral,
             @NonNull final List<PolynomialTerm> terms) {
         super(funcName, variableList, FunctionType.POLYNOMIAL, indefiniteIntegral);
-        this.terms = new HashSet<>(terms);
-        this.simplify();
+        this.terms = combineLikeTerms(terms);
+    }
+
+    private static Set<PolynomialTerm> combineLikeTerms(final List<PolynomialTerm> terms) {
+        final Map<Map<Variable, Double>, Double> coefficients = new LinkedHashMap<>();
+        for (final PolynomialTerm term : terms) {
+            final PolynomialTerm simplified = term.simplify();
+            coefficients.merge(simplified.getVariableToExponentMap(), simplified.getCoefficient(), Double::sum);
+        }
+        final Set<PolynomialTerm> combined = new LinkedHashSet<>();
+        coefficients.forEach((exponents, coefficient) -> combined.add(new PolynomialTerm(exponents, coefficient)));
+        return Collections.unmodifiableSet(combined);
+    }
+
+    /**
+     * The terms, with like terms combined. The set cannot be changed.
+     */
+    public Set<PolynomialTerm> getTerms() {
+        return this.terms;
     }
 
     @Override
@@ -130,8 +158,8 @@ public class PolynomialFunction extends Function {
                     univariateTerms, this.getFuncName(), variable.getName()).getRange().getIntervals();
         }
         final boolean linear = wholeNonNegative && nonZero.stream()
-                .allMatch(term -> variablesIn(term) <= 1 && term.getVariableToExponentMap().values().stream()
-                        .allMatch(e -> e == 0.0 || e == 1.0));
+                .allMatch(term -> term.getVariableToExponentMap().size() <= 1
+                        && term.getVariableToExponentMap().values().stream().allMatch(e -> e == 1.0));
         if (linear) {
             return List.of(Range.all());
         }
@@ -139,34 +167,34 @@ public class PolynomialFunction extends Function {
                 + " constants, polynomials in one variable and linear polynomials, not " + this);
     }
 
-    /** The exponents each variable is raised to in the terms with a nonzero coefficient, leaving out 0. */
+    /** The exponents each variable is raised to in the terms with a nonzero coefficient (never 0, see the constructor). */
     private Map<Variable, List<Double>> exponentsByVariable() {
         final Map<Variable, List<Double>> exponents = new TreeMap<>();
         for (final PolynomialTerm term : this.terms) {
             if (term.getCoefficient() == 0.0) {
                 continue;
             }
-            term.getVariableToExponentMap().forEach((variable, exponent) -> {
-                if (exponent != 0.0) {
-                    exponents.computeIfAbsent(variable, v -> new ArrayList<>()).add(exponent);
-                }
-            });
+            term.getVariableToExponentMap().forEach((variable, exponent) ->
+                    exponents.computeIfAbsent(variable, v -> new ArrayList<>()).add(exponent));
         }
         return exponents;
-    }
-
-    /** How many variables appear in a term with an exponent other than 0. */
-    private static long variablesIn(final PolynomialTerm term) {
-        return term.getVariableToExponentMap().values().stream().filter(e -> e != 0.0).count();
     }
 
     private static boolean isWhole(final double value) {
         return value == Math.rint(value);
     }
 
+    /**
+     * The same polynomial without its terms whose coefficient is 0, so x·y + 0x + 0 becomes x·y.
+     * This polynomial is not changed.
+     */
     @Override
-    public void simplify() {
-        this.terms.forEach(PolynomialTerm::simplify);
+    public PolynomialFunction simplify() {
+        return new PolynomialFunction(
+                this.getFuncName(),
+                this.getVariableSet().stream().toList(),
+                this.isIndefiniteIntegral(),
+                this.terms.stream().filter(term -> term.getCoefficient() != 0.0).toList());
     }
 
     @Override
@@ -180,15 +208,12 @@ public class PolynomialFunction extends Function {
                 .filter(variable -> !variableToValuesMap.containsKey(variable))
                 .toList();
 
-        PolynomialFunction newPolynomialFunction = new PolynomialFunction(
+        return new PolynomialFunction(
                 this.getFuncName(),
                 newVariableList,
                 this.isIndefiniteIntegral(),
                 newTerms
         );
-        newPolynomialFunction.simplify();
-
-        return newPolynomialFunction;
     }
 
     @Override
@@ -208,66 +233,26 @@ public class PolynomialFunction extends Function {
         );
     }
 
+    /**
+     * The sum, with like terms combined: (5x·y + x²) + (2x·y) is 7x·y + x². It uses the
+     * variables of both polynomials. Terms whose coefficients cancel stay with a coefficient of
+     * 0 (see {@link #simplify()}).
+     * @throws UnsupportedOperationException when the other function is not a polynomial
+     */
     @Override
     public Function add(final Function other) {
-        if (other instanceof PolynomialFunction) {
-            PolynomialFunction sum = new PolynomialFunction(
-                    this.getFuncName(),
-                    Stream.concat(this.getVariableSet().stream(), other.getVariableSet().stream())
-                            .toList(),
-                    this.isIndefiniteIntegral(),
-                    this.terms.stream()
-                            .map(PolynomialTerm::copy)
-                            .toList()
-            );
-
-            for (final PolynomialTerm term: ((PolynomialFunction) other).terms) {
-                sum = sum.addTerm(term, this.getFuncName());
-            }
-
+        if (other instanceof PolynomialFunction polynomial) {
             return new PolynomialFunction(
                     String.format("(%s + %s)", this.getFuncName(), other.getFuncName()),
-                    sum.getVariableSet().stream().toList(),
+                    Stream.concat(this.getVariableSet().stream(), other.getVariableSet().stream()).distinct().toList(),
                     this.isIndefiniteIntegral(),
-                    sum.terms.stream().toList()
+                    Stream.concat(this.terms.stream(), polynomial.terms.stream().filter(term -> term.getCoefficient() != 0.0))
+                            .toList()
             );
         } else {
             throw new UnsupportedOperationException(
                     "Multivariate polynomial addition with function type " + other.getClass().getName() +  " not supported");
         }
-    }
-
-    private PolynomialFunction addTerm(final PolynomialTerm newTerm, final String funcName) {
-        if (newTerm.getCoefficient() == 0.0) {
-            return this;
-        }
-
-        // Split the terms into the one like the new term (at most one, since like terms are always combined) and the rest
-        final Map<Boolean, List<PolynomialTerm>> termsByLikeness = this.terms.stream()
-                .collect(Collectors.partitioningBy(term -> term.isLikeTerm(newTerm)));
-        final List<PolynomialTerm> likeTerms = termsByLikeness.get(true);
-
-        if (likeTerms.isEmpty()) {
-            return new PolynomialFunction(
-                    funcName,
-                    this.getVariableSet().stream().toList(),
-                    this.isIndefiniteIntegral(),
-                    Stream.concat(this.terms.stream(), Stream.of(newTerm))
-                            .toList()
-            );
-        }
-
-        final List<PolynomialTerm> otherTerms = termsByLikeness.get(false).stream()
-                .map(PolynomialTerm::copy)
-                .toList();
-        return new PolynomialFunction(
-                funcName,
-                Stream.concat(this.getVariableSet().stream(), newTerm.getVariableToExponentMap().keySet().stream())
-                        .toList(),
-                this.isIndefiniteIntegral(),
-                Stream.concat(otherTerms.stream(), Stream.of(likeTerms.get(0).add(newTerm).get(0)))
-                        .toList()
-        );
     }
 
     @Override

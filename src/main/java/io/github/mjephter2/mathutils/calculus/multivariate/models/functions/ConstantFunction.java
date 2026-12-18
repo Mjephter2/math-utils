@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 @Getter
-public class ConstantFunction extends Function {
+public final class ConstantFunction extends Function {
     private final Double value;
 
     public ConstantFunction(final Double funcValue, final String funcName, final boolean indefiniteIntegral) {
@@ -39,9 +39,10 @@ public class ConstantFunction extends Function {
         return List.of(Range.singleton(this.value));
     }
 
+    /** A constant is already as simple as it gets, so this returns the constant itself. */
     @Override
-    public void simplify() {
-        // Do nothing
+    public ConstantFunction simplify() {
+        return this;
     }
 
     @Override
