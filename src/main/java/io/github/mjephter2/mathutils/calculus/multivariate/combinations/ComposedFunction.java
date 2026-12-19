@@ -39,6 +39,8 @@ public final class ComposedFunction implements MultivariateFunction {
     /**
      * The outer function with each of the given variables replaced by its function, named after
      * its parts, such as "f(g, y)".
+     * @param outer the outer function
+     * @param substitutions the function that replaces each variable of the outer function
      * @throws NullPointerException when an argument, a variable or a function is null
      * @throws IllegalArgumentException when no variable of the outer function is replaced
      */
@@ -51,6 +53,8 @@ public final class ComposedFunction implements MultivariateFunction {
      * The outer function with each of the given variables replaced by its function. Variables
      * the outer function does not have are ignored.
      * @param funcName the name, or null to name it after its parts, such as "f(g, y)"
+     * @param outer the outer function
+     * @param substitutions the function that replaces each variable of the outer function
      * @throws NullPointerException when the outer function, the map, a variable or a function is
      * null
      * @throws IllegalArgumentException when the name is empty, or when no variable of the outer
@@ -89,23 +93,23 @@ public final class ComposedFunction implements MultivariateFunction {
         this.variables = Collections.unmodifiableSet(all);
     }
 
-    /** The function whose variables are replaced, such as sin u in sin(x·y). */
+    /** {@return the function whose variables are replaced, such as sin u in sin(x·y)} */
     public MultivariateFunction getOuter() {
         return this.outer;
     }
 
     /**
-     * The function that replaces each replaced variable of the outer function, by variable in
-     * alphabetical order. The map cannot be changed.
+     * {@return the function that replaces each replaced variable of the outer function, by variable in
+     * alphabetical order} The map cannot be changed.
      */
     public SortedMap<Variable, MultivariateFunction> getSubstitutions() {
         return this.substitutions;
     }
 
     /**
-     * The name given when the function was built, or else the outer function's name followed by
+     * {@return the name given when the function was built, or else the outer function's name followed by
      * what goes in for each of its variables, in alphabetical order: f(g, y) for f(x, y) with x
-     * replaced by g.
+     * replaced by g}
      */
     @Override
     public String getFuncName() {
@@ -126,8 +130,8 @@ public final class ComposedFunction implements MultivariateFunction {
     }
 
     /**
-     * The variables of the functions put in, and the outer function's variables that are not
-     * replaced, in alphabetical order. The set cannot be changed.
+     * {@return the variables of the functions put in, and the outer function's variables that are not
+     * replaced, in alphabetical order} The set cannot be changed.
      */
     @Override
     public Set<Variable> getVariables() {
@@ -153,8 +157,8 @@ public final class ComposedFunction implements MultivariateFunction {
     }
 
     /**
-     * The partial derivative, by the chain rule: for f with u replaced by g(x, y), the derivative
-     * with respect to x is (∂f/∂u)(g) · ∂g/∂x, summed over every variable u of f. A variable of f
+     * {@return the partial derivative, by the chain rule: for f with u replaced by g(x, y), the derivative
+     * with respect to x is (∂f/∂u)(g) · ∂g/∂x, summed over every variable u of f} A variable of f
      * that is not replaced counts as replaced by itself. Parts that are 0 are left out, and the
      * derivative with respect to a variable this function does not have is the constant 0.
      */
@@ -210,7 +214,7 @@ public final class ComposedFunction implements MultivariateFunction {
     }
 
     /**
-     * The values the function takes, when they are simple to find exactly:
+     * {@return the values the function takes, when they are simple to find exactly:
      * <ul>
      *   <li>a composition without variables: its single value;</li>
      *   <li>a function of one variable with that variable replaced by g, when g takes every
@@ -218,7 +222,7 @@ public final class ComposedFunction implements MultivariateFunction {
      *   gives [-1, 1];</li>
      *   <li>a polynomial of one variable with that variable replaced by g: the polynomial's
      *   values over the range of g, so (x + y)² gives [0, ∞).</li>
-     * </ul>
+     * </ul>}
      * @throws UnsupportedOperationException for any other composition, or when a domain or range
      * needed is not known exactly
      */
@@ -260,8 +264,8 @@ public final class ComposedFunction implements MultivariateFunction {
     }
 
     /**
-     * Whether the other object is a composition of an equal outer function with equal functions
-     * put in for the same variables; names are not compared.
+     * {@return whether the other object is a composition of an equal outer function with equal functions
+     * put in for the same variables; names are not compared}
      */
     @Override
     public boolean equals(final Object other) {
@@ -276,7 +280,7 @@ public final class ComposedFunction implements MultivariateFunction {
     }
 
     /**
-     * The name, variables and formula, such as "h(x, y) = sin(u) where u = x^1.0 * y^1.0".
+     * {@return the name, variables and formula, such as "h(x, y) = sin(u) where u = x^1.0 * y^1.0"}
      */
     @Override
     public String toString() {
@@ -292,7 +296,7 @@ public final class ComposedFunction implements MultivariateFunction {
         return text.append(") = ").append(this.formula()).toString();
     }
 
-    /** The formula without the name, such as "sin(u) where u = x^1.0 * y^1.0". */
+    /** {@return the formula without the name, such as "sin(u) where u = x^1.0 * y^1.0"} */
     public String formula() {
         final StringBuilder text = new StringBuilder(MultivariateFunctions.formula(this.outer)).append(" where ");
         boolean first = true;

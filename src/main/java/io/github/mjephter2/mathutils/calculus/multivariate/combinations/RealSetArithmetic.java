@@ -15,7 +15,7 @@ final class RealSetArithmetic {
     private RealSetArithmetic() {
     }
 
-    /** The values s + shift for s in the set. */
+    /** {@return the values s + shift for s in the set} */
     static RealSet shift(final RealSet set, final double shift) {
         final List<Range> intervals = new ArrayList<>();
         for (final Range interval : set.getIntervals()) {
@@ -25,12 +25,12 @@ final class RealSetArithmetic {
         return RealSet.of(intervals);
     }
 
-    /** The values s · factor for s in the set; a factor of 0 gives {0} (or nothing for an empty set). */
+    /** {@return the values s · factor for s in the set; a factor of 0 gives {0} (or nothing for an empty set)} */
     static RealSet scale(final RealSet set, final double factor) {
         return map(set, factor, false);
     }
 
-    /** The values s / divisor for s in the set; the divisor is not 0. */
+    /** {@return the values s / divisor for s in the set; the divisor is not 0} */
     static RealSet divide(final RealSet set, final double divisor) {
         return map(set, divisor, true);
     }
@@ -50,7 +50,7 @@ final class RealSetArithmetic {
         return RealSet.of(intervals);
     }
 
-    /** The values a + b for a in the first set and b in the second. */
+    /** {@return the values a + b for a in the first set and b in the second} */
     static RealSet sum(final RealSet first, final RealSet second) {
         final List<Range> intervals = new ArrayList<>();
         for (final Range a : first.getIntervals()) {

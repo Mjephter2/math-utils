@@ -18,17 +18,17 @@ import java.util.Set;
 public interface MultivariateFunction {
 
     /**
-     * The function's name, such as "f".
+     * {@return the function's name, such as "f"}
      */
     String getFuncName();
 
     /**
-     * The variables the function depends on; empty for a constant. The set cannot be changed.
+     * {@return the variables the function depends on; empty for a constant} The set cannot be changed.
      */
     Set<Variable> getVariables();
 
     /**
-     * The value of the function when each of its variables takes the given value. Values for
+     * {@return the value of the function when each of its variables takes the given value} Values for
      * variables the function does not have are ignored.
      * @param values - a value for each of the function's variables
      * @throws IllegalArgumentException when one of the function's variables has no value
@@ -36,19 +36,20 @@ public interface MultivariateFunction {
     double evaluate(Map<Variable, Double> values);
 
     /**
-     * The partial derivative with respect to one variable, treating the others as constants.
+     * {@return the partial derivative with respect to one variable, treating the others as constants}
      * The derivative with respect to a variable the function does not have is 0.
+     * @param variable the variable to differentiate with respect to
      */
     MultivariateFunction partialDerivative(Variable variable);
 
     /**
-     * The values the function takes over its domain.
+     * {@return the values the function takes over its domain}
      * @throws UnsupportedOperationException when the range is not known exactly for this function
      */
     RealSet getRange();
 
     /**
-     * A simpler form of the function with the same values. This function is not changed.
+     * {@return a simpler form of the function with the same values} This function is not changed.
      */
     MultivariateFunction simplify();
 }

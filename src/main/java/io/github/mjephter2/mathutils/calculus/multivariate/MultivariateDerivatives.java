@@ -31,8 +31,10 @@ public final class MultivariateDerivatives {
     }
 
     /**
-     * The gradient: the partial derivative with respect to each variable, in order, such as
-     * (2x·y, x²) for x²·y and the variables (x, y). The list cannot be changed.
+     * {@return the gradient: the partial derivative with respect to each variable, in order, such as
+     * (2x·y, x²) for x²·y and the variables (x, y)} The list cannot be changed.
+     * @param function the function
+     * @param variables the variables, in the order of the result
      * @throws NullPointerException when an argument or a variable is null
      * @throws IllegalArgumentException when there are no variables or a variable is listed twice
      */
@@ -48,8 +50,10 @@ public final class MultivariateDerivatives {
     }
 
     /**
-     * The gradient at a point, such as (12, 4) for x²·y at (x, y) = (2, 3).
+     * {@return the gradient at a point, such as (12, 4) for x²·y at (x, y) = (2, 3)}
      * @param point the value of each variable, in the order of the variables
+     * @param function the function
+     * @param variables the variables, in the order of the result
      * @throws NullPointerException when an argument or a variable is null
      * @throws IllegalArgumentException when there are no variables, a variable is listed twice,
      * or the point has a different number of entries than there are variables
@@ -67,9 +71,11 @@ public final class MultivariateDerivatives {
     }
 
     /**
-     * The Jacobian: row i holds the partial derivatives of function i with respect to each
-     * variable, in order, so for (x·y, x + y) and the variables (x, y) it is ((y, x), (1, 1)).
+     * {@return the Jacobian: row i holds the partial derivatives of function i with respect to each
+     * variable, in order, so for (x·y, x + y) and the variables (x, y) it is ((y, x), (1, 1))}
      * The lists cannot be changed.
+     * @param functions the functions, one per row
+     * @param variables the variables, one per column
      * @throws NullPointerException when an argument, a function or a variable is null
      * @throws IllegalArgumentException when there are no functions or no variables, or a
      * variable is listed twice
@@ -89,9 +95,11 @@ public final class MultivariateDerivatives {
     }
 
     /**
-     * The Jacobian at a point, as a matrix with one row per function and one column per
-     * variable.
+     * {@return the Jacobian at a point, as a matrix with one row per function and one column per
+     * variable}
      * @param point the value of each variable, in the order of the variables
+     * @param functions the functions, one per row
+     * @param variables the variables, one per column
      * @throws NullPointerException when an argument, a function or a variable is null
      * @throws IllegalArgumentException when there are no functions or no variables, a variable is
      * listed twice, or the point has a different number of entries than there are variables
@@ -103,11 +111,13 @@ public final class MultivariateDerivatives {
     }
 
     /**
-     * The Hessian: the entry in row i and column j is the second partial derivative with respect
-     * to variable i and then variable j. For x²·y and the variables (x, y) it is
+     * {@return the Hessian: the entry in row i and column j is the second partial derivative with respect
+     * to variable i and then variable j} For x²·y and the variables (x, y) it is
      * ((2y, 2x), (2x, 0)). Each mixed derivative is found once and used on both sides of the
      * diagonal, since the two orders agree wherever the second derivatives are continuous. The
      * lists cannot be changed.
+     * @param function the function
+     * @param variables the variables, in the order of the result
      * @throws NullPointerException when an argument or a variable is null
      * @throws IllegalArgumentException when there are no variables or a variable is listed twice
      */
@@ -130,8 +140,10 @@ public final class MultivariateDerivatives {
     }
 
     /**
-     * The Hessian at a point, as a symmetric matrix with one row and one column per variable.
+     * {@return the Hessian at a point, as a symmetric matrix with one row and one column per variable}
      * @param point the value of each variable, in the order of the variables
+     * @param function the function
+     * @param variables the variables, in the order of the result
      * @throws NullPointerException when an argument or a variable is null
      * @throws IllegalArgumentException when there are no variables, a variable is listed twice,
      * or the point has a different number of entries than there are variables
@@ -144,11 +156,13 @@ public final class MultivariateDerivatives {
     }
 
     /**
-     * The rate of change of the function at the point when moving in the given direction at unit
-     * speed: the gradient's dot product with the direction scaled to length 1. Only the
+     * {@return the rate of change of the function at the point when moving in the given direction at unit
+     * speed: the gradient's dot product with the direction scaled to length 1} Only the
      * direction's direction counts, not its length, so (1, 1) and (5, 5) give the same value.
      * @param point the value of each variable, in the order of the variables
      * @param direction the direction to move in, with one entry per variable
+     * @param function the function
+     * @param variables the variables, in the order of the entries of the point and the direction
      * @throws NullPointerException when an argument or a variable is null
      * @throws IllegalArgumentException when there are no variables, a variable is listed twice,
      * or the point or the direction has a different number of entries than there are variables

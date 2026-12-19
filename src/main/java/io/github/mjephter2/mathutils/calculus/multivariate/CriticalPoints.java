@@ -63,9 +63,16 @@ public final class CriticalPoints {
     }
 
     /**
-     * The critical points of a function of x and y inside the box [xMin, xMax] × [yMin, yMax],
-     * sorted by x, then by y. For x³ − 3x + y³ − 3y in [−2, 2] × [−2, 2] they are (−1, −1), a
+     * {@return the critical points of a function of x and y inside the box [xMin, xMax] × [yMin, yMax],
+     * sorted by x, then by y} For x³ − 3x + y³ − 3y in [−2, 2] × [−2, 2] they are (−1, −1), a
      * local maximum, (−1, 1) and (1, −1), saddle points, and (1, 1), a local minimum.
+     * @param function a function of x and y
+     * @param x the first variable
+     * @param y the second variable
+     * @param xMin the smallest x of the box
+     * @param xMax the largest x of the box
+     * @param yMin the smallest y of the box
+     * @param yMax the largest y of the box
      * @throws NullPointerException when the function or a variable is null
      * @throws IllegalArgumentException when x and y are the same variable, or a bound is not
      * finite, a lower bound is not below its upper bound, or the width of the box overflows
@@ -113,9 +120,9 @@ public final class CriticalPoints {
     }
 
     /**
-     * The second derivative test for a symmetric 2 × 2 Hessian: a negative determinant gives a
+     * {@return the second derivative test for a symmetric 2 × 2 Hessian: a negative determinant gives a
      * saddle point, a positive one a minimum or a maximum by the sign of the first entry, and a
-     * determinant within 1e-9 · (largest entry)² of zero gives {@link Type#DEGENERATE}.
+     * determinant within 1e-9 · (largest entry)² of zero gives {@link Type#DEGENERATE}}
      */
     static Type classify(final Matrix hessian) {
         final double a = hessian.get(0, 0);
