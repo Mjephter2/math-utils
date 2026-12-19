@@ -5,14 +5,18 @@ import io.github.mjephter2.mathutils.core.RealSet;
 
 
 /**
- * Represents an inequality
+ * An inequality between two univariate functions, such as x² - 1 {@code <} 3x. It never changes
+ * once built.
  */
 public interface Inequality {
 
+    /** {@return the left side of the inequality} */
     UnivariateFunction getLeftSide();
 
+    /** {@return the right side of the inequality} */
     UnivariateFunction getRightSide();
 
+    /** {@return the comparison between the two sides} */
     InequalityType getType();
 
     /**
@@ -22,8 +26,8 @@ public interface Inequality {
     RealSet solve();
 
     /**
-     * The inequality as text: each side's formula on either side of its symbol, such as
-     * "6x + 2 < x + 12".
+     * {@return the inequality as text: each side's formula on either side of its symbol, such as
+     * {@code 6x + 2 < x + 12}}
      */
     @Override
     String toString();

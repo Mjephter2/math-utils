@@ -25,6 +25,7 @@ public final class ComplexFunction implements UnivariateFunction {
     private final List<CompositeFunction> functions;
 
     /**
+     * The sum of the given functions.
      * @param funcName the function's name
      * @param varName the variable's name
      * @param functions the terms of the sum; they are copied into a list that cannot be changed,
@@ -53,7 +54,7 @@ public final class ComplexFunction implements UnivariateFunction {
 
     @Override
     /**
-     * Where every term is defined: the intersection of the terms' domains.
+     * {@return where every term is defined: the intersection of the terms' domains}
      * @throws UnsupportedOperationException when a term's domain is not implemented
      */
     public RealSet getDomain() {
@@ -63,9 +64,9 @@ public final class ComplexFunction implements UnivariateFunction {
     }
 
     /**
-     * The exact values of the sum when it is a polynomial (every term a product of polynomials
+     * {@return the exact values of the sum when it is a polynomial (every term a product of polynomials
      * and constants), using {@link PolynomialFunction#getRange()}, or a constant plus one other
-     * term, whose values are that term's shifted by the constant: 1 + sin x gives [0, 2].
+     * term, whose values are that term's shifted by the constant: 1 + sin x gives [0, 2]}
      * @throws UnsupportedOperationException for any other sum, such as x + sin x
      */
     @Override
@@ -182,8 +183,8 @@ public final class ComplexFunction implements UnivariateFunction {
     }
 
     /**
-     * The largest value of the sum over its whole domain: the top of {@link #getRange()}, so
-     * 1 + sin x gives 2, and x² + 1 gives +∞. When the sum only gets close to its top value
+     * {@return the largest value of the sum over its whole domain: the top of {@link #getRange()}, so
+     * 1 + sin x gives 2, and x² + 1 gives +∞} When the sum only gets close to its top value
      * without reaching it, this is that value anyway (the supremum).
      * @throws UnsupportedOperationException when {@link #getRange()} is not exact for this sum
      */
@@ -193,8 +194,8 @@ public final class ComplexFunction implements UnivariateFunction {
     }
 
     /**
-     * The highest value of the sum over a range, found numerically by
-     * {@link NumericExtremes#max(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled.
+     * {@return the highest value of the sum over a range, found numerically by
+     * {@link NumericExtremes#max(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled}
      * @throws ArithmeticException if the range and the domain share no value
      * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
      */
@@ -204,8 +205,8 @@ public final class ComplexFunction implements UnivariateFunction {
     }
 
     /**
-     * The smallest value of the sum over its whole domain: the bottom of {@link #getRange()}, so
-     * 1 + sin x gives 0, and x² + 1 gives 1. When the sum only gets close to its bottom value
+     * {@return the smallest value of the sum over its whole domain: the bottom of {@link #getRange()}, so
+     * 1 + sin x gives 0, and x² + 1 gives 1} When the sum only gets close to its bottom value
      * without reaching it, this is that value anyway (the infimum).
      * @throws UnsupportedOperationException when {@link #getRange()} is not exact for this sum
      */
@@ -215,8 +216,8 @@ public final class ComplexFunction implements UnivariateFunction {
     }
 
     /**
-     * The lowest value of the sum over a range, found numerically by
-     * {@link NumericExtremes#min(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled.
+     * {@return the lowest value of the sum over a range, found numerically by
+     * {@link NumericExtremes#min(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled}
      * @throws ArithmeticException if the range and the domain share no value
      * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
      */
@@ -225,6 +226,9 @@ public final class ComplexFunction implements UnivariateFunction {
         return NumericExtremes.min(this, range);
     }
 
+    /**
+     * Builds a {@link ComplexFunction} one value at a time; see {@link ComplexFunction#builder()}.
+     */
     public static class ComplexFunctionBuilder {
         private String funcName;
         private String varName;
@@ -234,8 +238,9 @@ public final class ComplexFunction implements UnivariateFunction {
         }
 
         /**
-         * @param funcName the function's name
-         * @return {@code this}.
+         * Sets the name of the function.
+         * @param funcName the name of the function
+         * @return this builder
          */
         public ComplexFunctionBuilder funcName(final String funcName) {
             this.funcName = funcName;
@@ -243,8 +248,9 @@ public final class ComplexFunction implements UnivariateFunction {
         }
 
         /**
-         * @param varName the variable's name
-         * @return {@code this}.
+         * Sets the name of the variable.
+         * @param varName the name of the variable
+         * @return this builder
          */
         public ComplexFunctionBuilder varName(final String varName) {
             this.varName = varName;
@@ -252,26 +258,33 @@ public final class ComplexFunction implements UnivariateFunction {
         }
 
         /**
+         * Sets the terms of the sum.
          * @param functions the terms of the sum; they are copied into a list that cannot be changed,
          * so changing the given list later leaves this function alone (null means no terms)
-         * @return {@code this}.
+         * @return this builder
          */
         public ComplexFunctionBuilder functions(final List<CompositeFunction> functions) {
             this.functions = functions;
             return this;
         }
 
+        /**
+         * {@return a new {@link ComplexFunction} with the values set on this builder}
+         */
         public ComplexFunction build() {
             return new ComplexFunction(this.funcName, this.varName, this.functions);
         }
     }
 
+    /**
+     * {@return a new builder, with every value unset}
+     */
     public static ComplexFunctionBuilder builder() {
         return new ComplexFunctionBuilder();
     }
 
     /**
-     * The terms of the sum, in a list that cannot be changed.
+     * {@return the terms of the sum, in a list that cannot be changed}
      */
     public List<CompositeFunction> getFunctions() {
         return this.functions;

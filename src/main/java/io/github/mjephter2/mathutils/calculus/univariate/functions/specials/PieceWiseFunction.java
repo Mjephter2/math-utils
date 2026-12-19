@@ -32,6 +32,10 @@ public final class PieceWiseFunction implements UnivariateFunction {
      * @param range where the function applies
      */
     public record Piece(UnivariateFunction function, Range range) {
+        /**
+         * Checks that both values are given.
+         * @throws NullPointerException when the function or the range is null
+         */
         public Piece {
             Objects.requireNonNull(function, "function");
             Objects.requireNonNull(range, "range");
@@ -57,6 +61,9 @@ public final class PieceWiseFunction implements UnivariateFunction {
      * Builds a piecewise function from a map of each function to the range where it applies, in
      * the map's order. A map holds each function once; to use the same function on several
      * ranges, pass a list of {@link Piece}s instead.
+     * @param functionName the function name
+     * @param variableName the variable name
+     * @param funcToRangeMap each piece mapped to the range where it applies
      * @throws IllegalArgumentException when the map is empty or two ranges overlap
      */
     public PieceWiseFunction(final String functionName, final String variableName, final Map<UnivariateFunction, Range> funcToRangeMap) {
@@ -68,6 +75,9 @@ public final class PieceWiseFunction implements UnivariateFunction {
     /**
      * Builds a piecewise function from pieces, in the given order. The list is copied, so changing
      * it later leaves this function alone.
+     * @param functionName the function name
+     * @param variableName the variable name
+     * @param pieces the pieces, in any order
      * @throws IllegalArgumentException when there are no pieces or two ranges overlap
      */
     public PieceWiseFunction(final String functionName, final String variableName, final List<Piece> pieces) {
@@ -108,9 +118,9 @@ public final class PieceWiseFunction implements UnivariateFunction {
 
     @Override
     /**
-     * Where the function is defined: each piece's range, cut down to where that piece's own
+     * {@return where the function is defined: each piece's range, cut down to where that piece's own
      * function is defined (ln x on [-1, 1] only counts (0, 1]), then merged where pieces join
-     * (see {@link Range#union(List)}).
+     * (see {@link Range#union(List)})}
      * @throws UnsupportedOperationException when a piece's domain is not implemented
      */
     public RealSet getDomain() {
@@ -121,7 +131,7 @@ public final class PieceWiseFunction implements UnivariateFunction {
     }
 
     /**
-     * The values of every piece over its own range, merged. A polynomial piece is exact over any
+     * {@return the values of every piece over its own range, merged} A polynomial piece is exact over any
      * range (see {@link PolynomialFunction#getRange(Range)}) and a constant piece gives its value.
      * Any other piece gives its own range, which is only right when the piece's range covers
      * everywhere that function is defined (such as √x on [0, ∞)).
@@ -241,7 +251,7 @@ public final class PieceWiseFunction implements UnivariateFunction {
         return new PieceWiseFunction("∫" + this.funcName, this.varName, antiderivatives);
     }
 
-    /** The value of an antiderivative at a joining endpoint, which must be finite. */
+    /** {@return the value of an antiderivative at a joining endpoint, which must be finite} */
     private double finiteValue(final UnivariateFunction antiderivative, final double x) {
         final double value = antiderivative.evaluate(x);
         if (!Double.isFinite(value)) {
@@ -291,8 +301,8 @@ public final class PieceWiseFunction implements UnivariateFunction {
     }
 
     /**
-     * The highest value of the piecewise function: the highest of each piece's
-     * {@link UnivariateFunction#getMaxValue(Range)} over the range where that piece applies. A piece whose
+     * {@return the highest value of the piecewise function: the highest of each piece's
+     * {@link UnivariateFunction#getMaxValue(Range)} over the range where that piece applies} A piece whose
      * highest value is not reached (such as x on (-∞, 0)) contributes its supremum.
      * @throws UnsupportedOperationException if a piece cannot find its max over its range
      */
@@ -304,8 +314,8 @@ public final class PieceWiseFunction implements UnivariateFunction {
     }
 
     /**
-     * The highest value of the piecewise function over a range, found numerically by
-     * {@link NumericExtremes#max(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled.
+     * {@return the highest value of the piecewise function over a range, found numerically by
+     * {@link NumericExtremes#max(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled}
      * @throws ArithmeticException if the range and the domain share no value
      * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
      */
@@ -315,8 +325,8 @@ public final class PieceWiseFunction implements UnivariateFunction {
     }
 
     /**
-     * The lowest value of the piecewise function: the lowest of each piece's
-     * {@link UnivariateFunction#getMinValue(Range)} over the range where that piece applies. A piece whose
+     * {@return the lowest value of the piecewise function: the lowest of each piece's
+     * {@link UnivariateFunction#getMinValue(Range)} over the range where that piece applies} A piece whose
      * lowest value is not reached (such as x on (0, ∞)) contributes its infimum.
      * @throws UnsupportedOperationException if a piece cannot find its min over its range
      */
@@ -328,8 +338,8 @@ public final class PieceWiseFunction implements UnivariateFunction {
     }
 
     /**
-     * The lowest value of the piecewise function over a range, found numerically by
-     * {@link NumericExtremes#min(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled.
+     * {@return the lowest value of the piecewise function over a range, found numerically by
+     * {@link NumericExtremes#min(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled}
      * @throws ArithmeticException if the range and the domain share no value
      * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
      */
@@ -339,7 +349,7 @@ public final class PieceWiseFunction implements UnivariateFunction {
     }
 
     /**
-     * Each piece and where it applies, in the given order, in a list that cannot be changed.
+     * {@return each piece and where it applies, in the given order, in a list that cannot be changed}
      */
     public List<Piece> getPieces() {
         return this.pieces;

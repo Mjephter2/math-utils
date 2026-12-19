@@ -4,6 +4,10 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFun
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.core.RealSet;
 
+/**
+ * An inequality between any two univariate functions. Only inequalities between two
+ * polynomials can be solved for now.
+ */
 public final class GeneralInequality implements Inequality {
 
     private final UnivariateFunction leftSide;
@@ -25,6 +29,9 @@ public final class GeneralInequality implements Inequality {
         this.type = type;
     }
 
+    /**
+     * Builds a {@link GeneralInequality} one value at a time; see {@link GeneralInequality#builder()}.
+     */
     public static class GeneralInequalityBuilder {
         private UnivariateFunction leftSide;
         private UnivariateFunction rightSide;
@@ -34,7 +41,9 @@ public final class GeneralInequality implements Inequality {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the left side.
+         * @param leftSide the left side
+         * @return this builder
          */
         public GeneralInequalityBuilder leftSide(final UnivariateFunction leftSide) {
             this.leftSide = leftSide;
@@ -42,7 +51,9 @@ public final class GeneralInequality implements Inequality {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the right side.
+         * @param rightSide the right side
+         * @return this builder
          */
         public GeneralInequalityBuilder rightSide(final UnivariateFunction rightSide) {
             this.rightSide = rightSide;
@@ -50,30 +61,47 @@ public final class GeneralInequality implements Inequality {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the type.
+         * @param type the type
+         * @return this builder
          */
         public GeneralInequalityBuilder type(final InequalityType type) {
             this.type = type;
             return this;
         }
 
+        /**
+         * {@return a new {@link GeneralInequality} with the values set on this builder}
+         */
         public GeneralInequality build() {
             return new GeneralInequality(this.leftSide, this.rightSide, this.type);
         }
     }
 
+    /**
+     * {@return a new builder, with every value unset}
+     */
     public static GeneralInequalityBuilder builder() {
         return new GeneralInequalityBuilder();
     }
 
+    /**
+     * {@return the left side}
+     */
     public UnivariateFunction getLeftSide() {
         return this.leftSide;
     }
 
+    /**
+     * {@return the right side}
+     */
     public UnivariateFunction getRightSide() {
         return this.rightSide;
     }
 
+    /**
+     * {@return the type}
+     */
     public InequalityType getType() {
         return this.type;
     }

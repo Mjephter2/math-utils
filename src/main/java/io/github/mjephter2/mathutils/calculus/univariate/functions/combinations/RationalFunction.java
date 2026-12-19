@@ -45,8 +45,8 @@ public final class RationalFunction implements UnivariateFunction {
 
     @Override
     /**
-     * Where both the numerator and the denominator are defined, minus the zeros of the
-     * denominator. Those zeros are found for a polynomial or constant denominator (see
+     * {@return where both the numerator and the denominator are defined, minus the zeros of the
+     * denominator} Those zeros are found for a polynomial or constant denominator (see
      * {@link PolynomialFunction#realRoots}); a denominator that is 0 everywhere leaves an empty
      * domain.
      * @throws UnsupportedOperationException when the denominator is any other kind of function
@@ -74,7 +74,7 @@ public final class RationalFunction implements UnivariateFunction {
     }
 
     /**
-     * The exact set of values of p / q for a polynomial or constant numerator and denominator.
+     * {@return the exact set of values of p / q for a polynomial or constant numerator and denominator}
      * On each part of the domain (between two zeros of q) the function is continuous, and it
      * only turns where the numerator of its derivative, p'q - pq', is 0. So each part's values
      * run from the smallest to the largest of: the values at those turning points (reached), and
@@ -112,7 +112,7 @@ public final class RationalFunction implements UnivariateFunction {
     }
 
     /**
-     * The values of p / q on one part of the domain, where q has no zero. With a polynomial or
+     * {@return the values of p / q on one part of the domain, where q has no zero} With a polynomial or
      * constant numerator and denominator, the domain is every real number but the zeros of q, so
      * each part is an open interval whose ends (zeros of q, or ±∞) are never reached: only the
      * values at turning points are.
@@ -146,7 +146,7 @@ public final class RationalFunction implements UnivariateFunction {
     }
 
     /**
-     * The limit of p / q at a bound, approached from the right (side 1) or the left (side -1).
+     * {@return the limit of p / q at a bound, approached from the right (side 1) or the left (side -1)}
      * At ±∞ it is the limit of the ratio of the leading terms. At a finite point a it divides
      * (x - a) out of p and q as many times as each has it as a root, so p / q is
      * (p₁(a) / q₁(a)) · (x - a)^k there: 0 for k > 0, p₁(a) / q₁(a) for k = 0, and ±∞ for k < 0.
@@ -187,7 +187,7 @@ public final class RationalFunction implements UnivariateFunction {
         return (ratio > 0) != flips ? Double.POSITIVE_INFINITY : Double.NEGATIVE_INFINITY;
     }
 
-    /** Whether a value reached at a turning point (always finite) equals a bound up to rounding. */
+    /** {@return whether a value reached at a turning point (always finite) equals a bound up to rounding} */
     private static boolean sameValue(final double reached, final double bound) {
         if (Double.isInfinite(bound)) {
             return false;
@@ -195,7 +195,7 @@ public final class RationalFunction implements UnivariateFunction {
         return Math.abs(reached - bound) <= 1e-12 * Math.max(1, Math.max(Math.abs(reached), Math.abs(bound)));
     }
 
-    /** Whether a is a root of the polynomial, up to rounding relative to the size of its terms. */
+    /** {@return whether a is a root of the polynomial, up to rounding relative to the size of its terms} */
     private static boolean isRoot(final double[] c, final double a) {
         double scale = 0;
         double power = 1;
@@ -206,7 +206,7 @@ public final class RationalFunction implements UnivariateFunction {
         return Math.abs(evaluate(c, a)) <= 1e-9 * scale;
     }
 
-    /** The quotient of the polynomial by (x - a), dropping the (near zero) remainder. */
+    /** {@return the quotient of the polynomial by (x - a), dropping the (near zero) remainder} */
     private static double[] divideByRoot(final double[] c, final double a) {
         final double[] quotient = new double[c.length - 1];
         double carry = 0;
@@ -257,7 +257,7 @@ public final class RationalFunction implements UnivariateFunction {
         return trimmed(difference);
     }
 
-    /** The coefficients without zero leading ones; empty for the zero polynomial. */
+    /** {@return the coefficients without zero leading ones; empty for the zero polynomial} */
     private static double[] trimmed(final double[] c) {
         int length = c.length;
         while (length > 0 && c[length - 1] == 0) {
@@ -527,8 +527,8 @@ public final class RationalFunction implements UnivariateFunction {
     }
 
     /**
-     * A real factor of a polynomial raised to a multiplicity: base is monic, either x - r, given
-     * as {-r, 1}, or x² + px + q with no real roots, given as {q, p, 1}.
+     * {@return a real factor of a polynomial raised to a multiplicity: base is monic, either x - r, given
+     * as {-r, 1}, or x² + px + q with no real roots, given as {q, p, 1}}
      */
     private record Factor(double[] base, int multiplicity) {
         boolean isLinear() {
@@ -556,8 +556,8 @@ public final class RationalFunction implements UnivariateFunction {
     }
 
     /**
-     * The real factors of a polynomial with their multiplicities: first the linear ones, in
-     * increasing order of root, then the quadratics with no real roots. Each real root found by
+     * {@return the real factors of a polynomial with their multiplicities: first the linear ones, in
+     * increasing order of root, then the quadratics with no real roots} Each real root found by
      * {@link PolynomialFunction#realRoots} is divided out once, then again while the rest is
      * still 0 there (up to rounding). What is left has no real roots; its complex roots come in
      * conjugate pairs z, z̄, each giving the factor x² - 2·Re(z)·x + |z|².
@@ -580,7 +580,7 @@ public final class RationalFunction implements UnivariateFunction {
     }
 
     /**
-     * The quadratic factors of a polynomial with no real roots (so of even degree). Its roots are
+     * {@return the quadratic factors of a polynomial with no real roots (so of even degree)} Its roots are
      * found with the Durand-Kerner iteration; roots closer than a small tolerance are one root
      * repeated, which is then refined by Newton's method on the derivative where it is a simple
      * root (the (m - 1)th derivative for multiplicity m). Each root z above the real axis gives
@@ -629,7 +629,7 @@ public final class RationalFunction implements UnivariateFunction {
         return factors;
     }
 
-    /** The complex roots of a monic polynomial, as {re, im} pairs, by the Durand-Kerner iteration. */
+    /** {@return the complex roots of a monic polynomial, as {re, im} pairs, by the Durand-Kerner iteration} */
     private static double[][] complexRoots(final double[] monic) {
         final int degree = monic.length - 1;
         final double[][] roots = new double[degree][];
@@ -709,7 +709,7 @@ public final class RationalFunction implements UnivariateFunction {
         return new double[]{(a[0] * b[0] + a[1] * b[1]) / denominator, (a[1] * b[0] - a[0] * b[1]) / denominator};
     }
 
-    /** The polynomial p raised to a whole power, by coefficients. */
+    /** {@return the polynomial p raised to a whole power, by coefficients} */
     private static double[] power(final double[] p, final int exponent) {
         double[] result = {1};
         for (int i = 0; i < exponent; i++) {
@@ -719,8 +719,8 @@ public final class RationalFunction implements UnivariateFunction {
     }
 
     /**
-     * The coefficients of the partial fractions of R / D, in the order of the factors, then of
-     * the power j, then (for a quadratic) the constant C before the x coefficient B. They come
+     * {@return the coefficients of the partial fractions of R / D, in the order of the factors, then of
+     * the power j, then (for a quadratic) the constant C before the x coefficient B} They come
      * from matching the coefficients of R = Σ (numerator) · D / base^j, solved with Gaussian
      * elimination (partial pivoting).
      */
@@ -776,7 +776,7 @@ public final class RationalFunction implements UnivariateFunction {
     }
 
     /**
-     * The coefficients of a polynomial or constant numerator, indexed by exponent.
+     * {@return the coefficients of a polynomial or constant numerator, indexed by exponent}
      * @throws UnsupportedOperationException for any other numerator
      */
     private static double[] coefficientsLowToHigh(final UnivariateFunction numerator) {
@@ -789,8 +789,8 @@ public final class RationalFunction implements UnivariateFunction {
     }
 
     /**
-     * The coefficients of a polynomial or constant, indexed by exponent, without zero leading
-     * ones (empty for 0); null for any other function.
+     * {@return the coefficients of a polynomial or constant, indexed by exponent, without zero leading
+     * ones (empty for 0); null for any other function}
      */
     private static double[] polynomialCoefficients(final UnivariateFunction function) {
         if (function instanceof ConstantFunction) {
@@ -846,8 +846,8 @@ public final class RationalFunction implements UnivariateFunction {
     }
 
     /**
-     * The largest value of the fraction over its whole domain: the top of {@link #getRange()}, so
-     * x²/(x² + 1) gives 1 (approached, never reached) and 1/x gives +∞. When the fraction only gets close to its top value
+     * {@return the largest value of the fraction over its whole domain: the top of {@link #getRange()}, so
+     * x²/(x² + 1) gives 1 (approached, never reached) and 1/x gives +∞} When the fraction only gets close to its top value
      * without reaching it, this is that value anyway (the supremum).
      * @throws UnsupportedOperationException when {@link #getRange()} is not exact for this fraction
      */
@@ -857,8 +857,8 @@ public final class RationalFunction implements UnivariateFunction {
     }
 
     /**
-     * The highest value of the fraction over a range, found numerically by
-     * {@link NumericExtremes#max(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled.
+     * {@return the highest value of the fraction over a range, found numerically by
+     * {@link NumericExtremes#max(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled}
      * @throws ArithmeticException if the range and the domain share no value
      * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
      */
@@ -868,8 +868,8 @@ public final class RationalFunction implements UnivariateFunction {
     }
 
     /**
-     * The smallest value of the fraction over its whole domain: the bottom of {@link #getRange()}, so
-     * x²/(x² + 1) gives 0 and 1/x gives -∞. When the fraction only gets close to its bottom value
+     * {@return the smallest value of the fraction over its whole domain: the bottom of {@link #getRange()}, so
+     * x²/(x² + 1) gives 0 and 1/x gives -∞} When the fraction only gets close to its bottom value
      * without reaching it, this is that value anyway (the infimum).
      * @throws UnsupportedOperationException when {@link #getRange()} is not exact for this fraction
      */
@@ -879,8 +879,8 @@ public final class RationalFunction implements UnivariateFunction {
     }
 
     /**
-     * The lowest value of the fraction over a range, found numerically by
-     * {@link NumericExtremes#min(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled.
+     * {@return the lowest value of the fraction over a range, found numerically by
+     * {@link NumericExtremes#min(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled}
      * @throws ArithmeticException if the range and the domain share no value
      * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
      */
@@ -889,6 +889,9 @@ public final class RationalFunction implements UnivariateFunction {
         return NumericExtremes.min(this, range);
     }
 
+    /**
+     * Builds a {@link RationalFunction} one value at a time; see {@link RationalFunction#builder()}.
+     */
     public static class RationalFunctionBuilder {
         private UnivariateFunction numerator;
         private UnivariateFunction denominator;
@@ -899,7 +902,9 @@ public final class RationalFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the numerator.
+         * @param numerator the numerator
+         * @return this builder
          */
         public RationalFunctionBuilder numerator(final UnivariateFunction numerator) {
             this.numerator = numerator;
@@ -907,7 +912,9 @@ public final class RationalFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the denominator.
+         * @param denominator the denominator
+         * @return this builder
          */
         public RationalFunctionBuilder denominator(final UnivariateFunction denominator) {
             this.denominator = denominator;
@@ -915,7 +922,9 @@ public final class RationalFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the name of the function.
+         * @param funcName the name of the function
+         * @return this builder
          */
         public RationalFunctionBuilder funcName(final String funcName) {
             this.funcName = funcName;
@@ -923,30 +932,51 @@ public final class RationalFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the name of the variable.
+         * @param varName the name of the variable
+         * @return this builder
          */
         public RationalFunctionBuilder varName(final String varName) {
             this.varName = varName;
             return this;
         }
 
+        /**
+         * {@return a new {@link RationalFunction} with the values set on this builder}
+         */
         public RationalFunction build() {
             return new RationalFunction(this.numerator, this.denominator, this.funcName, this.varName);
         }
     }
 
+    /**
+     * {@return a new builder, with every value unset}
+     */
     public static RationalFunctionBuilder builder() {
         return new RationalFunctionBuilder();
     }
 
+    /**
+     * {@return the numerator}
+     */
     public UnivariateFunction getNumerator() {
         return this.numerator;
     }
 
+    /**
+     * {@return the denominator}
+     */
     public UnivariateFunction getDenominator() {
         return this.denominator;
     }
 
+    /**
+     * The quotient numerator(x) / denominator(x).
+     * @param numerator the numerator
+     * @param denominator the denominator
+     * @param funcName the name of the function
+     * @param varName the name of the variable
+     */
     public RationalFunction(final UnivariateFunction numerator, final UnivariateFunction denominator, final String funcName, final String varName) {
         this.numerator = numerator;
         this.denominator = denominator;

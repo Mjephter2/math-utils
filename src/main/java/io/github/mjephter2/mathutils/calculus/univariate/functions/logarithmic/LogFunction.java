@@ -18,6 +18,9 @@ import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 
+/**
+ * A logarithm log_b(g(x)) of a function g, for a base b. It never changes once built.
+ */
 public class LogFunction implements UnivariateFunction {
 
     private final String funcName;
@@ -51,8 +54,8 @@ public class LogFunction implements UnivariateFunction {
     }
 
     /**
-     * The body's positive values mapped through the logarithm, which is increasing for a base
-     * above 1 and decreasing for a base between 0 and 1. A bound of 0 maps to ∓∞, so ln x gives
+     * {@return the body's positive values mapped through the logarithm, which is increasing for a base
+     * above 1 and decreasing for a base between 0 and 1} A bound of 0 maps to ∓∞, so ln x gives
      * all reals, ln(x² + 1) gives [0, ∞) and log base 1/2 of (x² + 1) gives (-∞, 0].
      * @throws UnsupportedOperationException when the base is not positive or is 1
      */
@@ -197,8 +200,8 @@ public class LogFunction implements UnivariateFunction {
     }
 
     /**
-     * The largest value over the whole domain: the top of {@link #getRange()}, so log base 1/2 of
-     * (x² + 1) gives 0 and ln x gives +∞.
+     * {@return the largest value over the whole domain: the top of {@link #getRange()}, so log base 1/2 of
+     * (x² + 1) gives 0 and ln x gives +∞}
      * @throws UnsupportedOperationException when the base is not positive or is 1
      */
     @Override
@@ -207,8 +210,8 @@ public class LogFunction implements UnivariateFunction {
     }
 
     /**
-     * The highest value over a range, found numerically by
-     * {@link NumericExtremes#max(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled.
+     * {@return the highest value over a range, found numerically by
+     * {@link NumericExtremes#max(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled}
      * @throws ArithmeticException if the range and the domain share no value
      * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
      */
@@ -218,8 +221,8 @@ public class LogFunction implements UnivariateFunction {
     }
 
     /**
-     * The smallest value over the whole domain: the bottom of {@link #getRange()}, so log base 1/2
-     * of (x² + 1) gives -∞ and ln(x² + 1) gives 0.
+     * {@return the smallest value over the whole domain: the bottom of {@link #getRange()}, so log base 1/2
+     * of (x² + 1) gives -∞ and ln(x² + 1) gives 0}
      * @throws UnsupportedOperationException when the base is not positive or is 1
      */
     @Override
@@ -228,8 +231,8 @@ public class LogFunction implements UnivariateFunction {
     }
 
     /**
-     * The lowest value over a range, found numerically by
-     * {@link NumericExtremes#min(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled.
+     * {@return the lowest value over a range, found numerically by
+     * {@link NumericExtremes#min(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled}
      * @throws ArithmeticException if the range and the domain share no value
      * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
      */
@@ -245,6 +248,9 @@ public class LogFunction implements UnivariateFunction {
         this.base = base;
     }
 
+    /**
+     * Builds a {@link LogFunction} one value at a time; see {@link LogFunction#builder()}.
+     */
     public static class LogFunctionBuilder {
         private String funcName;
         private String varName;
@@ -255,7 +261,9 @@ public class LogFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the name of the function.
+         * @param funcName the name of the function
+         * @return this builder
          */
         public LogFunctionBuilder funcName(final String funcName) {
             this.funcName = funcName;
@@ -263,7 +271,9 @@ public class LogFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the name of the variable.
+         * @param varName the name of the variable
+         * @return this builder
          */
         public LogFunctionBuilder varName(final String varName) {
             this.varName = varName;
@@ -271,7 +281,9 @@ public class LogFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the body.
+         * @param body the body
+         * @return this builder
          */
         public LogFunctionBuilder body(final UnivariateFunction body) {
             this.body = body;
@@ -279,26 +291,40 @@ public class LogFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the base.
+         * @param base the base
+         * @return this builder
          */
         public LogFunctionBuilder base(final double base) {
             this.base = base;
             return this;
         }
 
+        /**
+         * {@return a new {@link LogFunction} with the values set on this builder}
+         */
         public LogFunction build() {
             return new LogFunction(this.funcName, this.varName, this.body, this.base);
         }
     }
 
+    /**
+     * {@return a new builder, with every value unset}
+     */
     public static LogFunctionBuilder builder() {
         return new LogFunctionBuilder();
     }
 
+    /**
+     * {@return the body}
+     */
     public UnivariateFunction getBody() {
         return this.body;
     }
 
+    /**
+     * {@return the base}
+     */
     public double getBase() {
         return this.base;
     }

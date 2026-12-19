@@ -77,7 +77,7 @@ public final class CompositeFunction implements UnivariateFunction {
                 .build());
     }
 
-    /** The factors of the given type, in order, in a list that cannot be changed. */
+    /** {@return the factors of the given type, in order, in a list that cannot be changed} */
     private static <T> List<T> ofType(final List<UnivariateFunction> factors, final Class<T> type) {
         return factors.stream().filter(type::isInstance).map(type::cast).toList();
     }
@@ -86,6 +86,15 @@ public final class CompositeFunction implements UnivariateFunction {
      * Builds a composite function from factors already sorted by type. Every list is copied into
      * one that cannot be changed, so changing a given list later leaves this function alone; a
      * null list means no factors of that type.
+     * @param funcName the function name
+     * @param varName the variable name
+     * @param polynomialFactors the polynomial factors
+     * @param radicalFactors the radical factors
+     * @param exponentialFunctions the exponential factors
+     * @param rationalFunctions the rational factors
+     * @param trigonometricFunctions the trigonometric factors
+     * @param others the other factors
+     * @param constantFunctions the constant factors
      */
     public CompositeFunction(
             final String funcName,
@@ -108,7 +117,15 @@ public final class CompositeFunction implements UnivariateFunction {
         this.constantFunctions = copy(constantFunctions);
     }
 
-    /** Factors sorted by type, with no variable name, other factors or constants. */
+    /**
+     * Factors sorted by type, with no variable name, other factors or constants.
+     * @param funcName the function name
+     * @param polynomialFactors the polynomial factors
+     * @param radicalFactors the radical factors
+     * @param exponentialFunctions the exponential factors
+     * @param rationalFunctions the rational factors
+     * @param trigonometricFunctions the trigonometric factors
+     */
     public CompositeFunction(
             final String funcName,
             final List<PolynomialFunction> polynomialFactors,
@@ -159,7 +176,7 @@ public final class CompositeFunction implements UnivariateFunction {
 
     @Override
     /**
-     * Where every factor is defined: the intersection of the factors' domains.
+     * {@return where every factor is defined: the intersection of the factors' domains}
      * @throws UnsupportedOperationException when a factor's domain is not implemented
      */
     public RealSet getDomain() {
@@ -169,10 +186,10 @@ public final class CompositeFunction implements UnivariateFunction {
     }
 
     /**
-     * The exact values of the product when it is a polynomial (every factor a polynomial or a
+     * {@return the exact values of the product when it is a polynomial (every factor a polynomial or a
      * constant), using {@link PolynomialFunction#getRange()}, or a constant c times one other
      * function f, whose values are those of f scaled by c: 3 · √x gives [0, ∞) and -2 · sin x
-     * gives [-2, 2].
+     * gives [-2, 2]}
      * @throws UnsupportedOperationException for any other product, such as x · sin x
      */
     @Override
@@ -201,13 +218,13 @@ public final class CompositeFunction implements UnivariateFunction {
     }
 
     /**
-     * The factors split into the product of the polynomial and constant ones, and the rest.
+     * {@return the factors split into the product of the polynomial and constant ones, and the rest}
      * @param polynomial the product of every polynomial and constant factor (1 when there is none)
      * @param others every other factor, in order
      */
     private record Factors(PolynomialFunction polynomial, List<UnivariateFunction> others) {
 
-        /** The polynomial part as a number, when it is a constant. */
+        /** {@return the polynomial part as a number, when it is a constant} */
         OptionalDouble constantScale() {
             return this.polynomial.getDegree() <= 0
                     ? OptionalDouble.of(this.polynomial.evaluate(0.0))
@@ -416,7 +433,7 @@ public final class CompositeFunction implements UnivariateFunction {
                         + "got " + this.toString());
     }
 
-    /** The inner function of an exponential, trigonometric or log factor; null for other factors. */
+    /** {@return the inner function of an exponential, trigonometric or log factor; null for other factors} */
     private static UnivariateFunction innerOf(final UnivariateFunction factor) {
         if (factor instanceof ExponentialFunction exponential) {
             return exponential.getExponent();
@@ -428,13 +445,13 @@ public final class CompositeFunction implements UnivariateFunction {
         return null;
     }
 
-    /** Whether the factor is an exponential, trigonometric or log of a constant, so a constant itself. */
+    /** {@return whether the factor is an exponential, trigonometric or log of a constant, so a constant itself} */
     private static boolean hasConstantInner(final UnivariateFunction factor) {
         final UnivariateFunction inner = innerOf(factor);
         return inner != null && PolynomialFunction.linearSlope(inner).orElse(Double.NaN) == 0;
     }
 
-    /** Whether g is an exponential, sine or cosine of a linear function. */
+    /** {@return whether g is an exponential, sine or cosine of a linear function} */
     private static boolean isLinearExponentialOrSineOrCosine(final UnivariateFunction g) {
         final boolean sineOrCosine = g instanceof TrigonometricFunction trig
                 && (trig.getTrigonometricFunctionType() == TrigonometricFunctionType.SINE
@@ -608,8 +625,8 @@ public final class CompositeFunction implements UnivariateFunction {
     }
 
     /**
-     * A copy with a new name and copies of every factor: constants, polynomials, radicals,
-     * exponentials, fractions, trigonometric functions and any other factors.
+     * {@return a copy with a new name and copies of every factor: constants, polynomials, radicals,
+     * exponentials, fractions, trigonometric functions and any other factors}
      */
     @Override
     public UnivariateFunction withName(final String newFuncName) {
@@ -648,8 +665,8 @@ public final class CompositeFunction implements UnivariateFunction {
     }
 
     /**
-     * The largest value of the product over its whole domain: the top of {@link #getRange()}, so
-     * -2 · sin x gives 2, and x · x gives +∞. When the product only gets close to its top value
+     * {@return the largest value of the product over its whole domain: the top of {@link #getRange()}, so
+     * -2 · sin x gives 2, and x · x gives +∞} When the product only gets close to its top value
      * without reaching it, this is that value anyway (the supremum).
      * @throws UnsupportedOperationException when {@link #getRange()} is not exact for this product
      */
@@ -659,8 +676,8 @@ public final class CompositeFunction implements UnivariateFunction {
     }
 
     /**
-     * The highest value of the product over a range, found numerically by
-     * {@link NumericExtremes#max(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled.
+     * {@return the highest value of the product over a range, found numerically by
+     * {@link NumericExtremes#max(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled}
      * @throws ArithmeticException if the range and the domain share no value
      * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
      */
@@ -670,8 +687,8 @@ public final class CompositeFunction implements UnivariateFunction {
     }
 
     /**
-     * The smallest value of the product over its whole domain: the bottom of {@link #getRange()}, so
-     * -2 · sin x gives -2, and x · x gives 0. When the product only gets close to its bottom value
+     * {@return the smallest value of the product over its whole domain: the bottom of {@link #getRange()}, so
+     * -2 · sin x gives -2, and x · x gives 0} When the product only gets close to its bottom value
      * without reaching it, this is that value anyway (the infimum).
      * @throws UnsupportedOperationException when {@link #getRange()} is not exact for this product
      */
@@ -681,8 +698,8 @@ public final class CompositeFunction implements UnivariateFunction {
     }
 
     /**
-     * The lowest value of the product over a range, found numerically by
-     * {@link NumericExtremes#min(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled.
+     * {@return the lowest value of the product over a range, found numerically by
+     * {@link NumericExtremes#min(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled}
      * @throws ArithmeticException if the range and the domain share no value
      * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
      */
@@ -691,6 +708,9 @@ public final class CompositeFunction implements UnivariateFunction {
         return NumericExtremes.min(this, range);
     }
 
+    /**
+     * Builds a {@link CompositeFunction} one value at a time; see {@link CompositeFunction#builder()}.
+     */
     public static class CompositeFunctionBuilder {
         private String funcName;
         private String varName;
@@ -706,7 +726,9 @@ public final class CompositeFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the name of the function.
+         * @param funcName the name of the function
+         * @return this builder
          */
         public CompositeFunctionBuilder funcName(final String funcName) {
             this.funcName = funcName;
@@ -714,7 +736,9 @@ public final class CompositeFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the name of the variable.
+         * @param varName the name of the variable
+         * @return this builder
          */
         public CompositeFunctionBuilder varName(final String varName) {
             this.varName = varName;
@@ -722,7 +746,9 @@ public final class CompositeFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the polynomial factors.
+         * @param polynomialFactors the polynomial factors
+         * @return this builder
          */
         public CompositeFunctionBuilder polynomialFactors(final List<PolynomialFunction> polynomialFactors) {
             this.polynomialFactors = polynomialFactors;
@@ -730,7 +756,9 @@ public final class CompositeFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the radical factors.
+         * @param radicalFactors the radical factors
+         * @return this builder
          */
         public CompositeFunctionBuilder radicalFactors(final List<RadicalFunction> radicalFactors) {
             this.radicalFactors = radicalFactors;
@@ -738,7 +766,9 @@ public final class CompositeFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the exponential functions.
+         * @param exponentialFunctions the exponential functions
+         * @return this builder
          */
         public CompositeFunctionBuilder exponentialFunctions(final List<ExponentialFunction> exponentialFunctions) {
             this.exponentialFunctions = exponentialFunctions;
@@ -746,7 +776,9 @@ public final class CompositeFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the rational functions.
+         * @param rationalFunctions the rational functions
+         * @return this builder
          */
         public CompositeFunctionBuilder rationalFunctions(final List<RationalFunction> rationalFunctions) {
             this.rationalFunctions = rationalFunctions;
@@ -754,7 +786,9 @@ public final class CompositeFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the trigonometric functions.
+         * @param trigonometricFunctions the trigonometric functions
+         * @return this builder
          */
         public CompositeFunctionBuilder trigonometricFunctions(final List<TrigonometricFunction> trigonometricFunctions) {
             this.trigonometricFunctions = trigonometricFunctions;
@@ -762,7 +796,9 @@ public final class CompositeFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the others.
+         * @param others the others
+         * @return this builder
          */
         public CompositeFunctionBuilder others(final List<UnivariateFunction> others) {
             this.others = others;
@@ -770,50 +806,82 @@ public final class CompositeFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the constant functions.
+         * @param constantFunctions the constant functions
+         * @return this builder
          */
         public CompositeFunctionBuilder constantFunctions(final List<ConstantFunction> constantFunctions) {
             this.constantFunctions = constantFunctions;
             return this;
         }
 
+        /**
+         * {@return a new {@link CompositeFunction} with the values set on this builder}
+         */
         public CompositeFunction build() {
             return new CompositeFunction(this.funcName, this.varName, this.polynomialFactors, this.radicalFactors, this.exponentialFunctions, this.rationalFunctions, this.trigonometricFunctions, this.others, this.constantFunctions);
         }
     }
 
+    /**
+     * {@return a new builder, with every value unset}
+     */
     public static CompositeFunctionBuilder builder() {
         return new CompositeFunctionBuilder();
     }
 
+    /**
+     * {@return the name of the function}
+     */
     public String getFuncName() {
         return this.funcName;
     }
 
+    /**
+     * {@return the polynomial factors}
+     */
     public List<PolynomialFunction> getPolynomialFactors() {
         return this.polynomialFactors;
     }
 
+    /**
+     * {@return the radical factors}
+     */
     public List<RadicalFunction> getRadicalFactors() {
         return this.radicalFactors;
     }
 
+    /**
+     * {@return the exponential functions}
+     */
     public List<ExponentialFunction> getExponentialFunctions() {
         return this.exponentialFunctions;
     }
 
+    /**
+     * {@return the rational functions}
+     */
     public List<RationalFunction> getRationalFunctions() {
         return this.rationalFunctions;
     }
 
+    /**
+     * {@return the trigonometric functions}
+     */
     public List<TrigonometricFunction> getTrigonometricFunctions() {
         return this.trigonometricFunctions;
     }
 
+    /**
+     * {@return the others}
+     */
     public List<UnivariateFunction> getOthers() {
         return this.others;
     }
 
+    /**
+     * {@return the constant functions}
+     */
     public List<ConstantFunction> getConstantFunctions() {
         return this.constantFunctions;
     }

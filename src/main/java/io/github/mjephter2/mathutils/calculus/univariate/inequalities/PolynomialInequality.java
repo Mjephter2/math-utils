@@ -10,6 +10,9 @@ import java.util.List;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
 
+/**
+ * An inequality between two polynomials. It is stored as left - right compared with 0.
+ */
 public final class PolynomialInequality implements Inequality {
 
     private static final Logger LOGGER = Logger.getLogger(PolynomialInequality.class.getName());
@@ -19,6 +22,13 @@ public final class PolynomialInequality implements Inequality {
     private final InequalityType type;
     private final int degree;
 
+    /**
+     * The inequality left (type) right, stored as left - right (type) 0.
+     * @param type the comparison between the sides
+     * @param leftSide the left side
+     * @param rightSide the right side
+     * @throws IllegalArgumentException when a side is null
+     */
     public PolynomialInequality(final InequalityType type, final PolynomialFunction leftSide, final PolynomialFunction rightSide) {
         if (leftSide == null || rightSide == null) {
             throw new IllegalArgumentException("Null argument(s) passed.");
@@ -87,7 +97,7 @@ public final class PolynomialInequality implements Inequality {
         return RealSet.of(result);
     }
 
-    /** Whether a value of left - right with this sign (-1, 0 or 1) satisfies the inequality. */
+    /** {@return whether a value of left - right with this sign (-1, 0 or 1) satisfies the inequality} */
     private boolean holds(final double sign) {
         return switch (this.type) {
             case LESS_THAN -> sign < 0;
@@ -99,7 +109,7 @@ public final class PolynomialInequality implements Inequality {
         };
     }
 
-    /** A point strictly between two neighbouring roots, either of which may be infinite. */
+    /** {@return a point strictly between two neighbouring roots, either of which may be infinite} */
     private static double pointInside(final double low, final double high) {
         if (Double.isInfinite(low) && Double.isInfinite(high)) {
             return 0;
@@ -111,18 +121,30 @@ public final class PolynomialInequality implements Inequality {
         return (low + high) / 2;
     }
 
+    /**
+     * {@return the left side}
+     */
     public PolynomialFunction getLeftSide() {
         return this.leftSide;
     }
 
+    /**
+     * {@return the right side}
+     */
     public PolynomialFunction getRightSide() {
         return this.rightSide;
     }
 
+    /**
+     * {@return the type}
+     */
     public InequalityType getType() {
         return this.type;
     }
 
+    /**
+     * {@return the degree}
+     */
     public int getDegree() {
         return this.degree;
     }

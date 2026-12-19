@@ -49,7 +49,7 @@ public final class TrigonometricFunction implements UnivariateFunction {
     }
 
     /**
-     * The inner function's domain. For tan and sec (asymptotes where cos g(x) = 0) and for
+     * {@return the inner function's domain} For tan and sec (asymptotes where cos g(x) = 0) and for
      * cot and csc (where sin g(x) = 0) the asymptote points are not removed: there can be
      * infinitely many of them, which a RealSet cannot hold, and {@link #evaluate}
      * returns the limit from the right (±∞) at those points instead of failing.
@@ -60,7 +60,7 @@ public final class TrigonometricFunction implements UnivariateFunction {
     }
 
     /**
-     * The values this function takes over the inner function's range of angles.
+     * {@return the values this function takes over the inner function's range of angles}
      * An angle range longer than one period (2π, or π for tan and cot), or an unbounded one,
      * gives the whole range of the function: [-1, 1] for sin and cos, all reals for tan and
      * cot, (-∞, -1] ∪ [1, ∞) for sec and csc. A shorter one gives exactly what the function
@@ -76,7 +76,7 @@ public final class TrigonometricFunction implements UnivariateFunction {
         return RealSet.of(values);
     }
 
-    /** The values this function takes for the angles in one range. */
+    /** {@return the values this function takes for the angles in one range} */
     private List<Range> valuesOver(final Range angles) {
         final double period = this.isTangentLike() ? Math.PI : 2 * Math.PI;
         final double lower = angles.getLowerBound();
@@ -97,7 +97,7 @@ public final class TrigonometricFunction implements UnivariateFunction {
         return this.trigonometricFunctionType == TANGENT || this.trigonometricFunctionType == COTANGENT;
     }
 
-    /** Every value the function takes over a full period. */
+    /** {@return every value the function takes over a full period} */
     private List<Range> wholeRange() {
         return switch (this.trigonometricFunctionType) {
             case SINE, COSINE -> List.of(Range.closed(-1, 1));
@@ -107,7 +107,7 @@ public final class TrigonometricFunction implements UnivariateFunction {
     }
 
     /**
-     * The values of sin or cos over a bounded range of angles. Both are continuous, so the
+     * {@return the values of sin or cos over a bounded range of angles} Both are continuous, so the
      * values form one range from the smallest to the largest value found at the bounds and at
      * the turning points inside (π/2 + kπ for sin, kπ for cos). A value at a bound the angle
      * range leaves out is included only if the function also reaches it elsewhere.
@@ -145,8 +145,8 @@ public final class TrigonometricFunction implements UnivariateFunction {
     }
 
     /**
-     * The reciprocals 1/y of the values y in a range inside [-1, 1], as sec = 1/cos and
-     * csc = 1/sin. 1/y decreases on each side of 0, and y = 0 (an asymptote) has none.
+     * {@return the reciprocals 1/y of the values y in a range inside [-1, 1], as sec = 1/cos and
+     * csc = 1/sin} 1/y decreases on each side of 0, and y = 0 (an asymptote) has none.
      */
     private static List<Range> reciprocals(final Range values) {
         final double min = values.getLowerBound();
@@ -167,7 +167,7 @@ public final class TrigonometricFunction implements UnivariateFunction {
     }
 
     /**
-     * The values of tan or cot over a bounded range of angles, at most one period plus its end.
+     * {@return the values of tan or cot over a bounded range of angles, at most one period plus its end}
      * The range is cut at the asymptotes inside it (π/2 + kπ for tan, kπ for cot); between two
      * cuts the function is monotone (tan increasing, cot decreasing) and runs off to ±∞ at each
      * asymptote: tan to +∞ on the asymptote's left and -∞ on its right, cot the other way round.
@@ -216,7 +216,7 @@ public final class TrigonometricFunction implements UnivariateFunction {
         return values;
     }
 
-    /** Whether two angles are the same up to rounding. */
+    /** {@return whether two angles are the same up to rounding} */
     private static boolean sameAngle(final double first, final double second) {
         return Math.abs(first - second) <= 2 * Math.ulp(Math.max(Math.abs(first), Math.abs(second)));
     }
@@ -341,12 +341,12 @@ public final class TrigonometricFunction implements UnivariateFunction {
         };
     }
 
-    /** The product of the given factors, named after this function's derivative. */
+    /** {@return the product of the given factors, named after this function's derivative} */
     private CompositeFunction product(final UnivariateFunction... factors) {
         return new CompositeFunction(this.funcName + "'", List.of(factors));
     }
 
-    /** A trigonometric function of the given type with a copy of this function's inner function. */
+    /** {@return a trigonometric function of the given type with a copy of this function's inner function} */
     private TrigonometricFunction withType(final TrigonometricFunctionType type) {
         return new TrigonometricFunction(this.funcName, this.varName, type,
                 innerFunction);
@@ -444,8 +444,8 @@ public final class TrigonometricFunction implements UnivariateFunction {
     }
 
     /**
-     * The largest value over the whole domain: the top of {@link #getRange()}, so 1 for sin x and
-     * +∞ for tan x or sec x. When the function only gets close to its top value without reaching
+     * {@return the largest value over the whole domain: the top of {@link #getRange()}, so 1 for sin x and
+     * +∞ for tan x or sec x} When the function only gets close to its top value without reaching
      * it, this is that value anyway (the supremum): sin x for x in (0, π/2) gives 1.
      * @throws ArithmeticException when the function takes no value at all
      */
@@ -455,8 +455,8 @@ public final class TrigonometricFunction implements UnivariateFunction {
     }
 
     /**
-     * The largest value for x in a range, exact (the supremum, as in {@link #getMaxValue()}):
-     * sin x over [0, π/4] gives √2/2, and tan x over [0, π/2] gives +∞.
+     * {@return the largest value for x in a range, exact (the supremum, as in {@link #getMaxValue()}):
+     * sin x over [0, π/4] gives √2/2, and tan x over [0, π/2] gives +∞}
      * @throws UnsupportedOperationException when the inner function is not a polynomial or a
      * constant, since only those give exact angles over a range of x
      * @throws ArithmeticException when the function takes no value for x in the range
@@ -467,8 +467,8 @@ public final class TrigonometricFunction implements UnivariateFunction {
     }
 
     /**
-     * The smallest value over the whole domain: the bottom of {@link #getRange()}, so -1 for
-     * sin x and -∞ for tan x or sec x (the infimum when it is not reached).
+     * {@return the smallest value over the whole domain: the bottom of {@link #getRange()}, so -1 for
+     * sin x and -∞ for tan x or sec x (the infimum when it is not reached)}
      * @throws ArithmeticException when the function takes no value at all
      */
     @Override
@@ -477,8 +477,8 @@ public final class TrigonometricFunction implements UnivariateFunction {
     }
 
     /**
-     * The smallest value for x in a range, exact (the infimum, as in {@link #getMinValue()}):
-     * cos x over [0, 2π/3] gives -1/2.
+     * {@return the smallest value for x in a range, exact (the infimum, as in {@link #getMinValue()}):
+     * cos x over [0, 2π/3] gives -1/2}
      * @throws UnsupportedOperationException when the inner function is not a polynomial or a
      * constant, since only those give exact angles over a range of x
      * @throws ArithmeticException when the function takes no value for x in the range
@@ -488,7 +488,7 @@ public final class TrigonometricFunction implements UnivariateFunction {
         return lowest(this.valuesFor(range));
     }
 
-    /** The values this function takes for x in a range, through the exact angles there. */
+    /** {@return the values this function takes for x in a range, through the exact angles there} */
     private List<Range> valuesFor(final Range range) {
         final List<Range> angles;
         if (this.innerFunction instanceof ConstantFunction) {
@@ -527,6 +527,9 @@ public final class TrigonometricFunction implements UnivariateFunction {
         this.innerFunction = innerFunction;
     }
 
+    /**
+     * Builds a {@link TrigonometricFunction} one value at a time; see {@link TrigonometricFunction#builder()}.
+     */
     public static class TrigonometricFunctionBuilder {
         private String funcName;
         private String varName;
@@ -537,7 +540,9 @@ public final class TrigonometricFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the name of the function.
+         * @param funcName the name of the function
+         * @return this builder
          */
         public TrigonometricFunctionBuilder funcName(final String funcName) {
             this.funcName = funcName;
@@ -545,7 +550,9 @@ public final class TrigonometricFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the name of the variable.
+         * @param varName the name of the variable
+         * @return this builder
          */
         public TrigonometricFunctionBuilder varName(final String varName) {
             this.varName = varName;
@@ -553,7 +560,9 @@ public final class TrigonometricFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the kind of trigonometric function.
+         * @param trigonometricFunctionType the kind of trigonometric function
+         * @return this builder
          */
         public TrigonometricFunctionBuilder trigonometricFunctionType(final TrigonometricFunctionType trigonometricFunctionType) {
             this.trigonometricFunctionType = trigonometricFunctionType;
@@ -561,34 +570,54 @@ public final class TrigonometricFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the inner function.
+         * @param innerFunction the inner function
+         * @return this builder
          */
         public TrigonometricFunctionBuilder innerFunction(final UnivariateFunction innerFunction) {
             this.innerFunction = innerFunction;
             return this;
         }
 
+        /**
+         * {@return a new {@link TrigonometricFunction} with the values set on this builder}
+         */
         public TrigonometricFunction build() {
             return new TrigonometricFunction(this.funcName, this.varName, this.trigonometricFunctionType, this.innerFunction);
         }
     }
 
+    /**
+     * {@return a new builder, with every value unset}
+     */
     public static TrigonometricFunctionBuilder builder() {
         return new TrigonometricFunctionBuilder();
     }
 
+    /**
+     * {@return the name of the function}
+     */
     public String getFuncName() {
         return this.funcName;
     }
 
+    /**
+     * {@return the name of the variable}
+     */
     public String getVarName() {
         return this.varName;
     }
 
+    /**
+     * {@return the kind of trigonometric function}
+     */
     public TrigonometricFunctionType getTrigonometricFunctionType() {
         return this.trigonometricFunctionType;
     }
 
+    /**
+     * {@return the inner function}
+     */
     public UnivariateFunction getInnerFunction() {
         return this.innerFunction;
     }

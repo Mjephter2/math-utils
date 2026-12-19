@@ -8,12 +8,12 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFun
 public interface Equation {
 
     /**
-     * @return the left side of the equation.
+     * {@return the left side of the equation}
      */
     UnivariateFunction getLeftSide();
 
     /**
-     * @return the right side of the equation.
+     * {@return the right side of the equation}
      */
     UnivariateFunction getRightSide();
 
@@ -24,7 +24,7 @@ public interface Equation {
     EquationSolution solve();
 
     /**
-     * The equation as text: each side's formula on either side of "=", such as "x² - 1 = 0.0".
+     * {@return the equation as text: each side's formula on either side of "=", such as "x² - 1 = 0.0"}
      */
     @Override
     String toString();

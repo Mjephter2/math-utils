@@ -8,6 +8,11 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.N
  */
 public final class NaturalLogEquation extends LogEquation {
 
+    /**
+     * The equation ln(g(x)) = right.
+     * @param leftSide the natural logarithm on the left
+     * @param rightSide the right side
+     */
     public NaturalLogEquation(final NaturalLogFunction leftSide, final UnivariateFunction rightSide) {
         super(leftSide, rightSide);
     }

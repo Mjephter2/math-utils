@@ -11,6 +11,11 @@ import java.util.Map;
  */
 public final class QuadraticEquation extends PolynomialEquation {
 
+    /**
+     * The equation left = right between two polynomials.
+     * @param leftSide the left side
+     * @param rightSide the right side
+     */
     public QuadraticEquation(final PolynomialFunction leftSide, final PolynomialFunction rightSide) {
         super(leftSide, rightSide);
 

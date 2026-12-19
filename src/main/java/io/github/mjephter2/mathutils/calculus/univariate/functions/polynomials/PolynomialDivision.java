@@ -11,6 +11,7 @@ package io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials;
 public record PolynomialDivision(PolynomialFunction quotient, PolynomialFunction remainder) {
 
     /**
+     * Checks that both parts are given.
      * @throws IllegalArgumentException when the quotient or the remainder is null
      */
     public PolynomialDivision {

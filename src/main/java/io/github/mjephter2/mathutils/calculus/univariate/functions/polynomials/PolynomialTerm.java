@@ -157,7 +157,8 @@ public final class PolynomialTerm {
     }
 
     /**
-     * @return a String representation of the Term.
+     * {@return a String representation of the Term}
+     * @param isFirstTerm whether the term comes first, so a positive sign is left out
      */
     public String toString(final boolean isFirstTerm) {
         final DecimalFormat decimalFormat = new DecimalFormat(DECIMAL_PATTERN);
@@ -189,7 +190,7 @@ public final class PolynomialTerm {
     }
 
     /**
-     * @return the negation of the current Term.
+     * {@return the negation of the current Term}
      */
     public PolynomialTerm negate() {
         return PolynomialTerm.builder()
@@ -225,7 +226,7 @@ public final class PolynomialTerm {
     }
 
     /**
-     * @return the derivative of the current Term.
+     * {@return the derivative of the current Term}
      */
     public PolynomialTerm derivative() {
         if (this.coefficient == 0.0 || this.exponent == 0) {
@@ -259,6 +260,9 @@ public final class PolynomialTerm {
         return new PolynomialTerm(this.coefficient / (this.exponent + 1), this.varName, this.exponent + 1);
     }
 
+    /**
+     * Builds a {@link PolynomialTerm} one value at a time; see {@link PolynomialTerm#builder()}.
+     */
     public static class PolynomialTermBuilder {
         private double coefficient;
         private String varName;
@@ -269,6 +273,7 @@ public final class PolynomialTerm {
 
         /**
          * coefficient of polynomial term.
+         * @param coefficient the coefficient
          * @return {@code this}.
          */
         public PolynomialTermBuilder coefficient(final double coefficient) {
@@ -278,6 +283,7 @@ public final class PolynomialTerm {
 
         /**
          * variable name.
+         * @param varName the variable name
          * @return {@code this}.
          */
         public PolynomialTermBuilder varName(final String varName) {
@@ -287,6 +293,7 @@ public final class PolynomialTerm {
 
         /**
          * exponent/degree of polynomial term.
+         * @param exponent the exponent
          * @return {@code this}.
          */
         public PolynomialTermBuilder exponent(final int exponent) {
@@ -294,31 +301,37 @@ public final class PolynomialTerm {
             return this;
         }
 
+        /**
+         * {@return a new {@link PolynomialTerm} with the values set on this builder}
+         */
         public PolynomialTerm build() {
             return new PolynomialTerm(this.coefficient, this.varName, this.exponent);
         }
     }
 
+    /**
+     * {@return a new builder, with every value unset}
+     */
     public static PolynomialTermBuilder builder() {
         return new PolynomialTermBuilder();
     }
 
     /**
-     * coefficient of polynomial term.
+     * {@return the coefficient of polynomial term}
      */
     public double getCoefficient() {
         return this.coefficient;
     }
 
     /**
-     * variable name.
+     * {@return the variable name}
      */
     public String getVarName() {
         return this.varName;
     }
 
     /**
-     * exponent/degree of polynomial term.
+     * {@return the exponent/degree of polynomial term}
      */
     public int getExponent() {
         return this.exponent;

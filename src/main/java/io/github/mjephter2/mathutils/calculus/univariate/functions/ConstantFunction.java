@@ -63,6 +63,7 @@ public final class ConstantFunction implements UnivariateFunction {
         return derivative();
     }
 
+    /** {@return the constant 0, named ZeroFunction} */
     public static UnivariateFunction zeroFunction() {
         return ConstantFunction.builder()
                 .funcName("ZeroFunction")
@@ -160,6 +161,9 @@ public final class ConstantFunction implements UnivariateFunction {
         return this.value;
     }
 
+    /**
+     * Builds a {@link ConstantFunction} one value at a time; see {@link ConstantFunction#builder()}.
+     */
     public static class ConstantFunctionBuilder {
         private String funcName;
         private double value;
@@ -168,7 +172,9 @@ public final class ConstantFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the name of the function.
+         * @param funcName the name of the function
+         * @return this builder
          */
         public ConstantFunctionBuilder funcName(final String funcName) {
             this.funcName = funcName;
@@ -176,31 +182,50 @@ public final class ConstantFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the value.
+         * @param value the value
+         * @return this builder
          */
         public ConstantFunctionBuilder value(final double value) {
             this.value = value;
             return this;
         }
 
+        /**
+         * {@return a new {@link ConstantFunction} with the values set on this builder}
+         */
         public ConstantFunction build() {
             return new ConstantFunction(this.funcName, this.value);
         }
     }
 
+    /**
+     * {@return a new builder, with every value unset}
+     */
     public static ConstantFunctionBuilder builder() {
         return new ConstantFunctionBuilder();
     }
 
+    /**
+     * A constant function.
+     * @param funcName the name of the function
+     * @param value the value it has everywhere
+     */
     public ConstantFunction(final String funcName, final double value) {
         this.funcName = funcName;
         this.value = value;
     }
 
+    /**
+     * {@return the name of the function}
+     */
     public String getFuncName() {
         return this.funcName;
     }
 
+    /**
+     * {@return the value}
+     */
     public double getValue() {
         return this.value;
     }

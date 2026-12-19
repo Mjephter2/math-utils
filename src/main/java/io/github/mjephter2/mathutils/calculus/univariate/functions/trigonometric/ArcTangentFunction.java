@@ -30,6 +30,7 @@ public final class ArcTangentFunction implements UnivariateFunction {
     private final UnivariateFunction innerFunction;
 
     /**
+     * arctan(g(x)), for the given inner function g.
      * @param funcName the function's name
      * @param varName the variable's name
      * @param innerFunction g in arctan(g(x))
@@ -46,15 +47,15 @@ public final class ArcTangentFunction implements UnivariateFunction {
         return FunctionType.INVERSE_TRIGONOMETRIC;
     }
 
-    /** The inner function's domain, since arctan is defined for every real number. */
+    /** {@return the inner function's domain, since arctan is defined for every real number} */
     @Override
     public RealSet getDomain() {
         return this.innerFunction.getDomain();
     }
 
     /**
-     * The inner function's range mapped through arctan, which is increasing, so each range keeps
-     * its bounds and whether they are included. An infinite bound maps to ±π/2, which arctan
+     * {@return the inner function's range mapped through arctan, which is increasing, so each range keeps
+     * its bounds and whether they are included} An infinite bound maps to ±π/2, which arctan
      * never reaches, so it is left out: arctan x gives (-π/2, π/2), and arctan(x²) gives [0, π/2).
      */
     @Override
@@ -194,8 +195,8 @@ public final class ArcTangentFunction implements UnivariateFunction {
     }
 
     /**
-     * The largest value over the whole domain: arctan of the inner function's largest value,
-     * since arctan is increasing; π/2 (never reached) when that value is +∞.
+     * {@return the largest value over the whole domain: arctan of the inner function's largest value,
+     * since arctan is increasing; π/2 (never reached) when that value is +∞}
      */
     @Override
     public double getMaxValue() {
@@ -209,8 +210,8 @@ public final class ArcTangentFunction implements UnivariateFunction {
     }
 
     /**
-     * The smallest value over the whole domain: arctan of the inner function's smallest value;
-     * -π/2 (never reached) when that value is -∞.
+     * {@return the smallest value over the whole domain: arctan of the inner function's smallest value;
+     * -π/2 (never reached) when that value is -∞}
      */
     @Override
     public double getMinValue() {
@@ -223,6 +224,9 @@ public final class ArcTangentFunction implements UnivariateFunction {
         return Math.atan(this.innerFunction.getMinValue(range));
     }
 
+    /**
+     * Builds a {@link ArcTangentFunction} one value at a time; see {@link ArcTangentFunction#builder()}.
+     */
     public static class ArcTangentFunctionBuilder {
         private String funcName;
         private String varName;
@@ -232,8 +236,9 @@ public final class ArcTangentFunction implements UnivariateFunction {
         }
 
         /**
-         * @param funcName the function's name
-         * @return {@code this}.
+         * Sets the name of the function.
+         * @param funcName the name of the function
+         * @return this builder
          */
         public ArcTangentFunctionBuilder funcName(final String funcName) {
             this.funcName = funcName;
@@ -241,8 +246,9 @@ public final class ArcTangentFunction implements UnivariateFunction {
         }
 
         /**
-         * @param varName the variable's name
-         * @return {@code this}.
+         * Sets the name of the variable.
+         * @param varName the name of the variable
+         * @return this builder
          */
         public ArcTangentFunctionBuilder varName(final String varName) {
             this.varName = varName;
@@ -250,8 +256,9 @@ public final class ArcTangentFunction implements UnivariateFunction {
         }
 
         /**
-         * @param innerFunction g in arctan(g(x))
-         * @return {@code this}.
+         * Sets the inner function.
+         * @param innerFunction the inner function
+         * @return this builder
          */
         public ArcTangentFunctionBuilder innerFunction(final UnivariateFunction innerFunction) {
             Objects.requireNonNull(innerFunction, "innerFunction");
@@ -259,23 +266,38 @@ public final class ArcTangentFunction implements UnivariateFunction {
             return this;
         }
 
+        /**
+         * {@return a new {@link ArcTangentFunction} with the values set on this builder}
+         */
         public ArcTangentFunction build() {
             return new ArcTangentFunction(this.funcName, this.varName, this.innerFunction);
         }
     }
 
+    /**
+     * {@return a new builder, with every value unset}
+     */
     public static ArcTangentFunctionBuilder builder() {
         return new ArcTangentFunctionBuilder();
     }
 
+    /**
+     * {@return the name of the function}
+     */
     public String getFuncName() {
         return this.funcName;
     }
 
+    /**
+     * {@return the name of the variable}
+     */
     public String getVarName() {
         return this.varName;
     }
 
+    /**
+     * {@return the inner function}
+     */
     public UnivariateFunction getInnerFunction() {
         return this.innerFunction;
     }

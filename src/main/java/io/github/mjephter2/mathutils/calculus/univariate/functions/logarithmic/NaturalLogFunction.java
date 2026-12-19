@@ -8,6 +8,12 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.specials.Abso
  */
 public final class NaturalLogFunction extends LogFunction {
 
+    /**
+     * ln(g(x)) for the given body g.
+     * @param funcName the name of the function
+     * @param varName the name of the variable
+     * @param body the function g inside the logarithm
+     */
     public NaturalLogFunction(final String funcName, final String varName, final UnivariateFunction body) {
         super(funcName, varName, body, Math.E);
     }
