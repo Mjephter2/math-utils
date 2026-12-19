@@ -613,18 +613,6 @@ public class PolynomialFunction implements UnivariateFunction {
         return result;
     }
 
-    /**
-     * Evaluate Polynomial with the given input value.
-     * @param input -> value to substitute x by
-     * @return the evaluated number
-     */
-    private Double evaluateFunc(final double input) {
-        double value = 0.0;
-        for (PolynomialTerm term : this.terms) {
-            value += term.evaluate(input);
-        }
-        return value;
-    }
 
     /**
      * Raise the current Polynomial to the given power.
@@ -732,20 +720,13 @@ public class PolynomialFunction implements UnivariateFunction {
         return RealSet.of(new Range(min + 0.0, max + 0.0, includeMin, includeMax));
     }
 
-    /**
-     * Evaluates the current Polynomial with the given input values.
-     * @param values : input values to evaluate the Polynomial with
-     * @return the evaluated number
-     */
     @Override
-    public double evaluate(final Double... values) {
-        if (values == null || values.length == 0) {
-            throw new IllegalArgumentException("This operation is not implemented for zero input values!");
+    public double evaluate(final double x) {
+        double value = 0.0;
+        for (final PolynomialTerm term : this.terms) {
+            value += term.evaluate(x);
         }
-        if (values.length > 1) {
-            throw new IllegalArgumentException("This operation is not implemented for more than one input value!");
-        }
-        return this.evaluateFunc(values[0]);
+        return value;
     }
 
     @Override

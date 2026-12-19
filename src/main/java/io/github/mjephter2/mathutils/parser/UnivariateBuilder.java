@@ -92,12 +92,12 @@ final class UnivariateBuilder extends TreeFold<UnivariateFunction> {
             case ABS -> AbsoluteValueFunction.builder().funcName(NAME).varName(variable).innerFunction(argument)
                     .build();
         };
-        return argument instanceof ConstantFunction ? constant(node, result.evaluate()) : result;
+        return argument instanceof ConstantFunction ? constant(node, result.evaluate(0.0)) : result;
     }
 
     private UnivariateFunction add(final Expression node, final UnivariateFunction left, final UnivariateFunction right) {
         if (left instanceof ConstantFunction && right instanceof ConstantFunction) {
-            return constant(node, left.evaluate() + right.evaluate());
+            return constant(node, left.evaluate(0.0) + right.evaluate(0.0));
         }
         if (isZero(left)) {
             return right;
@@ -127,7 +127,7 @@ final class UnivariateBuilder extends TreeFold<UnivariateFunction> {
 
     private UnivariateFunction multiply(final Expression node, final UnivariateFunction left, final UnivariateFunction right) {
         if (left instanceof ConstantFunction && right instanceof ConstantFunction) {
-            return constant(node, left.evaluate() * right.evaluate());
+            return constant(node, left.evaluate(0.0) * right.evaluate(0.0));
         }
         if (isZero(left) || isZero(right)) {
             return constant(0);
@@ -165,10 +165,10 @@ final class UnivariateBuilder extends TreeFold<UnivariateFunction> {
 
     private UnivariateFunction divide(final BinaryOperation node, final UnivariateFunction left, final UnivariateFunction right) {
         if (right instanceof ConstantFunction divisor) {
-            if (divisor.evaluate() == 0) {
+            if (divisor.evaluate(0.0) == 0) {
                 throw new ParseException("Division by zero", input, node.right().start());
             }
-            return multiply(node, constant(1 / divisor.evaluate()), left);
+            return multiply(node, constant(1 / divisor.evaluate(0.0)), left);
         }
         if (isZero(left)) {
             return left;
@@ -179,14 +179,14 @@ final class UnivariateBuilder extends TreeFold<UnivariateFunction> {
 
     private UnivariateFunction power(final BinaryOperation node, final UnivariateFunction base, final UnivariateFunction exponent) {
         if (exponent instanceof ConstantFunction) {
-            final double n = exponent.evaluate();
+            final double n = exponent.evaluate(0.0);
             if (base instanceof ConstantFunction) {
-                return constant(node, Math.pow(base.evaluate(), n));
+                return constant(node, Math.pow(base.evaluate(0.0), n));
             }
             return constantPower(node, base, n);
         }
-        if (base instanceof ConstantFunction && base.evaluate() > 0) {
-            return exponential(base.evaluate(), exponent);
+        if (base instanceof ConstantFunction && base.evaluate(0.0) > 0) {
+            return exponential(base.evaluate(0.0), exponent);
         }
         throw unsupported(node, "a power with a variable exponent needs a positive constant base");
     }
@@ -272,15 +272,15 @@ final class UnivariateBuilder extends TreeFold<UnivariateFunction> {
 
     private PolynomialFunction polynomial(final UnivariateFunction function) {
         return function instanceof PolynomialFunction polynomial ? polynomial
-                : PolynomialFunction.constant(function.evaluate(), NAME, variable);
+                : PolynomialFunction.constant(function.evaluate(0.0), NAME, variable);
     }
 
     private static boolean isZero(final UnivariateFunction function) {
-        return function instanceof ConstantFunction constant ? constant.evaluate() == 0
+        return function instanceof ConstantFunction constant ? constant.evaluate(0.0) == 0
                 : function instanceof PolynomialFunction polynomial && polynomial.isZeroFunction();
     }
 
     private static boolean isOne(final UnivariateFunction function) {
-        return function instanceof ConstantFunction constant && constant.evaluate() == 1;
+        return function instanceof ConstantFunction constant && constant.evaluate(0.0) == 1;
     }
 }

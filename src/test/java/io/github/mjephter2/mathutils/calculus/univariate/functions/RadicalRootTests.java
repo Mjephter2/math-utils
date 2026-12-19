@@ -197,9 +197,9 @@ public class RadicalRootTests {
 
         @Test
         void simplifyOfAConstantBodyTakesTheRoot() {
-            assertEquals(-3.0, root(3, new ConstantFunction("c", -27.0, false)).simplify().evaluate(), 0.0);
-            assertEquals(3.0, root(2, new ConstantFunction("c", 9.0, false)).simplify().evaluate(), 0.0);
-            assertEquals(2.0, root(4, new ConstantFunction("c", 16.0, false)).simplify().evaluate(), 0.0);
+            assertEquals(-3.0, root(3, new ConstantFunction("c", -27.0, false)).simplify().evaluate(0.0), 0.0);
+            assertEquals(3.0, root(2, new ConstantFunction("c", 9.0, false)).simplify().evaluate(0.0), 0.0);
+            assertEquals(2.0, root(4, new ConstantFunction("c", 16.0, false)).simplify().evaluate(0.0), 0.0);
         }
 
         @Test

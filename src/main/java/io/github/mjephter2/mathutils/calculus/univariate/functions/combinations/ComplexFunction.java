@@ -103,9 +103,9 @@ public class ComplexFunction implements UnivariateFunction {
     }
 
     @Override
-    public double evaluate(Double... values) {
+    public double evaluate(final double x) {
         return functions.stream()
-                .mapToDouble(func -> func.evaluate(values))
+                .mapToDouble(func -> func.evaluate(x))
                 .sum();
     }
 

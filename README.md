@@ -308,6 +308,8 @@ MultivariateTaylorSeries.taylorPolynomial(f, xAndY, RealVector.of(0, 0), 2); // 
   x solves it (it was a `Range` mapped to -1), and `solutionSet()` is all of them as a `RealSet`.
   For inequalities it returns the `RealSet`. `getSolutions()`, `getSolution()` and
   `solutionRangeToDouble()` are gone.
+- `UnivariateFunction.evaluate` takes one `double` instead of `Double...`. A constant gives
+  its value at any x, so `constant.evaluate()` becomes `constant.evaluate(0)`.
 - `PolynomialFunction.divideBy` returns a `PolynomialDivision` with `quotient()` and
   `remainder()`, and `factor()` returns a `Map` that cannot be changed.
 

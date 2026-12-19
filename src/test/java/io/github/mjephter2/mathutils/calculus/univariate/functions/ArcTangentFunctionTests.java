@@ -260,7 +260,7 @@ public class ArcTangentFunctionTests {
         void simplifyOfAConstantInnerIsAConstant() {
             final UnivariateFunction simplified = arctan(ConstantFunction.builder().funcName("c").value(1).build()).simplify();
             assertInstanceOf(ConstantFunction.class, simplified);
-            assertEquals(Math.PI / 4, simplified.evaluate(), DELTA);
+            assertEquals(Math.PI / 4, simplified.evaluate(0.0), DELTA);
         }
 
         @Test

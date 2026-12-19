@@ -69,7 +69,7 @@ public class CompositeFunctionSimplifyTests {
     /** The factors that are not the constant 1, which every composite may carry. */
     private static List<UnivariateFunction> nonUnitFactorsOf(final CompositeFunction f) {
         return factorsOf(f).stream()
-                .filter(factor -> !(factor instanceof ConstantFunction && factor.evaluate() == 1))
+                .filter(factor -> !(factor instanceof ConstantFunction && factor.evaluate(0.0) == 1))
                 .toList();
     }
 

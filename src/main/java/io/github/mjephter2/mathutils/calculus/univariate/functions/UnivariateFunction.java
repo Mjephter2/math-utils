@@ -44,7 +44,7 @@ public interface UnivariateFunction extends MultivariateFunction {
     @Override
     default double evaluate(final Map<Variable, Double> values) {
         if (this.getVarName() == null) {
-            return this.evaluate();
+            return this.evaluate(0.0);
         }
         final Double value = values.get(new Variable(this.getVarName()));
         if (value == null) {
@@ -88,9 +88,12 @@ public interface UnivariateFunction extends MultivariateFunction {
     RealSet getRange();
 
     /**
-     * Evaluates the function at the given set of values
+     * The value of the function at x: NaN where it is not defined, or ±∞ at some singularities.
+     * A constant has the same value at every x.
+     * @param x the value of the variable
+     * @return the value of the function at x
      */
-    double evaluate(final Double ...values);
+    double evaluate(double x);
 
     /**
      * Simplifies / reduces the function
@@ -138,7 +141,7 @@ public interface UnivariateFunction extends MultivariateFunction {
      * @throws IllegalArgumentException if a bound is not finite
      * @throws ArithmeticException      if the function is not finite (undefined, or a singularity)
      *                                  somewhere in the interval
-     * Any exception thrown by {@link #evaluate(Double...)} inside the interval is passed on unchanged.
+     * Any exception thrown by {@link #evaluate(double)} inside the interval is passed on unchanged.
      */
     default double integral(final double lowerBound, final double upperBound) {
         NumericFallbackLog.definiteIntegral(this, lowerBound, upperBound);

@@ -91,8 +91,8 @@ public class ExponentialFunction implements UnivariateFunction {
     }
 
     @Override
-    public double evaluate(Double... values) {
-        return Math.pow(base, exponent.evaluate(values));
+    public double evaluate(final double x) {
+        return Math.pow(base, exponent.evaluate(x));
     }
 
     @Override
@@ -100,7 +100,7 @@ public class ExponentialFunction implements UnivariateFunction {
         if (this.exponent instanceof ConstantFunction) {
             return ConstantFunction.builder()
                     .funcName(this.funcName)
-                    .value(Math.pow(base, exponent.evaluate()))
+                    .value(Math.pow(base, exponent.evaluate(0.0)))
                     .build();
         } else {
             return ExponentialFunction.builder()

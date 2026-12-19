@@ -84,7 +84,7 @@ public class AbsRationalPieceWiseSimplifyTests {
         void constantInnerFunctionGivesAConstant(final double value, final double expected) {
             final UnivariateFunction simplified = abs(constant(value)).simplify();
             assertInstanceOf(ConstantFunction.class, simplified);
-            assertEquals(expected, simplified.evaluate(), 0.0);
+            assertEquals(expected, simplified.evaluate(0.0), 0.0);
             assertEquals("f", simplified.getFuncName());
         }
 
@@ -92,14 +92,14 @@ public class AbsRationalPieceWiseSimplifyTests {
         void constantPolynomialInnerFunctionGivesAConstant() {
             final UnivariateFunction simplified = abs(polynomial(-2.5)).simplify();
             assertInstanceOf(ConstantFunction.class, simplified);
-            assertEquals(2.5, simplified.evaluate(), 0.0);
+            assertEquals(2.5, simplified.evaluate(0.0), 0.0);
         }
 
         @Test
         void innerFunctionThatSimplifiesToAConstantGivesAConstant() {
             final UnivariateFunction simplified = abs(logOfHundred()).simplify();
             assertInstanceOf(ConstantFunction.class, simplified);
-            assertEquals(2.0, simplified.evaluate(), 1e-15);
+            assertEquals(2.0, simplified.evaluate(0.0), 1e-15);
         }
 
         @Test
@@ -116,7 +116,7 @@ public class AbsRationalPieceWiseSimplifyTests {
         void nestedAbsoluteValueOfAConstantSimplifiesAllTheWay() {
             final UnivariateFunction simplified = abs(abs(constant(-3))).simplify();
             assertInstanceOf(ConstantFunction.class, simplified);
-            assertEquals(3.0, simplified.evaluate(), 0.0);
+            assertEquals(3.0, simplified.evaluate(0.0), 0.0);
         }
 
         @Test
@@ -138,26 +138,26 @@ public class AbsRationalPieceWiseSimplifyTests {
         void constantOverConstantGivesTheQuotient(final double numerator, final double denominator, final double expected) {
             final UnivariateFunction simplified = ratio(constant(numerator), constant(denominator)).simplify();
             assertInstanceOf(ConstantFunction.class, simplified);
-            assertEquals(expected, simplified.evaluate(), 0.0);
+            assertEquals(expected, simplified.evaluate(0.0), 0.0);
             assertEquals("f", simplified.getFuncName());
         }
 
         @Test
         void zeroOverZeroIsNaN() {
-            assertTrue(Double.isNaN(ratio(constant(0), constant(0)).simplify().evaluate()));
+            assertTrue(Double.isNaN(ratio(constant(0), constant(0)).simplify().evaluate(0.0)));
         }
 
         @Test
         void constantPolynomialsGiveTheQuotient() {
             final UnivariateFunction simplified = ratio(polynomial(6), polynomial(-4)).simplify();
             assertInstanceOf(ConstantFunction.class, simplified);
-            assertEquals(-1.5, simplified.evaluate(), 0.0);
+            assertEquals(-1.5, simplified.evaluate(0.0), 0.0);
         }
 
         @Test
         void partsThatSimplifyToConstantsGiveTheQuotient() {
             // log₁₀(100) / 4 = 0.5
-            assertEquals(0.5, ratio(logOfHundred(), polynomial(4)).simplify().evaluate(), 1e-15);
+            assertEquals(0.5, ratio(logOfHundred(), polynomial(4)).simplify().evaluate(0.0), 1e-15);
         }
 
         @Test
@@ -216,7 +216,7 @@ public class AbsRationalPieceWiseSimplifyTests {
         void singlePieceOverAllRealNumbersIsThePieceItself() {
             final UnivariateFunction simplified = pieces(abs(constant(-7)), Range.all()).simplify();
             assertInstanceOf(ConstantFunction.class, simplified);
-            assertEquals(7.0, simplified.evaluate(), 0.0);
+            assertEquals(7.0, simplified.evaluate(0.0), 0.0);
         }
 
         @Test

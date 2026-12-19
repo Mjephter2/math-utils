@@ -230,7 +230,7 @@ public class CompositeFunction implements UnivariateFunction {
         final List<UnivariateFunction> others = new LinkedList<>();
         for (final UnivariateFunction factor : this.allFactors().toList()) {
             if (factor instanceof ConstantFunction) {
-                polynomial = polynomial.multiplyBy(PolynomialFunction.constant(factor.evaluate(), this.funcName, variable));
+                polynomial = polynomial.multiplyBy(PolynomialFunction.constant(factor.evaluate(0.0), this.funcName, variable));
             } else if (factor instanceof PolynomialFunction polynomialFactor) {
                 polynomial = polynomial.multiplyBy(polynomialFactor);
             } else {
@@ -246,9 +246,9 @@ public class CompositeFunction implements UnivariateFunction {
      * factor lists that were never set are treated as empty.
      */
     @Override
-    public double evaluate(Double... values) {
+    public double evaluate(final double x) {
         return allFactors()
-                .mapToDouble(func -> func.evaluate(values))
+                .mapToDouble(func -> func.evaluate(x))
                 .reduce(1, (a, b) -> a * b);
     }
 
@@ -287,7 +287,7 @@ public class CompositeFunction implements UnivariateFunction {
         for (final UnivariateFunction factor : this.allFactors().toList()) {
             final UnivariateFunction simplified = factor.simplify();
             if (simplified instanceof ConstantFunction) {
-                constant *= simplified.evaluate();
+                constant *= simplified.evaluate(0.0);
             } else if (simplified instanceof PolynomialFunction polynomialFactor) {
                 polynomial = polynomial == null ? polynomialFactor : polynomial.multiplyBy(polynomialFactor);
             } else {

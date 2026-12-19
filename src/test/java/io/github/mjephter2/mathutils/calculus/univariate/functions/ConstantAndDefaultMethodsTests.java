@@ -29,8 +29,8 @@ public class ConstantAndDefaultMethodsTests {
 
     @Test
     void derivativeOfAConstantByAnyVariableIsZero() {
-        assertEquals(0, constant(7).derivative("x").evaluate(), DELTA);
-        assertEquals(0, constant(7).derivative("y").evaluate(), DELTA);
+        assertEquals(0, constant(7).derivative("x").evaluate(0.0), DELTA);
+        assertEquals(0, constant(7).derivative("y").evaluate(0.0), DELTA);
     }
 
     @Test
@@ -44,7 +44,7 @@ public class ConstantAndDefaultMethodsTests {
         final UnivariateFunction zero = ConstantFunction.zeroFunction();
 
         assertEquals("ZeroFunction", zero.getFuncName());
-        assertEquals(0, zero.evaluate(), DELTA);
+        assertEquals(0, zero.evaluate(0.0), DELTA);
         assertEquals(0, zero.evaluate(5.0), DELTA);
     }
 
@@ -63,7 +63,7 @@ public class ConstantAndDefaultMethodsTests {
         final UnivariateFunction derivative = ln.derivative("y");
 
         assertTrue(derivative instanceof ConstantFunction);
-        assertEquals(0, derivative.evaluate(), DELTA);
+        assertEquals(0, derivative.evaluate(0.0), DELTA);
     }
 
     @Test
