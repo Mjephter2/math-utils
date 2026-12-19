@@ -2,7 +2,7 @@ package io.github.mjephter2.mathutils.parser;
 
 import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.combinations.ComposedFunction;
-import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
 import io.github.mjephter2.mathutils.core.Variable;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -217,14 +217,14 @@ class FunctionsTests {
         @Test
         void wholePowerOfAVariableIsAPolynomial() {
             final MultivariateFunction f = Functions.parse("x^3");
-            assertInstanceOf(PolynomialFunction.class, f);
+            assertInstanceOf(MultivariatePolynomial.class, f);
             assertEquals(-8.0, f.evaluate(Map.of(X, -2.0)));
-            assertInstanceOf(PolynomialFunction.class, Functions.parse("(x)^2"));
+            assertInstanceOf(MultivariatePolynomial.class, Functions.parse("(x)^2"));
         }
 
         @Test
         void firstPowerIsTheBase() {
-            assertInstanceOf(PolynomialFunction.class, Functions.parse("x^1"));
+            assertInstanceOf(MultivariatePolynomial.class, Functions.parse("x^1"));
             assertEquals(Math.sin(2), at("sin(x)^1", 2));
         }
 

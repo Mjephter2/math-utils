@@ -1,8 +1,8 @@
 package io.github.mjephter2.mathutils.core;
 
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.specials.PieceWiseFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.specials.PieceWiseFunction;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -230,7 +230,7 @@ public class RangeIntersectionTests {
 
     @Test
     void piecewiseFunctionRejectsIdenticalOpenPieces() {
-        final Map<Function, Range> pieces = new LinkedHashMap<>();
+        final Map<UnivariateFunction, Range> pieces = new LinkedHashMap<>();
         pieces.put(ConstantFunction.builder().funcName("a").value(1).build(), Range.open(0, 1));
         pieces.put(ConstantFunction.builder().funcName("b").value(2).build(), Range.open(0, 1));
         assertThrows(IllegalArgumentException.class, () -> new PieceWiseFunction("f", "x", pieces));
@@ -238,7 +238,7 @@ public class RangeIntersectionTests {
 
     @Test
     void piecewiseFunctionRejectsOpenPiecesWithTheSameLowerBound() {
-        final Map<Function, Range> pieces = new LinkedHashMap<>();
+        final Map<UnivariateFunction, Range> pieces = new LinkedHashMap<>();
         pieces.put(ConstantFunction.builder().funcName("a").value(1).build(), Range.open(0, 5));
         pieces.put(ConstantFunction.builder().funcName("b").value(2).build(), Range.open(0, 8));
         assertThrows(IllegalArgumentException.class, () -> new PieceWiseFunction("f", "x", pieces));

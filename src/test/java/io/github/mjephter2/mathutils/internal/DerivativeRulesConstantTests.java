@@ -1,9 +1,9 @@
 package io.github.mjephter2.mathutils.internal;
 
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -41,7 +41,7 @@ public class DerivativeRulesConstantTests {
         return ConstantFunction.builder().funcName("c").value(value).build();
     }
 
-    private static void assertValues(final Function derivative, final DoubleUnaryOperator expected) {
+    private static void assertValues(final UnivariateFunction derivative, final DoubleUnaryOperator expected) {
         for (final double x : POINTS) {
             assertEquals(expected.applyAsDouble(x), derivative.evaluate(x), ALLOWED_ERROR, "at x = " + x);
         }
@@ -53,7 +53,7 @@ public class DerivativeRulesConstantTests {
         @Test
         void constantFirst() {
             // (3 · x²)' = 6x
-            final Function derivative = DerivativeUtils.productRule(constant(3), polynomial("x", 1, 0, 0));
+            final UnivariateFunction derivative = DerivativeUtils.productRule(constant(3), polynomial("x", 1, 0, 0));
             assertValues(derivative, x -> 6 * x);
             assertEquals("x", derivative.getVarName());
         }
@@ -61,7 +61,7 @@ public class DerivativeRulesConstantTests {
         @Test
         void constantSecond() {
             // ((x³ - x) · -2)' = -2(3x² - 1) = -6x² + 2
-            final Function derivative = DerivativeUtils.productRule(polynomial("x", 1, 0, -1, 0), constant(-2));
+            final UnivariateFunction derivative = DerivativeUtils.productRule(polynomial("x", 1, 0, -1, 0), constant(-2));
             assertValues(derivative, x -> -6 * x * x + 2);
             assertEquals("x", derivative.getVarName());
         }
@@ -81,7 +81,7 @@ public class DerivativeRulesConstantTests {
         @Test
         void twoConstants() {
             // (2 · 7)' = 0, with no variable
-            final Function derivative = DerivativeUtils.productRule(constant(2), constant(7));
+            final UnivariateFunction derivative = DerivativeUtils.productRule(constant(2), constant(7));
             assertValues(derivative, x -> 0);
             assertNull(derivative.getVarName());
         }
@@ -99,7 +99,7 @@ public class DerivativeRulesConstantTests {
         @Test
         void constantNumerator() {
             // (3 / (x² + 1))' = -6x / (x² + 1)²
-            final Function derivative = DerivativeUtils.quotientRule(constant(3), polynomial("x", 1, 0, 1));
+            final UnivariateFunction derivative = DerivativeUtils.quotientRule(constant(3), polynomial("x", 1, 0, 1));
             assertValues(derivative, x -> -6 * x / Math.pow(x * x + 1, 2));
             assertEquals("x", derivative.getVarName());
         }
@@ -107,7 +107,7 @@ public class DerivativeRulesConstantTests {
         @Test
         void constantDenominator() {
             // ((x² + 3x) / 4)' = (2x + 3) / 4
-            final Function derivative = DerivativeUtils.quotientRule(polynomial("x", 1, 3, 0), constant(4));
+            final UnivariateFunction derivative = DerivativeUtils.quotientRule(polynomial("x", 1, 3, 0), constant(4));
             assertValues(derivative, x -> (2 * x + 3) / 4);
             assertEquals("x", derivative.getVarName());
         }
@@ -127,7 +127,7 @@ public class DerivativeRulesConstantTests {
         @Test
         void twoConstants() {
             // (2 / 7)' = 0, with no variable
-            final Function derivative = DerivativeUtils.quotientRule(constant(2), constant(7));
+            final UnivariateFunction derivative = DerivativeUtils.quotientRule(constant(2), constant(7));
             assertValues(derivative, x -> 0);
             assertNull(derivative.getVarName());
         }

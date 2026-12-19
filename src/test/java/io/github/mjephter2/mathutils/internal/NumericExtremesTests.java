@@ -1,11 +1,11 @@
 package io.github.mjephter2.mathutils.internal;
 
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.RationalFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radicals.SquareRootFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.RationalFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.core.Range;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -52,7 +52,7 @@ public class NumericExtremesTests {
 
         @Test
         void maxAndMinOfAConstant() {
-            final Function constant = new ConstantFunction("c", -7, false);
+            final UnivariateFunction constant = new ConstantFunction("c", -7, false);
             assertEquals(-7.0, NumericExtremes.max(constant, Range.closed(0, 3)));
             assertEquals(-7.0, NumericExtremes.min(constant, Range.closed(0, 3)));
         }
@@ -60,7 +60,7 @@ public class NumericExtremesTests {
         @Test
         void tinyPositiveValuesAreNotLost() {
             // 1e-320 is below Double.MIN_NORMAL but above zero
-            final Function tiny = new ConstantFunction("c", 1e-320, false);
+            final UnivariateFunction tiny = new ConstantFunction("c", 1e-320, false);
             assertEquals(1e-320, NumericExtremes.max(tiny, Range.closed(0, 1)));
         }
     }
@@ -109,7 +109,7 @@ public class NumericExtremesTests {
         @Test
         void aRangeThatIsBoundedInsideTheDomainIsFine() {
             // √x on (-∞, 4]: only [0, 4] is in the domain
-            final Function root = new SquareRootFunction("r", "x", polynomial(1, 0));
+            final UnivariateFunction root = new SquareRootFunction("r", "x", polynomial(1, 0));
             assertEquals(2.0, NumericExtremes.max(root, Range.atMost(4)), 1e-12);
             assertEquals(0.0, NumericExtremes.min(root, Range.atMost(4)), 1e-12);
         }
@@ -121,7 +121,7 @@ public class NumericExtremesTests {
         @Test
         void onlyPointsInTheDomainAreEvaluated() {
             // √x on [-4, 9]: [-4, 0) is outside the domain
-            final Function root = new SquareRootFunction("r", "x", polynomial(1, 0));
+            final UnivariateFunction root = new SquareRootFunction("r", "x", polynomial(1, 0));
             assertEquals(3.0, NumericExtremes.max(root, Range.closed(-4, 9)), 1e-12);
             assertEquals(0.0, NumericExtremes.min(root, Range.closed(-4, 9)), 1e-12);
         }
@@ -136,7 +136,7 @@ public class NumericExtremesTests {
         @Test
         void noValueInTheRangeThrows() {
             // √x on [-3, -1]
-            final Function root = new SquareRootFunction("r", "x", polynomial(1, 0));
+            final UnivariateFunction root = new SquareRootFunction("r", "x", polynomial(1, 0));
             assertThrows(ArithmeticException.class, () -> NumericExtremes.max(root, Range.closed(-3, -1)));
             assertThrows(ArithmeticException.class, () -> NumericExtremes.min(root, Range.closed(-3, -1)));
         }
@@ -154,7 +154,7 @@ public class NumericExtremesTests {
 
         @Test
         void functionWithoutAnyValueThrows() {
-            final Function undefined = new ConstantFunction("c", Double.NaN, false);
+            final UnivariateFunction undefined = new ConstantFunction("c", Double.NaN, false);
             assertThrows(ArithmeticException.class, () -> NumericExtremes.max(undefined, Range.closed(0, 1)));
             assertThrows(ArithmeticException.class, () -> NumericExtremes.min(undefined, Range.closed(0, 1)));
         }

@@ -1,19 +1,20 @@
 package io.github.mjephter2.mathutils.parser;
 
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.ComplexFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.CompositeFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.ExponentialFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.RationalFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.logarithmic.LogFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.logarithmic.NaturalLogFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radicals.SquareRootFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.specials.AbsoluteValueFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.ArcTangentFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.ComplexFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.CompositeFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.ExponentialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.RationalFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.LogFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.NaturalLogFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.specials.AbsoluteValueFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.ArcTangentFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
+import io.github.mjephter2.mathutils.core.Variable;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -29,7 +30,7 @@ class UnivariateParsingTests {
 
     private static final double TOLERANCE = 1e-12;
 
-    private static Function parse(final String text) {
+    private static UnivariateFunction parse(final String text) {
         return Functions.parseUnivariate(text);
     }
 
@@ -53,7 +54,7 @@ class UnivariateParsingTests {
 
         @Test
         void textWithoutAVariableIsAConstant() {
-            final Function f = parse("2pi");
+            final UnivariateFunction f = parse("2pi");
             assertInstanceOf(ConstantFunction.class, f);
             assertEquals(2 * Math.PI, f.evaluate());
             assertEquals("f", f.getFuncName());
@@ -108,7 +109,7 @@ class UnivariateParsingTests {
 
         @Test
         void exactDerivativeAndIntegral() {
-            final Function f = parse("x^3 - 2x");
+            final UnivariateFunction f = parse("x^3 - 2x");
             assertEquals(3 * 4 - 2.0, f.derivative().evaluate(2.0), TOLERANCE);
             assertEquals(1.0 / 3, parse("x^2").integral(0, 1), TOLERANCE);
         }
@@ -134,7 +135,7 @@ class UnivariateParsingTests {
                         parse(names[i] + "(2x)"));
                 assertEquals(types[i], f.getTrigonometricFunctionType());
                 assertEquals(f.evaluate(0.35), Functions.parse(names[i] + "(2x)")
-                        .evaluate(java.util.Map.of(new io.github.mjephter2.mathutils.core.Variable("x"), 0.35)),
+                        .evaluate(java.util.Map.of(new Variable("x"), 0.35)),
                         TOLERANCE);
             }
         }
@@ -291,7 +292,7 @@ class UnivariateParsingTests {
 
         @Test
         void largestPowerOfAFunctionThatIsNotAPolynomial() {
-            final Function f = parse("sin(x)^1000");
+            final UnivariateFunction f = parse("sin(x)^1000");
             assertEquals(Math.pow(Math.sin(1.5), 1000), f.evaluate(1.5), 1e-12);
         }
     }

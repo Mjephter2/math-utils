@@ -37,8 +37,8 @@ implementation 'io.github.mjephter2:math-utils:0.7.0'
 ## Quick example
 
 ```java
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -64,7 +64,7 @@ MultivariateFunction f = Functions.parse("x^2 + sin(x*y)");
 f.evaluate(Map.of(x, 2.0, y, 0.0));                     // 4.0
 f.partialDerivative(x).evaluate(Map.of(x, 1.0, y, 0.0)); // 2.0
 
-Function p = Functions.parseUnivariate("(x - 1)(x + 3)"); // a PolynomialFunction: x² + 2x - 3
+UnivariateFunction p = Functions.parseUnivariate("(x - 1)(x + 3)"); // a PolynomialFunction: x² + 2x - 3
 p.derivative();                                           // 2x + 2
 Functions.parseUnivariate("x^2").integral(0, 3);         // 9.0
 
@@ -193,14 +193,14 @@ Variable x = new Variable("x");
 Variable y = new Variable("y");
 // 2x + 3y - 5 = 0 and x - y - 1 = 0
 LinearSystem system = LinearSystem.of(List.of(
-        new PolynomialFunction("E1", List.of(x, y), false, List.of(
-                new PolynomialTerm(Map.of(x, 1.0), 2.0),
-                new PolynomialTerm(Map.of(y, 1.0), 3.0),
-                new PolynomialTerm(Map.of(), -5.0))),
-        new PolynomialFunction("E2", List.of(x, y), false, List.of(
-                new PolynomialTerm(Map.of(x, 1.0), 1.0),
-                new PolynomialTerm(Map.of(y, 1.0), -1.0),
-                new PolynomialTerm(Map.of(), -1.0)))));
+        new MultivariatePolynomial("E1", List.of(x, y), false, List.of(
+                new MultivariatePolynomialTerm(Map.of(x, 1.0), 2.0),
+                new MultivariatePolynomialTerm(Map.of(y, 1.0), 3.0),
+                new MultivariatePolynomialTerm(Map.of(), -5.0))),
+        new MultivariatePolynomial("E2", List.of(x, y), false, List.of(
+                new MultivariatePolynomialTerm(Map.of(x, 1.0), 1.0),
+                new MultivariatePolynomialTerm(Map.of(y, 1.0), -1.0),
+                new MultivariatePolynomialTerm(Map.of(), -1.0)))));
 system.solve();                    // UNIQUE {x=1.6, y=0.6}
 
 // x + y = 2 and 2x + 2y = 4, from a matrix and a vector
@@ -221,11 +221,11 @@ import io.github.mjephter2.mathutils.calculus.multivariate.MultivariateFunctions
 Variable x = new Variable("x");
 Variable y = new Variable("y");
 Variable u = new Variable("u");
-PolynomialFunction xy = new PolynomialFunction("p", List.of(x, y), false, List.of(
-        new PolynomialTerm(Map.of(x, 1.0, y, 1.0), 1.0)));           // x·y
-PolynomialFunction xPlusY = new PolynomialFunction("q", List.of(x, y), false, List.of(
-        new PolynomialTerm(Map.of(x, 1.0), 1.0),
-        new PolynomialTerm(Map.of(y, 1.0), 1.0)));                   // x + y
+MultivariatePolynomial xy = new MultivariatePolynomial("p", List.of(x, y), false, List.of(
+        new MultivariatePolynomialTerm(Map.of(x, 1.0, y, 1.0), 1.0))); // x·y
+MultivariatePolynomial xPlusY = new MultivariatePolynomial("q", List.of(x, y), false, List.of(
+        new MultivariatePolynomialTerm(Map.of(x, 1.0), 1.0),
+        new MultivariatePolynomialTerm(Map.of(y, 1.0), 1.0)));         // x + y
 
 MultivariateFunction f = MultivariateFunctions.compose(sinU, Map.of(u, xy));
                                    // sin(u) where u = x·y, with sinU a TrigonometricFunction of u
@@ -271,7 +271,8 @@ CriticalPoints.find(c, x, y, -2, 2, -2, 2);
 
 `RootFinding` solves f(x) = 0 for a function of one variable with bisection, Newton's method
 or Brent's method (`findRoot` uses Brent's method). `TaylorSeries` gives the Taylor polynomial
-of a function of one or several variables as a `PolynomialFunction`:
+of a function of one variable as a `PolynomialFunction`, and of several variables as a
+`MultivariatePolynomial`:
 
 ```java
 import io.github.mjephter2.mathutils.calculus.TaylorSeries;
@@ -284,6 +285,17 @@ RootFinding.newton(p, 1);          // 1.414213562373095
 TaylorSeries.taylorPolynomial(sinU, 0, 5);                   // 0.0083u⁵ - 0.1667u³ + u
 TaylorSeries.taylorPolynomial(f, xAndY, Vector.of(0, 0), 2); // x·y, for sin(x·y)
 ```
+
+## Upgrading from 0.7
+
+1.0.0 settles the API, so some names change:
+
+- `models` is gone from package names: `calculus.univariate.models.functions` is now
+  `calculus.univariate.functions`, and so on. Multivariate polynomials and constants are in
+  `calculus.multivariate.functions`.
+- The univariate `Function` interface is now `UnivariateFunction`.
+- Multivariate classes have a `Multivariate` prefix: `MultivariatePolynomial`,
+  `MultivariatePolynomialTerm` and `MultivariateConstant`. Their base class is `AbstractMultivariateFunction`.
 
 ## Upgrading from 0.2
 
@@ -310,9 +322,9 @@ All code lives under `io.github.mjephter2.mathutils`:
 | `sets` | Set theory: `FiniteSet`, `MathSet` (the operations every set shares), `OrderedPair` and `Tuple` |
 | `linalg` | Linear algebra: `Vector`, `Matrix`, `LUDecomposition` and `LinearSystem` |
 | `calculus` | `MultivariateFunction`, the common type of every function, and `TaylorSeries` |
-| `calculus.univariate` | Single-variable functions, equations and inequalities |
+| `calculus.univariate` | Single-variable functions (`UnivariateFunction`), equations and inequalities |
 | `calculus.univariate.roots` | `RootFinding`: bisection, Newton's method and Brent's method |
-| `calculus.multivariate` | Functions of several variables: polynomials, `MultivariateFunctions` (building and combining functions), `MultivariateDerivatives`, `MultivariateIntegrals` and `CriticalPoints` |
+| `calculus.multivariate` | Functions of several variables: polynomials (`MultivariatePolynomial`), `MultivariateFunctions` (building and combining functions), `MultivariateDerivatives`, `MultivariateIntegrals` and `CriticalPoints` |
 | `calculus.multivariate.combinations` | `CombinedFunction` (sums, differences, products, quotients) and `ComposedFunction` |
 | `parser` | Reading math written as text: `Functions` (text to functions, equations and inequalities), `ExpressionParser`, `Expression` (the syntax tree) and `ExpressionPrinter` |
 | `geometry` | Shapes such as circles, triangles and rectangles |

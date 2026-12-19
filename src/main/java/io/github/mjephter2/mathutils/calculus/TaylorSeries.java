@@ -1,8 +1,10 @@
 package io.github.mjephter2.mathutils.calculus;
 
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.linalg.Vector;
 
@@ -43,7 +45,7 @@ public final class TaylorSeries {
      * number at the center
      * Any exception thrown when taking a derivative is passed on unchanged.
      */
-    public static PolynomialFunction taylorPolynomial(final Function function, final double center, final int degree) {
+    public static PolynomialFunction taylorPolynomial(final UnivariateFunction function, final double center, final int degree) {
         Objects.requireNonNull(function, "function");
         if (!Double.isFinite(center)) {
             throw new IllegalArgumentException("The center must be finite, got " + center);
@@ -51,7 +53,7 @@ public final class TaylorSeries {
         checkDegree(degree);
         // coefficients in powers of (x - center)
         final double[] coefficients = new double[degree + 1];
-        Function derivative = function;
+        UnivariateFunction derivative = function;
         double factorial = 1;
         for (int k = 0; k <= degree; k++) {
             if (k > 0) {
@@ -89,7 +91,7 @@ public final class TaylorSeries {
      * @throws ArithmeticException when the function or one of its partial derivatives is not a
      * finite number at the center
      */
-    public static io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction
+    public static MultivariatePolynomial
             taylorPolynomial(final MultivariateFunction function, final List<Variable> variables, final Vector center,
                              final int degree) {
         Objects.requireNonNull(function, "function");
@@ -140,7 +142,7 @@ public final class TaylorSeries {
                 expand(coefficient, alpha, center, coefficients);
             }
         }
-        final List<io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm> terms =
+        final List<MultivariatePolynomialTerm> terms =
                 new ArrayList<>();
         coefficients.forEach((exponents, coefficient) -> {
             if (coefficient != 0) {
@@ -150,11 +152,11 @@ public final class TaylorSeries {
                         powers.put(variables.get(i), (double) exponents.get(i));
                     }
                 }
-                terms.add(new io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm(
+                terms.add(new MultivariatePolynomialTerm(
                         powers, coefficient));
             }
         });
-        return new io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction(
+        return new MultivariatePolynomial(
                 "T" + degree + "_" + function.getFuncName(), variables, false, terms);
     }
 

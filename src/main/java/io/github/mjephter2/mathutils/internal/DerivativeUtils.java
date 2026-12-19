@@ -1,11 +1,11 @@
 package io.github.mjephter2.mathutils.internal;
 
+import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.ComplexFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.CompositeFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.RationalFunction;
 import lombok.experimental.UtilityClass;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.ComplexFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.CompositeFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.RationalFunction;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -21,7 +21,7 @@ public class DerivativeUtils {
      * the other function's; two constants give null.
      * @throws IllegalArgumentException when both functions have a variable and they differ
      */
-    private static String sharedVarName(final Function f, final Function g) {
+    private static String sharedVarName(final UnivariateFunction f, final UnivariateFunction g) {
         final String fVar = f.getVarName();
         final String gVar = g.getVarName();
         if (fVar != null && gVar != null && !fVar.equals(gVar)) {
@@ -37,11 +37,11 @@ public class DerivativeUtils {
      * @param g second function
      * @return the derivative of f * g
      */
-    public static Function productRule(final Function f, final Function g) {
+    public static UnivariateFunction productRule(final UnivariateFunction f, final UnivariateFunction g) {
         final String varName = sharedVarName(f, g);
 
-        final Function fPrime = f.derivative();
-        final Function gPrime = g.derivative();
+        final UnivariateFunction fPrime = f.derivative();
+        final UnivariateFunction gPrime = g.derivative();
 
         return ComplexFunction.builder()
                 .funcName("(" + f.getFuncName() + " * " + g.getFuncName() + ")'")
@@ -60,15 +60,15 @@ public class DerivativeUtils {
      * @param g denominator
      * @return the derivative of f / g
      */
-    public static Function quotientRule(final Function f, final Function g) {
+    public static UnivariateFunction quotientRule(final UnivariateFunction f, final UnivariateFunction g) {
         final String varName = sharedVarName(f, g);
 
-        final Function fPrime = f.derivative();
-        final Function gPrime = g.derivative();
+        final UnivariateFunction fPrime = f.derivative();
+        final UnivariateFunction gPrime = g.derivative();
         final ConstantFunction minusOne = ConstantFunction.builder().funcName("-1").value(-1).build();
 
         // f'g - fg': the second product carries a factor of -1, since ComplexFunction is a sum
-        final Function numerator = ComplexFunction.builder()
+        final UnivariateFunction numerator = ComplexFunction.builder()
                 .funcName(fPrime.getFuncName() + " * " + g.getFuncName() + " - " + f.getFuncName() + " * " + gPrime.getFuncName())
                 .varName(varName)
                 .functions(new LinkedList<>(){{
@@ -76,8 +76,8 @@ public class DerivativeUtils {
                     add(new CompositeFunction("-" + f.getFuncName() + " * " + gPrime.getFuncName(), List.of(minusOne, f, gPrime)));
                 }})
         .build();
-        final Function denominator = new CompositeFunction(g.getFuncName() + " ^ 2", List.of(g, g));
-        final Function rationalFunc = RationalFunction.builder()
+        final UnivariateFunction denominator = new CompositeFunction(g.getFuncName() + " ^ 2", List.of(g, g));
+        final UnivariateFunction rationalFunc = RationalFunction.builder()
                 .numerator(numerator)
                 .denominator(denominator)
                 .build();

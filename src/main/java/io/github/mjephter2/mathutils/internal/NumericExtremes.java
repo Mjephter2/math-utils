@@ -1,6 +1,6 @@
 package io.github.mjephter2.mathutils.internal;
 
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import lombok.experimental.UtilityClass;
@@ -44,7 +44,7 @@ public class NumericExtremes {
      * @throws ArithmeticException           if the range and the function's domain share no value
      * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
      */
-    public static double max(final Function function, final Range range) {
+    public static double max(final UnivariateFunction function, final Range range) {
         return search(function, range, Double.NEGATIVE_INFINITY, Math::max);
     }
 
@@ -57,11 +57,11 @@ public class NumericExtremes {
      * @throws ArithmeticException           if the range and the function's domain share no value
      * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
      */
-    public static double min(final Function function, final Range range) {
+    public static double min(final UnivariateFunction function, final Range range) {
         return search(function, range, Double.POSITIVE_INFINITY, Math::min);
     }
 
-    private static double search(final Function function, final Range range, final double start,
+    private static double search(final UnivariateFunction function, final Range range, final double start,
                                  final DoubleBinaryOperator better) {
         final List<Range> pieces = function.getDomain().intersection(RealSet.of(range)).getIntervals();
         if (pieces.isEmpty()) {

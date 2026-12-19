@@ -1,13 +1,16 @@
 package io.github.mjephter2.mathutils.calculus;
 
 import io.github.mjephter2.mathutils.calculus.multivariate.MultivariateFunctions;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radicals.SquareRootFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.AbstractMultivariateFunction;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.linalg.Vector;
 import org.junit.jupiter.api.Nested;
@@ -38,7 +41,7 @@ class TaylorSeriesTests {
         return new PolynomialFunction(terms, "f", variable);
     }
 
-    private static Function trig(final TrigonometricFunctionType type, final String variable) {
+    private static UnivariateFunction trig(final TrigonometricFunctionType type, final String variable) {
         return TrigonometricFunction.builder().funcName("t" + variable).varName(variable).trigonometricFunctionType(type)
                 .innerFunction(polynomial(variable, 0, 1)).build();
     }
@@ -98,7 +101,7 @@ class TaylorSeriesTests {
 
         @Test
         void constantUsesTheVariableX() {
-            final Function constant = ConstantFunction.builder().funcName("c").value(3).build();
+            final UnivariateFunction constant = ConstantFunction.builder().funcName("c").value(3).build();
             final PolynomialFunction taylor = TaylorSeries.taylorPolynomial(constant, 7, 4);
             assertEquals("x", taylor.getVarName());
             assertEquals(3.0, taylor.evaluate(-1.0), DELTA);
@@ -107,13 +110,13 @@ class TaylorSeriesTests {
         @Test
         void derivativeThatIsNotFiniteThrows() {
             // √x has an infinite derivative at 0
-            final Function root = new SquareRootFunction("r", "x", polynomial("x", 0, 1));
+            final UnivariateFunction root = new SquareRootFunction("r", "x", polynomial("x", 0, 1));
             assertThrows(ArithmeticException.class, () -> TaylorSeries.taylorPolynomial(root, 0, 1));
         }
 
         @Test
         void invalidArgumentsAreRejected() {
-            final Function sin = trig(TrigonometricFunctionType.SINE, "x");
+            final UnivariateFunction sin = trig(TrigonometricFunctionType.SINE, "x");
             assertThrows(NullPointerException.class, () -> TaylorSeries.taylorPolynomial(null, 0, 1));
             assertThrows(IllegalArgumentException.class, () -> TaylorSeries.taylorPolynomial(sin, Double.NaN, 1));
             assertThrows(IllegalArgumentException.class, () -> TaylorSeries.taylorPolynomial(sin, Double.POSITIVE_INFINITY, 1));
@@ -128,16 +131,16 @@ class TaylorSeriesTests {
         private final Variable y = new Variable("y");
         private final Variable z = new Variable("z");
 
-        private io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction
+        private MultivariatePolynomial
                 polynomial(final List<Variable> variables,
-                           final io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm... terms) {
-            return new io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction(
+                           final MultivariatePolynomialTerm... terms) {
+            return new MultivariatePolynomial(
                     "g", variables, false, List.of(terms));
         }
 
-        private io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm term(
+        private MultivariatePolynomialTerm term(
                 final double coefficient, final Map<Variable, Double> powers) {
-            return new io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm(powers, coefficient);
+            return new MultivariatePolynomialTerm(powers, coefficient);
         }
 
         @Test
@@ -243,14 +246,14 @@ class TaylorSeriesTests {
             for (int i = 0; i < 4; i++) {
                 variables.add(new Variable("v" + i));
             }
-            MultivariateFunction sum = new io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction(
+            MultivariateFunction sum = new MultivariatePolynomial(
                     "s", variables, false, variables.stream()
-                    .map(v -> new io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm(Map.of(v, 1.0), 1.0))
+                    .map(v -> new MultivariatePolynomialTerm(Map.of(v, 1.0), 1.0))
                     .toList());
             MultivariateFunction power = sum;
             for (int i = 1; i < 8; i++) {
-                power = ((io.github.mjephter2.mathutils.calculus.multivariate.models.functions.Function) power)
-                        .multiply((io.github.mjephter2.mathutils.calculus.multivariate.models.functions.Function) sum);
+                power = ((AbstractMultivariateFunction) power)
+                        .multiply((AbstractMultivariateFunction) sum);
             }
             final MultivariateFunction taylor = TaylorSeries.taylorPolynomial(power, variables, Vector.of(0.5, -0.5, 1, 0), 8);
             final Map<Variable, Double> point = new HashMap<>();

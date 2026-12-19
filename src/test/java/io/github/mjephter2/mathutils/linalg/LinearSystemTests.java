@@ -1,7 +1,7 @@
 package io.github.mjephter2.mathutils.linalg;
 
-import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
 import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.linalg.LinearSystem.Solution;
 import io.github.mjephter2.mathutils.linalg.LinearSystem.SolutionKind;
@@ -30,21 +30,21 @@ class LinearSystemTests {
         return entries;
     }
 
-    private static PolynomialTerm term(final double coefficient, final Variable variable) {
-        return new PolynomialTerm(Map.of(variable, 1.0), coefficient);
+    private static MultivariatePolynomialTerm term(final double coefficient, final Variable variable) {
+        return new MultivariatePolynomialTerm(Map.of(variable, 1.0), coefficient);
     }
 
-    private static PolynomialTerm constant(final double value) {
-        return new PolynomialTerm(Map.of(), value);
+    private static MultivariatePolynomialTerm constant(final double value) {
+        return new MultivariatePolynomialTerm(Map.of(), value);
     }
 
     /** The equation p = 0, where p is the sum of the terms, in the variables x, y and z. */
-    private static PolynomialFunction equation(final PolynomialTerm... terms) {
+    private static MultivariatePolynomial equation(final MultivariatePolynomialTerm... terms) {
         return equationIn(List.of(), terms);
     }
 
-    private static PolynomialFunction equationIn(final List<Variable> variables, final PolynomialTerm... terms) {
-        return new PolynomialFunction("E", variables, false, Arrays.asList(terms));
+    private static MultivariatePolynomial equationIn(final List<Variable> variables, final MultivariatePolynomialTerm... terms) {
+        return new MultivariatePolynomial("E", variables, false, Arrays.asList(terms));
     }
 
     private static void assertValues(final Solution solution, final double... expected) {
@@ -105,7 +105,7 @@ class LinearSystemTests {
 
         @Test
         void termsWithCoefficientZeroAreIgnored() {
-            final PolynomialTerm zeroSquare = new PolynomialTerm(Map.of(X, 2.0), 0.0);
+            final MultivariatePolynomialTerm zeroSquare = new MultivariatePolynomialTerm(Map.of(X, 2.0), 0.0);
             final Solution solution = LinearSystem.of(List.of(
                     equation(zeroSquare, term(1, X), constant(-1)))).solve();
             assertValues(solution, 1.0);
@@ -157,8 +157,8 @@ class LinearSystemTests {
 
         @Test
         void moreEquationsThanUnknowns() {
-            final PolynomialFunction first = equation(term(1, X), term(1, Y), constant(-3));
-            final PolynomialFunction second = equation(term(1, X), term(-1, Y), constant(-1));
+            final MultivariatePolynomial first = equation(term(1, X), term(1, Y), constant(-3));
+            final MultivariatePolynomial second = equation(term(1, X), term(-1, Y), constant(-1));
             final Solution consistent = LinearSystem.of(List.of(first, second,
                     equation(term(2, X), term(1, Y), constant(-5)))).solve();
             assertEquals(SolutionKind.UNIQUE, consistent.kind());
@@ -185,11 +185,11 @@ class LinearSystemTests {
 
         @Test
         void rejectsEquationsThatAreNotLinear() {
-            final PolynomialTerm square = new PolynomialTerm(Map.of(X, 2.0), 1.0);
-            final PolynomialTerm product = new PolynomialTerm(Map.of(X, 1.0, Y, 1.0), 1.0);
-            final PolynomialTerm root = new PolynomialTerm(Map.of(X, 0.5), 1.0);
-            final PolynomialTerm reciprocal = new PolynomialTerm(Map.of(X, -1.0), 1.0);
-            for (final PolynomialTerm nonlinear : List.of(square, product, root, reciprocal)) {
+            final MultivariatePolynomialTerm square = new MultivariatePolynomialTerm(Map.of(X, 2.0), 1.0);
+            final MultivariatePolynomialTerm product = new MultivariatePolynomialTerm(Map.of(X, 1.0, Y, 1.0), 1.0);
+            final MultivariatePolynomialTerm root = new MultivariatePolynomialTerm(Map.of(X, 0.5), 1.0);
+            final MultivariatePolynomialTerm reciprocal = new MultivariatePolynomialTerm(Map.of(X, -1.0), 1.0);
+            for (final MultivariatePolynomialTerm nonlinear : List.of(square, product, root, reciprocal)) {
                 assertThrows(IllegalArgumentException.class,
                         () -> LinearSystem.of(List.of(equation(nonlinear, constant(-1)))));
             }
@@ -197,7 +197,7 @@ class LinearSystemTests {
 
         @Test
         void exponentZeroCountsAsAConstant() {
-            final PolynomialTerm xToTheZero = new PolynomialTerm(Map.of(X, 0.0), -2.0);
+            final MultivariatePolynomialTerm xToTheZero = new MultivariatePolynomialTerm(Map.of(X, 0.0), -2.0);
             final Solution solution = LinearSystem.of(List.of(equation(term(1, Y), xToTheZero))).solve();
             assertValues(solution, 2.0);
         }
@@ -315,15 +315,15 @@ class LinearSystemTests {
                 variables.add(new Variable(String.format("v%03d", j)));
             }
             // Equation i: size · v_i + Σ_j v_j = 2 · size, whose solution is every v_j = 1.
-            final List<PolynomialFunction> equations = new ArrayList<>();
+            final List<MultivariatePolynomial> equations = new ArrayList<>();
             for (int i = 0; i < size; i++) {
-                final List<PolynomialTerm> terms = new ArrayList<>();
+                final List<MultivariatePolynomialTerm> terms = new ArrayList<>();
                 terms.add(term(size, variables.get(i)));
                 for (final Variable variable : variables) {
                     terms.add(term(1, variable));
                 }
                 terms.add(constant(-2.0 * size));
-                equations.add(new PolynomialFunction("E", variables, false, terms));
+                equations.add(new MultivariatePolynomial("E", variables, false, terms));
             }
             final Solution solution = LinearSystem.of(equations).solve();
             assertEquals(SolutionKind.UNIQUE, solution.kind());

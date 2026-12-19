@@ -1,10 +1,12 @@
 package io.github.mjephter2.mathutils.calculus.multivariate;
 
 import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
-import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.linalg.Vector;
 import org.junit.jupiter.api.AfterEach;
@@ -37,35 +39,35 @@ class MultivariateIntegralsTests {
     private static final double DELTA = 1e-7;
 
     /** p(x, y) = x·y */
-    private static final PolynomialFunction XY = polynomial("p", List.of(X, Y), term(1, X, 1, Y, 1));
+    private static final MultivariatePolynomial XY = polynomial("p", List.of(X, Y), term(1, X, 1, Y, 1));
 
     /** q(x, y) = x² + y² */
-    private static final PolynomialFunction X2_PLUS_Y2 = polynomial("q", List.of(X, Y), term(1, X, 2), term(1, Y, 2));
+    private static final MultivariatePolynomial X2_PLUS_Y2 = polynomial("q", List.of(X, Y), term(1, X, 2), term(1, Y, 2));
 
     /** r(x, y, z) = x·y·z */
-    private static final PolynomialFunction XYZ = polynomial("r", List.of(X, Y, Z),
-            new PolynomialTerm(Map.of(X, 1.0, Y, 1.0, Z, 1.0), 1.0));
+    private static final MultivariatePolynomial XYZ = polynomial("r", List.of(X, Y, Z),
+            new MultivariatePolynomialTerm(Map.of(X, 1.0, Y, 1.0, Z, 1.0), 1.0));
 
     /** i(x, y) = 1/x + y */
-    private static final PolynomialFunction INVERSE_X = polynomial("i", List.of(X, Y), term(1, X, -1), term(1, Y, 1));
+    private static final MultivariatePolynomial INVERSE_X = polynomial("i", List.of(X, Y), term(1, X, -1), term(1, Y, 1));
 
-    private static PolynomialTerm term(final double coefficient, final Variable v, final double power) {
-        return new PolynomialTerm(Map.of(v, power), coefficient);
+    private static MultivariatePolynomialTerm term(final double coefficient, final Variable v, final double power) {
+        return new MultivariatePolynomialTerm(Map.of(v, power), coefficient);
     }
 
-    private static PolynomialTerm term(final double coefficient, final Variable v, final double p, final Variable w, final double q) {
-        return new PolynomialTerm(Map.of(v, p, w, q), coefficient);
+    private static MultivariatePolynomialTerm term(final double coefficient, final Variable v, final double p, final Variable w, final double q) {
+        return new MultivariatePolynomialTerm(Map.of(v, p, w, q), coefficient);
     }
 
-    private static PolynomialFunction polynomial(final String name, final List<Variable> variables, final PolynomialTerm... terms) {
-        return new PolynomialFunction(name, variables, false, List.of(terms));
+    private static MultivariatePolynomial polynomial(final String name, final List<Variable> variables, final MultivariatePolynomialTerm... terms) {
+        return new MultivariatePolynomial(name, variables, false, List.of(terms));
     }
 
     private static TrigonometricFunction sine(final String variable) {
         return TrigonometricFunction.builder().funcName("sin" + variable).varName(variable)
                 .trigonometricFunctionType(TrigonometricFunctionType.SINE)
-                .innerFunction(new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction(
-                        List.of(new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm(1.0, variable, 1)),
+                .innerFunction(new PolynomialFunction(
+                        List.of(new PolynomialTerm(1.0, variable, 1)),
                         "i", variable))
                 .build();
     }
@@ -275,7 +277,7 @@ class MultivariateIntegralsTests {
             MultivariateIntegrals.doubleIntegral(XY, X, 0, 1, Y, 0, 1);
             MultivariateIntegrals.doubleIntegral(X2_PLUS_Y2, X, 0, 1, Y, 0, 1);
             assertEquals(1, count(Level.INFO));
-            assertTrue(records.get(0).getParameters()[0].toString().contains("PolynomialFunction"));
+            assertTrue(records.get(0).getParameters()[0].toString().contains("MultivariatePolynomial"));
             MultivariateIntegrals.doubleIntegral(MultivariateFunctions.product(XY, sine("x")), X, 0, 1, Y, 0, 1);
             assertEquals(2, count(Level.INFO));
             assertEquals(0, count(Level.FINE));
@@ -303,17 +305,17 @@ class MultivariateIntegralsTests {
         @Test
         void polynomialWithManyTermsOverACube() {
             // Σ x^i·y^j·z^k for i, j, k below 3, over [0, 1]³: (1 + 1/2 + 1/3)³
-            final List<PolynomialTerm> terms = new ArrayList<>();
+            final List<MultivariatePolynomialTerm> terms = new ArrayList<>();
             double harmonic = 0;
             for (int i = 0; i < 3; i++) {
                 harmonic += 1.0 / (i + 1);
                 for (int j = 0; j < 3; j++) {
                     for (int k = 0; k < 3; k++) {
-                        terms.add(new PolynomialTerm(Map.of(X, (double) i, Y, (double) j, Z, (double) k), 1.0));
+                        terms.add(new MultivariatePolynomialTerm(Map.of(X, (double) i, Y, (double) j, Z, (double) k), 1.0));
                     }
                 }
             }
-            final PolynomialFunction f = new PolynomialFunction("f", List.of(X, Y, Z), false, terms);
+            final MultivariatePolynomial f = new MultivariatePolynomial("f", List.of(X, Y, Z), false, terms);
             assertEquals(harmonic * harmonic * harmonic,
                     MultivariateIntegrals.tripleIntegral(f, X, 0, 1, Y, 0, 1, Z, 0, 1), 1e-6);
         }

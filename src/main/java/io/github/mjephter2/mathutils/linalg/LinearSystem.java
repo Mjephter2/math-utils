@@ -1,7 +1,7 @@
 package io.github.mjephter2.mathutils.linalg;
 
-import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
 import io.github.mjephter2.mathutils.core.Variable;
 
 import java.util.ArrayList;
@@ -50,15 +50,15 @@ public final class LinearSystem {
      * @throws IllegalArgumentException when there are no equations, a polynomial is not linear,
      *         or the equations have no unknowns at all
      */
-    public static LinearSystem of(final List<PolynomialFunction> equations) {
+    public static LinearSystem of(final List<MultivariatePolynomial> equations) {
         if (equations.isEmpty()) {
             throw new IllegalArgumentException("A linear system needs at least one equation");
         }
-        final List<PolynomialFunction> simplified = new ArrayList<>();
+        final List<MultivariatePolynomial> simplified = new ArrayList<>();
         final TreeSet<Variable> unknowns = new TreeSet<>();
-        for (final PolynomialFunction equation : equations) {
-            final PolynomialFunction p = equation.simplify();
-            for (final PolynomialTerm term : p.getTerms()) {
+        for (final MultivariatePolynomial equation : equations) {
+            final MultivariatePolynomial p = equation.simplify();
+            for (final MultivariatePolynomialTerm term : p.getTerms()) {
                 checkLinear(term, equation);
                 unknowns.addAll(term.getVariableToExponentMap().keySet());
             }
@@ -76,7 +76,7 @@ public final class LinearSystem {
         final double[][] a = new double[simplified.size()][variables.size()];
         final double[] b = new double[simplified.size()];
         for (int i = 0; i < simplified.size(); i++) {
-            for (final PolynomialTerm term : simplified.get(i).getTerms()) {
+            for (final MultivariatePolynomialTerm term : simplified.get(i).getTerms()) {
                 if (term.isConstant()) {
                     b[i] = -term.getCoefficient();
                 } else {
@@ -104,7 +104,7 @@ public final class LinearSystem {
         return new LinearSystem(List.copyOf(variables), coefficients, constants);
     }
 
-    private static void checkLinear(final PolynomialTerm term, final PolynomialFunction equation) {
+    private static void checkLinear(final MultivariatePolynomialTerm term, final MultivariatePolynomial equation) {
         final Map<Variable, Double> exponents = term.getVariableToExponentMap();
         if (exponents.size() > 1 || exponents.size() == 1 && exponents.values().iterator().next() != 1.0) {
             throw new IllegalArgumentException("Not a linear equation: " + equation

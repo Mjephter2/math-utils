@@ -3,21 +3,26 @@ package io.github.mjephter2.mathutils.parser;
 import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.MultivariateFunctions;
 import io.github.mjephter2.mathutils.calculus.multivariate.combinations.CombinedFunction.Operation;
-import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.calculus.univariate.models.equations.GeneralEquation;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.ExponentialFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.logarithmic.LogFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.logarithmic.NaturalLogFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radicals.SquareRootFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.specials.AbsoluteValueFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.ArcTangentFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
-import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.GeneralInequality;
-import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.InequalityType;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.equations.GeneralEquation;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.ComplexFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.CompositeFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.ExponentialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.RationalFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.LogFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.NaturalLogFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.specials.AbsoluteValueFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.ArcTangentFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
+import io.github.mjephter2.mathutils.calculus.univariate.inequalities.GeneralInequality;
+import io.github.mjephter2.mathutils.calculus.univariate.inequalities.InequalityType;
 import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.parser.Expression.BinaryOperation;
 import io.github.mjephter2.mathutils.parser.Expression.Constant;
@@ -76,11 +81,11 @@ public final class Functions {
     /**
      * The function of one variable written in the given text, built from the one-variable types
      * so that their exact derivatives, integrals, domains and ranges apply: a polynomial such as
-     * (x + 1)^2 - 3x is a {@link io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction},
+     * (x + 1)^2 - 3x is a {@link PolynomialFunction},
      * sin(x) a {@link TrigonometricFunction} and so on. Sums of other functions are
-     * {@link io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.ComplexFunction}s,
-     * products {@link io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.CompositeFunction}s
-     * and quotients {@link io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.RationalFunction}s,
+     * {@link ComplexFunction}s,
+     * products {@link CompositeFunction}s
+     * and quotients {@link RationalFunction}s,
      * with constants folded. The function's variable is the one in the text, or x when there is
      * none, and every part of it is named "f".
      *
@@ -93,7 +98,7 @@ public final class Functions {
      * has a power outside the limits above, or a part of it is a constant that is not a finite
      * real number
      */
-    public static Function parseUnivariate(final String text) {
+    public static UnivariateFunction parseUnivariate(final String text) {
         final Expression tree = ExpressionParser.parse(text);
         return new UnivariateBuilder(text, onlyVariable(text, tree)).fold(tree);
     }
@@ -144,9 +149,9 @@ public final class Functions {
                 .build();
     }
 
-    private static Function polynomialIfConstant(final Function side, final String variable) {
+    private static UnivariateFunction polynomialIfConstant(final UnivariateFunction side, final String variable) {
         return side instanceof ConstantFunction constant
-                ? io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction
+                ? PolynomialFunction
                 .constant(constant.getValue(), UnivariateBuilder.NAME, variable)
                 : side;
     }
@@ -314,17 +319,15 @@ public final class Functions {
             }
             if (((BinaryOperation) node).left() instanceof VariableReference reference) {
                 final Variable variable = reference.variable();
-                return new PolynomialFunction(variable.getName() + "^" + n, List.of(variable), false,
-                        List.of(new PolynomialTerm(Map.of(variable, (double) n), 1.0)));
+                return new MultivariatePolynomial(variable.getName() + "^" + n, List.of(variable), false,
+                        List.of(new MultivariatePolynomialTerm(Map.of(variable, (double) n), 1.0)));
             }
-            return MultivariateFunctions.compose(new io.github.mjephter2.mathutils.calculus.univariate.models
-                    .functions.polynomials.PolynomialFunction(List.of(new io.github.mjephter2.mathutils.calculus
-                    .univariate.models.functions.polynomials.PolynomialTerm(1, U.getName(), n)), "u^" + n,
-                    U.getName()), base);
+            return MultivariateFunctions.compose(new PolynomialFunction(
+                    List.of(new PolynomialTerm(1, U.getName(), n)), "u^" + n, U.getName()), base);
         }
 
         private MultivariateFunction apply(final FunctionCall call, final MultivariateFunction argument) {
-            final Function outer = outer(call.function());
+            final UnivariateFunction outer = outer(call.function());
             if (!isConstant(argument)) {
                 return MultivariateFunctions.compose(outer, argument);
             }
@@ -352,14 +355,14 @@ public final class Functions {
         }
 
         /** u, the inner function of the functions of one variable */
-        private static Function identity() {
-            return new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction(
-                    List.of(new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials
+        private static UnivariateFunction identity() {
+            return new PolynomialFunction(
+                    List.of(new io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials
                             .PolynomialTerm(1, U.getName(), 1)), U.getName(), U.getName());
         }
 
         /** The function of one variable u that a function name stands for, such as sin u. */
-        private static Function outer(final MathFunction function) {
+        private static UnivariateFunction outer(final MathFunction function) {
             final String name = function.functionName();
             return switch (function) {
                 case SIN -> trigonometric(name, TrigonometricFunctionType.SINE);
@@ -380,21 +383,21 @@ public final class Functions {
             };
         }
 
-        private static Function trigonometric(final String name, final TrigonometricFunctionType type) {
+        private static UnivariateFunction trigonometric(final String name, final TrigonometricFunctionType type) {
             return TrigonometricFunction.builder().funcName(name).varName(U.getName())
                     .trigonometricFunctionType(type).innerFunction(identity()).build();
         }
 
-        private static Function exponential(final double base) {
+        private static UnivariateFunction exponential(final double base) {
             return ExponentialFunction.builder().funcName(base == Math.E ? "exp" : "pow").varName(U.getName())
                     .base(base).exponent(identity()).build();
         }
 
-        private static Function naturalLog() {
+        private static UnivariateFunction naturalLog() {
             return new NaturalLogFunction("ln", U.getName(), identity());
         }
 
-        private static Function squareRoot() {
+        private static UnivariateFunction squareRoot() {
             return new SquareRootFunction("sqrt", U.getName(), identity());
         }
     }

@@ -1,8 +1,8 @@
 package io.github.mjephter2.mathutils.internal;
 
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedList;
@@ -30,7 +30,7 @@ public class DerivativeUtilsTests {
         }}, "f2", "x");
 
         // Compute derivative of f1 * f2
-        final Function derivative = DerivativeUtils.productRule(f1, f2);
+        final UnivariateFunction derivative = DerivativeUtils.productRule(f1, f2);
 
         assertEquals("(f1 * f2)'(x) = ( 1 )( 6x² )( 2x² ) + ( 1 )( 2x³ )( 4x )", derivative.printFunc());
     }
@@ -74,7 +74,7 @@ public class DerivativeUtilsTests {
         }}, "f2", "x");
 
         // Compute derivative of f1 / f2
-        final Function derivative = DerivativeUtils.quotientRule(f1, f2);
+        final UnivariateFunction derivative = DerivativeUtils.quotientRule(f1, f2);
 
         assertEquals("(f1 / f2)'(x) = ( 1 )( ( ( 1 )( 6x² )( 2x² ) + ( -1 )( 2x³ )( 4x ) ) / ( ( 1 )( 2x² )( 2x² ) ) )", derivative.printFunc());
     }

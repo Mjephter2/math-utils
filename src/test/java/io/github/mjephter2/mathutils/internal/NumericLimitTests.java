@@ -1,10 +1,10 @@
 package io.github.mjephter2.mathutils.internal;
 
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -271,7 +271,7 @@ public class NumericLimitTests {
         @Test
         void nullFunctionIsRejected() {
             assertThrows(NullPointerException.class, () -> NumericLimit.limit((DoubleUnaryOperator) null, 0));
-            assertThrows(NullPointerException.class, () -> NumericLimit.limit((Function) null, 0));
+            assertThrows(NullPointerException.class, () -> NumericLimit.limit((UnivariateFunction) null, 0));
             assertThrows(NullPointerException.class, () -> NumericLimit.leftLimit(null, 0));
             assertThrows(NullPointerException.class, () -> NumericLimit.rightLimit(null, 0));
         }

@@ -1,6 +1,6 @@
 package io.github.mjephter2.mathutils.calculus.univariate.roots;
 
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 
 import java.util.Objects;
 import java.util.function.DoubleUnaryOperator;
@@ -34,17 +34,17 @@ public final class RootFinding {
 
     /**
      * A root in [a, b], where f changes sign, found by Brent's method to the default tolerance.
-     * @see #brent(Function, double, double, double)
+     * @see #brent(UnivariateFunction, double, double, double)
      */
-    public static double findRoot(final Function function, final double a, final double b) {
+    public static double findRoot(final UnivariateFunction function, final double a, final double b) {
         return brent(function, a, b, DEFAULT_TOLERANCE);
     }
 
     /**
      * A root in [a, b] by bisection, to the default tolerance.
-     * @see #bisection(Function, double, double, double)
+     * @see #bisection(UnivariateFunction, double, double, double)
      */
-    public static double bisection(final Function function, final double a, final double b) {
+    public static double bisection(final UnivariateFunction function, final double a, final double b) {
         return bisection(function, a, b, DEFAULT_TOLERANCE);
     }
 
@@ -58,7 +58,7 @@ public final class RootFinding {
      * number above 0, or f has the same sign at both bounds
      * @throws ArithmeticException when f is not finite at a point it is evaluated at
      */
-    public static double bisection(final Function function, final double a, final double b, final double tolerance) {
+    public static double bisection(final UnivariateFunction function, final double a, final double b, final double tolerance) {
         final DoubleUnaryOperator f = operator(function);
         checkTolerance(tolerance);
         double low = Math.min(a, b);
@@ -92,9 +92,9 @@ public final class RootFinding {
 
     /**
      * A root near the guess by Newton's method, to the default tolerance.
-     * @see #newton(Function, double, double)
+     * @see #newton(UnivariateFunction, double, double)
      */
-    public static double newton(final Function function, final double guess) {
+    public static double newton(final UnivariateFunction function, final double guess) {
         return newton(function, guess, DEFAULT_TOLERANCE);
     }
 
@@ -108,7 +108,7 @@ public final class RootFinding {
      * @throws ArithmeticException when the derivative is 0 at a step, f or its derivative is not
      * finite at a step, or no root is reached within {@link #NEWTON_MAX_ITERATIONS} steps
      */
-    public static double newton(final Function function, final double guess, final double tolerance) {
+    public static double newton(final UnivariateFunction function, final double guess, final double tolerance) {
         final DoubleUnaryOperator f = operator(function);
         final DoubleUnaryOperator derivative = operator(function.derivative());
         checkTolerance(tolerance);
@@ -137,9 +137,9 @@ public final class RootFinding {
 
     /**
      * A root in [a, b] by Brent's method, to the default tolerance.
-     * @see #brent(Function, double, double, double)
+     * @see #brent(UnivariateFunction, double, double, double)
      */
-    public static double brent(final Function function, final double a, final double b) {
+    public static double brent(final UnivariateFunction function, final double a, final double b) {
         return brent(function, a, b, DEFAULT_TOLERANCE);
     }
 
@@ -153,7 +153,7 @@ public final class RootFinding {
      * number above 0, or f has the same sign at both bounds
      * @throws ArithmeticException when f is not finite at a point it is evaluated at
      */
-    public static double brent(final Function function, final double a, final double b, final double tolerance) {
+    public static double brent(final UnivariateFunction function, final double a, final double b, final double tolerance) {
         final DoubleUnaryOperator f = operator(function);
         checkTolerance(tolerance);
         double previous = checkBound(a);
@@ -231,7 +231,7 @@ public final class RootFinding {
         }
     }
 
-    private static DoubleUnaryOperator operator(final Function function) {
+    private static DoubleUnaryOperator operator(final UnivariateFunction function) {
         Objects.requireNonNull(function, "function");
         return function::evaluate;
     }
