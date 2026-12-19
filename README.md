@@ -12,6 +12,10 @@ algebra.
 
 Java 17 or newer.
 
+The jar is a Java module named `io.github.mjephter2.mathutils`. It also works on the class path.
+In a modular application, add `requires io.github.mjephter2.mathutils;` to your `module-info.java`.
+The `io.github.mjephter2.mathutils.internal` package is not exported and is not part of the API.
+
 ## Installation
 
 Add this to your `pom.xml`:
