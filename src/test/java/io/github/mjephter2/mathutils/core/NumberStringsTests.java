@@ -1,11 +1,14 @@
 package io.github.mjephter2.mathutils.core;
 
+import io.github.mjephter2.mathutils.sets.FiniteSet;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 import java.util.Random;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -452,6 +455,107 @@ class NumberStringsTests {
     }
 
     @Nested
+    class GcdAndLcm {
+
+        @Test
+        void gcdOfWholeNumbers() {
+            assertEquals("6", NumberStrings.gcd("48", "18"));
+            assertEquals("20", NumberStrings.gcd("20", "40", "100"));
+            assertEquals("1", NumberStrings.gcd("2", "3", "4", "5"));
+        }
+
+        @Test
+        void gcdIgnoresSigns() {
+            assertEquals("6", NumberStrings.gcd("-48", "18"));
+            assertEquals("6", NumberStrings.gcd("-48", "-18"));
+            assertEquals("7", NumberStrings.gcd("-7"));
+        }
+
+        @Test
+        void gcdWithZero() {
+            assertEquals("6", NumberStrings.gcd("0", "6"));
+            assertEquals("6", NumberStrings.gcd("6", "-0"));
+            assertEquals("0", NumberStrings.gcd("0", "0"));
+            assertEquals("0", NumberStrings.gcd());
+        }
+
+        @Test
+        void gcdOfNumbersPastALong() {
+            // 10^30 = 2^30 · 5^30 and 6^20 = 2^20 · 3^20 share 2^20.
+            assertEquals("1048576", NumberStrings.gcd("1" + "0".repeat(30), NumberStrings.pow("6", 20)));
+            final String g = "123456789012345678901234567890";
+            assertEquals(g, NumberStrings.gcd(NumberStrings.multiply(g, "1000000007"),
+                    NumberStrings.multiply(g, "998244353")));
+        }
+
+        @Test
+        void lcmOfWholeNumbers() {
+            assertEquals("12", NumberStrings.lcm("4", "6"));
+            assertEquals("2520", NumberStrings.lcm("1", "2", "3", "4", "5", "6", "7", "8", "9", "10"));
+            assertEquals("24", NumberStrings.lcm("-8", "12"));
+            assertEquals("7", NumberStrings.lcm("-7"));
+            assertEquals("1", NumberStrings.lcm());
+        }
+
+        @Test
+        void lcmWithZeroIsZero() {
+            assertEquals("0", NumberStrings.lcm("0", "6"));
+            assertEquals("0", NumberStrings.lcm("6", "0", "4"));
+            assertEquals("0", NumberStrings.lcm("0"));
+        }
+
+        @Test
+        void lcmPastWhatADoubleHoldsExactly() {
+            // 2^53 + 1 and 2 have no common factor, so their lcm is their product.
+            assertEquals("18014398509481986", NumberStrings.lcm("9007199254740993", "2"));
+        }
+
+        @Test
+        void lcmTimesGcdIsTheProductOfTwoNumbers() {
+            final String a = "-123456789012345678901234567890";
+            final String b = "98765432109876543210";
+            assertEquals(NumberStrings.abs(NumberStrings.multiply(a, b)),
+                    NumberStrings.multiply(NumberStrings.lcm(a, b), NumberStrings.gcd(a, b)));
+        }
+
+        @Test
+        void gcdAndLcmRejectStringsThatAreNotWholeNumbers() {
+            assertThrows(NumberFormatException.class, () -> NumberStrings.gcd("6", "1.5"));
+            assertThrows(NumberFormatException.class, () -> NumberStrings.lcm("6", "abc"));
+            assertThrows(NullPointerException.class, () -> NumberStrings.gcd((String[]) null));
+            assertThrows(NullPointerException.class, () -> NumberStrings.lcm((String[]) null));
+        }
+    }
+
+    @Nested
+    class Normalize {
+
+        @Test
+        void givesTheCanonicalForm() {
+            assertEquals("7", NumberStrings.normalize("+007"));
+            assertEquals("7.5", NumberStrings.normalize("+007.50"));
+            assertEquals("-0.25", NumberStrings.normalize("-000.250"));
+            assertEquals("0", NumberStrings.normalize("-0.000"));
+            assertEquals("12", NumberStrings.normalize("12"));
+        }
+
+        @Test
+        void stringsWithTheSameValueBecomeOneSetMember() {
+            final FiniteSet<String> values = FiniteSet.of(
+                    Stream.of("7", "007", "+7", "7.0", "-0", "0.00", "1.50", "1.5")
+                            .map(NumberStrings::normalize)
+                            .collect(Collectors.toList()));
+            assertEquals(FiniteSet.of("7", "0", "1.5"), values);
+        }
+
+        @Test
+        void rejectsStringsThatAreNotNumbers() {
+            assertThrows(NumberFormatException.class, () -> NumberStrings.normalize("1.2.3"));
+            assertThrows(NullPointerException.class, () -> NumberStrings.normalize(null));
+        }
+    }
+
+    @Nested
     class PieceBoundaries {
 
         @Test
@@ -651,6 +755,38 @@ class NumberStringsTests {
             final String left = NumberStrings.multiply(NumberStrings.add(a, b), NumberStrings.subtract(a, b));
             final String right = NumberStrings.subtract(NumberStrings.multiply(a, a), NumberStrings.multiply(b, b));
             assertEquals(right, left);
+        }
+
+        @Test
+        @Timeout(value = 10, unit = TimeUnit.SECONDS)
+        void gcdOfFibonacciNumbersWithThousandsOfDigits() {
+            // gcd(F(m), F(n)) = F(gcd(m, n)), and consecutive Fibonacci numbers are the slowest
+            // case of Euclid's algorithm.
+            final String[] fibonacci = new String[18_002];
+            fibonacci[0] = "0";
+            fibonacci[1] = "1";
+            for (int i = 2; i < fibonacci.length; i++) {
+                fibonacci[i] = NumberStrings.add(fibonacci[i - 1], fibonacci[i - 2]);
+            }
+            assertEquals(3762, fibonacci[18_000].length());
+            assertEquals(fibonacci[6000], NumberStrings.gcd(fibonacci[12_000], fibonacci[18_000]));
+            assertEquals("1", NumberStrings.gcd(fibonacci[18_001], fibonacci[18_000]));
+        }
+
+        @Test
+        @Timeout(value = 10, unit = TimeUnit.SECONDS)
+        void lcmOfTheNumbersUpToThreeThousand() {
+            final String[] numbers = new String[3000];
+            for (int k = 1; k <= 3000; k++) {
+                numbers[k - 1] = String.valueOf(k);
+            }
+            final String lcm = NumberStrings.lcm(numbers);
+            assertEquals(1304, lcm.length());
+            assertTrue(lcm.startsWith("22847894461813938324"));
+            assertTrue(lcm.endsWith("99704459945857280000"));
+            for (final String k : numbers) {
+                assertEquals("0", NumberStrings.remainder(lcm, k), k);
+            }
         }
 
         @Test
