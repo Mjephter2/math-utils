@@ -14,6 +14,8 @@ final class RowReduction {
     private final int columns;
     private final double[] entries;
     private final int rank;
+    /** pivotColumns[r] is the column of the leading 1 in row r, for r below the rank. */
+    private final int[] pivotColumns;
 
     RowReduction(final Matrix matrix) {
         this.rows = matrix.rows();
@@ -38,6 +40,7 @@ final class RowReduction {
             largestRowSum = Math.max(largestRowSum, rowSum);
         }
         final double tolerance = Math.max(this.rows, this.columns) * Math.ulp(1.0) * largestRowSum;
+        final int[] pivots = new int[Math.min(this.rows, this.columns)];
         int r = 0;
         for (int c = 0; c < this.columns && r < this.rows; c++) {
             int best = r;
@@ -68,10 +71,12 @@ final class RowReduction {
                     a[i * this.columns + c] = 0.0;
                 }
             }
+            pivots[r] = c;
             r++;
         }
         this.entries = a;
         this.rank = r;
+        this.pivotColumns = pivots;
     }
 
     private void swapRows(final double[] a, final int first, final int second) {
@@ -85,6 +90,16 @@ final class RowReduction {
     /** The number of pivots: the rank of the matrix. */
     int rank() {
         return this.rank;
+    }
+
+    /** The column of the leading 1 in a row below the rank. */
+    int pivotColumn(final int row) {
+        return this.pivotColumns[row];
+    }
+
+    /** An entry of the reduced row echelon form, before any check for overflow. */
+    double entry(final int row, final int column) {
+        return this.entries[row * this.columns + column];
     }
 
     /**
