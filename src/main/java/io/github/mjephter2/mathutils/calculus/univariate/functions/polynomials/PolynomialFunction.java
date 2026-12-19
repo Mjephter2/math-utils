@@ -738,9 +738,6 @@ public class PolynomialFunction implements UnivariateFunction {
         } }, this.funcName + "'", this.varName);
     }
 
-    public static UnivariateFunction defaultFunc() {
-        return PolynomialFunction.from("1x", "DefaultPolynomialFunction", "x");
-    }
 
     /**
      * Computes the derivative of the current Polynomial.

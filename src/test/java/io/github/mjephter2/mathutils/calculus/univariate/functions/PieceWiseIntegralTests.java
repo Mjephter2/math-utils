@@ -158,7 +158,7 @@ public class PieceWiseIntegralTests {
         @Test
         void constantFunctionPieces() {
             // The default function is 1 on (-∞, 0) and -1 on [0, ∞): ∫ = x, then -x
-            final UnivariateFunction antiderivative = PieceWiseFunction.defaultFunction().integral();
+            final UnivariateFunction antiderivative = DefaultFunctions.pieceWise().integral();
             assertValues(antiderivative, new double[]{-4, -1}, x -> x);
             assertValues(antiderivative, new double[]{0, 2, 5}, x -> -x);
         }

@@ -99,7 +99,7 @@ public class ArcTangentFunctionTests {
 
         @Test
         void defaultFunctionIsArctanX() {
-            assertValues(ArcTangentFunction.defaultFunc(), POINTS, Math::atan);
+            assertValues(DefaultFunctions.arcTangent(), POINTS, Math::atan);
         }
 
         @Test

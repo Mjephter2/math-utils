@@ -70,12 +70,6 @@ public class ConstantFunction implements UnivariateFunction {
         return derivative();
     }
 
-    public static UnivariateFunction defaultFunc() {
-        return ConstantFunction.builder()
-                .funcName("DefaultConstantFunction")
-                .value(1)
-                .build();
-    }
 
     public static UnivariateFunction zeroFunction() {
         return ConstantFunction.builder()

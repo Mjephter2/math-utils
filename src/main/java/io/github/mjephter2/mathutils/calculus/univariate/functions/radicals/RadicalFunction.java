@@ -96,14 +96,6 @@ public class RadicalFunction implements UnivariateFunction {
         return FunctionType.RADICAL;
     }
 
-    public static UnivariateFunction defaultFunc() {
-        return RadicalFunction.builder()
-                .funcName("DefaultRadicalFunction")
-                .varName("x")
-                .rootIndex(2)
-                .body(PolynomialFunction.defaultFunc())
-                .build();
-    }
 
     /**
      * Where the root is defined. An odd root is defined wherever the body is. An even root needs

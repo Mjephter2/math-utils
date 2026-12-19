@@ -34,14 +34,6 @@ public class RationalFunction implements UnivariateFunction {
     private final String funcName;
     private final String varName;
 
-    public static UnivariateFunction defaultFunc() {
-        return RationalFunction.builder()
-                .funcName("DefaultRationalFunction")
-                .numerator(ConstantFunction.defaultFunc())
-                .denominator(PolynomialFunction.defaultFunc())
-                .varName("x")
-                .build();
-    }
 
     @Override
     public String getFuncName() {

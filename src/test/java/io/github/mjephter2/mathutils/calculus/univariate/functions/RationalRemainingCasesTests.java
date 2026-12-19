@@ -53,7 +53,7 @@ public class RationalRemainingCasesTests {
 
     @Test
     void defaultFunctionIsOneOverX() {
-        final UnivariateFunction f = RationalFunction.defaultFunc();
+        final UnivariateFunction f = DefaultFunctions.rational();
 
         assertEquals("DefaultRationalFunction", f.getFuncName());
         assertEquals(0.5, f.evaluate(2.0), DELTA);

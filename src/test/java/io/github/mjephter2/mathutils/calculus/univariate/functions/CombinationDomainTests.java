@@ -194,7 +194,7 @@ public class CombinationDomainTests {
 
         @Test
         void defaultFunctionIsDefinedEverywhere() {
-            assertEquals(RealSet.of(Range.all()), PieceWiseFunction.defaultFunction().getDomain());
+            assertEquals(RealSet.of(Range.all()), DefaultFunctions.pieceWise().getDomain());
         }
     }
 }

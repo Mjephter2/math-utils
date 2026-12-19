@@ -27,13 +27,6 @@ public final class AbsoluteValueFunction implements UnivariateFunction {
     private final String funcName;
     private final UnivariateFunction innerFunction;
 
-    public static UnivariateFunction defaultFunction() {
-        return AbsoluteValueFunction.builder()
-                .funcName("DefaultAbsoluteValueFunction")
-                .varName("x")
-                .innerFunction(PolynomialFunction.defaultFunc())
-                .build();
-    }
 
     @Override
     public String getFuncName() {
