@@ -218,14 +218,68 @@ public final class CombinedFunction implements MultivariateFunction {
     }
 
     /**
-     * The single value of a combination of two constants.
-     * @throws UnsupportedOperationException when the function has variables: the range of a
-     * combination of functions is not known exactly yet
+     * Where both functions are defined: for each variable, the values it can take in both. For a
+     * quotient the divisor must also never be 0, which is known exactly when 0 is outside the
+     * divisor's range.
+     * @return the values each variable can take, by variable in alphabetical order; the map
+     * cannot be changed
+     * @throws UnsupportedOperationException when the domain of either function is not known
+     * exactly, or the divisor of a quotient can be 0 (or its range is not known exactly)
+     */
+    public Map<Variable, RealSet> getDomain() {
+        if (this.operation == Operation.DIVIDE && this.right.getRange().contains(0.0)) {
+            throw new UnsupportedOperationException("The domain of " + this + " is not known exactly: "
+                    + this.right.getFuncName() + " can be 0");
+        }
+        return MultivariateFunctions.intersectDomains(
+                MultivariateFunctions.domain(this.left), MultivariateFunctions.domain(this.right));
+    }
+
+    /**
+     * The values the function takes, when they are simple to find exactly:
+     * <ul>
+     *   <li>a combination of two constants: its single value;</li>
+     *   <li>a function f and a constant c: the values of f shifted (f + c, f - c, c + f, c - f)
+     *   or scaled (c · f, f · c, f / c), so sin x + 1 gives [0, 2];</li>
+     *   <li>the sum or difference of two functions with no variable in common, such as
+     *   x² + sin y: every sum (or difference) of a value of one and a value of the other, so
+     *   x² + sin y gives [-1, ∞).</li>
+     * </ul>
+     * @throws UnsupportedOperationException for any other combination, such as x · sin x or
+     * x / y, or when the range of one of the two functions is not known exactly
+     * @throws ArithmeticException when the range's bounds are too large for a double
      */
     @Override
     public RealSet getRange() {
         if (this.variables.isEmpty()) {
             return RealSet.ofValues(this.evaluate(Map.of()));
+        }
+        if (this.right.getVariables().isEmpty()) {
+            final double c = this.right.evaluate(Map.of());
+            final RealSet values = this.left.getRange();
+            return switch (this.operation) {
+                case ADD -> RealSetArithmetic.shift(values, c);
+                case SUBTRACT -> RealSetArithmetic.shift(values, -c);
+                case MULTIPLY -> RealSetArithmetic.scale(values, c);
+                case DIVIDE -> RealSetArithmetic.divide(values, c);
+            };
+        }
+        if (this.left.getVariables().isEmpty() && this.operation != Operation.DIVIDE) {
+            final double c = this.left.evaluate(Map.of());
+            final RealSet values = this.right.getRange();
+            return switch (this.operation) {
+                case ADD -> RealSetArithmetic.shift(values, c);
+                case SUBTRACT -> RealSetArithmetic.shift(RealSetArithmetic.scale(values, -1), c);
+                default -> RealSetArithmetic.scale(values, c);
+            };
+        }
+        final boolean independent = this.left.getVariables().stream()
+                .noneMatch(this.right.getVariables()::contains);
+        if (independent && this.operation == Operation.ADD) {
+            return RealSetArithmetic.sum(this.left.getRange(), this.right.getRange());
+        }
+        if (independent && this.operation == Operation.SUBTRACT) {
+            return RealSetArithmetic.sum(this.left.getRange(), RealSetArithmetic.scale(this.right.getRange(), -1));
         }
         throw new UnsupportedOperationException("The range of " + this + " is not known exactly");
     }
