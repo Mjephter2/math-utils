@@ -115,6 +115,24 @@ class FunctionsTests {
     }
 
     @Nested
+    class ImplicitMultiplication {
+
+        @Test
+        void operandsSideBySideAreMultiplied() {
+            assertEquals(2 * 9 + 3 * 3 * 2.0, at("2x^2 + 3xy", 3, 2));
+            assertEquals(8.0, at("(x + 1)(x - 1)", 3));
+            assertEquals(3 * Math.sin(2), at("3sin(x)", 2), TOLERANCE);
+            assertEquals(2 * Math.PI * 3, at("2pix", 3), TOLERANCE);
+        }
+
+        @Test
+        void constantsSideBySideAreFolded() {
+            assertEquals(2 * Math.PI, constant("2pi"));
+            assertEquals(6.0, constant("2(3)"));
+        }
+    }
+
+    @Nested
     class Division {
 
         @ParameterizedTest
@@ -356,6 +374,13 @@ class FunctionsTests {
                 expected = Math.sin(expected);
             }
             assertEquals(expected, at(text, 0.5), TOLERANCE);
+        }
+
+        @Test
+        @Timeout(10)
+        void tenThousandLettersInARow() {
+            assertEquals(1.0, at("x".repeat(10_000), 1));
+            assertEquals(Math.pow(1.0001, 10_000), at("x".repeat(10_000), 1.0001), 1e-9);
         }
 
         @Test

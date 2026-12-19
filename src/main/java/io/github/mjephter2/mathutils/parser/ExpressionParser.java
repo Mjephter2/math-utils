@@ -21,14 +21,21 @@ import java.util.Optional;
  *   <li>numbers written with digits and an optional decimal point, such as 2, 0.5 or .5;</li>
  *   <li>variables: one letter, optionally followed by digits and by a subscript made of
  *   {@code _} and letters or digits, such as x, y2 or x_1. Letters are case sensitive;</li>
+ *   <li>several letters in a row, which are read from the left as the longest function or
+ *   constant name, otherwise as a one-letter variable: xy is x times y, xsin(y) is x times
+ *   sin(y), pix is pi times x, and exp(x) is the function exp. Digits and a subscript belong to
+ *   the last letter, so xy2 is x times y2;</li>
  *   <li>the constants {@code pi} and {@code e} ({@link MathConstant});</li>
  *   <li>the functions of {@link MathFunction}, such as {@code sin}, each followed by its argument
  *   in parentheses: {@code sin(x)};</li>
  *   <li>the operators {@code + - * / ^}, parentheses, and spaces, tabs or line breaks between
  *   any of these.</li>
  * </ul>
- * From first to last, ^ applies first, then a leading - or +, then * and /, then + and -.
- * So -x^2 is -(x²), and 2^-1 is 2⁻¹. The operators * / + - are read from left to right, so
+ * Two operands side by side are multiplied, as in 2x, 3sin(x), 2(x + 1) or (x + 1)(x - 1),
+ * except that a number cannot follow another operand: write 2x, not x2 (a variable) or x 2.
+ * From first to last, ^ applies first, then a leading - or +, then * and / and multiplication
+ * by writing side by side, then + and -. So 2x^2 is 2(x²), 1/2x is (1/2)x, -x^2 is -(x²),
+ * and 2^-1 is 2⁻¹. The operators * / + - are read from left to right, so
  * 8/4/2 is (8/4)/2, and ^ from right to left, so 2^3^2 is 2^(3²).
  *
  * <p>A leading + leaves its operand unchanged, and parentheses only group: neither adds a node
@@ -85,15 +92,23 @@ public final class ExpressionParser {
         return left;
     }
 
-    /** product := signed (('*' | '/') signed)* */
+    /** product := signed (('*' | '/') signed | power)*, where a power right after an operand multiplies it */
     private Expression product() {
         Expression left = signed();
-        while (peek().type() == TokenType.STAR || peek().type() == TokenType.SLASH) {
-            final Operator operator = next().type() == TokenType.STAR ? Operator.MULTIPLY : Operator.DIVIDE;
+        while (true) {
+            final TokenType type = peek().type();
+            final Operator operator;
+            if (type == TokenType.STAR || type == TokenType.SLASH) {
+                next();
+                operator = type == TokenType.STAR ? Operator.MULTIPLY : Operator.DIVIDE;
+            } else if (type == TokenType.NAME || type == TokenType.LEFT_PARENTHESIS) {
+                operator = Operator.MULTIPLY;
+            } else {
+                return left;
+            }
             final Expression right = signed();
             left = new BinaryOperation(operator, left, right, left.start(), right.end());
         }
-        return left;
     }
 
     /** signed := ('-' | '+') signed | power */
@@ -172,8 +187,8 @@ public final class ExpressionParser {
         if (isVariableName(name)) {
             return new VariableReference(new Variable(name), token.start(), token.end());
         }
-        throw new ParseException("Unknown name '" + name + "'; a variable is one letter, optionally "
-                + "followed by digits or a subscript, such as x, x2 or x_1", input, token.start());
+        throw new ParseException("Unknown name '" + name + "'; only a one-letter variable can be followed "
+                + "by digits or a subscript, such as x2 or x_1", input, token.start());
     }
 
     /** The same node read from a wider part of the text, such as x + 1 read from (x + 1). */
@@ -260,17 +275,19 @@ public final class ExpressionParser {
                     tokens.add(new Token(TokenType.END, "", index, index));
                     return tokens;
                 }
-                tokens.add(token());
+                token(tokens);
             }
         }
 
-        private Token token() {
+        private void token(final List<Token> tokens) {
             final char c = input.charAt(index);
             if (isDigit(c) || c == '.') {
-                return number();
+                tokens.add(number());
+                return;
             }
             if (isLetter(c)) {
-                return name();
+                names(tokens);
+                return;
             }
             final TokenType type = switch (c) {
                 case '+' -> TokenType.PLUS;
@@ -282,7 +299,7 @@ public final class ExpressionParser {
                 case ')' -> TokenType.RIGHT_PARENTHESIS;
                 default -> throw new ParseException("Unexpected character '" + c + "'", input, index);
             };
-            return new Token(type, String.valueOf(c), index, ++index);
+            tokens.add(new Token(type, String.valueOf(c), index, ++index));
         }
 
         /** digits ['.' digits], with at least one digit */
@@ -300,12 +317,17 @@ public final class ExpressionParser {
             return new Token(TokenType.NUMBER, text, start, index);
         }
 
-        /** letters digits* ['_' (letters | digits)+] */
-        private Token name() {
+        /**
+         * letters digits* ['_' (letters | digits)+], split into names: from the left, the longest
+         * function or constant name, otherwise a single letter. The digits and subscript belong
+         * to the last name.
+         */
+        private void names(final List<Token> tokens) {
             final int start = index;
             while (index < input.length() && isLetter(input.charAt(index))) {
                 index++;
             }
+            final int lettersEnd = index;
             skipDigits();
             if (index < input.length() && input.charAt(index) == '_') {
                 final int subscript = ++index;
@@ -316,7 +338,31 @@ public final class ExpressionParser {
                     throw new ParseException("Expected letters or digits after '_'", input, index);
                 }
             }
-            return new Token(TokenType.NAME, input.substring(start, index), start, index);
+            int nameStart = start;
+            int nameEnd = start + knownNameLength(start, lettersEnd);
+            while (nameEnd < lettersEnd) {
+                tokens.add(new Token(TokenType.NAME, input.substring(nameStart, nameEnd), nameStart, nameEnd));
+                nameStart = nameEnd;
+                nameEnd = nameStart + knownNameLength(nameStart, lettersEnd);
+            }
+            tokens.add(new Token(TokenType.NAME, input.substring(nameStart, index), nameStart, index));
+        }
+
+        /** The length of the longest function or constant name at the index that ends by the limit, or 1. */
+        private int knownNameLength(final int index, final int limit) {
+            int longest = 1;
+            for (final MathFunction function : MathFunction.values()) {
+                longest = longer(longest, function.functionName(), index, limit);
+            }
+            for (final MathConstant constant : MathConstant.values()) {
+                longest = longer(longest, constant.constantName(), index, limit);
+            }
+            return longest;
+        }
+
+        private int longer(final int longest, final String name, final int index, final int limit) {
+            return name.length() > longest && index + name.length() <= limit && input.startsWith(name, index)
+                    ? name.length() : longest;
         }
 
         private void skipDigits() {
