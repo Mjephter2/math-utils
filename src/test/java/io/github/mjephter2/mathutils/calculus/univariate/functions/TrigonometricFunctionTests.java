@@ -355,7 +355,7 @@ public class TrigonometricFunctionTests {
                 .innerFunction(innerFunction)
                 .build();
 
-        final TrigonometricFunction copy = (TrigonometricFunction) cosFunc.deepCopy("g");
+        final TrigonometricFunction copy = (TrigonometricFunction) cosFunc.withName("g");
         assertEquals("g(x) = cos(x)", copy.printFunc());
         assertEquals("g", copy.getFuncName());
         assertEquals("x", copy.getVarName());

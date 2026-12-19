@@ -456,7 +456,7 @@ public class PolynomialFunction implements UnivariateFunction {
     public PolynomialTerm degExists(final PolynomialTerm t) {
         for (PolynomialTerm term : this.terms) {
             if (term.getExponent() == t.getExponent()) {
-                return term.deepCopy();
+                return term;
             }
         }
         return null;
@@ -518,7 +518,7 @@ public class PolynomialFunction implements UnivariateFunction {
      */
     public Map<PolynomialFunction, Integer> factor() {
         if (this.degree <= 1) {
-            return Map.of(deepCopy(funcName + "_factor_0"), 1);
+            return Map.of(withName(funcName + "_factor_0"), 1);
         }
 
         final PolynomialFunction gcd = this.termsGcd();
@@ -533,7 +533,7 @@ public class PolynomialFunction implements UnivariateFunction {
         final HashMap<PolynomialFunction, Integer> result = new HashMap<>();
 
         final double maxValue = reducedFunc.terms.stream().mapToDouble(PolynomialTerm::getCoefficient).max().orElse(0);
-        PolynomialFunction funcCopy = reducedFunc.deepCopy("reducedFunc");
+        PolynomialFunction funcCopy = reducedFunc.withName("reducedFunc");
         result.put(new PolynomialFunction(new LinkedList<>(){{
             add(PolynomialTerm.builder()
                     .coefficient(gcd.getTerms().get(0).getCoefficient())
@@ -575,7 +575,7 @@ public class PolynomialFunction implements UnivariateFunction {
         }
 
         if (funcCopy.degree > 0) {
-            result.put(funcCopy.deepCopy(funcName + "_factor_" + (result.size())), 1);
+            result.put(funcCopy.withName(funcName + "_factor_" + (result.size())), 1);
         }
         return Collections.unmodifiableMap(result);
     }
@@ -794,8 +794,8 @@ public class PolynomialFunction implements UnivariateFunction {
     }
 
     @Override
-    public PolynomialFunction deepCopy(final String newFuncName) {
-        return new PolynomialFunction(this.terms.stream().map(PolynomialTerm::deepCopy).collect(Collectors.toList()), newFuncName, this.varName, false);
+    public PolynomialFunction withName(final String newFuncName) {
+        return new PolynomialFunction(this.terms, newFuncName, this.varName, false);
     }
 
     /**

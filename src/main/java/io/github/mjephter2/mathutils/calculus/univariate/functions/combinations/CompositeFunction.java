@@ -471,7 +471,7 @@ public class CompositeFunction implements UnivariateFunction {
                     throw new ArithmeticException("The base of an exponential function must be positive, but is "
                             + exponential.getBase());
                 }
-                antiderivative = exponential.deepCopy(exponential.getFuncName());
+                antiderivative = exponential;
                 scale = Math.pow(1 / (slope * Math.log(exponential.getBase())), k + 1);
             } else {
                 final TrigonometricFunction trig = (TrigonometricFunction) g;
@@ -485,13 +485,13 @@ public class CompositeFunction implements UnivariateFunction {
                         .funcName(trig.getFuncName())
                         .varName(trig.getVarName())
                         .trigonometricFunctionType(types[step])
-                        .innerFunction(trig.getInnerFunction().deepCopy(trig.getInnerFunction().getFuncName()))
+                        .innerFunction(trig.getInnerFunction())
                         .build();
                 scale = signs[step] / Math.pow(slope, k + 1);
             }
             terms.add(new CompositeFunction(name, List.of(
                     PolynomialFunction.constant(constant * sign * scale, name, variable),
-                    derivative.deepCopy(derivative.getFuncName()),
+                    derivative,
                     antiderivative)));
             derivative = (PolynomialFunction) derivative.derivative();
         }
@@ -519,14 +519,14 @@ public class CompositeFunction implements UnivariateFunction {
                 .funcName(name)
                 .varName(variable)
                 .numerator(q.multiplyBy(PolynomialFunction.constant(slope, name, variable)))
-                .denominator(log.getBody().deepCopy(log.getBody().getFuncName()))
+                .denominator(log.getBody())
                 .build()
                 .integral();
         return new CompositeFunction(name, List.of(ComplexFunction.builder()
                 .funcName(name)
                 .varName(variable)
                 .functions(List.of(
-                        new CompositeFunction(name, List.of(q, log.deepCopy(log.getFuncName()))),
+                        new CompositeFunction(name, List.of(q, log)),
                         new CompositeFunction(name, List.of(
                                 PolynomialFunction.constant(-1 / Math.log(log.getBase()), name, variable), rest))))
                 .build()));
@@ -554,7 +554,7 @@ public class CompositeFunction implements UnivariateFunction {
                 .funcName(trig.getFuncName())
                 .varName(trig.getVarName())
                 .trigonometricFunctionType(sine ? TrigonometricFunctionType.COSINE : TrigonometricFunctionType.SINE)
-                .innerFunction(trig.getInnerFunction().deepCopy(trig.getInnerFunction().getFuncName()))
+                .innerFunction(trig.getInnerFunction())
                 .build();
         return Optional.of(new CompositeFunction(name, List.of(ComplexFunction.builder()
                 .funcName(name)
@@ -562,11 +562,11 @@ public class CompositeFunction implements UnivariateFunction {
                 .functions(List.of(
                         new CompositeFunction(name, List.of(
                                 PolynomialFunction.constant(scale * k / denominator, name, variable),
-                                exponential.deepCopy(exponential.getFuncName()),
-                                trig.deepCopy(trig.getFuncName()))),
+                                exponential,
+                                trig)),
                         new CompositeFunction(name, List.of(
                                 PolynomialFunction.constant((sine ? -1 : 1) * scale * c / denominator, name, variable),
-                                exponential.deepCopy(exponential.getFuncName()),
+                                exponential,
                                 other))))
                 .build())));
     }
@@ -621,26 +621,19 @@ public class CompositeFunction implements UnivariateFunction {
      * exponentials, fractions, trigonometric functions and any other factors.
      */
     @Override
-    public UnivariateFunction deepCopy(final String newFuncName) {
+    public UnivariateFunction withName(final String newFuncName) {
         return CompositeFunction.builder()
                 .funcName(newFuncName)
                 .varName(this.varName)
                 .isIndefiniteIntegral(this.isIndefiniteIntegral)
-                .constantFunctions(copyAll(this.constantFunctions, ConstantFunction.class))
-                .polynomialFactors(copyAll(this.polynomialFactors, PolynomialFunction.class))
-                .radicalFactors(copyAll(this.radicalFactors, RadicalFunction.class))
-                .trigonometricFunctions(copyAll(this.trigonometricFunctions, TrigonometricFunction.class))
-                .exponentialFunctions(copyAll(this.exponentialFunctions, ExponentialFunction.class))
-                .rationalFunctions(copyAll(this.rationalFunctions, RationalFunction.class))
-                .others(copyAll(this.others, UnivariateFunction.class))
+                .constantFunctions(this.constantFunctions)
+                .polynomialFactors(this.polynomialFactors)
+                .radicalFactors(this.radicalFactors)
+                .trigonometricFunctions(this.trigonometricFunctions)
+                .exponentialFunctions(this.exponentialFunctions)
+                .rationalFunctions(this.rationalFunctions)
+                .others(this.others)
                 .build();
-    }
-
-    private static <T extends UnivariateFunction> List<T> copyAll(final List<T> factors, final Class<T> type) {
-        return factors.stream()
-                .map(func -> func.deepCopy(func.getFuncName()))
-                .map(type::cast)
-                .collect(Collectors.toList());
     }
 
     /**

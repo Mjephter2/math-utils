@@ -133,18 +133,18 @@ public class PieceWiseRepeatedPiecesTests {
         }
 
         @Test
-        void deepCopyKeepsOrderAndRepeatedPieces() {
-            final PieceWiseFunction copy = (PieceWiseFunction) deadZone().deepCopy("g");
+        void withNameKeepsOrderAndRepeatedPieces() {
+            final PieceWiseFunction copy = (PieceWiseFunction) deadZone().withName("g");
             assertEquals("g", copy.getFuncName());
             assertEquals(List.of(Range.atMost(-1), Range.open(-1, 1), Range.atLeast(1)),
                     copy.getPieces().stream().map(Piece::range).toList());
         }
 
         @Test
-        void deepCopyKeepsTheIndefiniteIntegralFlag() {
+        void withNameKeepsTheIndefiniteIntegralFlag() {
             final UnivariateFunction antiderivative = pieces(polynomial(1, 0), Range.lessThan(0), constant(2), Range.atLeast(0))
                     .integral();
-            assertTrue(antiderivative.deepCopy("g").isIndefiniteIntegral());
+            assertTrue(antiderivative.withName("g").isIndefiniteIntegral());
         }
 
         @Test

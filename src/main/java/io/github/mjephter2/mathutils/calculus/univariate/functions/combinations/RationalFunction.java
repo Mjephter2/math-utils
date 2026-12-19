@@ -386,7 +386,7 @@ public class RationalFunction implements UnivariateFunction {
         }
         final CompositeFunction logPart = new CompositeFunction(name, List.of(
                 PolynomialFunction.constant(remainder / slope, name, this.varName),
-                NaturalLogFunction.lnOfAbs(this.denominator.deepCopy(this.denominator.getFuncName()), this.varName)));
+                NaturalLogFunction.lnOfAbs(this.denominator, this.varName)));
         if (polynomialPart.getTerms().isEmpty()) {
             return logPart;
         }
@@ -845,10 +845,10 @@ public class RationalFunction implements UnivariateFunction {
     }
 
     @Override
-    public UnivariateFunction deepCopy(final String newFuncName) {
+    public UnivariateFunction withName(final String newFuncName) {
         return new RationalFunction(
-                this.numerator.deepCopy(this.numerator.getFuncName()),
-                this.denominator.deepCopy(this.denominator.getFuncName()),
+                this.numerator,
+                this.denominator,
                 newFuncName,
                 this.varName,
                 this.isIndefiniteIntegral);

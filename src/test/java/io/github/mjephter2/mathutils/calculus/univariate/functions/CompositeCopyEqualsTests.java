@@ -17,11 +17,11 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests for copying products ({@link CompositeFunction#deepCopy(String)}), comparing them and
+ * Tests for copying products ({@link CompositeFunction#withName(String)}), comparing them and
  * their text form.
  */
 public class CompositeCopyEqualsTests {
@@ -71,8 +71,8 @@ public class CompositeCopyEqualsTests {
         // 3 · x · sin x at x = 1
         final CompositeFunction original = product(constant(3), polynomial(1, 0), trig(TrigonometricFunctionType.SINE));
 
-        assertEquals(original.evaluate(1.0), original.deepCopy("h").evaluate(1.0), DELTA);
-        assertEquals(3 * Math.sin(1), original.deepCopy("h").evaluate(1.0), DELTA);
+        assertEquals(original.evaluate(1.0), original.withName("h").evaluate(1.0), DELTA);
+        assertEquals(3 * Math.sin(1), original.withName("h").evaluate(1.0), DELTA);
     }
 
     @Test
@@ -80,7 +80,7 @@ public class CompositeCopyEqualsTests {
         // x · ln x at x = 2
         final CompositeFunction original = product(polynomial(1, 0), new NaturalLogFunction("l", "x", polynomial(1, 0)));
 
-        assertEquals(2 * Math.log(2), original.deepCopy("h").evaluate(2.0), DELTA);
+        assertEquals(2 * Math.log(2), original.withName("h").evaluate(2.0), DELTA);
     }
 
     @Test
@@ -89,20 +89,21 @@ public class CompositeCopyEqualsTests {
         final CompositeFunction original = product(polynomial(1, 0), squareRoot(), twoToTheX(),
                 trig(TrigonometricFunctionType.SINE), oneOverXPlusOne());
 
-        final CompositeFunction copy = assertInstanceOf(CompositeFunction.class, original.deepCopy("h"));
+        final CompositeFunction copy = assertInstanceOf(CompositeFunction.class, original.withName("h"));
 
         assertEquals(original.evaluate(1.5), copy.evaluate(1.5), DELTA);
         assertEquals(1, copy.getRadicalFactors().size());
         assertEquals(1, copy.getExponentialFunctions().size());
         assertEquals(1, copy.getTrigonometricFunctions().size());
         assertEquals(1, copy.getRationalFunctions().size());
-        assertNotSame(original.getTrigonometricFunctions().get(0), copy.getTrigonometricFunctions().get(0));
+        // Functions cannot be changed, so the renamed copy shares its factors
+        assertSame(original.getTrigonometricFunctions().get(0), copy.getTrigonometricFunctions().get(0));
     }
 
     @Test
     void copyTakesTheNewNameAndKeepsTheVariable() {
         final CompositeFunction copy = assertInstanceOf(CompositeFunction.class,
-                product(polynomial(1, 0), trig(TrigonometricFunctionType.SINE)).deepCopy("h"));
+                product(polynomial(1, 0), trig(TrigonometricFunctionType.SINE)).withName("h"));
 
         assertEquals("h", copy.getFuncName());
         assertEquals("x", copy.getVarName());

@@ -78,7 +78,7 @@ public class AbsoluteValueFunctionTests {
     }
 
     @Test
-    public void deepCopyTest() {
+    public void withNameTest() {
         final PolynomialFunction innerFunc = new PolynomialFunction(new LinkedList<>(){{
             add(PolynomialTerm.builder()
                     .coefficient(2.0)
@@ -93,7 +93,7 @@ public class AbsoluteValueFunctionTests {
                 .varName("x")
                 .innerFunction(innerFunc)
                 .build();
-        final AbsoluteValueFunction fCopy = (AbsoluteValueFunction) f.deepCopy("g");
+        final AbsoluteValueFunction fCopy = (AbsoluteValueFunction) f.withName("g");
 
         assertEquals("f(x) = | 2x³ |", f.printFunc());
         assertEquals("g(x) = | 2x³ |", fCopy.printFunc());

@@ -137,7 +137,7 @@ public class ConstantFunction implements UnivariateFunction {
     }
 
     @Override
-    public UnivariateFunction deepCopy(final String newFuncName) {
+    public UnivariateFunction withName(final String newFuncName) {
         return ConstantFunction.builder()
                 .funcName(newFuncName)
                 .value(this.value)

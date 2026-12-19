@@ -161,7 +161,7 @@ public class LogFunctionTests {
                 .body(innerFunc)
                 .base(10)
                 .build();
-        final UnivariateFunction copy = logFunction.deepCopy("g");
+        final UnivariateFunction copy = logFunction.withName("g");
         assertEquals("g(x) = log_10.0(10)", copy.printFunc());
         assertEquals(logFunction, copy);
 

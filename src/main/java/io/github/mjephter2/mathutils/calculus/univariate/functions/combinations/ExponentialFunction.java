@@ -125,7 +125,7 @@ public class ExponentialFunction implements UnivariateFunction {
                             .build());
                         }}, this.funcName, this.varName),
                         exponent.derivative(),
-                        this.deepCopy(this.funcName)
+                        this
         ).collect(Collectors.toList()));
     }
 
@@ -153,7 +153,7 @@ public class ExponentialFunction implements UnivariateFunction {
         }
         return new CompositeFunction(name, List.of(
                 PolynomialFunction.constant(1 / (slope * Math.log(this.base)), name, this.varName),
-                this.deepCopy(this.funcName)));
+                this));
     }
 
 
@@ -196,12 +196,12 @@ public class ExponentialFunction implements UnivariateFunction {
     }
 
     @Override
-    public UnivariateFunction deepCopy(final String newFuncName) {
+    public UnivariateFunction withName(final String newFuncName) {
         return ExponentialFunction.builder()
                 .funcName(newFuncName)
                 .varName(this.varName)
                 .base(this.base)
-                .exponent(this.exponent.deepCopy(this.exponent.getFuncName()))
+                .exponent(this.exponent)
                 .build();
     }
 

@@ -263,14 +263,4 @@ public class PolynomialTerm {
         return new PolynomialTerm(this.coefficient / (this.exponent + 1), this.varName, this.exponent + 1);
     }
 
-    /**
-     * @return a deep copy of a Term.
-     */
-    public PolynomialTerm deepCopy() {
-        return PolynomialTerm.builder()
-                .coefficient(this.coefficient)
-                .varName(new String(this.varName))
-                .exponent(this.exponent)
-                .build();
-    }
 }

@@ -125,7 +125,7 @@ public class LogFunction implements UnivariateFunction {
         final CompositeFunction denominator = new CompositeFunction(
                 "denom",
                 List.of(
-                        this.body.deepCopy(this.funcName + "bodyCopy"),
+                        this.body.withName(this.funcName + "bodyCopy"),
                         ConstantFunction.builder().value(Math.log(this.base)).build()
                 )
         );
@@ -161,15 +161,15 @@ public class LogFunction implements UnivariateFunction {
             return new PolynomialFunction(terms, name, this.varName, true);
         }
         final double scale = 1 / (slope * Math.log(this.base));
-        final UnivariateFunction u = this.body.deepCopy(this.body.getFuncName());
-        final NaturalLogFunction lnU = new NaturalLogFunction("ln", this.varName, this.body.deepCopy(this.body.getFuncName()));
+        final UnivariateFunction u = this.body;
+        final NaturalLogFunction lnU = new NaturalLogFunction("ln", this.varName, this.body);
         return ComplexFunction.builder()
                 .funcName(name)
                 .varName(this.varName)
                 .functions(List.of(
                         new CompositeFunction(name, List.of(PolynomialFunction.constant(scale, name, this.varName), u, lnU)),
                         new CompositeFunction(name, List.of(PolynomialFunction.constant(-scale, name, this.varName),
-                                this.body.deepCopy(this.body.getFuncName())))))
+                                this.body))))
                 .build();
     }
 
@@ -185,9 +185,9 @@ public class LogFunction implements UnivariateFunction {
     }
 
     @Override
-    public UnivariateFunction deepCopy(final String newFuncName) {
+    public UnivariateFunction withName(final String newFuncName) {
         return LogFunction.builder()
-                .body(body.deepCopy(body.getFuncName()))
+                .body(body)
                 .base(base)
                 .varName(varName)
                 .funcName(newFuncName)
