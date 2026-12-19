@@ -44,6 +44,7 @@ class ModuleDescriptorTests {
                 "calculus.multivariate",
                 "calculus.multivariate.combinations",
                 "calculus.multivariate.functions",
+                "calculus.univariate",
                 "calculus.univariate.equations",
                 "calculus.univariate.equations.log",
                 "calculus.univariate.equations.polynomial",

@@ -1,14 +1,12 @@
-package io.github.mjephter2.mathutils.calculus;
+package io.github.mjephter2.mathutils.calculus.multivariate;
 
-import io.github.mjephter2.mathutils.calculus.multivariate.MultivariateFunctions;
+import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.AbstractMultivariateFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
-import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.core.Variable;
@@ -26,7 +24,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-class TaylorSeriesTests {
+class MultivariateTaylorSeriesTests {
 
     private static final double DELTA = 1e-12;
 
@@ -45,85 +43,6 @@ class TaylorSeriesTests {
         return TrigonometricFunction.builder().funcName("t" + variable).varName(variable).trigonometricFunctionType(type)
                 .innerFunction(polynomial(variable, 0, 1)).build();
     }
-
-    @Nested
-    class OneVariable {
-
-        @Test
-        void polynomialIsItsOwnTaylorPolynomial() {
-            // x³ - 2x + 5 around 1, degree 3
-            final PolynomialFunction f = polynomial("x", 5, -2, 0, 1);
-            final PolynomialFunction taylor = TaylorSeries.taylorPolynomial(f, 1, 3);
-            for (final double x : new double[] {-3, 0, 0.5, 2, 10}) {
-                assertEquals(f.evaluate(x), taylor.evaluate(x), 1e-9);
-            }
-        }
-
-        @Test
-        void lowerDegreeDropsTheHigherPowers() {
-            // x³ - 2x + 5 around 0, degree 1: 5 - 2x
-            final PolynomialFunction taylor = TaylorSeries.taylorPolynomial(polynomial("x", 5, -2, 0, 1), 0, 1);
-            assertEquals(5.0, taylor.evaluate(0.0), DELTA);
-            assertEquals(3.0, taylor.evaluate(1.0), DELTA);
-            assertEquals(-15.0, taylor.evaluate(10.0), DELTA);
-        }
-
-        @Test
-        void sineAroundZero() {
-            // x - x³/6 + x⁵/120
-            final PolynomialFunction taylor = TaylorSeries.taylorPolynomial(trig(TrigonometricFunctionType.SINE, "x"), 0, 5);
-            final double x = 0.3;
-            assertEquals(x - x * x * x / 6 + Math.pow(x, 5) / 120, taylor.evaluate(x), DELTA);
-        }
-
-        @Test
-        void cosineAroundAPointOtherThanZero() {
-            // around a: cos a - sin a (x - a) - cos a (x - a)² / 2
-            final double a = 1.2;
-            final double x = 1.5;
-            final PolynomialFunction taylor = TaylorSeries.taylorPolynomial(trig(TrigonometricFunctionType.COSINE, "x"), a, 2);
-            final double h = x - a;
-            assertEquals(Math.cos(a) - Math.sin(a) * h - Math.cos(a) * h * h / 2, taylor.evaluate(x), DELTA);
-        }
-
-        @Test
-        void degreeZeroIsTheValueAtTheCenter() {
-            final PolynomialFunction taylor = TaylorSeries.taylorPolynomial(trig(TrigonometricFunctionType.SINE, "x"), 2, 0);
-            assertEquals(Math.sin(2), taylor.evaluate(-100.0), DELTA);
-        }
-
-        @Test
-        void keepsTheVariableAndNamesItAfterTheFunction() {
-            final PolynomialFunction taylor = TaylorSeries.taylorPolynomial(trig(TrigonometricFunctionType.SINE, "t"), 0, 3);
-            assertEquals("t", taylor.getVarName());
-            assertEquals("T3_tt", taylor.getFuncName());
-        }
-
-        @Test
-        void constantUsesTheVariableX() {
-            final UnivariateFunction constant = ConstantFunction.builder().funcName("c").value(3).build();
-            final PolynomialFunction taylor = TaylorSeries.taylorPolynomial(constant, 7, 4);
-            assertEquals("x", taylor.getVarName());
-            assertEquals(3.0, taylor.evaluate(-1.0), DELTA);
-        }
-
-        @Test
-        void derivativeThatIsNotFiniteThrows() {
-            // √x has an infinite derivative at 0
-            final UnivariateFunction root = new SquareRootFunction("r", "x", polynomial("x", 0, 1));
-            assertThrows(ArithmeticException.class, () -> TaylorSeries.taylorPolynomial(root, 0, 1));
-        }
-
-        @Test
-        void invalidArgumentsAreRejected() {
-            final UnivariateFunction sin = trig(TrigonometricFunctionType.SINE, "x");
-            assertThrows(NullPointerException.class, () -> TaylorSeries.taylorPolynomial(null, 0, 1));
-            assertThrows(IllegalArgumentException.class, () -> TaylorSeries.taylorPolynomial(sin, Double.NaN, 1));
-            assertThrows(IllegalArgumentException.class, () -> TaylorSeries.taylorPolynomial(sin, Double.POSITIVE_INFINITY, 1));
-            assertThrows(IllegalArgumentException.class, () -> TaylorSeries.taylorPolynomial(sin, 0, -1));
-        }
-    }
-
     @Nested
     class SeveralVariables {
 
@@ -148,7 +67,7 @@ class TaylorSeriesTests {
             // x²·y - 3y + 1 around (1, 2), degree 3
             final MultivariateFunction f = polynomial(List.of(x, y),
                     term(1, Map.of(x, 2.0, y, 1.0)), term(-3, Map.of(y, 1.0)), term(1, Map.of()));
-            final MultivariateFunction taylor = TaylorSeries.taylorPolynomial(f, List.of(x, y), RealVector.of(1, 2), 3);
+            final MultivariateFunction taylor = MultivariateTaylorSeries.taylorPolynomial(f, List.of(x, y), RealVector.of(1, 2), 3);
             for (final double[] p : new double[][] {{0, 0}, {1, 2}, {-2, 3}, {4, -1}}) {
                 final Map<Variable, Double> point = Map.of(x, p[0], y, p[1]);
                 assertEquals(f.evaluate(point), taylor.evaluate(point), 1e-9);
@@ -160,7 +79,7 @@ class TaylorSeriesTests {
             // sin x · cos y ≈ x - x³/6 - x·y²/2
             final MultivariateFunction f = MultivariateFunctions.product(
                     trig(TrigonometricFunctionType.SINE, "x"), trig(TrigonometricFunctionType.COSINE, "y"));
-            final MultivariateFunction taylor = TaylorSeries.taylorPolynomial(f, List.of(x, y), RealVector.of(0, 0), 3);
+            final MultivariateFunction taylor = MultivariateTaylorSeries.taylorPolynomial(f, List.of(x, y), RealVector.of(0, 0), 3);
             final double a = 0.2;
             final double b = -0.3;
             assertEquals(a - a * a * a / 6 - a * b * b / 2, taylor.evaluate(Map.of(x, a, y, b)), DELTA);
@@ -172,7 +91,7 @@ class TaylorSeriesTests {
             final MultivariateFunction xy = polynomial(List.of(x, y), term(1, Map.of(x, 1.0, y, 1.0)));
             final MultivariateFunction f = MultivariateFunctions.compose(trig(TrigonometricFunctionType.SINE, "u"),
                     Map.of(new Variable("u"), xy));
-            final MultivariateFunction taylor = TaylorSeries.taylorPolynomial(f, List.of(x, y), RealVector.of(1, 1), 2);
+            final MultivariateFunction taylor = MultivariateTaylorSeries.taylorPolynomial(f, List.of(x, y), RealVector.of(1, 1), 2);
             final double h = 0.1;
             final double k = -0.2;
             final double s = Math.sin(1);
@@ -185,14 +104,14 @@ class TaylorSeriesTests {
         @Test
         void degreeZeroIsTheValueAtTheCenter() {
             final MultivariateFunction f = polynomial(List.of(x, y), term(1, Map.of(x, 2.0, y, 1.0)));
-            final MultivariateFunction taylor = TaylorSeries.taylorPolynomial(f, List.of(x, y), RealVector.of(2, 3), 0);
+            final MultivariateFunction taylor = MultivariateTaylorSeries.taylorPolynomial(f, List.of(x, y), RealVector.of(2, 3), 0);
             assertEquals(12.0, taylor.evaluate(Map.of(x, 0.0, y, 0.0)), DELTA);
         }
 
         @Test
         void listedVariableTheFunctionDoesNotHave() {
             final MultivariateFunction f = polynomial(List.of(x), term(1, Map.of(x, 2.0)));
-            final MultivariateFunction taylor = TaylorSeries.taylorPolynomial(f, List.of(x, z), RealVector.of(1, 5), 2);
+            final MultivariateFunction taylor = MultivariateTaylorSeries.taylorPolynomial(f, List.of(x, z), RealVector.of(1, 5), 2);
             assertEquals(9.0, taylor.evaluate(Map.of(x, 3.0, z, 100.0)), 1e-9);
             assertEquals("T2_g", taylor.getFuncName());
         }
@@ -202,42 +121,27 @@ class TaylorSeriesTests {
             // √x has an infinite derivative at 0
             final MultivariateFunction root = polynomial(List.of(x), term(1, Map.of(x, 0.5)));
             assertThrows(ArithmeticException.class,
-                    () -> TaylorSeries.taylorPolynomial(root, List.of(x), RealVector.of(0), 1));
+                    () -> MultivariateTaylorSeries.taylorPolynomial(root, List.of(x), RealVector.of(0), 1));
         }
 
         @Test
         void invalidArgumentsAreRejected() {
             final MultivariateFunction f = polynomial(List.of(x, y), term(1, Map.of(x, 1.0, y, 1.0)));
             final RealVector center = RealVector.of(0, 0);
-            assertThrows(NullPointerException.class, () -> TaylorSeries.taylorPolynomial(null, List.of(x, y), center, 1));
-            assertThrows(NullPointerException.class, () -> TaylorSeries.taylorPolynomial(f, null, center, 1));
-            assertThrows(NullPointerException.class, () -> TaylorSeries.taylorPolynomial(f, List.of(x, y), null, 1));
-            assertThrows(NullPointerException.class, () -> TaylorSeries.taylorPolynomial(f, Arrays.asList(x, null), center, 1));
-            assertThrows(IllegalArgumentException.class, () -> TaylorSeries.taylorPolynomial(f, List.of(), RealVector.of(0), 1));
-            assertThrows(IllegalArgumentException.class, () -> TaylorSeries.taylorPolynomial(f, List.of(x, x), center, 1));
-            assertThrows(IllegalArgumentException.class, () -> TaylorSeries.taylorPolynomial(f, List.of(x), RealVector.of(0), 1));
-            assertThrows(IllegalArgumentException.class, () -> TaylorSeries.taylorPolynomial(f, List.of(x, y), RealVector.of(0), 1));
-            assertThrows(IllegalArgumentException.class, () -> TaylorSeries.taylorPolynomial(f, List.of(x, y), center, -1));
+            assertThrows(NullPointerException.class, () -> MultivariateTaylorSeries.taylorPolynomial(null, List.of(x, y), center, 1));
+            assertThrows(NullPointerException.class, () -> MultivariateTaylorSeries.taylorPolynomial(f, null, center, 1));
+            assertThrows(NullPointerException.class, () -> MultivariateTaylorSeries.taylorPolynomial(f, List.of(x, y), null, 1));
+            assertThrows(NullPointerException.class, () -> MultivariateTaylorSeries.taylorPolynomial(f, Arrays.asList(x, null), center, 1));
+            assertThrows(IllegalArgumentException.class, () -> MultivariateTaylorSeries.taylorPolynomial(f, List.of(), RealVector.of(0), 1));
+            assertThrows(IllegalArgumentException.class, () -> MultivariateTaylorSeries.taylorPolynomial(f, List.of(x, x), center, 1));
+            assertThrows(IllegalArgumentException.class, () -> MultivariateTaylorSeries.taylorPolynomial(f, List.of(x), RealVector.of(0), 1));
+            assertThrows(IllegalArgumentException.class, () -> MultivariateTaylorSeries.taylorPolynomial(f, List.of(x, y), RealVector.of(0), 1));
+            assertThrows(IllegalArgumentException.class, () -> MultivariateTaylorSeries.taylorPolynomial(f, List.of(x, y), center, -1));
         }
     }
-
     @Nested
     @Timeout(10)
     class LargeInputs {
-
-        @Test
-        void highDegreeOneVariable() {
-            // Σ xᵏ/(k+1) for k up to 120, around 0.1 to degree 120
-            final double[] coefficients = new double[121];
-            for (int k = 0; k <= 120; k++) {
-                coefficients[k] = 1.0 / (k + 1);
-            }
-            final PolynomialFunction f = polynomial("x", coefficients);
-            final PolynomialFunction taylor = TaylorSeries.taylorPolynomial(f, 0.1, 120);
-            for (final double x : new double[] {-0.5, 0, 0.3, 0.9}) {
-                assertEquals(f.evaluate(x), taylor.evaluate(x), 1e-9);
-            }
-        }
 
         @Test
         void manyVariablesAndHighDegree() {
@@ -255,7 +159,7 @@ class TaylorSeriesTests {
                 power = ((AbstractMultivariateFunction) power)
                         .multiply((AbstractMultivariateFunction) sum);
             }
-            final MultivariateFunction taylor = TaylorSeries.taylorPolynomial(power, variables, RealVector.of(0.5, -0.5, 1, 0), 8);
+            final MultivariateFunction taylor = MultivariateTaylorSeries.taylorPolynomial(power, variables, RealVector.of(0.5, -0.5, 1, 0), 8);
             final Map<Variable, Double> point = new HashMap<>();
             for (int i = 0; i < 4; i++) {
                 point.put(variables.get(i), 0.1 * (i + 1));

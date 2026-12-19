@@ -269,19 +269,20 @@ CriticalPoints.find(c, x, y, -2, 2, -2, 2);
 
 `RootFinding` solves f(x) = 0 for a function of one variable with bisection, Newton's method
 or Brent's method (`findRoot` uses Brent's method). `TaylorSeries` gives the Taylor polynomial
-of a function of one variable as a `PolynomialFunction`, and of several variables as a
-`MultivariatePolynomial`:
+of a function of one variable as a `PolynomialFunction`, and `MultivariateTaylorSeries` that of a
+function of several variables as a `MultivariatePolynomial`:
 
 ```java
-import io.github.mjephter2.mathutils.calculus.TaylorSeries;
+import io.github.mjephter2.mathutils.calculus.multivariate.MultivariateTaylorSeries;
+import io.github.mjephter2.mathutils.calculus.univariate.TaylorSeries;
 import io.github.mjephter2.mathutils.calculus.univariate.roots.RootFinding;
 
 // P(x) = x² - 2
 RootFinding.findRoot(p, 0, 2);     // 1.41421356237…, √2 within the default tolerance 1e-12
 RootFinding.newton(p, 1);          // 1.414213562373095
 
-TaylorSeries.taylorPolynomial(sinU, 0, 5);                   // 0.0083u⁵ - 0.1667u³ + u
-TaylorSeries.taylorPolynomial(f, xAndY, RealVector.of(0, 0), 2); // x·y, for sin(x·y)
+TaylorSeries.taylorPolynomial(sinU, 0, 5);                                   // 0.0083u⁵ - 0.1667u³ + u
+MultivariateTaylorSeries.taylorPolynomial(f, xAndY, RealVector.of(0, 0), 2); // x·y, for sin(x·y)
 ```
 
 ## Upgrading from 0.7
@@ -295,6 +296,8 @@ TaylorSeries.taylorPolynomial(f, xAndY, RealVector.of(0, 0), 2); // x·y, for si
 - Multivariate classes have a `Multivariate` prefix: `MultivariatePolynomial`,
   `MultivariatePolynomialTerm` and `MultivariateConstant`. Their base class is `AbstractMultivariateFunction`.
 - `linalg.Vector` is now `RealVector`, so it no longer clashes with `java.util.Vector`.
+- `calculus.TaylorSeries` is split: `calculus.univariate.TaylorSeries` for one variable and
+  `calculus.multivariate.MultivariateTaylorSeries` for several.
 
 ## Upgrading from 0.2
 
@@ -320,10 +323,10 @@ All code lives under `io.github.mjephter2.mathutils`:
 | `core` | Shared building blocks: `Variable`, `Range` (an interval), `RealSet` (a set of real numbers), `Combinatorics` (factorials, n choose k, permutations) and `NumberTheory` (gcd, lcm, primes) and `NumberStrings` (arithmetic on numbers written as strings) |
 | `sets` | Set theory: `FiniteSet`, `MathSet` (the operations every set shares), `OrderedPair` and `Tuple` |
 | `linalg` | Linear algebra: `RealVector`, `Matrix`, `LUDecomposition` and `LinearSystem` |
-| `calculus` | `MultivariateFunction`, the common type of every function, and `TaylorSeries` |
-| `calculus.univariate` | Single-variable functions (`UnivariateFunction`), equations and inequalities |
+| `calculus` | `MultivariateFunction`, the common type of every function |
+| `calculus.univariate` | Single-variable functions (`UnivariateFunction`), equations, inequalities and `TaylorSeries` |
 | `calculus.univariate.roots` | `RootFinding`: bisection, Newton's method and Brent's method |
-| `calculus.multivariate` | Functions of several variables: polynomials (`MultivariatePolynomial`), `MultivariateFunctions` (building and combining functions), `MultivariateDerivatives`, `MultivariateIntegrals` and `CriticalPoints` |
+| `calculus.multivariate` | Functions of several variables: polynomials (`MultivariatePolynomial`), `MultivariateFunctions` (building and combining functions), `MultivariateDerivatives`, `MultivariateIntegrals`, `MultivariateTaylorSeries` and `CriticalPoints` |
 | `calculus.multivariate.combinations` | `CombinedFunction` (sums, differences, products, quotients) and `ComposedFunction` |
 | `parser` | Reading math written as text: `Functions` (text to functions, equations and inequalities), `ExpressionParser`, `Expression` (the syntax tree) and `ExpressionPrinter` |
 | `geometry` | Shapes such as circles, triangles and rectangles |
