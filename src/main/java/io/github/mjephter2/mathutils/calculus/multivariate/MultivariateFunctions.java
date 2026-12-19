@@ -1,0 +1,176 @@
+package io.github.mjephter2.mathutils.calculus.multivariate;
+
+import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
+import io.github.mjephter2.mathutils.calculus.multivariate.combinations.CombinedFunction;
+import io.github.mjephter2.mathutils.calculus.multivariate.combinations.CombinedFunction.Operation;
+import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
+import io.github.mjephter2.mathutils.core.Variable;
+
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
+
+/**
+ * Builds functions of any number of variables from other functions: sums, differences, products
+ * and quotients, such as x*y + sin x. The functions combined can be of any type, including
+ * functions of one variable.
+ *
+ * <p>Constants are folded as the function is built, so the result stays small:
+ * <ul>
+ *   <li>two constants give their sum, difference, product or quotient as a constant;</li>
+ *   <li>0 + f, f + 0 and f - 0 give f, and 0 - f gives -1 * f;</li>
+ *   <li>0 * f and f * 0 give 0, and 1 * f, f * 1 and f / 1 give f.</li>
+ * </ul>
+ * Here 0 is a constant 0 or a polynomial whose every coefficient is 0. Every other combination is
+ * a {@link CombinedFunction}.
+ */
+public final class MultivariateFunctions {
+
+    private MultivariateFunctions() {
+    }
+
+    /**
+     * The constant function with the given value, named after the value, such as "2" or "0.5".
+     * @throws IllegalArgumentException when the value is NaN (not a number) or infinite
+     */
+    public static MultivariateFunction constant(final double value) {
+        if (!Double.isFinite(value)) {
+            throw new IllegalArgumentException("A constant must be a finite number, not " + value);
+        }
+        return ConstantFunction.builder()
+                .funcName(format(value))
+                .value(value + 0.0)
+                .build();
+    }
+
+    /** f + g, with constants folded (see the class description). */
+    public static MultivariateFunction sum(final MultivariateFunction f, final MultivariateFunction g) {
+        return combine(Operation.ADD, f, g);
+    }
+
+    /** f - g, with constants folded (see the class description). */
+    public static MultivariateFunction difference(final MultivariateFunction f, final MultivariateFunction g) {
+        return combine(Operation.SUBTRACT, f, g);
+    }
+
+    /** f * g, with constants folded (see the class description). */
+    public static MultivariateFunction product(final MultivariateFunction f, final MultivariateFunction g) {
+        return combine(Operation.MULTIPLY, f, g);
+    }
+
+    /**
+     * f / g, with constants folded (see the class description).
+     * @throws ArithmeticException when g is the constant 0 or a polynomial whose every
+     * coefficient is 0
+     */
+    public static MultivariateFunction quotient(final MultivariateFunction f, final MultivariateFunction g) {
+        return combine(Operation.DIVIDE, f, g);
+    }
+
+    /**
+     * f (operation) g, with constants folded (see the class description).
+     * @throws NullPointerException when an argument is null
+     * @throws ArithmeticException when dividing by the constant 0 or by a polynomial whose every
+     * coefficient is 0
+     * @throws IllegalArgumentException when two constants give a result that is not finite, such
+     * as an overflow
+     */
+    public static MultivariateFunction combine(final Operation operation, final MultivariateFunction f,
+                                               final MultivariateFunction g) {
+        Objects.requireNonNull(operation, "operation");
+        Objects.requireNonNull(f, "f");
+        Objects.requireNonNull(g, "g");
+        if (operation == Operation.DIVIDE && isZero(g)) {
+            throw new ArithmeticException("Division by the zero function " + g.getFuncName());
+        }
+        if (isConstant(f) && isConstant(g)) {
+            return constant(new CombinedFunction(operation, f, g).evaluate(Map.of()));
+        }
+        switch (operation) {
+            case ADD:
+                if (isZero(f)) {
+                    return g;
+                }
+                if (isZero(g)) {
+                    return f;
+                }
+                break;
+            case SUBTRACT:
+                if (isZero(g)) {
+                    return f;
+                }
+                if (isZero(f)) {
+                    return new CombinedFunction(Operation.MULTIPLY, constant(-1), g);
+                }
+                break;
+            case MULTIPLY:
+                if (isZero(f) || isZero(g)) {
+                    return constant(0);
+                }
+                if (isOne(f)) {
+                    return g;
+                }
+                if (isOne(g)) {
+                    return f;
+                }
+                break;
+            default:
+                if (isOne(g)) {
+                    return f;
+                }
+                break;
+        }
+        return new CombinedFunction(operation, f, g);
+    }
+
+    /**
+     * The formula of a function without its name, such as "x * y + sin(x)": a constant's value,
+     * a polynomial's terms, the body of a function of one variable, or the name and variables
+     * ("g(x, y)") of any other function.
+     */
+    public static String formula(final MultivariateFunction function) {
+        if (isConstant(function)) {
+            return format(function.evaluate(Map.of()));
+        }
+        if (function instanceof CombinedFunction combined) {
+            return combined.formula();
+        }
+        if (function instanceof Function univariate) {
+            return univariate.printBody();
+        }
+        if (function instanceof PolynomialFunction polynomial) {
+            final String text = polynomial.toString();
+            return text.substring(text.indexOf(" = ") + 3);
+        }
+        return function.getFuncName() + function.getVariables().stream()
+                .map(Variable::getName)
+                .sorted()
+                .collect(Collectors.joining(", ", "(", ")"));
+    }
+
+    private static boolean isConstant(final MultivariateFunction function) {
+        return function.getVariables().isEmpty();
+    }
+
+    private static boolean isZero(final MultivariateFunction function) {
+        if (isConstant(function)) {
+            return function.evaluate(Map.of()) == 0.0;
+        }
+        return function instanceof PolynomialFunction polynomial
+                && polynomial.getTerms().stream().allMatch(term -> term.getCoefficient() == 0.0);
+    }
+
+    private static boolean isOne(final MultivariateFunction function) {
+        return isConstant(function) && function.evaluate(Map.of()) == 1.0;
+    }
+
+    /** A whole number without ".0" ("2"), any other number as Java writes it ("0.5"). */
+    private static String format(final double value) {
+        if (value == Math.rint(value) && Math.abs(value) < 1e15) {
+            return Long.toString((long) value);
+        }
+        return Double.toString(value);
+    }
+}
