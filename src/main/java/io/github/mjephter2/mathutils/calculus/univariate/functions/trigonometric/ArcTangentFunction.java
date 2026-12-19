@@ -172,13 +172,13 @@ public class ArcTangentFunction implements UnivariateFunction {
     }
 
     @Override
-    public String printBody() {
-        return "arctan(" + this.innerFunction.printBody() + ")";
+    public String formula() {
+        return "arctan(" + this.innerFunction.formula() + ")";
     }
 
     @Override
     public String toString() {
-        return this.printFunc();
+        return this.getFuncName() + "(" + this.getVarName() + ") = " + this.formula();
     }
 
     @Override

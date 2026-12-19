@@ -171,8 +171,13 @@ public class LogFunction implements UnivariateFunction {
     }
 
     @Override
-    public String printBody() {
-        return "log_" + this.base + "(" + body.printBody() + ")";
+    public String formula() {
+        return "log_" + this.base + "(" + body.formula() + ")";
+    }
+
+    @Override
+    public String toString() {
+        return this.getFuncName() + "(" + this.getVarName() + ") = " + this.formula();
     }
 
     @Override

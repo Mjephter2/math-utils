@@ -412,8 +412,13 @@ public class TrigonometricFunction implements UnivariateFunction {
 
 
     @Override
-    public String printBody() {
-        return TrigonometricFunctionType.toShortName(trigonometricFunctionType) + "(" + innerFunction.printBody() + ")";
+    public String formula() {
+        return TrigonometricFunctionType.toShortName(trigonometricFunctionType) + "(" + innerFunction.formula() + ")";
+    }
+
+    @Override
+    public String toString() {
+        return this.getFuncName() + "(" + this.getVarName() + ") = " + this.formula();
     }
 
     @Override
@@ -498,7 +503,7 @@ public class TrigonometricFunction implements UnivariateFunction {
             angles = polynomial.getRange(range).getIntervals();
         } else {
             throw new UnsupportedOperationException("The maximum and minimum of a trigonometric function over a range "
-                    + "are only implemented for a polynomial or constant inner function: " + this.printFunc());
+                    + "are only implemented for a polynomial or constant inner function: " + this.toString());
         }
         final List<Range> values = new ArrayList<>();
         for (final Range angleRange : angles) {
@@ -509,14 +514,14 @@ public class TrigonometricFunction implements UnivariateFunction {
 
     private double highest(final List<Range> values) {
         if (values.isEmpty()) {
-            throw new ArithmeticException(this.printFunc() + " takes no value there");
+            throw new ArithmeticException(this.toString() + " takes no value there");
         }
         return RealSet.of(values).supremum();
     }
 
     private double lowest(final List<Range> values) {
         if (values.isEmpty()) {
-            throw new ArithmeticException(this.printFunc() + " takes no value there");
+            throw new ArithmeticException(this.toString() + " takes no value there");
         }
         return RealSet.of(values).infimum();
     }

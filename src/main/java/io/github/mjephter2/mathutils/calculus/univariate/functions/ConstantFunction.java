@@ -117,13 +117,13 @@ public class ConstantFunction implements UnivariateFunction {
     }
 
     @Override
-    public String printBody() {
+    public String formula() {
         return new DecimalFormat("#.##").format(this.value);
     }
 
     @Override
     public String toString() {
-        return this.funcName + "()" + " = " + this.printBody();
+        return this.funcName + "()" + " = " + this.formula();
     }
 
     @Override

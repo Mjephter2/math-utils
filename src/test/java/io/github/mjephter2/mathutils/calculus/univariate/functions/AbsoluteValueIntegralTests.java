@@ -131,9 +131,9 @@ public class AbsoluteValueIntegralTests {
         @Test
         void originalFunctionIsUnchanged() {
             final AbsoluteValueFunction f = abs(polynomial(2, -1));
-            final String before = f.printFunc();
+            final String before = f.toString();
             f.integral();
-            assertEquals(before, f.printFunc());
+            assertEquals(before, f.toString());
             assertValues(f, x -> Math.abs(2 * x - 1));
         }
     }

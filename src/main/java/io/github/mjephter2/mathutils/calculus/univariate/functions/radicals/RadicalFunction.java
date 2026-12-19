@@ -144,7 +144,7 @@ public class RadicalFunction implements UnivariateFunction {
         try {
             bodyRange = this.body.getRange();
         } catch (final UnsupportedOperationException e) {
-            throw new UnsupportedOperationException("The domain of " + this.printFunc() + " needs the values of its body,"
+            throw new UnsupportedOperationException("The domain of " + this.toString() + " needs the values of its body,"
                     + " which are not known exactly", e);
         }
         final boolean neverNegative = bodyRange.infimum() >= 0;
@@ -155,7 +155,7 @@ public class RadicalFunction implements UnivariateFunction {
         if (alwaysNegative) {
             return RealSet.empty();
         }
-        throw new UnsupportedOperationException("The domain of " + this.printFunc() + " is only implemented when its body"
+        throw new UnsupportedOperationException("The domain of " + this.toString() + " is only implemented when its body"
                 + " is a polynomial, never negative, or always negative");
     }
 
@@ -259,7 +259,7 @@ public class RadicalFunction implements UnivariateFunction {
         if (slope == 0) {
             final double value = this.evaluate(0.0);
             if (Double.isNaN(value)) {
-                throw new ArithmeticException("An even root of a negative constant is undefined everywhere: " + this.printFunc());
+                throw new ArithmeticException("An even root of a negative constant is undefined everywhere: " + this.toString());
             }
             final List<PolynomialTerm> terms = new LinkedList<>();
             terms.add(new PolynomialTerm(value, this.varName, 1));
@@ -284,8 +284,13 @@ public class RadicalFunction implements UnivariateFunction {
     }
 
     @Override
-    public String printBody() {
-        return "[" + rootIndex + "]"+ "√(" + body.printBody() + ")";
+    public String formula() {
+        return "[" + rootIndex + "]"+ "√(" + body.formula() + ")";
+    }
+
+    @Override
+    public String toString() {
+        return this.getFuncName() + "(" + this.getVarName() + ") = " + this.formula();
     }
 
     @Override
@@ -317,7 +322,7 @@ public class RadicalFunction implements UnivariateFunction {
         final double bodyMax = body.getMaxValue(range);
         if (rootIndex % 2 == 0 && !(bodyMax >= 0)) {
             throw new ArithmeticException("An even root is undefined where its body is negative, so "
-                    + this.printFunc() + " has no value on " + range);
+                    + this.toString() + " has no value on " + range);
         }
         return nthRoot(bodyMax, rootIndex);
     }
@@ -353,6 +358,6 @@ public class RadicalFunction implements UnivariateFunction {
             return 0;
         }
         throw new UnsupportedOperationException("Minimum of an even root is only implemented for a polynomial body "
-                + "when the body is negative somewhere on the range: " + this.printFunc());
+                + "when the body is negative somewhere on the range: " + this.toString());
     }
 }

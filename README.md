@@ -317,6 +317,8 @@ MultivariateTaylorSeries.taylorPolynomial(f, xAndY, RealVector.of(0, 0), 2); // 
   returns the antiderivative, printed without `+ C`.
 - The sample-function statics `defaultFunc()` and `defaultFunction()` are gone; build the function
   you need with its builder or constructor. `ConstantFunction.zeroFunction()` stays.
+- `printBody()` is now `formula()`, and `printFunc()` is replaced by `toString()`, which every
+  univariate function now overrides (`f(x) = x² + 1`; a constant prints as `c() = 2`).
 - `PolynomialFunction.divideBy` returns a `PolynomialDivision` with `quotient()` and
   `remainder()`, and `factor()` returns a `Map` that cannot be changed.
 

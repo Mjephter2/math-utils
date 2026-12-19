@@ -80,7 +80,7 @@ public class PieceWiseRepeatedPiecesTests {
 
         @Test
         void printsEveryPiece() {
-            final String body = deadZone().printBody();
+            final String body = deadZone().formula();
             assertEquals(3, body.split("  for ").length - 1, body);
         }
 

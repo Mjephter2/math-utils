@@ -356,7 +356,7 @@ public class RationalFunction implements UnivariateFunction {
         final double intercept = this.denominator.evaluate(0.0);
         if (slope == 0) {
             if (intercept == 0) {
-                throw new ArithmeticException("The denominator is the constant 0: " + this.printFunc());
+                throw new ArithmeticException("The denominator is the constant 0: " + this.toString());
             }
             return integralOf(numeratorCoefficients, 1 / intercept, name);
         }
@@ -827,12 +827,12 @@ public class RationalFunction implements UnivariateFunction {
 
 
     public String toString() {
-        return this.printFunc();
+        return this.getFuncName() + "(" + this.getVarName() + ") = " + this.formula();
     }
 
     @Override
-    public String printBody() {
-        return "( " + this.numerator.printBody() + " ) / ( " + this.denominator.printBody() + " )";
+    public String formula() {
+        return "( " + this.numerator.formula() + " ) / ( " + this.denominator.formula() + " )";
     }
 
     @Override

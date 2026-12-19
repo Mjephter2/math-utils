@@ -122,9 +122,9 @@ public class AbsRationalPieceWiseSimplifyTests {
         @Test
         void originalIsUnchanged() {
             final AbsoluteValueFunction f = abs(polynomial(1, -1));
-            final String before = f.printFunc();
+            final String before = f.toString();
             f.simplify();
-            assertEquals(before, f.printFunc());
+            assertEquals(before, f.toString());
         }
     }
 

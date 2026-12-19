@@ -124,8 +124,13 @@ public final class AbsoluteValueFunction implements UnivariateFunction {
 
 
     @Override
-    public String printBody() {
-        return "| " + this.innerFunction.printBody() + " |";
+    public String formula() {
+        return "| " + this.innerFunction.formula() + " |";
+    }
+
+    @Override
+    public String toString() {
+        return this.getFuncName() + "(" + this.getVarName() + ") = " + this.formula();
     }
 
     @Override

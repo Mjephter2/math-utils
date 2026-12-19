@@ -95,7 +95,7 @@ public class ComplexFunction implements UnivariateFunction {
                     .toList());
         }
         throw new UnsupportedOperationException("getRange of a sum is only implemented for polynomials,"
-                + " or a constant plus one other term; got " + this.printFunc());
+                + " or a constant plus one other term; got " + this.toString());
     }
 
     @Override
@@ -154,9 +154,9 @@ public class ComplexFunction implements UnivariateFunction {
     }
 
     @Override
-    public String printBody() {
+    public String formula() {
         return functions.stream()
-                .map(CompositeFunction::printBody)
+                .map(CompositeFunction::formula)
                 .collect(Collectors.joining(" + "));
     }
 
@@ -170,7 +170,7 @@ public class ComplexFunction implements UnivariateFunction {
     }
 
     public String toString() {
-        return this.printFunc();
+        return this.getFuncName() + "(" + this.getVarName() + ") = " + this.formula();
     }
 
     @Override

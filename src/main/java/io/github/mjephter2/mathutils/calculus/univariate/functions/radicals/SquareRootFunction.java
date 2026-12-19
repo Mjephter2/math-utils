@@ -17,7 +17,7 @@ public class SquareRootFunction extends RadicalFunction {
     }
 
     @Override
-    public String printBody() {
-        return SuperscriptUtil.convertToSuperscript(2) + SQUARE_ROOT + "(" + this.getBody().printBody() + ")";
+    public String formula() {
+        return SuperscriptUtil.convertToSuperscript(2) + SQUARE_ROOT + "(" + this.getBody().formula() + ")";
     }
 }

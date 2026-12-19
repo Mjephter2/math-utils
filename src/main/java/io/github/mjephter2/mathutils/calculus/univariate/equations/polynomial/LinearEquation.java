@@ -37,6 +37,6 @@ public class LinearEquation extends PolynomialEquation {
     }
 
     public String toString() {
-        return this.getLeftSide().printBody() + " = " + this.getRightSide().printBody();
+        return this.getLeftSide().formula() + " = " + this.getRightSide().formula();
     }
 }

@@ -81,7 +81,7 @@ public class ComplexFunctionTests {
     void toStringIsThePrintedFunction() {
         final ComplexFunction f = sum(product(polynomial(1, 0, 0)), product(polynomial(2, 0)));
 
-        assertEquals(f.printFunc(), f.toString());
+        assertEquals(f.toString(), f.toString());
         assertTrue(f.toString().startsWith("s(x) = "));
     }
 

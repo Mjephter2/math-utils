@@ -192,7 +192,7 @@ public class CompositeFunction implements UnivariateFunction {
                     .toList());
         }
         throw new UnsupportedOperationException("getRange of a product is only implemented for polynomials,"
-                + " or a constant times one other function; got " + this.printFunc());
+                + " or a constant times one other function; got " + this.toString());
     }
 
     /**
@@ -417,7 +417,7 @@ public class CompositeFunction implements UnivariateFunction {
                 "Indefinite integral of a product is only implemented for polynomials, a constant times one other function, "
                         + "a polynomial times an exponential, sine, cosine or log of a linear function, "
                         + "or an exponential times a sine or cosine of linear functions; "
-                        + "got " + this.printFunc());
+                        + "got " + this.toString());
     }
 
 
@@ -594,11 +594,11 @@ public class CompositeFunction implements UnivariateFunction {
      * Returns a string representation of the composite function
      */
     public String toString() {
-        return this.printFunc();
+        return this.getFuncName() + "(" + this.getVarName() + ") = " + this.formula();
     }
 
     @Override
-    public String printBody() {
+    public String formula() {
         return Stream.of(
                         this.constantFunctions,
                         this.polynomialFactors,
@@ -608,7 +608,7 @@ public class CompositeFunction implements UnivariateFunction {
                         this.trigonometricFunctions,
                         this.others)
                 .flatMap(List::stream)
-                .map(factor -> "( " + factor.printBody() + " )")
+                .map(factor -> "( " + factor.formula() + " )")
                 .collect(Collectors.joining());
     }
 

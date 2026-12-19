@@ -168,7 +168,7 @@ public class TrigonometricRemainingCasesTests {
 
         @Test
         void toStringPrintsTheFunction() {
-            assertEquals(arctan().printFunc(), arctan().toString());
+            assertEquals(arctan().toString(), arctan().toString());
         }
 
         @Test

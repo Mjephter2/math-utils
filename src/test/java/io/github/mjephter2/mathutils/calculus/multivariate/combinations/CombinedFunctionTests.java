@@ -342,7 +342,7 @@ class CombinedFunctionTests {
                             List.of(new PolynomialTerm(1.0, "x", 1),
                                     new PolynomialTerm(-1.0, "x", 0)),
                             "u", "x");
-            final String body = xMinusOne.printBody();
+            final String body = xMinusOne.formula();
             assertTrue(body.contains(" - ") && !body.contains(" + "));
             assertEquals("(" + body + ") * x^1.0 * y^1.0", new CombinedFunction(Operation.MULTIPLY, xMinusOne, XY).formula());
         }

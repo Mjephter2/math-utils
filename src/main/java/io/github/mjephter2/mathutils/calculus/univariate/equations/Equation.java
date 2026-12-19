@@ -24,6 +24,6 @@ public interface Equation {
     EquationSolution solve();
 
     default String print() {
-        return this.getLeftSide().printBody() + " = " + this.getRightSide().printBody();
+        return this.getLeftSide().formula() + " = " + this.getRightSide().formula();
     }
 }

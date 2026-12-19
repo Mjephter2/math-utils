@@ -23,8 +23,8 @@ public class PieceWiseFunctionTests {
 
         // May need to update PieceWiseFunction definition to allow better testing
         assertTrue(
-                func.printFunc().equals("f(x) = x²  for Range::(-∞ --> 0.0], x - 1  for Range::(0.0 --> ∞)") ||
-                        func.printFunc().equals("f(x) = x - 1  for Range::(0.0 --> ∞), x²  for Range::(-∞ --> 0.0]")
+                func.toString().equals("f(x) = x²  for Range::(-∞ --> 0.0], x - 1  for Range::(0.0 --> ∞)") ||
+                        func.toString().equals("f(x) = x - 1  for Range::(0.0 --> ∞), x²  for Range::(-∞ --> 0.0]")
         );
         assertEquals(FunctionType.PIECEWISE, func.getFuncType());
         assertEquals(this.funcToRangeSample().size(), func.getPieces().size());

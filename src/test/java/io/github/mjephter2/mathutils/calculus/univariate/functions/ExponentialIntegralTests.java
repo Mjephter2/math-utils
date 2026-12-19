@@ -125,9 +125,9 @@ public class ExponentialIntegralTests {
         @Test
         void originalFunctionIsUnchanged() {
             final ExponentialFunction f = exp(2, polynomial(1, 1));
-            final String before = f.printFunc();
+            final String before = f.toString();
             f.integral();
-            assertEquals(before, f.printFunc());
+            assertEquals(before, f.toString());
             assertValues(f, x -> Math.pow(2, x + 1));
         }
     }

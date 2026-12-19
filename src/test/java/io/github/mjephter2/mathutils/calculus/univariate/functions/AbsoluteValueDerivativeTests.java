@@ -259,9 +259,9 @@ public class AbsoluteValueDerivativeTests {
         @Test
         void derivativeDoesNotChangeTheOriginalFunction() {
             final AbsoluteValueFunction f = abs(polynomial(1, 0, -4));
-            final String before = f.printFunc();
+            final String before = f.toString();
             f.derivative();
-            assertEquals(before, f.printFunc());
+            assertEquals(before, f.toString());
             for (final double x : POINTS) {
                 assertEquals(Math.abs(x * x - 4), f.evaluate(x), ALLOWED_ERROR);
             }
