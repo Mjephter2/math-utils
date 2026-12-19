@@ -14,11 +14,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NumberStringsTests {
 
-    private static final String[] NOT_WHOLE_NUMBERS = {
-        "", "+", "-", " 1", "1 ", "1.5", "1e3", "1_000", "1,000", "--1", "+-1", "0x10", "abc",
+    private static final String[] NOT_DECIMALS = {
+        "", "+", "-", " 1", "1 ", "1e3", "1_000", "1,000", "--1", "+-1", "0x10", "abc",
         "١٢", // Arabic-Indic digits
-        "１２" // full-width digits
+        "１２", // full-width digits
+        ".", ".5", "5.", "-.5", "+.5", "1.2.3", "1..2", "1.5e3", "1,5", "1. 5", "1.-5", "1.+5", "1.٢"
     };
+
+    private static final String[] DECIMALS_THAT_ARE_NOT_WHOLE = {"1.5", "-0.0", "+7.25", "007.000"};
 
     /**
      * A random string of the given number of digits whose first digit is not zero.
@@ -259,14 +262,44 @@ class NumberStringsTests {
 
         @Test
         void stringsThatAreNotWholeNumbers() {
-            for (final String invalid : NOT_WHOLE_NUMBERS) {
+            for (final String invalid : NOT_DECIMALS) {
                 assertFalse(NumberStrings.isWholeNumber(invalid), invalid);
+            }
+            for (final String decimal : DECIMALS_THAT_ARE_NOT_WHOLE) {
+                assertFalse(NumberStrings.isWholeNumber(decimal), decimal);
             }
         }
 
         @Test
-        void everyOperationRejectsStringsThatAreNotWholeNumbers() {
-            for (final String invalid : NOT_WHOLE_NUMBERS) {
+        void decimalStrings() {
+            for (final String valid : new String[]{"0", "-7", "1.5", "-0.0", "+7.25", "007.000",
+                "123456789012345678901234567890.098765432109876543210"}) {
+                assertTrue(NumberStrings.isDecimal(valid), valid);
+            }
+        }
+
+        @Test
+        void stringsThatAreNotDecimals() {
+            for (final String invalid : NOT_DECIMALS) {
+                assertFalse(NumberStrings.isDecimal(invalid), invalid);
+            }
+        }
+
+        @Test
+        void wholeNumberOperationsRejectDecimals() {
+            for (final String decimal : DECIMALS_THAT_ARE_NOT_WHOLE) {
+                assertThrows(NumberFormatException.class, () -> NumberStrings.divide(decimal, "1"), decimal);
+                assertThrows(NumberFormatException.class, () -> NumberStrings.divide("1", decimal), decimal);
+                assertThrows(NumberFormatException.class, () -> NumberStrings.remainder(decimal, "1"), decimal);
+                assertThrows(NumberFormatException.class, () -> NumberStrings.remainder("1", decimal), decimal);
+                assertThrows(NumberFormatException.class, () -> NumberStrings.mod(decimal, "1"), decimal);
+                assertThrows(NumberFormatException.class, () -> NumberStrings.mod("1", decimal), decimal);
+            }
+        }
+
+        @Test
+        void everyOperationRejectsStringsThatAreNotNumbers() {
+            for (final String invalid : NOT_DECIMALS) {
                 assertThrows(NumberFormatException.class, () -> NumberStrings.add(invalid, "1"), invalid);
                 assertThrows(NumberFormatException.class, () -> NumberStrings.add("1", invalid), invalid);
                 assertThrows(NumberFormatException.class, () -> NumberStrings.subtract(invalid, "1"), invalid);
@@ -279,14 +312,19 @@ class NumberStringsTests {
                 assertThrows(NumberFormatException.class, () -> NumberStrings.abs(invalid), invalid);
                 assertThrows(NumberFormatException.class, () -> NumberStrings.negate(invalid), invalid);
                 assertThrows(NumberFormatException.class, () -> NumberStrings.compare(invalid, "1"), invalid);
+                assertThrows(NumberFormatException.class, () -> NumberStrings.divide(invalid, "1", 2), invalid);
+                assertThrows(NumberFormatException.class, () -> NumberStrings.divide("1", invalid, 2), invalid);
             }
         }
 
         @Test
-        void errorMessageQuotesTheString() {
-            final NumberFormatException thrown =
-                    assertThrows(NumberFormatException.class, () -> NumberStrings.add("1.5", "1"));
-            assertEquals("Not a whole number: \"1.5\"", thrown.getMessage());
+        void errorMessagesQuoteTheString() {
+            final NumberFormatException whole =
+                    assertThrows(NumberFormatException.class, () -> NumberStrings.divide("1.5", "1"));
+            assertEquals("Not a whole number: \"1.5\"", whole.getMessage());
+            final NumberFormatException decimal =
+                    assertThrows(NumberFormatException.class, () -> NumberStrings.add("1.5.", "1"));
+            assertEquals("Not a decimal number: \"1.5.\"", decimal.getMessage());
         }
 
         @Test
@@ -309,6 +347,107 @@ class NumberStringsTests {
             assertThrows(NullPointerException.class, () -> NumberStrings.compare(null, "1"));
             assertThrows(NullPointerException.class, () -> NumberStrings.compare("1", null));
             assertThrows(NullPointerException.class, () -> NumberStrings.isWholeNumber(null));
+            assertThrows(NullPointerException.class, () -> NumberStrings.divide(null, "1", 2));
+            assertThrows(NullPointerException.class, () -> NumberStrings.divide("1", null, 2));
+            assertThrows(NullPointerException.class, () -> NumberStrings.isDecimal(null));
+        }
+    }
+
+    @Nested
+    class Decimals {
+
+        @Test
+        void addsDecimalsExactly() {
+            assertEquals("0.3", NumberStrings.add("0.1", "0.2"));
+            assertEquals("3.75", NumberStrings.add("1.5", "2.25"));
+            assertEquals("13.5", NumberStrings.add("12", "1.5"));
+            assertEquals("-0.75", NumberStrings.add("-1", "0.25"));
+        }
+
+        @Test
+        void subtractsDecimalsExactly() {
+            assertEquals("0.1", NumberStrings.subtract("0.3", "0.2"));
+            assertEquals("-1.25", NumberStrings.subtract("1", "2.25"));
+        }
+
+        @Test
+        void multipliesDecimalsExactly() {
+            assertEquals("0.02", NumberStrings.multiply("0.1", "0.2"));
+            assertEquals("-3.375", NumberStrings.multiply("-1.5", "2.25"));
+            assertEquals("1", NumberStrings.multiply("0.5", "2"));
+        }
+
+        @Test
+        void decimalResultsAreCanonical() {
+            assertEquals("1.5", NumberStrings.add("1.50", "0.00"));
+            assertEquals("2", NumberStrings.add("1.5", "0.5"));
+            assertEquals("0", NumberStrings.subtract("1.5", "1.50"));
+            assertEquals("0", NumberStrings.negate("-0.0"));
+            assertEquals("0.5", NumberStrings.add("+000.5000", "0"));
+            assertEquals("100", NumberStrings.add("99.5", "0.5"));
+            assertEquals("0.001", NumberStrings.abs("-0.00100"));
+        }
+
+        @Test
+        void dividesToTheGivenNumberOfDecimalPlaces() {
+            assertEquals("0.3333", NumberStrings.divide("1", "3", 4));
+            assertEquals("0.67", NumberStrings.divide("2", "3", 2));
+            assertEquals("3", NumberStrings.divide("10", "3", 0));
+            assertEquals("4.2", NumberStrings.divide("10.5", "2.5", 3));
+        }
+
+        @Test
+        void halvesRoundAwayFromZero() {
+            assertEquals("0.13", NumberStrings.divide("1", "8", 2));
+            assertEquals("-0.13", NumberStrings.divide("-1", "8", 2));
+            assertEquals("4", NumberStrings.divide("7", "2", 0));
+        }
+
+        @Test
+        void trailingZerosOfAQuotientAreDropped() {
+            assertEquals("0.5", NumberStrings.divide("1", "2", 5));
+            assertEquals("0", NumberStrings.divide("1", "3000", 2));
+        }
+
+        @Test
+        void decimalDivisionByZeroIsRejected() {
+            assertThrows(ArithmeticException.class, () -> NumberStrings.divide("1", "0.0", 2));
+            assertThrows(ArithmeticException.class, () -> NumberStrings.divide("0", "0", 2));
+        }
+
+        @Test
+        void negativeDecimalPlacesAreRejected() {
+            final ArithmeticException thrown =
+                    assertThrows(ArithmeticException.class, () -> NumberStrings.divide("1", "3", -1));
+            assertEquals("The number of decimal places must not be negative, but was -1", thrown.getMessage());
+        }
+
+        @Test
+        void raisesDecimalsToAPower() {
+            assertEquals("2.25", NumberStrings.pow("1.5", 2));
+            assertEquals("-0.001", NumberStrings.pow("-0.1", 3));
+            assertEquals("1", NumberStrings.pow("2.5", 0));
+            assertEquals("4", NumberStrings.pow("2.0", 2));
+        }
+
+        @Test
+        void comparesDecimalsByValue() {
+            assertEquals(0, NumberStrings.compare("7.50", "7.5"));
+            assertEquals(0, NumberStrings.compare("7.0", "7"));
+            assertTrue(NumberStrings.compare("0.1", "0.09") > 0);
+            assertTrue(NumberStrings.compare("-0.1", "0") < 0);
+        }
+
+        @Test
+        void decimalsWithManyZerosAroundThePoint() {
+            assertEquals("0.000000000000000000001", NumberStrings.multiply("0.00000000001", "0.0000000001"));
+            assertEquals("1000000000000000000.5", NumberStrings.add("1000000000000000000", "0.5"));
+            assertEquals("-0.0000000005", NumberStrings.subtract("0.0000000005", "0.000000001"));
+        }
+
+        @Test
+        void powerWhoseDigitsAfterThePointWouldNotFitInAnInt() {
+            assertThrows(ArithmeticException.class, () -> NumberStrings.pow("1.25", Integer.MAX_VALUE));
         }
     }
 
@@ -482,6 +621,36 @@ class NumberStringsTests {
             assertTrue(power.endsWith("04888403162747109376"));
             // 2^1000000 has floor(1000000 · log10 2) + 1 = 301030 digits.
             assertEquals(301_030, power.length());
+        }
+
+        @Test
+        @Timeout(value = 10, unit = TimeUnit.SECONDS)
+        void addsDecimalsWithHalfAMillionDigitsOnEachSideOfThePoint() {
+            final String nines = "9".repeat(500_000);
+            final String a = nines + "." + nines;
+            final String sum = NumberStrings.add(a, "0." + "0".repeat(499_999) + "1");
+            assertEquals("1" + "0".repeat(500_000), sum);
+            assertEquals(a, NumberStrings.subtract(sum, "0." + "0".repeat(499_999) + "1"));
+        }
+
+        @Test
+        @Timeout(value = 10, unit = TimeUnit.SECONDS)
+        void dividesToAHundredThousandDecimalPlaces() {
+            final String third = NumberStrings.divide("1", "3", 100_000);
+            assertEquals("0." + "3".repeat(100_000), third);
+            final String twoThirds = NumberStrings.divide("2", "3", 100_000);
+            assertEquals("0." + "6".repeat(99_999) + "7", twoThirds);
+        }
+
+        @Test
+        @Timeout(value = 10, unit = TimeUnit.SECONDS)
+        void multipliesDecimalsOfTwoHundredThousandDigits() {
+            final String a = randomDigits(100_000, 6) + "." + randomDigits(100_000, 7);
+            final String b = randomDigits(100_000, 8) + "." + randomDigits(100_000, 9);
+            // (a + b)(a − b) = a² − b²
+            final String left = NumberStrings.multiply(NumberStrings.add(a, b), NumberStrings.subtract(a, b));
+            final String right = NumberStrings.subtract(NumberStrings.multiply(a, a), NumberStrings.multiply(b, b));
+            assertEquals(right, left);
         }
 
         @Test
