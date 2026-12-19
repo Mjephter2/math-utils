@@ -40,7 +40,7 @@ class CriticalPointsTests {
     }
 
     private static MultivariatePolynomial polynomial(final MultivariatePolynomialTerm... terms) {
-        return new MultivariatePolynomial("f", List.of(X, Y), false, List.of(terms));
+        return new MultivariatePolynomial("f", List.of(X, Y), List.of(terms));
     }
 
     private static List<CriticalPoint> find(final MultivariateFunction f, final double min, final double max) {
@@ -275,7 +275,7 @@ class CriticalPointsTests {
             }
             terms.add(term(1, 2, 0));
             terms.add(term(1, 0, 2));
-            final MultivariatePolynomial f = new MultivariatePolynomial("f", List.of(X, Y), false, terms);
+            final MultivariatePolynomial f = new MultivariatePolynomial("f", List.of(X, Y), terms);
             final List<CriticalPoint> points = find(f, -0.5, 0.5);
             assertEquals(1, points.size());
             assertEquals(Type.LOCAL_MINIMUM, points.get(0).type());

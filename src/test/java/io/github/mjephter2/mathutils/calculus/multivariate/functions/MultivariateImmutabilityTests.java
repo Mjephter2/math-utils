@@ -1,6 +1,6 @@
 package io.github.mjephter2.mathutils.calculus.multivariate.functions;
 
-import io.github.mjephter2.mathutils.calculus.multivariate.functions.AbstractMultivariateFunction;
+import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariateConstant;
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
@@ -37,7 +37,7 @@ class MultivariateImmutabilityTests {
     }
 
     private static MultivariatePolynomial poly(final MultivariatePolynomialTerm... terms) {
-        return new MultivariatePolynomial("P", List.of(X, Y), false, List.of(terms));
+        return new MultivariatePolynomial("P", List.of(X, Y), List.of(terms));
     }
 
     private static void assertAllInstanceFieldsFinal(final Class<?> type) {
@@ -63,7 +63,7 @@ class MultivariateImmutabilityTests {
             assertAllInstanceFieldsFinal(MultivariatePolynomialTerm.class);
             assertAllInstanceFieldsFinal(MultivariatePolynomial.class);
             assertAllInstanceFieldsFinal(MultivariateConstant.class);
-            assertAllInstanceFieldsFinal(AbstractMultivariateFunction.class);
+            assertAllInstanceFieldsFinal(MultivariateFunction.class);
         }
     }
 
@@ -172,7 +172,7 @@ class MultivariateImmutabilityTests {
         void laterChangesToTheGivenListsDoNotChangeThePolynomial() {
             final List<MultivariatePolynomialTerm> terms = new ArrayList<>(List.of(term(1, Map.of(X, 1.0))));
             final List<Variable> variables = new ArrayList<>(List.of(X));
-            final MultivariatePolynomial p = new MultivariatePolynomial("P", variables, false, terms);
+            final MultivariatePolynomial p = new MultivariatePolynomial("P", variables, terms);
             terms.add(term(5, Map.of()));
             variables.add(Y);
             assertEquals(Set.of(term(1, Map.of(X, 1.0))), p.getTerms());
@@ -213,11 +213,6 @@ class MultivariateImmutabilityTests {
                     original.simplify().evaluate(Map.of(X, 3.0, Y, 4.0)), DELTA);
         }
 
-        @Test
-        void simplifyKeepsIndefiniteIntegral() {
-            final MultivariatePolynomial p = new MultivariatePolynomial("P", List.of(X), true, List.of(term(1, Map.of(X, 1.0))));
-            assertTrue(p.simplify().isIndefiniteIntegral());
-        }
 
         @Test
         void cancellingTermsLeaveAZeroTermUntilSimplified() {

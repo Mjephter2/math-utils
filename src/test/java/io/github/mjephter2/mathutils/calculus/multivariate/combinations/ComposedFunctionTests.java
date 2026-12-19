@@ -37,19 +37,19 @@ class ComposedFunctionTests {
     private static final double DELTA = 1e-12;
 
     /** p(x, y) = x·y */
-    private static final MultivariatePolynomial XY = new MultivariatePolynomial("p", List.of(X, Y), false,
+    private static final MultivariatePolynomial XY = new MultivariatePolynomial("p", List.of(X, Y),
             List.of(new MultivariatePolynomialTerm(Map.of(X, 1.0, Y, 1.0), 1.0)));
 
     /** f(u, v) = u² + v */
-    private static final MultivariatePolynomial U2_PLUS_V = new MultivariatePolynomial("f", List.of(U, V), false,
+    private static final MultivariatePolynomial U2_PLUS_V = new MultivariatePolynomial("f", List.of(U, V),
             List.of(new MultivariatePolynomialTerm(Map.of(U, 2.0), 1.0), new MultivariatePolynomialTerm(Map.of(V, 1.0), 1.0)));
 
     /** g(u, y) = u·y */
-    private static final MultivariatePolynomial UY = new MultivariatePolynomial("g", List.of(U, Y), false,
+    private static final MultivariatePolynomial UY = new MultivariatePolynomial("g", List.of(U, Y),
             List.of(new MultivariatePolynomialTerm(Map.of(U, 1.0, Y, 1.0), 1.0)));
 
     /** q(x) = x² */
-    private static final MultivariatePolynomial X_SQUARED = new MultivariatePolynomial("q", List.of(X), false,
+    private static final MultivariatePolynomial X_SQUARED = new MultivariatePolynomial("q", List.of(X),
             List.of(new MultivariatePolynomialTerm(Map.of(X, 2.0), 1.0)));
 
     /** s(u) = sin u */
@@ -358,7 +358,7 @@ class ComposedFunctionTests {
                 substitutions.put(v, XY);
             }
             final ComposedFunction f = new ComposedFunction(
-                    new MultivariatePolynomial("big", variables, false, terms), substitutions);
+                    new MultivariatePolynomial("big", variables, terms), substitutions);
             final Map<Variable, Double> point = Map.of(X, 2.0, Y, 3.0);
             assertEquals(3000.0, f.evaluate(point), 1e-9);
             assertEquals(1500.0, f.partialDerivative(X).evaluate(point), 1e-9);

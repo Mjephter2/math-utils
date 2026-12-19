@@ -60,7 +60,7 @@ class MultivariateIntegralsTests {
     }
 
     private static MultivariatePolynomial polynomial(final String name, final List<Variable> variables, final MultivariatePolynomialTerm... terms) {
-        return new MultivariatePolynomial(name, variables, false, List.of(terms));
+        return new MultivariatePolynomial(name, variables, List.of(terms));
     }
 
     private static TrigonometricFunction sine(final String variable) {
@@ -315,7 +315,7 @@ class MultivariateIntegralsTests {
                     }
                 }
             }
-            final MultivariatePolynomial f = new MultivariatePolynomial("f", List.of(X, Y, Z), false, terms);
+            final MultivariatePolynomial f = new MultivariatePolynomial("f", List.of(X, Y, Z), terms);
             assertEquals(harmonic * harmonic * harmonic,
                     MultivariateIntegrals.tripleIntegral(f, X, 0, 1, Y, 0, 1, Z, 0, 1), 1e-6);
         }

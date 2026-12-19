@@ -34,15 +34,15 @@ class CombinedFunctionTests {
     private static final double DELTA = 1e-12;
 
     /** p(x, y) = x·y */
-    private static final MultivariatePolynomial XY = new MultivariatePolynomial("p", List.of(X, Y), false,
+    private static final MultivariatePolynomial XY = new MultivariatePolynomial("p", List.of(X, Y),
             List.of(new MultivariatePolynomialTerm(Map.of(X, 1.0, Y, 1.0), 1.0)));
 
     /** q(x, y) = x + y */
-    private static final MultivariatePolynomial X_PLUS_Y = new MultivariatePolynomial("q", List.of(X, Y), false,
+    private static final MultivariatePolynomial X_PLUS_Y = new MultivariatePolynomial("q", List.of(X, Y),
             List.of(new MultivariatePolynomialTerm(Map.of(X, 1.0), 1.0), new MultivariatePolynomialTerm(Map.of(Y, 1.0), 1.0)));
 
     /** r(z) = z² */
-    private static final MultivariatePolynomial Z_SQUARED = new MultivariatePolynomial("r", List.of(Z), false,
+    private static final MultivariatePolynomial Z_SQUARED = new MultivariatePolynomial("r", List.of(Z),
             List.of(new MultivariatePolynomialTerm(Map.of(Z, 2.0), 1.0)));
 
     /** s(x) = sin x, a function of one variable */

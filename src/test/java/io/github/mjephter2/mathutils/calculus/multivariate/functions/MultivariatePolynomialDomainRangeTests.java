@@ -34,7 +34,7 @@ public class MultivariatePolynomialDomainRangeTests {
     }
 
     private static MultivariatePolynomial poly(final List<Variable> variables, final MultivariatePolynomialTerm... terms) {
-        return new MultivariatePolynomial("P", variables, false, List.of(terms));
+        return new MultivariatePolynomial("P", variables, List.of(terms));
     }
 
     @Nested
@@ -170,12 +170,12 @@ public class MultivariatePolynomialDomainRangeTests {
 
         @Test
         void constantRangeIsItsValue() {
-            assertEquals(RealSet.of(Range.singleton(7.0)), new MultivariateConstant(7.0, "C", false).getRange());
+            assertEquals(RealSet.of(Range.singleton(7.0)), new MultivariateConstant(7.0, "C").getRange());
         }
 
         @Test
         void constantHasNoVariablesSoItsDomainIsEmpty() {
-            assertEquals(Map.of(), new MultivariateConstant(7.0, "C", false).getDomain());
+            assertEquals(Map.of(), new MultivariateConstant(7.0, "C").getDomain());
         }
     }
 }

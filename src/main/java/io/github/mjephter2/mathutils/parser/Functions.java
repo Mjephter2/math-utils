@@ -319,7 +319,7 @@ public final class Functions {
             }
             if (((BinaryOperation) node).left() instanceof VariableReference reference) {
                 final Variable variable = reference.variable();
-                return new MultivariatePolynomial(variable.getName() + "^" + n, List.of(variable), false,
+                return new MultivariatePolynomial(variable.getName() + "^" + n, List.of(variable),
                         List.of(new MultivariatePolynomialTerm(Map.of(variable, (double) n), 1.0)));
             }
             return MultivariateFunctions.compose(new PolynomialFunction(

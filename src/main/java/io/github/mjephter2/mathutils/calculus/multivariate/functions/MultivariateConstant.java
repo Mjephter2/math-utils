@@ -1,33 +1,47 @@
 package io.github.mjephter2.mathutils.calculus.multivariate.functions;
 
-import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
+import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.Variable;
 
-import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
-public final class MultivariateConstant extends AbstractMultivariateFunction {
-    private final Double value;
+public final class MultivariateConstant implements MultivariateFunction {
+    private final String funcName;
+    private final double value;
 
-    public MultivariateConstant(final Double funcValue, final String funcName, final boolean indefiniteIntegral) {
-        super(funcName, List.of(), FunctionType.CONSTANT, indefiniteIntegral);
+    /**
+     * A constant function with the given value.
+     * @throws IllegalArgumentException when the name is null, empty or starts with a digit
+     */
+    public MultivariateConstant(final double funcValue, final String funcName) {
+        this.funcName = MultivariatePolynomial.checkedName(funcName);
         this.value = funcValue;
     }
 
     @Override
+    public String getFuncName() {
+        return this.funcName;
+    }
+
+    /** A constant has no variables, so this set is empty. */
+    @Override
+    public Set<Variable> getVariables() {
+        return Set.of();
+    }
+
+    /** Always false: a constant has no variables. */
     public boolean containsVariable(final Variable variable) {
-        // Will always be false regardless of variable
         return false;
     }
 
-    @Override
+    /** Always true. */
     public boolean isConstant() {
         return true;
     }
 
     /** A constant has no variables, so its domain is empty. */
-    @Override
     public Map<Variable, RealSet> getDomain() {
         return Map.of();
     }
@@ -44,9 +58,9 @@ public final class MultivariateConstant extends AbstractMultivariateFunction {
         return this;
     }
 
-    @Override
-    public AbstractMultivariateFunction partialEvaluate(final Map<Variable, Double> values) {
-        return new MultivariateConstant(value, this.getFuncName(), this.isIndefiniteIntegral());
+    /** A constant has no variables to set, so this returns the constant itself. */
+    public MultivariateConstant partialEvaluate(final Map<Variable, Double> values) {
+        return this;
     }
 
     @Override
@@ -55,63 +69,27 @@ public final class MultivariateConstant extends AbstractMultivariateFunction {
     }
 
     @Override
-    public AbstractMultivariateFunction partialDerivative(final Variable variable) {
-        return new MultivariateConstant(0.0, this.getFuncName() + "'", this.isIndefiniteIntegral());
+    public MultivariateConstant partialDerivative(final Variable variable) {
+        return new MultivariateConstant(0.0, this.funcName + "'");
     }
 
-    @Override
-    public AbstractMultivariateFunction add(final AbstractMultivariateFunction other) {
-        if (other instanceof MultivariateConstant) {
-            return new MultivariateConstant(
-                    this.value + ((MultivariateConstant) other).value,
-                    String.format("(%s + %s)", this.getFuncName(), other.getFuncName()),
-                    this.isIndefiniteIntegral());
-        } else {
-            throw new UnsupportedOperationException(
-                    String.format("Unable to add a constant to a non-constant function: %s!", other.getClass().getName()));
-        }
+    public MultivariateConstant add(final MultivariateConstant other) {
+        return new MultivariateConstant(this.value + other.value, String.format("(%s + %s)", this.funcName, other.funcName));
     }
 
-    @Override
-    public AbstractMultivariateFunction subtract(final AbstractMultivariateFunction other) {
-        if (other instanceof MultivariateConstant) {
-            return new MultivariateConstant(
-                    this.value - ((MultivariateConstant) other).value,
-                    String.format("(%s - %s)", this.getFuncName(), other.getFuncName()),
-                    this.isIndefiniteIntegral());
-        } else {
-            throw new UnsupportedOperationException(
-                    String.format("Unable to subtract a constant from a non-constant function: %s!", other.getClass().getName()));
-        }
+    public MultivariateConstant subtract(final MultivariateConstant other) {
+        return new MultivariateConstant(this.value - other.value, String.format("(%s - %s)", this.funcName, other.funcName));
     }
 
-    @Override
-    public AbstractMultivariateFunction multiply(final AbstractMultivariateFunction other) {
-        if (other instanceof MultivariateConstant) {
-            return new MultivariateConstant(
-                    this.value * ((MultivariateConstant) other).value,
-                    String.format("(%s * %s)", this.getFuncName(), other.getFuncName()),
-                    this.isIndefiniteIntegral());
-        } else {
-            throw new UnsupportedOperationException(
-                    String.format("Unable to multiply a constant with a non-constant function: %s!", other.getClass().getName()));
-        }
+    public MultivariateConstant multiply(final MultivariateConstant other) {
+        return new MultivariateConstant(this.value * other.value, String.format("(%s * %s)", this.funcName, other.funcName));
     }
 
-    @Override
-    public AbstractMultivariateFunction divide(final AbstractMultivariateFunction other) {
-        if (other instanceof MultivariateConstant) {
-            return new MultivariateConstant(
-                    this.value / ((MultivariateConstant) other).value,
-                    String.format("(%s / %s)", this.getFuncName(), other.getFuncName()),
-                    this.isIndefiniteIntegral());
-        } else {
-            throw new UnsupportedOperationException(
-                    String.format("Unable to divide a constant by a non-constant function: %s!", other.getClass().getName()));
-        }
+    public MultivariateConstant divide(final MultivariateConstant other) {
+        return new MultivariateConstant(this.value / other.value, String.format("(%s / %s)", this.funcName, other.funcName));
     }
 
-    public Double getValue() {
+    public double getValue() {
         return this.value;
     }
 }

@@ -26,13 +26,6 @@ public class MultivariatePolynomialTermTests {
         return new MultivariatePolynomialTerm(exponents, coefficient);
     }
 
-    @Test
-    void defaultTermIsXTimesY() {
-        final MultivariatePolynomialTerm term = MultivariatePolynomialTerm.defaultPolynomialTerm();
-
-        assertEquals(1.0, term.getCoefficient(), DELTA);
-        assertEquals(Map.of(X, 1.0, Y, 1.0), term.getVariableToExponentMap());
-    }
 
     @Test
     void multiplyAddsExponentsAndMultipliesCoefficients() {

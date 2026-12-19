@@ -31,11 +31,11 @@ class MultivariateFunctionsTests {
     private static final Variable Y = new Variable("y");
 
     /** p(x, y) = x·y */
-    private static final MultivariatePolynomial XY = new MultivariatePolynomial("p", List.of(X, Y), false,
+    private static final MultivariatePolynomial XY = new MultivariatePolynomial("p", List.of(X, Y),
             List.of(new MultivariatePolynomialTerm(Map.of(X, 1.0, Y, 1.0), 1.0)));
 
     /** z(x, y) = 0·x + 0·y, a polynomial whose every coefficient is 0 */
-    private static final MultivariatePolynomial ZERO_POLYNOMIAL = new MultivariatePolynomial("z", List.of(X, Y), false,
+    private static final MultivariatePolynomial ZERO_POLYNOMIAL = new MultivariatePolynomial("z", List.of(X, Y),
             List.of(new MultivariatePolynomialTerm(Map.of(X, 1.0), 0.0), new MultivariatePolynomialTerm(Map.of(Y, 1.0), 0.0)));
 
     /** s(x) = sin x */

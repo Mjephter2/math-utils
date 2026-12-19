@@ -73,7 +73,7 @@ class DomainAndRangeTests {
     }
 
     private static MultivariatePolynomial polynomial(final List<Variable> variables, final MultivariatePolynomialTerm... terms) {
-        return new MultivariatePolynomial("p", variables, false, List.of(terms));
+        return new MultivariatePolynomial("p", variables, List.of(terms));
     }
 
     private static PolynomialFunction identity(final String v) {

@@ -1,10 +1,9 @@
 package io.github.mjephter2.mathutils.calculus.multivariate;
 
 import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
-import io.github.mjephter2.mathutils.calculus.multivariate.combinations.CombinedFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.combinations.CombinedFunction.Operation;
+import io.github.mjephter2.mathutils.calculus.multivariate.combinations.CombinedFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.combinations.ComposedFunction;
-import io.github.mjephter2.mathutils.calculus.multivariate.functions.AbstractMultivariateFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
@@ -60,7 +59,7 @@ public final class MultivariateFunctions {
      */
     public static MultivariateFunction variable(final Variable variable) {
         Objects.requireNonNull(variable, "variable");
-        return new MultivariatePolynomial(variable.getName(), List.of(variable), false,
+        return new MultivariatePolynomial(variable.getName(), List.of(variable),
                 List.of(new MultivariatePolynomialTerm(Map.of(variable, 1.0), 1.0)));
     }
 
@@ -228,8 +227,8 @@ public final class MultivariateFunctions {
         final Map<Variable, RealSet> domain;
         if (function instanceof UnivariateFunction univariate) {
             domain = Map.of(new Variable(univariate.getVarName()), univariate.getDomain());
-        } else if (function instanceof AbstractMultivariateFunction multivariate) {
-            domain = multivariate.getDomain();
+        } else if (function instanceof MultivariatePolynomial polynomial) {
+            domain = polynomial.getDomain();
         } else if (function instanceof CombinedFunction combined) {
             domain = combined.getDomain();
         } else if (function instanceof ComposedFunction composed) {
