@@ -315,6 +315,8 @@ MultivariateTaylorSeries.taylorPolynomial(f, xAndY, RealVector.of(0, 0), 2); // 
 - Univariate functions no longer carry an indefinite-integral flag: `isIndefiniteIntegral()`, the
   `boolean` constructor arguments and `PolynomialFunction.toString(boolean)` are gone. `integral()`
   returns the antiderivative, printed without `+ C`.
+- The sample-function statics `defaultFunc()` and `defaultFunction()` are gone; build the function
+  you need with its builder or constructor. `ConstantFunction.zeroFunction()` stays.
 - `PolynomialFunction.divideBy` returns a `PolynomialDivision` with `quotient()` and
   `remainder()`, and `factor()` returns a `Map` that cannot be changed.
 

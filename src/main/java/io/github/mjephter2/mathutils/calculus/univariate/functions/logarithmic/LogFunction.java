@@ -29,14 +29,6 @@ public class LogFunction implements UnivariateFunction {
     private final UnivariateFunction body;
     private final double base;
 
-    public static UnivariateFunction defaultFunction() {
-        return LogFunction.builder()
-                .funcName("DefaultLogFunction")
-                .varName("x")
-                .base(Math.E)
-                .body(PolynomialFunction.defaultFunc())
-                .build();
-    }
 
     @Override
     public String getFuncName() {

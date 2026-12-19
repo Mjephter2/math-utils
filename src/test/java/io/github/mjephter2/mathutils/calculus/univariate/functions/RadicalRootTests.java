@@ -88,7 +88,7 @@ public class RadicalRootTests {
 
         @Test
         void defaultFunctionIsASquareRoot() {
-            assertEquals(2, ((RadicalFunction) RadicalFunction.defaultFunc()).getRootIndex());
+            assertEquals(2, ((RadicalFunction) DefaultFunctions.radical()).getRootIndex());
         }
     }
 

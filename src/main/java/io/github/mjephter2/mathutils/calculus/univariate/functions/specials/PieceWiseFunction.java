@@ -80,16 +80,6 @@ public class PieceWiseFunction implements UnivariateFunction {
         }
     }
 
-    public static UnivariateFunction defaultFunction() {
-        return new PieceWiseFunction(
-                "DefaultPieceWiseFunction",
-                "x",
-                Map.of(
-                        ConstantFunction.defaultFunc(), Range.lessThan(0),
-                        ConstantFunction.builder().funcName("ConstantFunc_-1").value(-1).build(), Range.atLeast(0)
-                )
-        );
-    }
 
     @Override
     public FunctionType getFuncType() {

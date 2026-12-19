@@ -139,11 +139,11 @@ public class ExponentialExtremesTests {
 
     @Test
     void defaultFunctionIsEToTheDefaultPolynomial() {
-        final ExponentialFunction f = assertInstanceOf(ExponentialFunction.class, ExponentialFunction.defaultFunc());
+        final ExponentialFunction f = assertInstanceOf(ExponentialFunction.class, DefaultFunctions.exponential());
 
         assertEquals("DefaultExponentialFunction", f.getFuncName());
         assertEquals(Math.E, f.getBase(), DELTA);
-        assertEquals(PolynomialFunction.defaultFunc(), f.getExponent());
+        assertEquals(DefaultFunctions.polynomial(), f.getExponent());
     }
 
     @Test

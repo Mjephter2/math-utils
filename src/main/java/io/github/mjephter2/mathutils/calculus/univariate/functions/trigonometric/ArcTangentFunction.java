@@ -45,14 +45,6 @@ public class ArcTangentFunction implements UnivariateFunction {
         this.innerFunction = innerFunction;
     }
 
-    /** arctan x, named "arctan", in the variable x. */
-    public static UnivariateFunction defaultFunc() {
-        return ArcTangentFunction.builder()
-                .funcName("arctan")
-                .varName("x")
-                .innerFunction(new PolynomialFunction(new LinkedList<>(List.of(new PolynomialTerm(1, "x", 1))), "x", "x"))
-                .build();
-    }
 
     @Override
     public FunctionType getFuncType() {

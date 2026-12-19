@@ -225,7 +225,7 @@ public class PieceWiseDomainValidationTests {
 
     @Test
     void defaultFunctionIsStillValid() {
-        final UnivariateFunction f = PieceWiseFunction.defaultFunction();
+        final UnivariateFunction f = DefaultFunctions.pieceWise();
         assertEquals(1.0, f.evaluate(-1.0));
         assertEquals(-1.0, f.evaluate(0.0));
     }

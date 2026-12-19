@@ -91,11 +91,11 @@ public class AbsoluteValueMaxMinTests {
 
     @Test
     void defaultFunctionIsAbsOfDefaultPolynomial() {
-        final AbsoluteValueFunction f = assertInstanceOf(AbsoluteValueFunction.class, AbsoluteValueFunction.defaultFunction());
+        final AbsoluteValueFunction f = assertInstanceOf(AbsoluteValueFunction.class, DefaultFunctions.absoluteValue());
 
         assertEquals("DefaultAbsoluteValueFunction", f.getFuncName());
         assertEquals("x", f.getVarName());
-        assertEquals(PolynomialFunction.defaultFunc(), f.getInnerFunction());
+        assertEquals(DefaultFunctions.polynomial(), f.getInnerFunction());
     }
 
     @Test

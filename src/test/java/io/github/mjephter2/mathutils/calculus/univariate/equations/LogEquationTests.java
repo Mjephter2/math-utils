@@ -2,11 +2,11 @@ package io.github.mjephter2.mathutils.calculus.univariate.equations;
 
 import io.github.mjephter2.mathutils.calculus.univariate.equations.log.LogEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.DefaultFunctions;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.LogFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.RadicalFunction;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -67,7 +67,7 @@ public class LogEquationTests {
                 .leftSide(LogFunction.builder()
                         .base(10)
                         .body(
-                                RadicalFunction.defaultFunc()
+                                DefaultFunctions.radical()
                         )
                         .funcName("g")
                         .varName("x")

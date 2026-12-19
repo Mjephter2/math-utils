@@ -122,12 +122,12 @@ public class LogFunctionExtremesTests {
 
     @Test
     void defaultFunctionIsNaturalLogOfDefaultPolynomial() {
-        final LogFunction f = assertInstanceOf(LogFunction.class, LogFunction.defaultFunction());
+        final LogFunction f = assertInstanceOf(LogFunction.class, DefaultFunctions.log());
 
         assertEquals("DefaultLogFunction", f.getFuncName());
         assertEquals("x", f.getVarName());
         assertEquals(Math.E, f.getBase(), DELTA);
-        assertEquals(PolynomialFunction.defaultFunc(), f.getBody());
+        assertEquals(DefaultFunctions.polynomial(), f.getBody());
     }
 
     @Test

@@ -29,13 +29,6 @@ public class ExponentialFunction implements UnivariateFunction {
     private final String varName;
     private final UnivariateFunction exponent;
 
-    public static UnivariateFunction defaultFunc() {
-        return ExponentialFunction.builder()
-                .funcName("DefaultExponentialFunction")
-                .base(Math.E)
-                .exponent(PolynomialFunction.defaultFunc())
-                .build();
-    }
 
     @Override
     public FunctionType getFuncType() {
