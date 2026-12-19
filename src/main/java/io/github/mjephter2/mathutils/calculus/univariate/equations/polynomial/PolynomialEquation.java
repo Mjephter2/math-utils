@@ -5,7 +5,6 @@ import io.github.mjephter2.mathutils.calculus.univariate.equations.EquationSolut
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.RealSet;
-import lombok.Getter;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -14,7 +13,6 @@ import java.util.stream.Stream;
 /**
  * Class representing a polynomial equation.
  */
-@Getter
 public class PolynomialEquation implements Equation {
 
     private final PolynomialFunction leftSide;
@@ -110,5 +108,17 @@ public class PolynomialEquation implements Equation {
                 .filter(term -> term.getExponent() == exponent)
                 .mapToDouble(PolynomialTerm::getCoefficient)
                 .sum();
+    }
+
+    public PolynomialFunction getLeftSide() {
+        return this.leftSide;
+    }
+
+    public PolynomialFunction getRightSide() {
+        return this.rightSide;
+    }
+
+    public int getDegree() {
+        return this.degree;
     }
 }

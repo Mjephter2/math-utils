@@ -11,8 +11,6 @@ import io.github.mjephter2.mathutils.calculus.univariate.inequalities.Inequality
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.PolynomialInequality;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
-import lombok.Builder;
-import lombok.Getter;
 
 import java.util.ArrayList;
 import java.util.LinkedList;
@@ -28,7 +26,6 @@ import java.util.logging.Logger;
  * An odd root is defined for every real body (∛(-8) = -2); an even root only where the body is
  * non-negative, and evaluates to NaN elsewhere.
  */
-@Getter
 public class RadicalFunction implements UnivariateFunction {
     private static final Logger logger = Logger.getLogger(RadicalFunction.class.getName());
 
@@ -41,7 +38,6 @@ public class RadicalFunction implements UnivariateFunction {
      * @param rootIndex the n of the nth root: a whole number, at least 2
      * @throws IllegalArgumentException when rootIndex is not a whole number of at least 2
      */
-    @Builder
     RadicalFunction(final String funcName, final String varName, final double rootIndex, final UnivariateFunction body) {
         validateRootIndex(rootIndex);
         this.funcName = funcName;
@@ -95,7 +91,6 @@ public class RadicalFunction implements UnivariateFunction {
     public FunctionType getFuncType() {
         return FunctionType.RADICAL;
     }
-
 
     /**
      * Where the root is defined. An odd root is defined wherever the body is. An even root needs
@@ -271,7 +266,6 @@ public class RadicalFunction implements UnivariateFunction {
                 this));
     }
 
-
     @Override
     public double limit(double value) {
         if (this.getDomain().contains(value)) {
@@ -359,5 +353,72 @@ public class RadicalFunction implements UnivariateFunction {
         }
         throw new UnsupportedOperationException("Minimum of an even root is only implemented for a polynomial body "
                 + "when the body is negative somewhere on the range: " + this.toString());
+    }
+
+    public static class RadicalFunctionBuilder {
+        private String funcName;
+        private String varName;
+        private double rootIndex;
+        private UnivariateFunction body;
+
+        RadicalFunctionBuilder() {
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public RadicalFunctionBuilder funcName(final String funcName) {
+            this.funcName = funcName;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public RadicalFunctionBuilder varName(final String varName) {
+            this.varName = varName;
+            return this;
+        }
+
+        /**
+         * @param rootIndex the n of the nth root: a whole number, at least 2
+         * @return {@code this}.
+         */
+        public RadicalFunctionBuilder rootIndex(final double rootIndex) {
+            this.rootIndex = rootIndex;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public RadicalFunctionBuilder body(final UnivariateFunction body) {
+            this.body = body;
+            return this;
+        }
+
+        public RadicalFunction build() {
+            return new RadicalFunction(this.funcName, this.varName, this.rootIndex, this.body);
+        }
+    }
+
+    public static RadicalFunctionBuilder builder() {
+        return new RadicalFunctionBuilder();
+    }
+
+    public String getFuncName() {
+        return this.funcName;
+    }
+
+    public String getVarName() {
+        return this.varName;
+    }
+
+    public double getRootIndex() {
+        return this.rootIndex;
+    }
+
+    public UnivariateFunction getBody() {
+        return this.body;
     }
 }

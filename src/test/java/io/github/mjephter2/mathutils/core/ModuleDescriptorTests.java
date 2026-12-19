@@ -77,18 +77,11 @@ class ModuleDescriptorTests {
     }
 
     @Test
-    void requiresOnlyJavaBaseJavaLoggingAndCompileTimeLombok() {
+    void requiresOnlyJavaBaseAndJavaLogging() {
         final Set<String> required = descriptor().requires().stream()
                 .map(ModuleDescriptor.Requires::name)
                 .collect(Collectors.toCollection(TreeSet::new));
-        assertEquals(Set.of("java.base", "java.logging", "lombok"), required);
-
-        final ModuleDescriptor.Requires lombok = descriptor().requires().stream()
-                .filter(requires -> requires.name().equals("lombok"))
-                .findFirst()
-                .orElseThrow();
-        assertTrue(lombok.modifiers().contains(ModuleDescriptor.Requires.Modifier.STATIC),
-                "Lombok is needed only at compile time");
+        assertEquals(Set.of("java.base", "java.logging"), required);
     }
 
     @Test

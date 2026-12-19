@@ -4,14 +4,12 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
-import lombok.Getter;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
 
-@Getter
 public class PolynomialInequality implements Inequality {
 
     private static final Logger LOGGER = Logger.getLogger(PolynomialInequality.class.getName());
@@ -111,5 +109,21 @@ public class PolynomialInequality implements Inequality {
             return low + 1;
         }
         return (low + high) / 2;
+    }
+
+    public PolynomialFunction getLeftSide() {
+        return this.leftSide;
+    }
+
+    public PolynomialFunction getRightSide() {
+        return this.rightSide;
+    }
+
+    public InequalityType getType() {
+        return this.type;
+    }
+
+    public int getDegree() {
+        return this.degree;
     }
 }

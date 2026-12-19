@@ -2,12 +2,10 @@ package io.github.mjephter2.mathutils.calculus.univariate.functions.radicals;
 
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 import io.github.mjephter2.mathutils.internal.SuperscriptUtil;
-import lombok.Getter;
 
 /**
  * Class implementing a Square Root function.
  */
-@Getter
 public class SquareRootFunction extends RadicalFunction {
 
     private static final String SQUARE_ROOT = "√";

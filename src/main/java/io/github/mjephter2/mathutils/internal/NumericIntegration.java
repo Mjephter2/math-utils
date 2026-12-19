@@ -1,7 +1,6 @@
 package io.github.mjephter2.mathutils.internal;
 
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
-import lombok.experimental.UtilityClass;
 
 import java.util.Objects;
 import java.util.function.DoubleUnaryOperator;
@@ -30,8 +29,7 @@ import java.util.function.DoubleUnaryOperator;
  *     (as happens around a jump discontinuity), its best estimate is kept.</li>
  * </ul>
  */
-@UtilityClass
-public class NumericIntegration {
+public final class NumericIntegration {
 
     /** Default absolute error tolerance. */
     public static final double DEFAULT_TOLERANCE = 1e-10;
@@ -165,5 +163,8 @@ public class NumericIntegration {
             throw new ArithmeticException("Integrand is not finite at x = " + x + " (value: " + y + ")");
         }
         return y;
+    }
+
+    private NumericIntegration() {
     }
 }

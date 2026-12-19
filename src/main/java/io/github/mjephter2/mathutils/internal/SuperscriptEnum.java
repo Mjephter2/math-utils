@@ -1,11 +1,8 @@
 package io.github.mjephter2.mathutils.internal;
 
-import lombok.Getter;
-
 /**
  * Enum for digit superscript characters
  */
-@Getter
 public enum SuperscriptEnum {
     ZERO("⁰"),
     ONE("¹"),
@@ -25,4 +22,7 @@ public enum SuperscriptEnum {
         this.superscript = superscript;
     }
 
+    public String getSuperscript() {
+        return this.superscript;
+    }
 }

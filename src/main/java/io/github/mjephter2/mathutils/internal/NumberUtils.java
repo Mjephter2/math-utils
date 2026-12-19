@@ -1,15 +1,13 @@
 package io.github.mjephter2.mathutils.internal;
 
-import lombok.NonNull;
-import lombok.experimental.UtilityClass;
 
 import java.util.Arrays;
+import java.util.Objects;
 
 /**
  * Utility class for number operations
  */
-@UtilityClass
-public class NumberUtils {
+public final class NumberUtils {
 
     /**
      * Rounds the given value to the given number of decimal places
@@ -30,7 +28,8 @@ public class NumberUtils {
      *                   -> must not contain 0
      * @return the lcd
      */
-    public static Double lcd(@NonNull final Double[] sortedNums) {
+    public static Double lcd(final Double[] sortedNums) {
+        Objects.requireNonNull(sortedNums, "sortedNums");
         for (double i = 2.0; i <= sortedNums[0]; i++) {
             double finalI = i;
             if (Arrays.stream(sortedNums).allMatch(num -> num % finalI == 0)) {
@@ -39,5 +38,8 @@ public class NumberUtils {
         }
 
         return 1.0;
+    }
+
+    private NumberUtils() {
     }
 }

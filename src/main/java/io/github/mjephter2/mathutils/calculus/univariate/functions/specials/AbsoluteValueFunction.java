@@ -10,8 +10,6 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.internal.NumericExtremes;
-import lombok.Builder;
-import lombok.Getter;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -19,14 +17,11 @@ import java.util.List;
 /**
  * Class implementing an Absolute Value function
  */
-@Getter
-@Builder
 public final class AbsoluteValueFunction implements UnivariateFunction {
 
     private final String varName;
     private final String funcName;
     private final UnivariateFunction innerFunction;
-
 
     @Override
     public String getFuncName() {
@@ -121,8 +116,6 @@ public final class AbsoluteValueFunction implements UnivariateFunction {
                 this));
     }
 
-
-
     @Override
     public String formula() {
         return "| " + this.innerFunction.formula() + " |";
@@ -192,5 +185,60 @@ public final class AbsoluteValueFunction implements UnivariateFunction {
     @Override
     public double getMinValue(final Range range) {
         return NumericExtremes.min(this, range);
+    }
+
+    AbsoluteValueFunction(final String varName, final String funcName, final UnivariateFunction innerFunction) {
+        this.varName = varName;
+        this.funcName = funcName;
+        this.innerFunction = innerFunction;
+    }
+
+    public static class AbsoluteValueFunctionBuilder {
+        private String varName;
+        private String funcName;
+        private UnivariateFunction innerFunction;
+
+        AbsoluteValueFunctionBuilder() {
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public AbsoluteValueFunctionBuilder varName(final String varName) {
+            this.varName = varName;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public AbsoluteValueFunctionBuilder funcName(final String funcName) {
+            this.funcName = funcName;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public AbsoluteValueFunctionBuilder innerFunction(final UnivariateFunction innerFunction) {
+            this.innerFunction = innerFunction;
+            return this;
+        }
+
+        public AbsoluteValueFunction build() {
+            return new AbsoluteValueFunction(this.varName, this.funcName, this.innerFunction);
+        }
+    }
+
+    public static AbsoluteValueFunctionBuilder builder() {
+        return new AbsoluteValueFunctionBuilder();
+    }
+
+    public String getVarName() {
+        return this.varName;
+    }
+
+    public UnivariateFunction getInnerFunction() {
+        return this.innerFunction;
     }
 }

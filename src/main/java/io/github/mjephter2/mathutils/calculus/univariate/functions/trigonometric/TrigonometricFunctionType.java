@@ -1,11 +1,8 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric;
 
-import lombok.Getter;
-
 /**
  * Represents the type of trigonometric function
  */
-@Getter
 public enum  TrigonometricFunctionType {
 
     COSINE("Cosine", "cos"),
@@ -35,5 +32,13 @@ public enum  TrigonometricFunctionType {
     /** The usual abbreviation of the type's name, such as "sin" for {@link #SINE}. */
     public static String toShortName(final TrigonometricFunctionType type) {
         return type.getShortName();
+    }
+
+    public String getName() {
+        return this.name;
+    }
+
+    public String getShortName() {
+        return this.shortName;
     }
 }

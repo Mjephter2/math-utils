@@ -1,11 +1,10 @@
 package io.github.mjephter2.mathutils.core;
 
-import lombok.NonNull;
-import lombok.experimental.UtilityClass;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Arithmetic on numbers written as strings of decimal digits, of any length:
@@ -33,8 +32,7 @@ import java.util.List;
  * instead of n². A decimal is held as a whole number and the count of digits after its point:
  * 12.50 is 1250 with two digits after the point.
  */
-@UtilityClass
-public class NumberStrings {
+public final class NumberStrings {
 
     /**
      * The value of one piece: each piece holds nine decimal digits, 0 to 999,999,999.
@@ -79,7 +77,9 @@ public class NumberStrings {
      * @return a + b
      * @throws NumberFormatException when a or b is not a decimal string
      */
-    public static String add(@NonNull final String a, @NonNull final String b) {
+    public static String add(final String a, final String b) {
+        Objects.requireNonNull(a, "a");
+        Objects.requireNonNull(b, "b");
         return Decimal.add(Decimal.read(a), Decimal.read(b)).toText();
     }
 
@@ -90,7 +90,9 @@ public class NumberStrings {
      * @return a − b
      * @throws NumberFormatException when a or b is not a decimal string
      */
-    public static String subtract(@NonNull final String a, @NonNull final String b) {
+    public static String subtract(final String a, final String b) {
+        Objects.requireNonNull(a, "a");
+        Objects.requireNonNull(b, "b");
         return Decimal.add(Decimal.read(a), Decimal.read(b).negate()).toText();
     }
 
@@ -101,7 +103,9 @@ public class NumberStrings {
      * @return a · b
      * @throws NumberFormatException when a or b is not a decimal string
      */
-    public static String multiply(@NonNull final String a, @NonNull final String b) {
+    public static String multiply(final String a, final String b) {
+        Objects.requireNonNull(a, "a");
+        Objects.requireNonNull(b, "b");
         final Decimal x = Decimal.read(a);
         final Decimal y = Decimal.read(b);
         final Whole product = Whole.of(x.value.negative != y.value.negative,
@@ -118,7 +122,9 @@ public class NumberStrings {
      * @throws NumberFormatException when a or b is not a whole number string
      * @throws ArithmeticException when b is zero
      */
-    public static String divide(@NonNull final String a, @NonNull final String b) {
+    public static String divide(final String a, final String b) {
+        Objects.requireNonNull(a, "a");
+        Objects.requireNonNull(b, "b");
         final Whole x = Whole.read(a);
         final Whole y = Whole.read(b);
         return Whole.of(x.negative != y.negative, divideAndRemainder(x.pieces, y.pieces)[0]).toText();
@@ -136,7 +142,9 @@ public class NumberStrings {
      * @throws NumberFormatException when a or b is not a decimal string
      * @throws ArithmeticException when b is zero or decimalPlaces is negative
      */
-    public static String divide(@NonNull final String a, @NonNull final String b, final int decimalPlaces) {
+    public static String divide(final String a, final String b, final int decimalPlaces) {
+        Objects.requireNonNull(a, "a");
+        Objects.requireNonNull(b, "b");
         final Decimal x = Decimal.read(a);
         final Decimal y = Decimal.read(b);
         if (decimalPlaces < 0) {
@@ -164,7 +172,9 @@ public class NumberStrings {
      * @throws NumberFormatException when a or b is not a whole number string
      * @throws ArithmeticException when b is zero
      */
-    public static String remainder(@NonNull final String a, @NonNull final String b) {
+    public static String remainder(final String a, final String b) {
+        Objects.requireNonNull(a, "a");
+        Objects.requireNonNull(b, "b");
         return remainder(Whole.read(a), Whole.read(b)).toText();
     }
 
@@ -176,7 +186,9 @@ public class NumberStrings {
      * @throws NumberFormatException when a or m is not a whole number string
      * @throws ArithmeticException when m is zero or negative
      */
-    public static String mod(@NonNull final String a, @NonNull final String m) {
+    public static String mod(final String a, final String m) {
+        Objects.requireNonNull(a, "a");
+        Objects.requireNonNull(m, "m");
         final Whole x = Whole.read(a);
         final Whole modulus = Whole.read(m);
         if (modulus.negative || modulus.pieces.length == 0) {
@@ -195,7 +207,8 @@ public class NumberStrings {
      * @throws NumberFormatException when base is not a decimal string
      * @throws ArithmeticException when exponent is negative
      */
-    public static String pow(@NonNull final String base, final int exponent) {
+    public static String pow(final String base, final int exponent) {
+        Objects.requireNonNull(base, "base");
         final Decimal d = Decimal.read(base);
         final Whole x = d.value;
         if (exponent < 0) {
@@ -220,7 +233,8 @@ public class NumberStrings {
      * @return |a|
      * @throws NumberFormatException when a is not a decimal string
      */
-    public static String abs(@NonNull final String a) {
+    public static String abs(final String a) {
+        Objects.requireNonNull(a, "a");
         final Decimal d = Decimal.read(a);
         return new Decimal(Whole.of(false, d.value.pieces), d.scale).toText();
     }
@@ -231,7 +245,8 @@ public class NumberStrings {
      * @return −a
      * @throws NumberFormatException when a is not a decimal string
      */
-    public static String negate(@NonNull final String a) {
+    public static String negate(final String a) {
+        Objects.requireNonNull(a, "a");
         return Decimal.read(a).negate().toText();
     }
 
@@ -244,7 +259,9 @@ public class NumberStrings {
      *     greater than b
      * @throws NumberFormatException when a or b is not a decimal string
      */
-    public static int compare(@NonNull final String a, @NonNull final String b) {
+    public static int compare(final String a, final String b) {
+        Objects.requireNonNull(a, "a");
+        Objects.requireNonNull(b, "b");
         final Decimal p = Decimal.read(a);
         final Decimal q = Decimal.read(b);
         final int scale = Math.max(p.scale, q.scale);
@@ -265,7 +282,8 @@ public class NumberStrings {
      * @return their gcd
      * @throws NumberFormatException when a number is not a whole number string
      */
-    public static String gcd(@NonNull final String... numbers) {
+    public static String gcd(final String... numbers) {
+        Objects.requireNonNull(numbers, "numbers");
         int[] result = ZERO;
         for (final String number : numbers) {
             result = gcdOfSizes(result, Whole.read(number).pieces);
@@ -282,7 +300,8 @@ public class NumberStrings {
      * @return their lcm
      * @throws NumberFormatException when a number is not a whole number string
      */
-    public static String lcm(@NonNull final String... numbers) {
+    public static String lcm(final String... numbers) {
+        Objects.requireNonNull(numbers, "numbers");
         int[] result = {1};
         for (final String number : numbers) {
             final int[] value = Whole.read(number).pieces;
@@ -308,7 +327,8 @@ public class NumberStrings {
      * @return true when n is prime (above about 3.3 · 10²⁴: when n passes Baillie–PSW)
      * @throws NumberFormatException when n is not a whole number string
      */
-    public static boolean isPrime(@NonNull final String n) {
+    public static boolean isPrime(final String n) {
+        Objects.requireNonNull(n, "n");
         final Whole number = Whole.read(n);
         if (number.negative) {
             return false;
@@ -349,7 +369,8 @@ public class NumberStrings {
      *     the fraction and no point when the value is whole
      * @throws NumberFormatException when a is not a decimal string
      */
-    public static String normalize(@NonNull final String a) {
+    public static String normalize(final String a) {
+        Objects.requireNonNull(a, "a");
         return Decimal.read(a).toText();
     }
 
@@ -583,7 +604,8 @@ public class NumberStrings {
      * @param a -> the string to check
      * @return true when the string can be used with every method
      */
-    public static boolean isWholeNumber(@NonNull final String a) {
+    public static boolean isWholeNumber(final String a) {
+        Objects.requireNonNull(a, "a");
         return isDigits(a, signLength(a), a.length());
     }
 
@@ -593,7 +615,8 @@ public class NumberStrings {
      * @param a -> the string to check
      * @return true when the string can be used with the methods that take decimals
      */
-    public static boolean isDecimal(@NonNull final String a) {
+    public static boolean isDecimal(final String a) {
+        Objects.requireNonNull(a, "a");
         final int point = a.indexOf('.');
         if (point < 0) {
             return isWholeNumber(a);
@@ -1016,5 +1039,8 @@ public class NumberStrings {
             length--;
         }
         return length == pieces.length ? pieces : Arrays.copyOf(pieces, length);
+    }
+
+    private NumberStrings() {
     }
 }

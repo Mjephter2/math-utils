@@ -1,6 +1,5 @@
 package io.github.mjephter2.mathutils.core;
 
-import lombok.Getter;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,7 +10,6 @@ import java.util.Objects;
  * Bounds are never null or NaN, the lower bound is never above the upper bound, an infinite bound
  * is never included, and a range always holds at least one value.
  */
-@Getter
 public final class Range implements Comparable<Range> {
 
     /**
@@ -483,5 +481,33 @@ public final class Range implements Comparable<Range> {
     @Override
     public int hashCode() {
         return Objects.hash(this.lowerBound + 0.0, this.includeLowerBound, this.upperBound + 0.0, this.includeUpperBound);
+    }
+
+    /**
+     * The lower bound of the range
+     */
+    public double getLowerBound() {
+        return this.lowerBound;
+    }
+
+    /**
+     * Whether the lower bound is included in the range
+     */
+    public boolean isIncludeLowerBound() {
+        return this.includeLowerBound;
+    }
+
+    /**
+     * The upper bound of the range
+     */
+    public double getUpperBound() {
+        return this.upperBound;
+    }
+
+    /**
+     * Whether the upper bound is included in the range
+     */
+    public boolean isIncludeUpperBound() {
+        return this.includeUpperBound;
     }
 }

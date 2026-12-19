@@ -1,16 +1,12 @@
 package io.github.mjephter2.mathutils.core;
 
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.NonNull;
+import java.util.Objects;
 
-@EqualsAndHashCode
-@Getter
 public class Variable implements Comparable<Variable> {
-    @NonNull
     private final String name;
 
-    public Variable(@NonNull final String varName) {
+    public Variable(final String varName) {
+        Objects.requireNonNull(varName, "varName");
         this.name = varName;
     }
 
@@ -21,5 +17,19 @@ public class Variable implements Comparable<Variable> {
     @Override
     public int compareTo(Variable o) {
         return this.name.compareTo(o.name);
+    }
+
+    @Override
+    public boolean equals(final Object o) {
+        return o instanceof Variable other && this.name.equals(other.name);
+    }
+
+    @Override
+    public int hashCode() {
+        return this.name.hashCode();
+    }
+
+    public String getName() {
+        return this.name;
     }
 }

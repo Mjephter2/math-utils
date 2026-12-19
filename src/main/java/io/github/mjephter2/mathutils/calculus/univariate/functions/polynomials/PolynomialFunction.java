@@ -6,8 +6,6 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFun
 import io.github.mjephter2.mathutils.core.NumberTheory;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
-import lombok.Getter;
-import lombok.NonNull;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -31,14 +29,12 @@ import static io.github.mjephter2.mathutils.internal.StringUtils.trimTrailingLea
  * A PolynomialFunction never changes once built: operations such as add, subtract and
  * multiplyBy return a new polynomial.
  */
-@Getter
 public class PolynomialFunction implements UnivariateFunction {
 
     /**
      * The Terms of the polynomial expression: one per exponent, none with a zero coefficient,
      * highest exponent first. The list cannot be changed, and neither can the terms in it.
      */
-    @NonNull
     private final List<PolynomialTerm> terms;
 
     /**
@@ -50,7 +46,6 @@ public class PolynomialFunction implements UnivariateFunction {
     /**
      * independent variable name.
      */
-    @NonNull
     private final String varName;
 
     /**
@@ -84,7 +79,10 @@ public class PolynomialFunction implements UnivariateFunction {
      * @param funcName -> name of the polynomial function
      * @param varName -> name of the independent variable
      */
-    public PolynomialFunction(final @NonNull List<PolynomialTerm> pTerms, final @NonNull String funcName, final @NonNull String varName) {
+    public PolynomialFunction(final List<PolynomialTerm> pTerms, final String funcName, final String varName) {
+        Objects.requireNonNull(pTerms, "pTerms");
+        Objects.requireNonNull(funcName, "funcName");
+        Objects.requireNonNull(varName, "varName");
         validate(pTerms, varName);
 
         this.terms = normalized(pTerms, varName);
@@ -598,7 +596,6 @@ public class PolynomialFunction implements UnivariateFunction {
         return result;
     }
 
-
     /**
      * Raise the current Polynomial to the given power.
      * @param p : power to raise the current Polynomial to
@@ -737,7 +734,6 @@ public class PolynomialFunction implements UnivariateFunction {
             }
         } }, this.funcName + "'", this.varName);
     }
-
 
     /**
      * Computes the derivative of the current Polynomial.
@@ -894,5 +890,34 @@ public class PolynomialFunction implements UnivariateFunction {
         }
 
         return new int[]{numberOfPositiveRoots, numberOfNegativeRoots};
+    }
+
+    /**
+     * String representing the name of the polynomial function.
+     * i.e. the 'f' in 'f(x)' or the 'h' in 'h(x)'
+     */
+    public String getFuncName() {
+        return this.funcName;
+    }
+
+    /**
+     * independent variable name.
+     */
+    public String getVarName() {
+        return this.varName;
+    }
+
+    /**
+     * degree of the polynomial expression.
+     */
+    public int getDegree() {
+        return this.degree;
+    }
+
+    /**
+     * type of the polynomial function
+     */
+    public PolynomialFunctionType getType() {
+        return this.type;
     }
 }

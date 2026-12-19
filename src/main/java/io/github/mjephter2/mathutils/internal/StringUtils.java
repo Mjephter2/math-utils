@@ -1,11 +1,8 @@
 package io.github.mjephter2.mathutils.internal;
 
-import lombok.experimental.UtilityClass;
-
 /**
  * This class contains utility methods for String manipulation.
  */
-@UtilityClass
 public final class StringUtils {
 
     /**
@@ -42,5 +39,8 @@ public final class StringUtils {
         }
 
         return strBldr.toString();
+    }
+
+    private StringUtils() {
     }
 }
