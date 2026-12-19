@@ -1,0 +1,175 @@
+package io.github.mjephter2.mathutils.calculus.multivariate;
+
+import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
+import io.github.mjephter2.mathutils.core.Variable;
+import io.github.mjephter2.mathutils.internal.NumericIntegration;
+import io.github.mjephter2.mathutils.linalg.Vector;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+/**
+ * Numeric (approximate) integrals of functions of several variables over boxes, such as the
+ * double integral of x·y over [0, 1] × [0, 2].
+ *
+ * <p>The integral is iterated: the first variable is integrated outermost and the last innermost,
+ * each with adaptive Simpson's rule (as for the numeric integrals of functions of one variable).
+ * For smooth functions the result is accurate to about the tolerance times the size of the box in
+ * the outer variables. Each one-variable integral takes at least 33 samples, so the work grows
+ * as a power of the number of variables: double and triple integrals are quick, while four or
+ * more variables can take seconds. Functions that change fast or take large values need more
+ * samples to reach an absolute tolerance; a larger tolerance makes those quicker. As with one
+ * variable:
+ * <ul>
+ *   <li>equal bounds for a variable give 0, and reversed bounds give the negated integral;</li>
+ *   <li>bounds must be finite: improper integrals are not supported;</li>
+ *   <li>a function that is NaN (not a number) or infinite at a sample point throws an
+ *   {@link ArithmeticException}, since the integral cannot be trusted there.</li>
+ * </ul>
+ *
+ * <p>Every integral here is numeric, and each one is logged through {@code java.util.logging}
+ * under the logger name {@link #LOGGER_NAME}: once at INFO per function class, and at FINE on
+ * every call, as for the numeric fallbacks of functions of one variable.
+ */
+public final class MultivariateIntegrals {
+
+    /** The tolerance used when none is given. */
+    public static final double DEFAULT_TOLERANCE = 1e-8;
+
+    /** Name of the logger used for the messages about numeric integrals. */
+    public static final String LOGGER_NAME = MultivariateIntegrals.class.getName();
+
+    private static final Logger LOGGER = Logger.getLogger(LOGGER_NAME);
+
+    /** Function classes that have already had their one-time INFO message. */
+    private static final Set<String> ANNOUNCED = ConcurrentHashMap.newKeySet();
+
+    private MultivariateIntegrals() {
+    }
+
+    /**
+     * The double integral of the function over [x0, x1] × [y0, y1], with x integrated outermost,
+     * to the default tolerance.
+     * @throws NullPointerException when the function or a variable is null
+     * @throws IllegalArgumentException when x and y are the same variable, the function has a
+     * variable other than x and y, or a bound is not finite
+     * @throws ArithmeticException when the function is not finite at a sample point
+     */
+    public static double doubleIntegral(final MultivariateFunction function,
+                                        final Variable x, final double x0, final double x1,
+                                        final Variable y, final double y0, final double y1) {
+        return integrate(function, List.of(x, y), Vector.of(x0, y0), Vector.of(x1, y1));
+    }
+
+    /**
+     * The triple integral of the function over [x0, x1] × [y0, y1] × [z0, z1], with x integrated
+     * outermost and z innermost, to the default tolerance.
+     * @throws NullPointerException when the function or a variable is null
+     * @throws IllegalArgumentException when two of the variables are the same, the function has a
+     * variable other than x, y and z, or a bound is not finite
+     * @throws ArithmeticException when the function is not finite at a sample point
+     */
+    public static double tripleIntegral(final MultivariateFunction function,
+                                        final Variable x, final double x0, final double x1,
+                                        final Variable y, final double y0, final double y1,
+                                        final Variable z, final double z0, final double z1) {
+        return integrate(function, List.of(x, y, z), Vector.of(x0, y0, z0), Vector.of(x1, y1, z1));
+    }
+
+    /**
+     * The integral of the function over the box where each variable runs from its lower bound to
+     * its upper bound, to the default tolerance.
+     * @see #integrate(MultivariateFunction, List, Vector, Vector, double)
+     */
+    public static double integrate(final MultivariateFunction function, final List<Variable> variables,
+                                   final Vector lower, final Vector upper) {
+        return integrate(function, variables, lower, upper, DEFAULT_TOLERANCE);
+    }
+
+    /**
+     * The integral of the function over the box where each variable runs from its lower bound to
+     * its upper bound. The first variable is integrated outermost. A listed variable the function
+     * does not have is allowed, and multiplies the result by the length of its interval.
+     * @param variables the variables to integrate over, outermost first
+     * @param lower the lower bound of each variable, in the order of the variables
+     * @param upper the upper bound of each variable, in the order of the variables
+     * @param tolerance the target absolute error of each one-variable integral; finite and above 0
+     * @throws NullPointerException when an argument or a variable is null
+     * @throws IllegalArgumentException when there are no variables, a variable is listed twice,
+     * the function has a variable that is not listed, a bound vector has a different number of
+     * entries than there are variables, an interval is too wide to represent, or the tolerance is
+     * not a finite number above 0
+     * @throws ArithmeticException when the function is not finite at a sample point
+     */
+    public static double integrate(final MultivariateFunction function, final List<Variable> variables,
+                                   final Vector lower, final Vector upper, final double tolerance) {
+        Objects.requireNonNull(function, "function");
+        Objects.requireNonNull(variables, "variables");
+        Objects.requireNonNull(lower, "lower");
+        Objects.requireNonNull(upper, "upper");
+        if (variables.isEmpty()) {
+            throw new IllegalArgumentException("At least one variable is needed");
+        }
+        final Set<Variable> seen = new HashSet<>();
+        for (final Variable variable : variables) {
+            Objects.requireNonNull(variable, "variable");
+            if (!seen.add(variable)) {
+                throw new IllegalArgumentException("The variable " + variable.getName() + " is listed twice");
+            }
+        }
+        for (final Variable variable : function.getVariables()) {
+            if (!seen.contains(variable)) {
+                throw new IllegalArgumentException(function.getFuncName() + " depends on " + variable.getName()
+                        + ", which is not integrated over");
+            }
+        }
+        if (lower.dimension() != variables.size() || upper.dimension() != variables.size()) {
+            throw new IllegalArgumentException("Each bound needs one entry per variable (" + variables.size() + ")");
+        }
+        if (!Double.isFinite(tolerance) || tolerance <= 0) {
+            throw new IllegalArgumentException("Tolerance must be a finite positive number, got " + tolerance);
+        }
+        log(function, variables, lower, upper);
+        return integrate(function, variables, lower, upper, tolerance, 0, new HashMap<>());
+    }
+
+    private static double integrate(final MultivariateFunction function, final List<Variable> variables,
+                                    final Vector lower, final Vector upper, final double tolerance,
+                                    final int level, final Map<Variable, Double> values) {
+        if (level == variables.size()) {
+            return function.evaluate(values);
+        }
+        final Variable variable = variables.get(level);
+        return NumericIntegration.integrate(value -> {
+            values.put(variable, value);
+            return integrate(function, variables, lower, upper, tolerance, level + 1, values);
+        }, lower.get(level), upper.get(level), tolerance, NumericIntegration.DEFAULT_MAX_DEPTH);
+    }
+
+    private static void log(final MultivariateFunction function, final List<Variable> variables,
+                            final Vector lower, final Vector upper) {
+        final Class<?> type = function.getClass();
+        if (ANNOUNCED.add(type.getName())) {
+            LOGGER.log(Level.INFO,
+                    "Integrals of {0} over a box are numeric (iterated adaptive Simpson''s rule). "
+                            + "This message is shown once per function type.",
+                    type.getSimpleName());
+        }
+        if (LOGGER.isLoggable(Level.FINE)) {
+            LOGGER.log(Level.FINE, "Numeric integral of {0} over {1} from {2} to {3}",
+                    new Object[] {function.getFuncName(), variables.stream().map(Variable::getName).toList(), lower, upper});
+        }
+    }
+
+    /** Forgets which classes were announced. For tests only. */
+    static void reset() {
+        ANNOUNCED.clear();
+    }
+}
