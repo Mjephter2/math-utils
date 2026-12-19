@@ -4,8 +4,6 @@ import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.Variable;
-import lombok.Getter;
-import lombok.NonNull;
 
 import java.util.List;
 import java.util.Map;
@@ -15,11 +13,10 @@ import java.util.Set;
  * Base class of the multivariate function types (constants and polynomials of several
  * variables), with the arithmetic they share.
  */
-@Getter
 public abstract class AbstractMultivariateFunction implements MultivariateFunction {
-    @NonNull private final String funcName;
-    @NonNull private final Set<Variable> variables;
-    @NonNull private final FunctionType functionType;
+    private final String funcName;
+    private final Set<Variable> variables;
+    private final FunctionType functionType;
     private final boolean indefiniteIntegral;
 
     protected AbstractMultivariateFunction(
@@ -72,4 +69,20 @@ public abstract class AbstractMultivariateFunction implements MultivariateFuncti
     public abstract AbstractMultivariateFunction multiply(AbstractMultivariateFunction other);
 
     public abstract AbstractMultivariateFunction divide(AbstractMultivariateFunction other);
+
+    public String getFuncName() {
+        return this.funcName;
+    }
+
+    public Set<Variable> getVariables() {
+        return this.variables;
+    }
+
+    public FunctionType getFunctionType() {
+        return this.functionType;
+    }
+
+    public boolean isIndefiniteIntegral() {
+        return this.indefiniteIntegral;
+    }
 }

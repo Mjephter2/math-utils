@@ -1,11 +1,8 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions;
 
-import lombok.Getter;
-
 /**
  * Represents the type of mathematical function
  */
-@Getter
 public enum FunctionType {
 
     CONSTANT("Constant"),
@@ -33,5 +30,9 @@ public enum FunctionType {
             }
         }
         return FunctionType.OTHER;
+    }
+
+    public String getName() {
+        return this.name;
     }
 }

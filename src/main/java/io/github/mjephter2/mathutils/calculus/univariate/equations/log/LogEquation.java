@@ -11,8 +11,6 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.L
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.InequalityType;
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.PolynomialInequality;
-import lombok.Builder;
-import lombok.Getter;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -33,8 +31,6 @@ import java.util.Optional;
  * p &gt; 0, as in {@link GeneralEquation}.
  * </p>
  */
-@Getter
-@Builder
 public class LogEquation implements Equation {
 
     private final LogFunction leftSide;
@@ -110,5 +106,50 @@ public class LogEquation implements Equation {
         }
         throw new UnsupportedOperationException("LogEquation only solves logarithms of polynomials, constants and their"
                 + " products, not of " + function.getClass().getSimpleName());
+    }
+
+    LogEquation(final LogFunction leftSide, final UnivariateFunction rightSide) {
+        this.leftSide = leftSide;
+        this.rightSide = rightSide;
+    }
+
+    public static class LogEquationBuilder {
+        private LogFunction leftSide;
+        private UnivariateFunction rightSide;
+
+        LogEquationBuilder() {
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public LogEquationBuilder leftSide(final LogFunction leftSide) {
+            this.leftSide = leftSide;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public LogEquationBuilder rightSide(final UnivariateFunction rightSide) {
+            this.rightSide = rightSide;
+            return this;
+        }
+
+        public LogEquation build() {
+            return new LogEquation(this.leftSide, this.rightSide);
+        }
+    }
+
+    public static LogEquationBuilder builder() {
+        return new LogEquationBuilder();
+    }
+
+    public LogFunction getLeftSide() {
+        return this.leftSide;
+    }
+
+    public UnivariateFunction getRightSide() {
+        return this.rightSide;
     }
 }

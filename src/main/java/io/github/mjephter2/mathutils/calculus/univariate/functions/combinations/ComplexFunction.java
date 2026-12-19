@@ -6,8 +6,6 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.internal.NumericExtremes;
-import lombok.Builder;
-import lombok.Getter;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -19,7 +17,6 @@ import java.util.stream.Collectors;
  * By Complex function we mean a function that is the sum of several functions.
  * It never changes once built.
  */
-@Getter
 public class ComplexFunction implements UnivariateFunction {
 
     private final String funcName;
@@ -33,7 +30,6 @@ public class ComplexFunction implements UnivariateFunction {
      * @param functions the terms of the sum; they are copied into a list that cannot be changed,
      * so changing the given list later leaves this function alone (null means no terms)
      */
-    @Builder
     public ComplexFunction(final String funcName, final String varName, final List<CompositeFunction> functions) {
         this.funcName = funcName;
         this.varName = varName;
@@ -227,5 +223,57 @@ public class ComplexFunction implements UnivariateFunction {
     @Override
     public double getMinValue(final Range range) {
         return NumericExtremes.min(this, range);
+    }
+
+    public static class ComplexFunctionBuilder {
+        private String funcName;
+        private String varName;
+        private List<CompositeFunction> functions;
+
+        ComplexFunctionBuilder() {
+        }
+
+        /**
+         * @param funcName the function's name
+         * @return {@code this}.
+         */
+        public ComplexFunctionBuilder funcName(final String funcName) {
+            this.funcName = funcName;
+            return this;
+        }
+
+        /**
+         * @param varName the variable's name
+         * @return {@code this}.
+         */
+        public ComplexFunctionBuilder varName(final String varName) {
+            this.varName = varName;
+            return this;
+        }
+
+        /**
+         * @param functions the terms of the sum; they are copied into a list that cannot be changed,
+         * so changing the given list later leaves this function alone (null means no terms)
+         * @return {@code this}.
+         */
+        public ComplexFunctionBuilder functions(final List<CompositeFunction> functions) {
+            this.functions = functions;
+            return this;
+        }
+
+        public ComplexFunction build() {
+            return new ComplexFunction(this.funcName, this.varName, this.functions);
+        }
+    }
+
+    public static ComplexFunctionBuilder builder() {
+        return new ComplexFunctionBuilder();
+    }
+
+    /**
+     * The terms of the sum, in a list that cannot be changed.
+     */
+    public List<CompositeFunction> getFunctions() {
+        return this.functions;
     }
 }

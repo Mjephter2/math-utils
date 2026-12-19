@@ -8,7 +8,6 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.Variable;
-import lombok.NonNull;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -18,6 +17,7 @@ import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Stream;
@@ -52,8 +52,9 @@ public final class MultivariatePolynomial extends AbstractMultivariateFunction {
             final String funcName,
             final List<Variable> variableList,
             final boolean indefiniteIntegral,
-            @NonNull final List<MultivariatePolynomialTerm> terms) {
+            final List<MultivariatePolynomialTerm> terms) {
         super(funcName, variableList, FunctionType.POLYNOMIAL, indefiniteIntegral);
+        Objects.requireNonNull(terms, "terms");
         this.terms = combineLikeTerms(terms);
     }
 

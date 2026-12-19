@@ -8,8 +8,6 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.InequalityType;
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.PolynomialInequality;
-import lombok.Builder;
-import lombok.Getter;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -30,8 +28,6 @@ import java.util.Optional;
  * equation holds, as in {@link GeneralEquation}.
  * </p>
  */
-@Builder
-@Getter
 public class SquareRootEquation implements Equation {
 
     private static final double TOLERANCE = 1e-9;
@@ -103,5 +99,50 @@ public class SquareRootEquation implements Equation {
         }
         throw new UnsupportedOperationException("Square root equations are only solved for polynomials, constants and"
                 + " their products and square roots, not " + function.getClass().getSimpleName());
+    }
+
+    SquareRootEquation(final SquareRootFunction leftSide, final UnivariateFunction rightSide) {
+        this.leftSide = leftSide;
+        this.rightSide = rightSide;
+    }
+
+    public static class SquareRootEquationBuilder {
+        private SquareRootFunction leftSide;
+        private UnivariateFunction rightSide;
+
+        SquareRootEquationBuilder() {
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public SquareRootEquationBuilder leftSide(final SquareRootFunction leftSide) {
+            this.leftSide = leftSide;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public SquareRootEquationBuilder rightSide(final UnivariateFunction rightSide) {
+            this.rightSide = rightSide;
+            return this;
+        }
+
+        public SquareRootEquation build() {
+            return new SquareRootEquation(this.leftSide, this.rightSide);
+        }
+    }
+
+    public static SquareRootEquationBuilder builder() {
+        return new SquareRootEquationBuilder();
+    }
+
+    public SquareRootFunction getLeftSide() {
+        return this.leftSide;
+    }
+
+    public UnivariateFunction getRightSide() {
+        return this.rightSide;
     }
 }

@@ -10,8 +10,6 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
-import lombok.Builder;
-import lombok.Getter;
 
 import java.util.ArrayList;
 import java.util.LinkedList;
@@ -27,8 +25,6 @@ import static io.github.mjephter2.mathutils.calculus.univariate.functions.trigon
 /**
  * Represents a trigonometric function
  */
-@Builder
-@Getter
 public class TrigonometricFunction implements UnivariateFunction {
 
     /** π/2, the spacing of the angles where sin and cos are 0 or ±1. */
@@ -409,8 +405,6 @@ public class TrigonometricFunction implements UnivariateFunction {
                 .build();
     }
 
-
-
     @Override
     public String formula() {
         return TrigonometricFunctionType.toShortName(trigonometricFunctionType) + "(" + innerFunction.formula() + ")";
@@ -524,5 +518,78 @@ public class TrigonometricFunction implements UnivariateFunction {
             throw new ArithmeticException(this.toString() + " takes no value there");
         }
         return RealSet.of(values).infimum();
+    }
+
+    TrigonometricFunction(final String funcName, final String varName, final TrigonometricFunctionType trigonometricFunctionType, final UnivariateFunction innerFunction) {
+        this.funcName = funcName;
+        this.varName = varName;
+        this.trigonometricFunctionType = trigonometricFunctionType;
+        this.innerFunction = innerFunction;
+    }
+
+    public static class TrigonometricFunctionBuilder {
+        private String funcName;
+        private String varName;
+        private TrigonometricFunctionType trigonometricFunctionType;
+        private UnivariateFunction innerFunction;
+
+        TrigonometricFunctionBuilder() {
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public TrigonometricFunctionBuilder funcName(final String funcName) {
+            this.funcName = funcName;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public TrigonometricFunctionBuilder varName(final String varName) {
+            this.varName = varName;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public TrigonometricFunctionBuilder trigonometricFunctionType(final TrigonometricFunctionType trigonometricFunctionType) {
+            this.trigonometricFunctionType = trigonometricFunctionType;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public TrigonometricFunctionBuilder innerFunction(final UnivariateFunction innerFunction) {
+            this.innerFunction = innerFunction;
+            return this;
+        }
+
+        public TrigonometricFunction build() {
+            return new TrigonometricFunction(this.funcName, this.varName, this.trigonometricFunctionType, this.innerFunction);
+        }
+    }
+
+    public static TrigonometricFunctionBuilder builder() {
+        return new TrigonometricFunctionBuilder();
+    }
+
+    public String getFuncName() {
+        return this.funcName;
+    }
+
+    public String getVarName() {
+        return this.varName;
+    }
+
+    public TrigonometricFunctionType getTrigonometricFunctionType() {
+        return this.trigonometricFunctionType;
+    }
+
+    public UnivariateFunction getInnerFunction() {
+        return this.innerFunction;
     }
 }

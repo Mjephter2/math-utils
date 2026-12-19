@@ -17,6 +17,7 @@ import java.util.function.DoubleUnaryOperator;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
@@ -100,6 +101,12 @@ public class ArcTangentFunctionTests {
         @Test
         void defaultFunctionIsArctanX() {
             assertValues(DefaultFunctions.arcTangent(), POINTS, Math::atan);
+        }
+
+        @Test
+        void exposesTheInnerFunction() {
+            final PolynomialFunction inner = polynomial(2, 1);
+            assertSame(inner, arctan(inner).getInnerFunction());
         }
 
         @Test

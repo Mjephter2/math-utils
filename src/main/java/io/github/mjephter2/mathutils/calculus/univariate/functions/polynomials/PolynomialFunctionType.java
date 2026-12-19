@@ -1,11 +1,8 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials;
 
-import lombok.Getter;
-
 /**
  * Enum of different types of Polynomial functions
  */
-@Getter
 public enum PolynomialFunctionType {
 
     LINEAR("Linear"),
@@ -14,7 +11,6 @@ public enum PolynomialFunctionType {
     HIGHER_DEGREES("Higher Degrees");
 
     private final String name;
-
 
     PolynomialFunctionType(String name) {
         this.name = name;
@@ -27,5 +23,9 @@ public enum PolynomialFunctionType {
             }
         }
         throw  new IllegalArgumentException("No such PolynomialFunction types found!");
+    }
+
+    public String getName() {
+        return this.name;
     }
 }

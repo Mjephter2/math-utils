@@ -5,15 +5,12 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
-import lombok.Getter;
 
 import java.util.logging.Logger;
-
 
 /**
  * Class representing an inequality
  */
-@Getter
 public class LinearInequality implements Inequality {
 
     private static final Logger LOGGER = Logger.getLogger(LinearInequality.class.getName());
@@ -97,5 +94,17 @@ public class LinearInequality implements Inequality {
 
     public String toString() {
         return this.leftSide.formula() + " " +  this.type.getSymbol() + " " + this.rightSide.formula();
+    }
+
+    public InequalityType getType() {
+        return this.type;
+    }
+
+    public PolynomialFunction getLeftSide() {
+        return this.leftSide;
+    }
+
+    public PolynomialFunction getRightSide() {
+        return this.rightSide;
     }
 }

@@ -10,13 +10,12 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.internal.NumericExtremes;
-import lombok.Getter;
-import lombok.NonNull;
 
 import java.util.Comparator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -25,7 +24,6 @@ import java.util.stream.Collectors;
  * it applies. The same function may appear in several pieces, on different ranges.
  * It never changes once built.
  */
-@Getter
 public class PieceWiseFunction implements UnivariateFunction {
 
     /**
@@ -33,7 +31,11 @@ public class PieceWiseFunction implements UnivariateFunction {
      * @param function the function used on the range
      * @param range where the function applies
      */
-    public record Piece(@NonNull UnivariateFunction function, @NonNull Range range) {
+    public record Piece(UnivariateFunction function, Range range) {
+        public Piece {
+            Objects.requireNonNull(function, "function");
+            Objects.requireNonNull(range, "range");
+        }
     }
 
     final private String funcName;
@@ -79,7 +81,6 @@ public class PieceWiseFunction implements UnivariateFunction {
             throw new IllegalArgumentException("Overlapping Domains found!");
         }
     }
-
 
     @Override
     public FunctionType getFuncType() {
@@ -269,8 +270,6 @@ public class PieceWiseFunction implements UnivariateFunction {
                 .build();
     }
 
-
-
     @Override
     public String formula() {
         return this.pieces.stream()
@@ -337,5 +336,12 @@ public class PieceWiseFunction implements UnivariateFunction {
     @Override
     public double getMinValue(final Range range) {
         return NumericExtremes.min(this, range);
+    }
+
+    /**
+     * Each piece and where it applies, in the given order, in a list that cannot be changed.
+     */
+    public List<Piece> getPieces() {
+        return this.pieces;
     }
 }

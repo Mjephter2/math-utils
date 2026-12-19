@@ -1,7 +1,5 @@
 package io.github.mjephter2.mathutils.core;
 
-import lombok.NonNull;
-import lombok.experimental.UtilityClass;
 
 import java.math.BigInteger;
 import java.util.ArrayList;
@@ -9,13 +7,13 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Number theory: greatest common divisor and least common multiple of whole numbers held as
  * doubles, and primes of longs.
  */
-@UtilityClass
-public class NumberTheory {
+public final class NumberTheory {
 
     /**
      * 2⁵³, the limit for exact whole numbers. A double stores 53 significant bits, so every whole
@@ -46,7 +44,8 @@ public class NumberTheory {
      * @throws IllegalArgumentException when a number is not a whole number, or is too large
      *     (2⁵³ or more) to be one exactly as a double
      */
-    public static double gcd(@NonNull final double... numbers) {
+    public static double gcd(final double... numbers) {
+        Objects.requireNonNull(numbers, "numbers");
         long result = 0;
         for (final double number : numbers) {
             if (!isWhole(number)) {
@@ -67,7 +66,8 @@ public class NumberTheory {
      *     (2⁵³ or more) to be one exactly as a double
      * @throws ArithmeticException when the lcm is too large (2⁵³ or more) to be exact as a double
      */
-    public static double lcm(@NonNull final double... numbers) {
+    public static double lcm(final double... numbers) {
+        Objects.requireNonNull(numbers, "numbers");
         long result = 1;
         for (final double number : numbers) {
             if (!isWhole(number)) {
@@ -254,5 +254,8 @@ public class NumberTheory {
             return b;
         }
         return gcd(b % a, a);
+    }
+
+    private NumberTheory() {
     }
 }

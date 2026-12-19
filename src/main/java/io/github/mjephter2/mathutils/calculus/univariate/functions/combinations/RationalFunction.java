@@ -11,9 +11,6 @@ import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.internal.DerivativeUtils;
 import io.github.mjephter2.mathutils.internal.NumericExtremes;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -24,16 +21,12 @@ import java.util.OptionalDouble;
 /**
  * Class implementing a Rational function
  */
-@Getter
-@AllArgsConstructor
-@Builder
 public class RationalFunction implements UnivariateFunction {
 
     private final UnivariateFunction numerator;
     private final UnivariateFunction denominator;
     private final String funcName;
     private final String varName;
-
 
     @Override
     public String getFuncName() {
@@ -825,7 +818,6 @@ public class RationalFunction implements UnivariateFunction {
         return new PolynomialFunction(terms, name, this.varName);
     }
 
-
     public String toString() {
         return this.getFuncName() + "(" + this.getVarName() + ") = " + this.formula();
     }
@@ -895,5 +887,70 @@ public class RationalFunction implements UnivariateFunction {
     @Override
     public double getMinValue(final Range range) {
         return NumericExtremes.min(this, range);
+    }
+
+    public static class RationalFunctionBuilder {
+        private UnivariateFunction numerator;
+        private UnivariateFunction denominator;
+        private String funcName;
+        private String varName;
+
+        RationalFunctionBuilder() {
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public RationalFunctionBuilder numerator(final UnivariateFunction numerator) {
+            this.numerator = numerator;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public RationalFunctionBuilder denominator(final UnivariateFunction denominator) {
+            this.denominator = denominator;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public RationalFunctionBuilder funcName(final String funcName) {
+            this.funcName = funcName;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public RationalFunctionBuilder varName(final String varName) {
+            this.varName = varName;
+            return this;
+        }
+
+        public RationalFunction build() {
+            return new RationalFunction(this.numerator, this.denominator, this.funcName, this.varName);
+        }
+    }
+
+    public static RationalFunctionBuilder builder() {
+        return new RationalFunctionBuilder();
+    }
+
+    public UnivariateFunction getNumerator() {
+        return this.numerator;
+    }
+
+    public UnivariateFunction getDenominator() {
+        return this.denominator;
+    }
+
+    public RationalFunction(final UnivariateFunction numerator, final UnivariateFunction denominator, final String funcName, final String varName) {
+        this.numerator = numerator;
+        this.denominator = denominator;
+        this.funcName = funcName;
+        this.varName = varName;
     }
 }

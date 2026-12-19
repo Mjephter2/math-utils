@@ -3,12 +3,10 @@ package io.github.mjephter2.mathutils.calculus.multivariate.functions;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.Variable;
-import lombok.Getter;
 
 import java.util.List;
 import java.util.Map;
 
-@Getter
 public final class MultivariateConstant extends AbstractMultivariateFunction {
     private final Double value;
 
@@ -111,5 +109,9 @@ public final class MultivariateConstant extends AbstractMultivariateFunction {
             throw new UnsupportedOperationException(
                     String.format("Unable to divide a constant by a non-constant function: %s!", other.getClass().getName()));
         }
+    }
+
+    public Double getValue() {
+        return this.value;
     }
 }

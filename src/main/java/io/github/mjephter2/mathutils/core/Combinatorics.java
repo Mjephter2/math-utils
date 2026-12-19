@@ -1,6 +1,5 @@
 package io.github.mjephter2.mathutils.core;
 
-import lombok.experimental.UtilityClass;
 
 import java.math.BigInteger;
 
@@ -8,8 +7,7 @@ import java.math.BigInteger;
  * Counting: factorials, combinations and permutations. Results are exact, as a
  * {@link BigInteger}, since they outgrow a long quickly (21! already does).
  */
-@UtilityClass
-public class Combinatorics {
+public final class Combinatorics {
 
     /**
      * Ranges shorter than this are multiplied one factor at a time.
@@ -92,5 +90,8 @@ public class Combinatorics {
         if (value < 0) {
             throw new IllegalArgumentException(name + " must not be negative, but was " + value);
         }
+    }
+
+    private Combinatorics() {
     }
 }

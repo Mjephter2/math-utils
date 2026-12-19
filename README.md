@@ -321,6 +321,8 @@ MultivariateTaylorSeries.taylorPolynomial(f, xAndY, RealVector.of(0, 0), 2); // 
   univariate function now overrides (`f(x) = x² + 1`; a constant prints as `c() = 2`).
 - `PolynomialFunction.divideBy` returns a `PolynomialDivision` with `quotient()` and
   `remainder()`, and `factor()` returns a `Map` that cannot be changed.
+- The library no longer uses Lombok, and its module no longer reads `lombok`. Builders, getters
+  and null checks work as before; builders no longer override `toString()`.
 
 ## Upgrading from 0.2
 

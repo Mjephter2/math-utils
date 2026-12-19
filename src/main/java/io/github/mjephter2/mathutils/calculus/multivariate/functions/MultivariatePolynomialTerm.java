@@ -1,8 +1,6 @@
 package io.github.mjephter2.mathutils.calculus.multivariate.functions;
 
 import io.github.mjephter2.mathutils.core.Variable;
-import lombok.AccessLevel;
-import lombok.Getter;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -19,7 +17,6 @@ import java.util.stream.Stream;
  * An immutable term c · x^a · y^b · ... of a multivariate polynomial. Every operation returns a
  * new term.
  */
-@Getter
 public final class MultivariatePolynomialTerm {
     /**
      * Each variable's exponent, sorted by variable name. The map cannot be changed.
@@ -27,9 +24,7 @@ public final class MultivariatePolynomialTerm {
     private final Map<Variable, Double> variableToExponentMap;
     private final Double coefficient;
     /** The variables and their exponents as arrays, in the map's order, for a fast evaluate. */
-    @Getter(AccessLevel.NONE)
     private final Variable[] variables;
-    @Getter(AccessLevel.NONE)
     private final double[] exponents;
 
     public MultivariatePolynomialTerm(final Map<Variable, Double> variableToExponentMap, final Double coefficient) {
@@ -205,5 +200,16 @@ public final class MultivariatePolynomialTerm {
                         .map(entry -> entry.getKey().getName() + "^" + entry.getValue())
                         .reduce((s1, s2) -> s1 + " * " + s2)
                         .orElse("");
+    }
+
+    /**
+     * Each variable's exponent, sorted by variable name. The map cannot be changed.
+     */
+    public Map<Variable, Double> getVariableToExponentMap() {
+        return this.variableToExponentMap;
+    }
+
+    public Double getCoefficient() {
+        return this.coefficient;
     }
 }

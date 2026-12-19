@@ -1,7 +1,5 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials;
 
-import lombok.Builder;
-import lombok.Getter;
 
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
@@ -17,8 +15,6 @@ import static io.github.mjephter2.mathutils.internal.SuperscriptUtil.convertToSu
  * A PolynomialTerm never changes once built: operations such as multiplyBy, negate and
  * derivative return a new term.
  */
-@Getter
-@Builder
 public class PolynomialTerm {
 
     // Static members
@@ -263,4 +259,68 @@ public class PolynomialTerm {
         return new PolynomialTerm(this.coefficient / (this.exponent + 1), this.varName, this.exponent + 1);
     }
 
+    public static class PolynomialTermBuilder {
+        private double coefficient;
+        private String varName;
+        private int exponent;
+
+        PolynomialTermBuilder() {
+        }
+
+        /**
+         * coefficient of polynomial term.
+         * @return {@code this}.
+         */
+        public PolynomialTermBuilder coefficient(final double coefficient) {
+            this.coefficient = coefficient;
+            return this;
+        }
+
+        /**
+         * variable name.
+         * @return {@code this}.
+         */
+        public PolynomialTermBuilder varName(final String varName) {
+            this.varName = varName;
+            return this;
+        }
+
+        /**
+         * exponent/degree of polynomial term.
+         * @return {@code this}.
+         */
+        public PolynomialTermBuilder exponent(final int exponent) {
+            this.exponent = exponent;
+            return this;
+        }
+
+        public PolynomialTerm build() {
+            return new PolynomialTerm(this.coefficient, this.varName, this.exponent);
+        }
+    }
+
+    public static PolynomialTermBuilder builder() {
+        return new PolynomialTermBuilder();
+    }
+
+    /**
+     * coefficient of polynomial term.
+     */
+    public double getCoefficient() {
+        return this.coefficient;
+    }
+
+    /**
+     * variable name.
+     */
+    public String getVarName() {
+        return this.varName;
+    }
+
+    /**
+     * exponent/degree of polynomial term.
+     */
+    public int getExponent() {
+        return this.exponent;
+    }
 }

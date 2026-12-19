@@ -6,7 +6,6 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunct
 import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.NaturalLogFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
-import lombok.Getter;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -14,7 +13,6 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-@Getter
 public class NaturalLogEquationTests {
 
     @Test

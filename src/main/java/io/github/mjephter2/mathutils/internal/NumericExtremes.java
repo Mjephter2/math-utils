@@ -3,7 +3,6 @@ package io.github.mjephter2.mathutils.internal;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
-import lombok.experimental.UtilityClass;
 
 import java.util.List;
 import java.util.function.DoubleBinaryOperator;
@@ -26,8 +25,7 @@ import java.util.function.DoubleBinaryOperator;
  *     <li>Values that are NaN are ignored.</li>
  * </ul>
  */
-@UtilityClass
-public class NumericExtremes {
+public final class NumericExtremes {
 
     /** Distance between two consecutive sample points. */
     static final double STEP = 0.01;
@@ -116,5 +114,8 @@ public class NumericExtremes {
             return piece.isIncludeUpperBound() ? upper : upper - inset;
         }
         return lower + width * i / intervals;
+    }
+
+    private NumericExtremes() {
     }
 }

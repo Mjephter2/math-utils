@@ -13,8 +13,6 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.internal.NumericExtremes;
-import lombok.Builder;
-import lombok.Getter;
 
 import java.util.Arrays;
 import java.util.LinkedList;
@@ -30,7 +28,6 @@ import java.util.stream.Stream;
  * A composite function is a function that is made up of two or more functions as factors.
  * It never changes once built: every list of factors is a copy that cannot be changed.
  */
-@Getter
 public class CompositeFunction implements UnivariateFunction {
 
     private final String funcName;
@@ -90,7 +87,6 @@ public class CompositeFunction implements UnivariateFunction {
      * one that cannot be changed, so changing a given list later leaves this function alone; a
      * null list means no factors of that type.
      */
-    @Builder
     public CompositeFunction(
             final String funcName,
             final String varName,
@@ -420,7 +416,6 @@ public class CompositeFunction implements UnivariateFunction {
                         + "got " + this.toString());
     }
 
-
     /** The inner function of an exponential, trigonometric or log factor; null for other factors. */
     private static UnivariateFunction innerOf(final UnivariateFunction factor) {
         if (factor instanceof ExponentialFunction exponential) {
@@ -694,5 +689,132 @@ public class CompositeFunction implements UnivariateFunction {
     @Override
     public double getMinValue(final Range range) {
         return NumericExtremes.min(this, range);
+    }
+
+    public static class CompositeFunctionBuilder {
+        private String funcName;
+        private String varName;
+        private List<PolynomialFunction> polynomialFactors;
+        private List<RadicalFunction> radicalFactors;
+        private List<ExponentialFunction> exponentialFunctions;
+        private List<RationalFunction> rationalFunctions;
+        private List<TrigonometricFunction> trigonometricFunctions;
+        private List<UnivariateFunction> others;
+        private List<ConstantFunction> constantFunctions;
+
+        CompositeFunctionBuilder() {
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public CompositeFunctionBuilder funcName(final String funcName) {
+            this.funcName = funcName;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public CompositeFunctionBuilder varName(final String varName) {
+            this.varName = varName;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public CompositeFunctionBuilder polynomialFactors(final List<PolynomialFunction> polynomialFactors) {
+            this.polynomialFactors = polynomialFactors;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public CompositeFunctionBuilder radicalFactors(final List<RadicalFunction> radicalFactors) {
+            this.radicalFactors = radicalFactors;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public CompositeFunctionBuilder exponentialFunctions(final List<ExponentialFunction> exponentialFunctions) {
+            this.exponentialFunctions = exponentialFunctions;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public CompositeFunctionBuilder rationalFunctions(final List<RationalFunction> rationalFunctions) {
+            this.rationalFunctions = rationalFunctions;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public CompositeFunctionBuilder trigonometricFunctions(final List<TrigonometricFunction> trigonometricFunctions) {
+            this.trigonometricFunctions = trigonometricFunctions;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public CompositeFunctionBuilder others(final List<UnivariateFunction> others) {
+            this.others = others;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public CompositeFunctionBuilder constantFunctions(final List<ConstantFunction> constantFunctions) {
+            this.constantFunctions = constantFunctions;
+            return this;
+        }
+
+        public CompositeFunction build() {
+            return new CompositeFunction(this.funcName, this.varName, this.polynomialFactors, this.radicalFactors, this.exponentialFunctions, this.rationalFunctions, this.trigonometricFunctions, this.others, this.constantFunctions);
+        }
+    }
+
+    public static CompositeFunctionBuilder builder() {
+        return new CompositeFunctionBuilder();
+    }
+
+    public String getFuncName() {
+        return this.funcName;
+    }
+
+    public List<PolynomialFunction> getPolynomialFactors() {
+        return this.polynomialFactors;
+    }
+
+    public List<RadicalFunction> getRadicalFactors() {
+        return this.radicalFactors;
+    }
+
+    public List<ExponentialFunction> getExponentialFunctions() {
+        return this.exponentialFunctions;
+    }
+
+    public List<RationalFunction> getRationalFunctions() {
+        return this.rationalFunctions;
+    }
+
+    public List<TrigonometricFunction> getTrigonometricFunctions() {
+        return this.trigonometricFunctions;
+    }
+
+    public List<UnivariateFunction> getOthers() {
+        return this.others;
+    }
+
+    public List<ConstantFunction> getConstantFunctions() {
+        return this.constantFunctions;
     }
 }

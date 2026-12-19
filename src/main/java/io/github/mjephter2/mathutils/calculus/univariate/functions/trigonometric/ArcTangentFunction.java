@@ -11,9 +11,6 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NonNull;
 
 import java.util.ArrayList;
 import java.util.LinkedList;
@@ -26,7 +23,6 @@ import java.util.OptionalDouble;
  * is g(x). It is defined wherever g is, and increasing in g, so its values run from -π/2 to π/2
  * without reaching either. Instances never change once built.
  */
-@Getter
 public class ArcTangentFunction implements UnivariateFunction {
 
     private final String funcName;
@@ -38,13 +34,12 @@ public class ArcTangentFunction implements UnivariateFunction {
      * @param varName the variable's name
      * @param innerFunction g in arctan(g(x))
      */
-    @Builder
-    public ArcTangentFunction(final String funcName, final String varName, final @NonNull UnivariateFunction innerFunction) {
+    public ArcTangentFunction(final String funcName, final String varName, final UnivariateFunction innerFunction) {
+        Objects.requireNonNull(innerFunction, "innerFunction");
         this.funcName = funcName;
         this.varName = varName;
         this.innerFunction = innerFunction;
     }
-
 
     @Override
     public FunctionType getFuncType() {
@@ -226,5 +221,62 @@ public class ArcTangentFunction implements UnivariateFunction {
     @Override
     public double getMinValue(final Range range) {
         return Math.atan(this.innerFunction.getMinValue(range));
+    }
+
+    public static class ArcTangentFunctionBuilder {
+        private String funcName;
+        private String varName;
+        private UnivariateFunction innerFunction;
+
+        ArcTangentFunctionBuilder() {
+        }
+
+        /**
+         * @param funcName the function's name
+         * @return {@code this}.
+         */
+        public ArcTangentFunctionBuilder funcName(final String funcName) {
+            this.funcName = funcName;
+            return this;
+        }
+
+        /**
+         * @param varName the variable's name
+         * @return {@code this}.
+         */
+        public ArcTangentFunctionBuilder varName(final String varName) {
+            this.varName = varName;
+            return this;
+        }
+
+        /**
+         * @param innerFunction g in arctan(g(x))
+         * @return {@code this}.
+         */
+        public ArcTangentFunctionBuilder innerFunction(final UnivariateFunction innerFunction) {
+            Objects.requireNonNull(innerFunction, "innerFunction");
+            this.innerFunction = innerFunction;
+            return this;
+        }
+
+        public ArcTangentFunction build() {
+            return new ArcTangentFunction(this.funcName, this.varName, this.innerFunction);
+        }
+    }
+
+    public static ArcTangentFunctionBuilder builder() {
+        return new ArcTangentFunctionBuilder();
+    }
+
+    public String getFuncName() {
+        return this.funcName;
+    }
+
+    public String getVarName() {
+        return this.varName;
+    }
+
+    public UnivariateFunction getInnerFunction() {
+        return this.innerFunction;
     }
 }

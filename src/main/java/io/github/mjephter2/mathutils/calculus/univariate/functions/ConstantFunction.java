@@ -4,9 +4,6 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
 
 import java.text.DecimalFormat;
 import java.util.LinkedList;
@@ -14,14 +11,10 @@ import java.util.LinkedList;
 /**
  * Class implementing a Constant function. It never changes once built.
  */
-@AllArgsConstructor
-@Builder
-@Getter
 public class ConstantFunction implements UnivariateFunction {
 
     private final String funcName;
     private final double value;
-
 
     @Override
     public String getVarName() {
@@ -69,7 +62,6 @@ public class ConstantFunction implements UnivariateFunction {
     public UnivariateFunction derivative(String variable) {
         return derivative();
     }
-
 
     public static UnivariateFunction zeroFunction() {
         return ConstantFunction.builder()
@@ -165,6 +157,51 @@ public class ConstantFunction implements UnivariateFunction {
 
     @Override
     public double getMinValue(Range range) {
+        return this.value;
+    }
+
+    public static class ConstantFunctionBuilder {
+        private String funcName;
+        private double value;
+
+        ConstantFunctionBuilder() {
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public ConstantFunctionBuilder funcName(final String funcName) {
+            this.funcName = funcName;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public ConstantFunctionBuilder value(final double value) {
+            this.value = value;
+            return this;
+        }
+
+        public ConstantFunction build() {
+            return new ConstantFunction(this.funcName, this.value);
+        }
+    }
+
+    public static ConstantFunctionBuilder builder() {
+        return new ConstantFunctionBuilder();
+    }
+
+    public ConstantFunction(final String funcName, final double value) {
+        this.funcName = funcName;
+        this.value = value;
+    }
+
+    public String getFuncName() {
+        return this.funcName;
+    }
+
+    public double getValue() {
         return this.value;
     }
 }

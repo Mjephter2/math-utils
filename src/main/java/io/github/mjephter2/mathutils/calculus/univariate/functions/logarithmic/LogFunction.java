@@ -13,22 +13,17 @@ import io.github.mjephter2.mathutils.calculus.univariate.inequalities.Inequality
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.internal.NumericExtremes;
-import lombok.Builder;
-import lombok.Getter;
 
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 
-@Getter
-@Builder
 public class LogFunction implements UnivariateFunction {
 
     private final String funcName;
     private final String varName;
     private final UnivariateFunction body;
     private final double base;
-
 
     @Override
     public String getFuncName() {
@@ -164,7 +159,6 @@ public class LogFunction implements UnivariateFunction {
                 .build();
     }
 
-
     @Override
     public double limit(double value) {
         return Math.log(body.limit(value)) / Math.log(base);
@@ -242,5 +236,70 @@ public class LogFunction implements UnivariateFunction {
     @Override
     public double getMinValue(final Range range) {
         return NumericExtremes.min(this, range);
+    }
+
+    LogFunction(final String funcName, final String varName, final UnivariateFunction body, final double base) {
+        this.funcName = funcName;
+        this.varName = varName;
+        this.body = body;
+        this.base = base;
+    }
+
+    public static class LogFunctionBuilder {
+        private String funcName;
+        private String varName;
+        private UnivariateFunction body;
+        private double base;
+
+        LogFunctionBuilder() {
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public LogFunctionBuilder funcName(final String funcName) {
+            this.funcName = funcName;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public LogFunctionBuilder varName(final String varName) {
+            this.varName = varName;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public LogFunctionBuilder body(final UnivariateFunction body) {
+            this.body = body;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public LogFunctionBuilder base(final double base) {
+            this.base = base;
+            return this;
+        }
+
+        public LogFunction build() {
+            return new LogFunction(this.funcName, this.varName, this.body, this.base);
+        }
+    }
+
+    public static LogFunctionBuilder builder() {
+        return new LogFunctionBuilder();
+    }
+
+    public UnivariateFunction getBody() {
+        return this.body;
+    }
+
+    public double getBase() {
+        return this.base;
     }
 }

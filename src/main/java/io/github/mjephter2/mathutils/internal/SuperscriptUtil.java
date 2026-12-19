@@ -1,13 +1,11 @@
 package io.github.mjephter2.mathutils.internal;
 
-import lombok.experimental.UtilityClass;
 
 import java.util.Map;
 
 /**
  * Utility class for converting digits to superscript characters
  */
-@UtilityClass
 public final class SuperscriptUtil {
 
     /**
@@ -52,5 +50,8 @@ public final class SuperscriptUtil {
             sb.append(digitToSuperscript.getOrDefault(Character.getNumericValue(digit), SuperscriptEnum.DOT).getSuperscript());
         }
         return sb.toString();
+    }
+
+    private SuperscriptUtil() {
     }
 }

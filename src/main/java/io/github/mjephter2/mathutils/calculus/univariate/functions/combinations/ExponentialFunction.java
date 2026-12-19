@@ -9,8 +9,6 @@ import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.internal.NumberUtils;
 import io.github.mjephter2.mathutils.internal.NumericExtremes;
-import lombok.Builder;
-import lombok.Getter;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -20,15 +18,12 @@ import java.util.stream.Stream;
 /**
  * Represents an exponential function
  */
-@Builder
-@Getter
 public class ExponentialFunction implements UnivariateFunction {
 
     private final double base;
     private final String funcName;
     private final String varName;
     private final UnivariateFunction exponent;
-
 
     @Override
     public FunctionType getFuncType() {
@@ -148,7 +143,6 @@ public class ExponentialFunction implements UnivariateFunction {
                 this));
     }
 
-
     /**
      * The limit of base^(exponent) as x approaches a value: base raised to the exponent's limit,
      * since b^y is continuous in y. The special cases:
@@ -254,5 +248,78 @@ public class ExponentialFunction implements UnivariateFunction {
     @Override
     public double getMinValue(final Range range) {
         return NumericExtremes.min(this, range);
+    }
+
+    ExponentialFunction(final double base, final String funcName, final String varName, final UnivariateFunction exponent) {
+        this.base = base;
+        this.funcName = funcName;
+        this.varName = varName;
+        this.exponent = exponent;
+    }
+
+    public static class ExponentialFunctionBuilder {
+        private double base;
+        private String funcName;
+        private String varName;
+        private UnivariateFunction exponent;
+
+        ExponentialFunctionBuilder() {
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public ExponentialFunctionBuilder base(final double base) {
+            this.base = base;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public ExponentialFunctionBuilder funcName(final String funcName) {
+            this.funcName = funcName;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public ExponentialFunctionBuilder varName(final String varName) {
+            this.varName = varName;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public ExponentialFunctionBuilder exponent(final UnivariateFunction exponent) {
+            this.exponent = exponent;
+            return this;
+        }
+
+        public ExponentialFunction build() {
+            return new ExponentialFunction(this.base, this.funcName, this.varName, this.exponent);
+        }
+    }
+
+    public static ExponentialFunctionBuilder builder() {
+        return new ExponentialFunctionBuilder();
+    }
+
+    public double getBase() {
+        return this.base;
+    }
+
+    public String getFuncName() {
+        return this.funcName;
+    }
+
+    public String getVarName() {
+        return this.varName;
+    }
+
+    public UnivariateFunction getExponent() {
+        return this.exponent;
     }
 }

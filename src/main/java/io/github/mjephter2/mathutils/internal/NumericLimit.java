@@ -1,7 +1,6 @@
 package io.github.mjephter2.mathutils.internal;
 
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
-import lombok.experimental.UtilityClass;
 
 import java.util.Objects;
 import java.util.function.DoubleUnaryOperator;
@@ -33,8 +32,7 @@ import java.util.function.DoubleUnaryOperator;
  *     expect about 1e-6.</li>
  * </ul>
  */
-@UtilityClass
-public class NumericLimit {
+public final class NumericLimit {
 
     /** Relative tolerance for consecutive extrapolated values to count as converged. */
     static final double CONVERGED = 1e-9;
@@ -204,5 +202,8 @@ public class NumericLimit {
                     side, point, x));
         }
         return y;
+    }
+
+    private NumericLimit() {
     }
 }

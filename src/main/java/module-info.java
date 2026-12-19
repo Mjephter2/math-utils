@@ -10,7 +10,6 @@
  */
 module io.github.mjephter2.mathutils {
     requires java.logging;
-    requires static lombok;
 
     exports io.github.mjephter2.mathutils.calculus;
     exports io.github.mjephter2.mathutils.calculus.multivariate;

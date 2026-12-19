@@ -8,8 +8,6 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.
 import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.LogFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
-import lombok.Builder;
-import lombok.Getter;
 
 import java.util.Optional;
 
@@ -25,8 +23,6 @@ import java.util.Optional;
  * The solution lists each root with its multiplicity, and the intervals where every x is a
  * solution.
  */
-@Getter
-@Builder
 public class GeneralEquation implements Equation {
 
     private final UnivariateFunction leftSide;
@@ -74,5 +70,50 @@ public class GeneralEquation implements Equation {
             return product.asPolynomial();
         }
         return Optional.empty();
+    }
+
+    GeneralEquation(final UnivariateFunction leftSide, final UnivariateFunction rightSide) {
+        this.leftSide = leftSide;
+        this.rightSide = rightSide;
+    }
+
+    public static class GeneralEquationBuilder {
+        private UnivariateFunction leftSide;
+        private UnivariateFunction rightSide;
+
+        GeneralEquationBuilder() {
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public GeneralEquationBuilder leftSide(final UnivariateFunction leftSide) {
+            this.leftSide = leftSide;
+            return this;
+        }
+
+        /**
+         * @return {@code this}.
+         */
+        public GeneralEquationBuilder rightSide(final UnivariateFunction rightSide) {
+            this.rightSide = rightSide;
+            return this;
+        }
+
+        public GeneralEquation build() {
+            return new GeneralEquation(this.leftSide, this.rightSide);
+        }
+    }
+
+    public static GeneralEquationBuilder builder() {
+        return new GeneralEquationBuilder();
+    }
+
+    public UnivariateFunction getLeftSide() {
+        return this.leftSide;
+    }
+
+    public UnivariateFunction getRightSide() {
+        return this.rightSide;
     }
 }

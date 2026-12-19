@@ -5,7 +5,6 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFun
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.ComplexFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.CompositeFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.RationalFunction;
-import lombok.experimental.UtilityClass;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -13,8 +12,7 @@ import java.util.List;
 /**
  * Utility class for calculating derivatives of functions.
  */
-@UtilityClass
-public class DerivativeUtils {
+public final class DerivativeUtils {
 
     /**
      * The variable of f and g together. A ConstantFunction has no variable (null), so it takes
@@ -89,5 +87,8 @@ public class DerivativeUtils {
                     add(new CompositeFunction("( " + numerator.getFuncName() + " / " + denominator.getFuncName() + " )'", List.of(rationalFunc)));
                 }})
                 .build();
+    }
+
+    private DerivativeUtils() {
     }
 }
