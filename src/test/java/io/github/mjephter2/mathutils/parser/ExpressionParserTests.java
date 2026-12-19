@@ -480,6 +480,15 @@ class ExpressionParserTests {
             assertEquals("The expression is empty at index 0 in \"" + text + "\"", e.getMessage());
         }
 
+        @ParameterizedTest
+        @ValueSource(strings = {"x = 2", "x < 2", "x <= 2", "x > 2", "x >= 2"})
+        void relationSignsThrow(final String text) {
+            final ParseException e = error(text);
+            assertEquals(2, e.getIndex());
+            assertEquals("Unexpected '" + text.substring(2, text.lastIndexOf(' ')) + "' at index 2 in \"" + text + "\"",
+                    e.getMessage());
+        }
+
         @Test
         void whitespaceIsIgnored() {
             assertEquals("(x + (2.0 * y))", parsed("\tx\n+ 2 *  y  "));
@@ -487,7 +496,7 @@ class ExpressionParserTests {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = {"x # 2", "x = 2", "x , 2", "x ! 2", "x [ 2", "x é 2", "x π 2"})
+        @ValueSource(strings = {"x # 2", "x , 2", "x ! 2", "x [ 2", "x é 2", "x π 2"})
         void unexpectedCharactersThrow(final String text) {
             final ParseException e = error(text);
             assertEquals(2, e.getIndex());

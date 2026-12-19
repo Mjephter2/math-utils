@@ -5,6 +5,8 @@ import io.github.mjephter2.mathutils.calculus.multivariate.MultivariateFunctions
 import io.github.mjephter2.mathutils.calculus.multivariate.combinations.CombinedFunction.Operation;
 import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.models.equations.GeneralEquation;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.ExponentialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.logarithmic.LogFunction;
@@ -14,6 +16,8 @@ import io.github.mjephter2.mathutils.calculus.univariate.models.functions.specia
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.ArcTangentFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
+import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.GeneralInequality;
+import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.InequalityType;
 import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.parser.Expression.BinaryOperation;
 import io.github.mjephter2.mathutils.parser.Expression.Constant;
@@ -94,10 +98,63 @@ public final class Functions {
         return new UnivariateBuilder(text, onlyVariable(text, tree)).fold(tree);
     }
 
-    /** The name of the one variable in the tree, or x when there is none. */
-    private static String onlyVariable(final String text, final Expression tree) {
+    /**
+     * The equation written in the given text, such as {@code "x^2 - 4 = 0"}, with each side
+     * built as {@link #parseUnivariate} builds a function, in the same variable. Call
+     * {@link GeneralEquation#solve()} to solve it.
+     * @throws NullPointerException when the text is null
+     * @throws ParseException when the text is not two valid expressions joined by =, the sides
+     * have more than one variable between them, or a side is not a function of one variable as
+     * {@link #parseUnivariate} describes
+     */
+    public static GeneralEquation parseEquation(final String text) {
+        final Relation relation = ExpressionParser.parseRelation(text);
+        if (relation.operator() != RelationOperator.EQUAL_TO) {
+            throw new ParseException("Expected '=' in an equation but found '" + relation.operator().symbol()
+                    + "'; parseInequality reads inequalities", text, relation.operatorIndex());
+        }
+        final String variable = onlyVariable(text, relation.left(), relation.right());
+        return GeneralEquation.builder()
+                .leftSide(new UnivariateBuilder(text, variable).fold(relation.left()))
+                .rightSide(new UnivariateBuilder(text, variable).fold(relation.right()))
+                .build();
+    }
+
+    /**
+     * The inequality written in the given text, such as {@code "2x + 1 < 5"}, with a sign of
+     * &lt;, &lt;=, &gt; or &gt;= and each side built as {@link #parseUnivariate} builds a
+     * function, in the same variable. A side that is a constant is the constant polynomial, so
+     * that {@link GeneralInequality#solve()} can solve inequalities between polynomials.
+     * @throws NullPointerException when the text is null
+     * @throws ParseException when the text is not two valid expressions joined by one of those
+     * signs, the sides have more than one variable between them, or a side is not a function of
+     * one variable as {@link #parseUnivariate} describes
+     */
+    public static GeneralInequality parseInequality(final String text) {
+        final Relation relation = ExpressionParser.parseRelation(text);
+        if (relation.operator() == RelationOperator.EQUAL_TO) {
+            throw new ParseException("Expected '<', '<=', '>' or '>=' in an inequality but found '='; "
+                    + "parseEquation reads equations", text, relation.operatorIndex());
+        }
+        final String variable = onlyVariable(text, relation.left(), relation.right());
+        return GeneralInequality.builder()
+                .leftSide(polynomialIfConstant(new UnivariateBuilder(text, variable).fold(relation.left()), variable))
+                .rightSide(polynomialIfConstant(new UnivariateBuilder(text, variable).fold(relation.right()), variable))
+                .type(InequalityType.fromSymbol(relation.operator().symbol()))
+                .build();
+    }
+
+    private static Function polynomialIfConstant(final Function side, final String variable) {
+        return side instanceof ConstantFunction constant
+                ? io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction
+                .constant(constant.getValue(), UnivariateBuilder.NAME, variable)
+                : side;
+    }
+
+    /** The name of the one variable in the trees, or x when there is none. */
+    private static String onlyVariable(final String text, final Expression... trees) {
         final String[] found = {null};
-        new TreeFold<Boolean>() {
+        final TreeFold<Boolean> finder = new TreeFold<>() {
             @Override
             Boolean leaf(final Expression node) {
                 if (node instanceof VariableReference reference) {
@@ -126,7 +183,10 @@ public final class Functions {
             Boolean call(final FunctionCall node, final Boolean argument) {
                 return true;
             }
-        }.fold(tree);
+        };
+        for (final Expression tree : trees) {
+            finder.fold(tree);
+        }
         return found[0] == null ? Variable.defaultVariable().getName() : found[0];
     }
 
