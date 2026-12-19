@@ -312,6 +312,25 @@ public final class Matrix {
     }
 
     /**
+     * The LU (lower–upper) decomposition P · A = L · U of a square matrix, with partial pivoting.
+     * @throws IllegalArgumentException when the matrix is not square
+     * @throws ArithmeticException when the elimination overflows a {@code double}
+     */
+    public LUDecomposition lu() {
+        return new LUDecomposition(this);
+    }
+
+    /**
+     * The determinant det(A) of a square matrix, computed from its LU decomposition, so expect
+     * small rounding errors unless the matrix is triangular with no row swaps needed. A determinant too small for a {@code double} is 0.
+     * @throws IllegalArgumentException when the matrix is not square
+     * @throws ArithmeticException when the determinant is too large for a {@code double}
+     */
+    public double determinant() {
+        return lu().determinant();
+    }
+
+    /**
      * Whether the two matrices have the same size and each pair of entries differs by at most
      * the tolerance.
      * @throws IllegalArgumentException when the tolerance is negative or NaN
