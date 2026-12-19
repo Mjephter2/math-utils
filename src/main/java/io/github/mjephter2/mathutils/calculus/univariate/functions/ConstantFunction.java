@@ -134,11 +134,13 @@ public final class ConstantFunction implements UnivariateFunction {
      */
     @Override
     public boolean equals(final Object other) {
-        if (other instanceof ConstantFunction) {
-            final ConstantFunction otherConstantFunction = (ConstantFunction) other;
-            return this.value == otherConstantFunction.value;
-        }
-        return false;
+        return other instanceof ConstantFunction that
+                && this.value == that.value;
+    }
+
+    @Override
+    public int hashCode() {
+        return Double.hashCode(this.value + 0.0);
     }
 
     @Override

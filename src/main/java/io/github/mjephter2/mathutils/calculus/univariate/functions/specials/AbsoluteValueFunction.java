@@ -13,6 +13,7 @@ import io.github.mjephter2.mathutils.internal.NumericExtremes;
 
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Class implementing an Absolute Value function
@@ -137,14 +138,13 @@ public final class AbsoluteValueFunction implements UnivariateFunction {
 
     @Override
     public boolean equals(final Object other) {
-        if (this.hashCode() == other.hashCode()) {
-            return true;
-        }
-        if (other instanceof AbsoluteValueFunction) {
-            return this.varName.equals(((AbsoluteValueFunction) other).varName) &&
-                    this.innerFunction.equals(((AbsoluteValueFunction) other).innerFunction);
-        }
-        return false;
+        return other instanceof AbsoluteValueFunction that
+                && this.varName.equals(that.varName) && this.innerFunction.equals(that.innerFunction);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(this.varName, this.innerFunction);
     }
 
     /**

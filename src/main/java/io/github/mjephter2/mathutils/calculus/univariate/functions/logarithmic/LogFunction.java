@@ -17,6 +17,7 @@ import io.github.mjephter2.mathutils.internal.NumericExtremes;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * A logarithm log_b(g(x)) of a function g, for a base b. It never changes once built.
@@ -189,14 +190,13 @@ public class LogFunction implements UnivariateFunction {
 
     @Override
     public boolean equals(final Object other) {
-        if (other.hashCode() == this.hashCode()) {
-            return true;
-        }
-        if (other instanceof LogFunction) {
-            final LogFunction otherLogFunction = (LogFunction) other;
-            return this.base == otherLogFunction.base && this.body.equals(otherLogFunction.body);
-        }
-        return false;
+        return other instanceof LogFunction that
+                && this.base == that.base && this.body.equals(that.body);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(this.base + 0.0, this.body);
     }
 
     /**

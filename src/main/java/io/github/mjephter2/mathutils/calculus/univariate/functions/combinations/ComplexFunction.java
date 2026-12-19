@@ -172,14 +172,13 @@ public final class ComplexFunction implements UnivariateFunction {
 
     @Override
     public boolean equals(final Object other) {
-        if (other.hashCode() == this.hashCode()) {
-            return true;
-        }
-        if (other instanceof ComplexFunction) {
-            final ComplexFunction otherComplexFunction = (ComplexFunction) other;
-            return this.functions.equals(otherComplexFunction.functions);
-        }
-        return false;
+        return other instanceof ComplexFunction that
+                && this.functions.equals(that.functions);
+    }
+
+    @Override
+    public int hashCode() {
+        return this.functions.hashCode();
     }
 
     /**
