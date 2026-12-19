@@ -129,16 +129,24 @@ class ExpressionParserTests {
         @Test
         void constantNamesAreCaseSensitive() {
             assertEquals("E", parsed("E"));
-            assertEquals(0, error("PI").getIndex());
+            assertEquals("(P * I)", parsed("PI"));
+            assertEquals("(P * i)", parsed("Pi"));
         }
 
         @ParameterizedTest
-        @ValueSource(strings = {"xy", "abc", "sinx", "sin2", "ab_1", "Pi"})
-        void unknownNamesThrow(final String name) {
+        @ValueSource(strings = {"pi2", "sin2", "ln_1", "exp3"})
+        void functionAndConstantNamesWithDigitsOrSubscriptsThrow(final String name) {
             final ParseException e = error("1 + " + name);
             assertEquals(4, e.getIndex());
-            assertEquals("Unknown name '" + name + "'; a variable is one letter, optionally followed by digits "
-                    + "or a subscript, such as x, x2 or x_1 at index 4 in \"1 + " + name + "\"", e.getMessage());
+            assertEquals("Unknown name '" + name + "'; only a one-letter variable can be followed by digits "
+                    + "or a subscript, such as x2 or x_1 at index 4 in \"1 + " + name + "\"", e.getMessage());
+        }
+
+        @Test
+        void digitsAndSubscriptsBelongToTheLastName() {
+            assertEquals("(a * b_1)", parsed("ab_1"));
+            assertEquals("(e * x2)", parsed("ex2"));
+            assertEquals(1, error("xpi2").getIndex());
         }
 
         @Test
@@ -227,9 +235,97 @@ class ExpressionParserTests {
         }
 
         @Test
-        void twoOperandsWithoutAnOperatorThrow() {
-            assertEquals(2, error("2 x").getIndex());
-            assertEquals(1, error("x(y)").getIndex());
+        void numberAfterAnOperandThrows() {
+            assertEquals(2, error("x 2").getIndex());
+            assertEquals(5, error("(x+1)2").getIndex());
+            assertEquals(6, error("sin(x)2").getIndex());
+            assertEquals(2, error("2 3").getIndex());
+            assertEquals("Unexpected '3' at index 2 in \"2 3\"", error("2 3").getMessage());
+        }
+    }
+
+    @Nested
+    class ImplicitMultiplication {
+
+        @Test
+        void numberTimesName() {
+            assertEquals("(2.0 * x)", parsed("2x"));
+            assertEquals("(2.0 * x)", parsed("2 x"));
+            assertEquals("(2.0 * pi)", parsed("2pi"));
+            assertEquals("(0.5 * x_1)", parsed(".5x_1"));
+        }
+
+        @Test
+        void numberTimesFunction() {
+            assertEquals("(3.0 * sin[x])", parsed("3sin(x)"));
+            assertEquals("(3.0 * sin[x])", parsed("3 sin(x)"));
+        }
+
+        @Test
+        void operandTimesParentheses() {
+            assertEquals("(2.0 * (x + 1.0))", parsed("2(x + 1)"));
+            assertEquals("((x + 1.0) * (x - 1.0))", parsed("(x + 1)(x - 1)"));
+            assertEquals("(x * y)", parsed("x(y)"));
+            assertEquals("(sin[x] * (x + 1.0))", parsed("sin(x)(x + 1)"));
+        }
+
+        @Test
+        void operandTimesName() {
+            assertEquals("((x + 1.0) * x)", parsed("(x + 1)x"));
+            assertEquals("(sin[x] * cos[x])", parsed("sin(x)cos(x)"));
+            assertEquals("(x * y)", parsed("x y"));
+        }
+
+        @Test
+        void lettersInARowAreMultiplied() {
+            assertEquals("(x * y)", parsed("xy"));
+            assertEquals("((a * b) * c)", parsed("abc"));
+            assertEquals("((2.0 * x) * y)", parsed("2xy"));
+            assertEquals("(x * y2)", parsed("xy2"));
+        }
+
+        @Test
+        void longestFunctionOrConstantNameIsReadFirst() {
+            assertEquals("(x * sin[y])", parsed("xsin(y)"));
+            assertEquals("(pi * x)", parsed("pix"));
+            assertEquals("(x * pi)", parsed("xpi"));
+            assertEquals("(e * x)", parsed("ex"));
+            assertEquals("exp[x]", parsed("exp(x)"));
+            assertEquals("(e * (x * p))", parsed("e(xp)"));
+            assertEquals("(a * arctan[x])", parsed("aarctan(x)"));
+            assertEquals("(((l * o) * n) * x)", parsed("lon(x)"));
+        }
+
+        @Test
+        void namesEndingWithAFunctionNeedParentheses() {
+            assertEquals(4, error("xsin").getIndex());
+            assertEquals(3, error("sinx").getIndex());
+            assertEquals("Expected '(' after sin but found 'x' at index 3 in \"sinx\"", error("sinx").getMessage());
+            assertEquals(3, error("sinh(x)").getIndex());
+        }
+
+        @Test
+        void sameOrderAsExplicitMultiplication() {
+            assertEquals("(2.0 * (x ^ 2.0))", parsed("2x^2"));
+            assertEquals("((1.0 / 2.0) * x)", parsed("1/2x"));
+            assertEquals("((x ^ 2.0) * y)", parsed("x^2y"));
+            assertEquals("((-2.0) * x)", parsed("-2x"));
+            assertEquals("((2.0 * x) + (3.0 * y))", parsed("2x + 3y"));
+            assertEquals("((e ^ 2.0) * x)", parsed("e^2x"));
+        }
+
+        @Test
+        void minusAfterAnOperandSubtracts() {
+            assertEquals("(x - y)", parsed("x -y"));
+        }
+
+        @Test
+        void implicitProductsSpanBothOperands() {
+            final String text = "1 + 2(x + 1)";
+            final BinaryOperation sum = assertInstanceOf(BinaryOperation.class, ExpressionParser.parse(text));
+            assertEquals("2(x + 1)", text.substring(sum.right().start(), sum.right().end()));
+            assertEquals(new BinaryOperation(Operator.MULTIPLY, new VariableReference(new Variable("x"), 0, 1),
+                    new VariableReference(new Variable("y"), 1, 2), 0, 2), ExpressionParser.parse("xy"));
         }
     }
 
@@ -331,7 +427,7 @@ class ExpressionParserTests {
 
         @Test
         void functionNamesAreCaseSensitive() {
-            assertEquals(0, error("Sin(x)").getIndex());
+            assertEquals("(((S * i) * n) * x)", parsed("Sin(x)"));
         }
     }
 
@@ -473,6 +569,14 @@ class ExpressionParserTests {
             final Expression parsed = ExpressionParser.parse(text);
             assertEquals(0, parsed.start());
             assertEquals(text.length(), parsed.end());
+        }
+
+        @Test
+        @Timeout(5)
+        void hundredThousandLettersInARow() {
+            final Expression product = ExpressionParser.parse("xy".repeat(50_000));
+            assertEquals(new BinaryOperation(Operator.MULTIPLY, ((BinaryOperation) product).left(),
+                    new VariableReference(new Variable("y"), 99_999, 100_000), 0, 100_000), product);
         }
 
         @Test
