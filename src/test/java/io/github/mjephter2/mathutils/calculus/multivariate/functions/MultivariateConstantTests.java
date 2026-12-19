@@ -1,10 +1,9 @@
 package io.github.mjephter2.mathutils.calculus.multivariate.functions;
 
-import io.github.mjephter2.mathutils.calculus.multivariate.functions.AbstractMultivariateFunction;
+import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariateConstant;
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
-import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
 import io.github.mjephter2.mathutils.core.Variable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,36 +30,30 @@ public class MultivariateConstantTests {
     private static final Variable Y = new Variable("y");
 
     private static MultivariateConstant constant(final double value, final String name) {
-        return new MultivariateConstant(value, name, false);
+        return new MultivariateConstant(value, name);
     }
 
     private static MultivariatePolynomial polynomial() {
-        return new MultivariatePolynomial("P", List.of(X), false,
+        return new MultivariatePolynomial("P", List.of(X),
                 List.of(new MultivariatePolynomialTerm(Map.of(X, 1.0), 2.0)));
     }
 
     @Test
     public void constructor_setsFields() {
-        final MultivariateConstant c = new MultivariateConstant(3.5, "c", true);
+        final MultivariateConstant c = new MultivariateConstant(3.5, "c");
 
         assertEquals(3.5, c.getValue());
         assertEquals("c", c.getFuncName());
-        assertEquals(FunctionType.CONSTANT, c.getFunctionType());
-        assertTrue(c.isIndefiniteIntegral());
         assertTrue(c.getVariables().isEmpty());
     }
 
-    @Test
-    public void constructor_notIndefiniteIntegral() {
-        assertFalse(new MultivariateConstant(2.0, "c", false).isIndefiniteIntegral());
-    }
 
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"1c", "9"})
     public void constructor_invalidName_throws(final String name) {
         final IllegalArgumentException e =
-                assertThrows(IllegalArgumentException.class, () -> new MultivariateConstant(1.0, name, false));
+                assertThrows(IllegalArgumentException.class, () -> new MultivariateConstant(1.0, name));
         assertEquals("Function Name cannot be empty and must start with a letter!", e.getMessage());
     }
 
@@ -96,23 +89,21 @@ public class MultivariateConstantTests {
     @Test
     public void partialEvaluate_keepsValue() {
         final Map<Variable, Double> values = Map.of(X, 5.0);
-        final AbstractMultivariateFunction result = new MultivariateConstant(6.0, "c", true).partialEvaluate(values);
+        final MultivariateFunction result = new MultivariateConstant(6.0, "c").partialEvaluate(values);
 
         final MultivariateConstant c = assertInstanceOf(MultivariateConstant.class, result);
         assertEquals(6.0, c.getValue());
         assertEquals("c", c.getFuncName());
-        assertTrue(c.isIndefiniteIntegral());
         assertTrue(c.getVariables().isEmpty());
     }
 
     @Test
     public void partialDerivative_isZero() {
-        final AbstractMultivariateFunction result = new MultivariateConstant(6.0, "c", true).partialDerivative(X);
+        final MultivariateFunction result = new MultivariateConstant(6.0, "c").partialDerivative(X);
 
         final MultivariateConstant derivative = assertInstanceOf(MultivariateConstant.class, result);
         assertEquals(0.0, derivative.getValue());
         assertEquals("c'", derivative.getFuncName());
-        assertTrue(derivative.isIndefiniteIntegral());
     }
 
     @Test
@@ -124,13 +115,6 @@ public class MultivariateConstantTests {
         assertEquals("(a + b)", sum.getFuncName());
     }
 
-    @Test
-    public void add_nonConstant_throws() {
-        final UnsupportedOperationException e = assertThrows(UnsupportedOperationException.class,
-                () -> constant(2, "a").add(polynomial()));
-        assertEquals("Unable to add a constant to a non-constant function: "
-                + MultivariatePolynomial.class.getName() + "!", e.getMessage());
-    }
 
     @Test
     public void subtract_constant() {
@@ -141,13 +125,6 @@ public class MultivariateConstantTests {
         assertEquals("(a - b)", difference.getFuncName());
     }
 
-    @Test
-    public void subtract_nonConstant_throws() {
-        final UnsupportedOperationException e = assertThrows(UnsupportedOperationException.class,
-                () -> constant(2, "a").subtract(polynomial()));
-        assertEquals("Unable to subtract a constant from a non-constant function: "
-                + MultivariatePolynomial.class.getName() + "!", e.getMessage());
-    }
 
     @Test
     public void multiply_constant() {
@@ -158,13 +135,6 @@ public class MultivariateConstantTests {
         assertEquals("(a * b)", product.getFuncName());
     }
 
-    @Test
-    public void multiply_nonConstant_throws() {
-        final UnsupportedOperationException e = assertThrows(UnsupportedOperationException.class,
-                () -> constant(2, "a").multiply(polynomial()));
-        assertEquals("Unable to multiply a constant with a non-constant function: "
-                + MultivariatePolynomial.class.getName() + "!", e.getMessage());
-    }
 
     @Test
     public void divide_constant() {
@@ -183,21 +153,5 @@ public class MultivariateConstantTests {
         assertEquals(Double.POSITIVE_INFINITY, quotient.getValue());
     }
 
-    @Test
-    public void divide_nonConstant_throws() {
-        final UnsupportedOperationException e = assertThrows(UnsupportedOperationException.class,
-                () -> constant(2, "a").divide(polynomial()));
-        assertEquals("Unable to divide a constant by a non-constant function: "
-                + MultivariatePolynomial.class.getName() + "!", e.getMessage());
-    }
 
-    @Test
-    public void arithmetic_keepsLeftOperandsIndefiniteIntegralFlag() {
-        final MultivariateConstant left = new MultivariateConstant(1.0, "a", true);
-
-        assertTrue(((MultivariateConstant) left.add(constant(1, "b"))).isIndefiniteIntegral());
-        assertTrue(((MultivariateConstant) left.subtract(constant(1, "b"))).isIndefiniteIntegral());
-        assertTrue(((MultivariateConstant) left.multiply(constant(1, "b"))).isIndefiniteIntegral());
-        assertTrue(((MultivariateConstant) left.divide(constant(1, "b"))).isIndefiniteIntegral());
-    }
 }

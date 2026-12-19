@@ -1,10 +1,8 @@
 package io.github.mjephter2.mathutils.calculus.multivariate.functions;
 
-import io.github.mjephter2.mathutils.calculus.multivariate.functions.AbstractMultivariateFunction;
-import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariateConstant;
+import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
-import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.Variable;
@@ -36,26 +34,25 @@ public class MultivariatePolynomialOperationsTests {
     }
 
     private static MultivariatePolynomial poly(final String name, final List<Variable> variables, final MultivariatePolynomialTerm... terms) {
-        return new MultivariatePolynomial(name, variables, false, List.of(terms));
+        return new MultivariatePolynomial(name, variables, List.of(terms));
     }
 
     @Test
     void constructorRejectsNullTerms() {
-        assertThrows(NullPointerException.class, () -> new MultivariatePolynomial("P", List.of(X), false, null));
+        assertThrows(NullPointerException.class, () -> new MultivariatePolynomial("P", List.of(X), null));
     }
 
     @Test
     void constructorRejectsInvalidName() {
-        assertThrows(IllegalArgumentException.class, () -> new MultivariatePolynomial(null, List.of(X), false, List.of()));
-        assertThrows(IllegalArgumentException.class, () -> new MultivariatePolynomial("", List.of(X), false, List.of()));
+        assertThrows(IllegalArgumentException.class, () -> new MultivariatePolynomial(null, List.of(X), List.of()));
+        assertThrows(IllegalArgumentException.class, () -> new MultivariatePolynomial("", List.of(X), List.of()));
     }
 
     @Test
     void constructorSetsFields() {
-        final MultivariatePolynomial p = new MultivariatePolynomial("P", List.of(Y), true, List.of(term(2, Map.of(Y, 1.0))));
+        final MultivariatePolynomial p = new MultivariatePolynomial("P", List.of(Y), List.of(term(2, Map.of(Y, 1.0))));
 
         assertEquals("P", p.getFuncName());
-        assertTrue(p.isIndefiniteIntegral());
         assertEquals(Set.of(Y), p.getVariables());
     }
 
@@ -90,49 +87,8 @@ public class MultivariatePolynomialOperationsTests {
         assertEquals(9.0, p.multiply(p).evaluate(Map.of(X, 1.0, Y, 2.0)), DELTA);
     }
 
-    @Test
-    void multiplyByConstantFunctionThrows() {
-        final MultivariatePolynomial p = poly("P", List.of(X), term(1, Map.of(X, 1.0)));
 
-        final UnsupportedOperationException e = assertThrows(UnsupportedOperationException.class,
-                () -> p.multiply(new MultivariateConstant(2.0, "c", false)));
-        assertEquals("Multivariate polynomial multiplication with function type "
-                + MultivariateConstant.class.getName() + " not supported", e.getMessage());
-    }
 
-    @Test
-    void subtractConstantFunctionThrows() {
-        final MultivariatePolynomial p = poly("P", List.of(X), term(1, Map.of(X, 1.0)));
-
-        final UnsupportedOperationException e = assertThrows(UnsupportedOperationException.class,
-                () -> p.subtract(new MultivariateConstant(2.0, "c", false)));
-        assertEquals("Multivariate polynomial subtraction with function type "
-                + MultivariateConstant.class.getName() + " not supported", e.getMessage());
-    }
-
-    @Test
-    void divideByUnsupportedFunctionThrows() {
-        final MultivariatePolynomial p = poly("P", List.of(X), term(1, Map.of(X, 1.0)));
-        final AbstractMultivariateFunction other = new AbstractMultivariateFunction("f", List.of(X),
-                FunctionType.POLYNOMIAL, false) {
-            public boolean containsVariable(final Variable variable) { return false; }
-            public boolean isConstant() { return false; }
-            public Map<Variable, RealSet> getDomain() { return Map.of(); }
-            public RealSet getRange() { return RealSet.empty(); }
-            public AbstractMultivariateFunction simplify() { return this; }
-            public AbstractMultivariateFunction partialEvaluate(final Map<Variable, Double> values) { return this; }
-            public double evaluate(final Map<Variable, Double> values) { return 0.0; }
-            public AbstractMultivariateFunction partialDerivative(final Variable variable) { return this; }
-            public AbstractMultivariateFunction add(final AbstractMultivariateFunction f) { return this; }
-            public AbstractMultivariateFunction subtract(final AbstractMultivariateFunction f) { return this; }
-            public AbstractMultivariateFunction multiply(final AbstractMultivariateFunction f) { return this; }
-            public AbstractMultivariateFunction divide(final AbstractMultivariateFunction f) { return this; }
-        };
-
-        final UnsupportedOperationException e =
-                assertThrows(UnsupportedOperationException.class, () -> p.divide(other));
-        assertTrue(e.getMessage().startsWith("Multivariate polynomial division by function type"));
-    }
 
     @Test
     void divideIgnoresZeroTermsOfTheDivisor() {
@@ -167,7 +123,7 @@ public class MultivariatePolynomialOperationsTests {
         // 3x·y at x = 2: 6y
         final MultivariatePolynomial p = poly("P", List.of(X, Y), term(3, Map.of(X, 1.0, Y, 1.0)));
 
-        final AbstractMultivariateFunction result = p.partialEvaluate(Map.of(X, 2.0));
+        final MultivariateFunction result = p.partialEvaluate(Map.of(X, 2.0));
 
         assertEquals("P(y) = 6.0 * y^1.0", result.toString());
     }

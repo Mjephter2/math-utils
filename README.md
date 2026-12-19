@@ -192,11 +192,11 @@ Variable x = new Variable("x");
 Variable y = new Variable("y");
 // 2x + 3y - 5 = 0 and x - y - 1 = 0
 LinearSystem system = LinearSystem.of(List.of(
-        new MultivariatePolynomial("E1", List.of(x, y), false, List.of(
+        new MultivariatePolynomial("E1", List.of(x, y), List.of(
                 new MultivariatePolynomialTerm(Map.of(x, 1.0), 2.0),
                 new MultivariatePolynomialTerm(Map.of(y, 1.0), 3.0),
                 new MultivariatePolynomialTerm(Map.of(), -5.0))),
-        new MultivariatePolynomial("E2", List.of(x, y), false, List.of(
+        new MultivariatePolynomial("E2", List.of(x, y), List.of(
                 new MultivariatePolynomialTerm(Map.of(x, 1.0), 1.0),
                 new MultivariatePolynomialTerm(Map.of(y, 1.0), -1.0),
                 new MultivariatePolynomialTerm(Map.of(), -1.0)))));
@@ -220,9 +220,9 @@ import io.github.mjephter2.mathutils.calculus.multivariate.MultivariateFunctions
 Variable x = new Variable("x");
 Variable y = new Variable("y");
 Variable u = new Variable("u");
-MultivariatePolynomial xy = new MultivariatePolynomial("p", List.of(x, y), false, List.of(
+MultivariatePolynomial xy = new MultivariatePolynomial("p", List.of(x, y), List.of(
         new MultivariatePolynomialTerm(Map.of(x, 1.0, y, 1.0), 1.0))); // x·y
-MultivariatePolynomial xPlusY = new MultivariatePolynomial("q", List.of(x, y), false, List.of(
+MultivariatePolynomial xPlusY = new MultivariatePolynomial("q", List.of(x, y), List.of(
         new MultivariatePolynomialTerm(Map.of(x, 1.0), 1.0),
         new MultivariatePolynomialTerm(Map.of(y, 1.0), 1.0)));         // x + y
 
@@ -295,7 +295,8 @@ MultivariateTaylorSeries.taylorPolynomial(f, xAndY, RealVector.of(0, 0), 2); // 
   `calculus.multivariate.functions`.
 - The univariate `Function` interface is now `UnivariateFunction`.
 - Multivariate classes have a `Multivariate` prefix: `MultivariatePolynomial`,
-  `MultivariatePolynomialTerm` and `MultivariateConstant`. Their base class is `AbstractMultivariateFunction`.
+  `MultivariatePolynomialTerm` and `MultivariateConstant`. Both implement `MultivariateFunction`
+  directly; the abstract base class is gone.
 - `linalg.Vector` is now `RealVector`, so it no longer clashes with `java.util.Vector`.
 - `calculus.TaylorSeries` is split: `calculus.univariate.TaylorSeries` for one variable and
   `calculus.multivariate.MultivariateTaylorSeries` for several.
@@ -323,6 +324,12 @@ MultivariateTaylorSeries.taylorPolynomial(f, xAndY, RealVector.of(0, 0), 2); // 
   `remainder()`, and `factor()` returns a `Map` that cannot be changed.
 - The library no longer uses Lombok, and its module no longer reads `lombok`. Builders, getters
   and null checks work as before; builders no longer override `toString()`.
+- Multivariate polynomials and constants no longer carry an indefinite-integral flag, so their
+  constructors lose the `boolean` argument: `new MultivariatePolynomial(name, variables, terms)`
+  and `new MultivariateConstant(value, name)`. `getFunctionType()` is gone. Their arithmetic takes
+  the same type: a polynomial adds, subtracts and multiplies polynomials and divides by a
+  polynomial or a `MultivariateConstant`; a constant works with constants. `getValue()` returns
+  `double`. `MultivariatePolynomialTerm.defaultPolynomialTerm()` is gone.
 
 ## Upgrading from 0.2
 

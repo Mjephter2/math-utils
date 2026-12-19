@@ -46,7 +46,7 @@ public class MultivariatePolynomialEvaluateTests {
     @Test
     void polynomialWithTermsInDifferentVariables() {
         // x² + 3y + z³ + 4 at (1, 2, -2): 1 + 6 - 8 + 4 = 3
-        final MultivariatePolynomial p = new MultivariatePolynomial("P", List.of(X, Y, Z), false, List.of(
+        final MultivariatePolynomial p = new MultivariatePolynomial("P", List.of(X, Y, Z), List.of(
                 new MultivariatePolynomialTerm(Map.of(X, 2.0), 1.0),
                 new MultivariatePolynomialTerm(Map.of(Y, 1.0), 3.0),
                 new MultivariatePolynomialTerm(Map.of(Z, 3.0), 1.0),
@@ -101,7 +101,7 @@ public class MultivariatePolynomialEvaluateTests {
                 }
             }
         }
-        final MultivariatePolynomial p = new MultivariatePolynomial("P", List.of(X, Y, Z), false, terms);
+        final MultivariatePolynomial p = new MultivariatePolynomial("P", List.of(X, Y, Z), terms);
         // At x = y = z = 1 every term is 1
         assertEquals(1000.0, p.evaluate(Map.of(X, 1.0, Y, 1.0, Z, 1.0)), DELTA);
         assertTimeoutPreemptively(Duration.ofSeconds(5), () -> {

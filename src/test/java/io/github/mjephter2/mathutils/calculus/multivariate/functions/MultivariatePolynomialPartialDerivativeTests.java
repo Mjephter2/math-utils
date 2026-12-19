@@ -1,6 +1,5 @@
 package io.github.mjephter2.mathutils.calculus.multivariate.functions;
 
-import io.github.mjephter2.mathutils.calculus.multivariate.functions.AbstractMultivariateFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
 import io.github.mjephter2.mathutils.core.Variable;
@@ -98,12 +97,12 @@ public class MultivariatePolynomialPartialDerivativeTests {
     @Test
     void polynomialDropsTermsWithoutTheVariable() {
         // ∂/∂x (x² + 3y + 4) = 2x, which is 2 at (x = 1, y = 2) (this gave 2 + 6 + 4 = 12)
-        final MultivariatePolynomial p = new MultivariatePolynomial("P", List.of(X, Y), false, List.of(
+        final MultivariatePolynomial p = new MultivariatePolynomial("P", List.of(X, Y), List.of(
                 term(1, Map.of(X, 2.0)),
                 term(3, Map.of(Y, 1.0)),
                 term(4, Map.of())));
 
-        final AbstractMultivariateFunction derivative = p.partialDerivative(X);
+        final MultivariatePolynomial derivative = p.partialDerivative(X);
 
         assertInstanceOf(MultivariatePolynomial.class, derivative);
         assertEquals("P", derivative.getFuncName());
@@ -114,7 +113,7 @@ public class MultivariatePolynomialPartialDerivativeTests {
     @Test
     void polynomialMixedTerms() {
         // ∂/∂y (x²y³ + 2yz - x) = 3x²y² + 2z; at (1, 2, 5): 12 + 10 = 22
-        final MultivariatePolynomial p = new MultivariatePolynomial("P", List.of(X, Y, Z), false, List.of(
+        final MultivariatePolynomial p = new MultivariatePolynomial("P", List.of(X, Y, Z), List.of(
                 term(1, Map.of(X, 2.0, Y, 3.0)),
                 term(2, Map.of(Y, 1.0, Z, 1.0)),
                 term(-1, Map.of(X, 1.0))));
@@ -125,11 +124,11 @@ public class MultivariatePolynomialPartialDerivativeTests {
     @Test
     void polynomialWithoutTheVariableIsZero() {
         // ∂/∂z (x + y) = 0
-        final MultivariatePolynomial p = new MultivariatePolynomial("P", List.of(X, Y), false, List.of(
+        final MultivariatePolynomial p = new MultivariatePolynomial("P", List.of(X, Y), List.of(
                 term(1, Map.of(X, 1.0)),
                 term(1, Map.of(Y, 1.0))));
 
-        final AbstractMultivariateFunction derivative = p.partialDerivative(Z);
+        final MultivariatePolynomial derivative = p.partialDerivative(Z);
 
         assertTrue(derivative.isConstant());
         assertEquals(0.0, derivative.evaluate(Map.of()), DELTA);

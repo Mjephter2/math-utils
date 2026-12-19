@@ -1,6 +1,6 @@
 package io.github.mjephter2.mathutils.calculus.multivariate.functions;
 
-import io.github.mjephter2.mathutils.calculus.multivariate.functions.AbstractMultivariateFunction;
+import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
 import io.github.mjephter2.mathutils.core.Variable;
@@ -17,7 +17,6 @@ public class MultivariatePolynomialTests {
         final MultivariatePolynomial polynomialFunction = new MultivariatePolynomial(
                 "P",
                 List.of(new Variable("x"), new Variable("y"), new Variable("z")),
-                false,
                 List.of(
                         new MultivariatePolynomialTerm(
                                 Map.of(new Variable("x"), 10.0, new Variable("y"), 1.0),
@@ -33,7 +32,7 @@ public class MultivariatePolynomialTests {
         System.out.println(polynomialFunction);
 
         // evaluate the function at z=10
-        final AbstractMultivariateFunction evaluatedFunction = polynomialFunction.partialEvaluate(Map.of(new Variable("z"), 10.0));
+        final MultivariateFunction evaluatedFunction = polynomialFunction.partialEvaluate(Map.of(new Variable("z"), 10.0));
         System.out.println(evaluatedFunction);
     }
 }

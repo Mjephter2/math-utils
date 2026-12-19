@@ -44,7 +44,7 @@ class LinearSystemTests {
     }
 
     private static MultivariatePolynomial equationIn(final List<Variable> variables, final MultivariatePolynomialTerm... terms) {
-        return new MultivariatePolynomial("E", variables, false, Arrays.asList(terms));
+        return new MultivariatePolynomial("E", variables, Arrays.asList(terms));
     }
 
     private static void assertValues(final Solution solution, final double... expected) {
@@ -323,7 +323,7 @@ class LinearSystemTests {
                     terms.add(term(1, variable));
                 }
                 terms.add(constant(-2.0 * size));
-                equations.add(new MultivariatePolynomial("E", variables, false, terms));
+                equations.add(new MultivariatePolynomial("E", variables, terms));
             }
             final Solution solution = LinearSystem.of(equations).solve();
             assertEquals(SolutionKind.UNIQUE, solution.kind());

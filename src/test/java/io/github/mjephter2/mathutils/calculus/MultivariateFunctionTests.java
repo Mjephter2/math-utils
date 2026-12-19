@@ -43,7 +43,7 @@ class MultivariateFunctionTests {
     /** 2x·y + y as a function of two variables. */
     private static MultivariateFunction twoXYPlusY() {
         return new MultivariatePolynomial(
-                "g", List.of(X, Y), false, List.of(
+                "g", List.of(X, Y), List.of(
                 new MultivariatePolynomialTerm(Map.of(X, 1.0, Y, 1.0), 2.0),
                 new MultivariatePolynomialTerm(Map.of(Y, 1.0), 1.0)));
     }

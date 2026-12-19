@@ -109,7 +109,7 @@ public final class MultivariateTaylorSeries {
                 terms.add(new MultivariatePolynomialTerm(powers, coefficient));
             }
         });
-        return new MultivariatePolynomial("T" + degree + "_" + function.getFuncName(), variables, false, terms);
+        return new MultivariatePolynomial("T" + degree + "_" + function.getFuncName(), variables, terms);
     }
 
     /** Every list of n orders, each 0 or more, adding up to at most the degree, lowest total first. */

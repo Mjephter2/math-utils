@@ -1,8 +1,6 @@
 package io.github.mjephter2.mathutils.calculus.multivariate.functions;
 
-import io.github.mjephter2.mathutils.calculus.multivariate.functions.AbstractMultivariateFunction;
-import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariateConstant;
-import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
+import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.Range;
@@ -35,7 +33,12 @@ import java.util.stream.Stream;
  *  accounting for n variables and m terms
  * c is the coefficient and p is the exponent of the independent variable x
  */
-public final class MultivariatePolynomial extends AbstractMultivariateFunction {
+public final class MultivariatePolynomial implements MultivariateFunction {
+
+    private final String funcName;
+
+    /** The variables of the polynomial. The set cannot be changed. */
+    private final Set<Variable> variables;
 
     /**
      * The terms, in the order first given, with like terms combined and exponents of 0 dropped.
@@ -51,11 +54,32 @@ public final class MultivariatePolynomial extends AbstractMultivariateFunction {
     public MultivariatePolynomial(
             final String funcName,
             final List<Variable> variableList,
-            final boolean indefiniteIntegral,
             final List<MultivariatePolynomialTerm> terms) {
-        super(funcName, variableList, FunctionType.POLYNOMIAL, indefiniteIntegral);
+        this.funcName = checkedName(funcName);
+        this.variables = Set.copyOf(variableList);
         Objects.requireNonNull(terms, "terms");
         this.terms = combineLikeTerms(terms);
+    }
+
+    /**
+     * The name, checked: it cannot be null or empty, and must start with a letter.
+     * @throws IllegalArgumentException when the name is null, empty or starts with a digit
+     */
+    static String checkedName(final String funcName) {
+        if (funcName == null || funcName.isEmpty() || Character.isDigit(funcName.charAt(0))) {
+            throw new IllegalArgumentException("Function Name cannot be empty and must start with a letter!");
+        }
+        return funcName;
+    }
+
+    @Override
+    public String getFuncName() {
+        return this.funcName;
+    }
+
+    @Override
+    public Set<Variable> getVariables() {
+        return this.variables;
     }
 
     private static Set<MultivariatePolynomialTerm> combineLikeTerms(final List<MultivariatePolynomialTerm> terms) {
@@ -76,12 +100,10 @@ public final class MultivariatePolynomial extends AbstractMultivariateFunction {
         return this.terms;
     }
 
-    @Override
     public boolean containsVariable(final Variable variable) {
         return this.terms.stream().anyMatch(term -> term.containsVariable(variable));
     }
 
-    @Override
     public boolean isConstant() {
         return this.terms.stream().allMatch(MultivariatePolynomialTerm::isConstant);
     }
@@ -97,7 +119,6 @@ public final class MultivariatePolynomial extends AbstractMultivariateFunction {
      * </ul>
      * The map cannot be changed.
      */
-    @Override
     public Map<Variable, RealSet> getDomain() {
         final Map<Variable, RealSet> domain = new TreeMap<>();
         for (final Variable variable : this.getVariables()) {
@@ -195,12 +216,10 @@ public final class MultivariatePolynomial extends AbstractMultivariateFunction {
         return new MultivariatePolynomial(
                 this.getFuncName(),
                 this.getVariables().stream().toList(),
-                this.isIndefiniteIntegral(),
                 this.terms.stream().filter(term -> term.getCoefficient() != 0.0).toList());
     }
 
-    @Override
-    public AbstractMultivariateFunction partialEvaluate(Map<Variable, Double> variableToValuesMap) {
+    public MultivariatePolynomial partialEvaluate(Map<Variable, Double> variableToValuesMap) {
         final List<MultivariatePolynomialTerm> newTerms = this.terms.stream()
                 .map(term -> term.partialEvaluate(variableToValuesMap))
                 .filter(term -> term.getCoefficient() != 0.0)
@@ -213,7 +232,6 @@ public final class MultivariatePolynomial extends AbstractMultivariateFunction {
         return new MultivariatePolynomial(
                 this.getFuncName(),
                 newVariableList,
-                this.isIndefiniteIntegral(),
                 newTerms
         );
     }
@@ -228,11 +246,10 @@ public final class MultivariatePolynomial extends AbstractMultivariateFunction {
     }
 
     @Override
-    public AbstractMultivariateFunction partialDerivative(Variable variable) {
+    public MultivariatePolynomial partialDerivative(Variable variable) {
         return new MultivariatePolynomial(
                 this.getFuncName(),
                 this.getVariables().stream().toList(),
-                this.isIndefiniteIntegral(),
                 this.terms.stream()
                         .map(term -> term.partialDerivative(variable))
                         .toList()
@@ -245,107 +262,91 @@ public final class MultivariatePolynomial extends AbstractMultivariateFunction {
      * 0 (see {@link #simplify()}).
      * @throws UnsupportedOperationException when the other function is not a polynomial
      */
-    @Override
-    public AbstractMultivariateFunction add(final AbstractMultivariateFunction other) {
-        if (other instanceof MultivariatePolynomial polynomial) {
-            return new MultivariatePolynomial(
-                    String.format("(%s + %s)", this.getFuncName(), other.getFuncName()),
-                    Stream.concat(this.getVariables().stream(), other.getVariables().stream()).distinct().toList(),
-                    this.isIndefiniteIntegral(),
-                    Stream.concat(this.terms.stream(), polynomial.terms.stream().filter(term -> term.getCoefficient() != 0.0))
-                            .toList()
-            );
-        } else {
-            throw new UnsupportedOperationException(
-                    "Multivariate polynomial addition with function type " + other.getClass().getName() +  " not supported");
-        }
-    }
-
-    @Override
-    public AbstractMultivariateFunction subtract(final AbstractMultivariateFunction other) {
-        if (other instanceof MultivariatePolynomial) {
-            final MultivariatePolynomial otherFuncNegated = new MultivariatePolynomial(
-                    other.getFuncName(),
-                    other.getVariables().stream().toList(),
-                    other.isIndefiniteIntegral(),
-                    ((MultivariatePolynomial) other).terms.stream()
-                            .map(MultivariatePolynomialTerm::negate)
-                            .toList()
-            );
-            final MultivariatePolynomial newFunc = (MultivariatePolynomial) this.add(otherFuncNegated);
-            return new MultivariatePolynomial(
-                    String.format("(%s - %s)", this.getFuncName(), other.getFuncName()),
-                    newFunc.getVariables().stream().toList(),
-                    this.isIndefiniteIntegral(),
-                    newFunc.terms.stream().toList()
-            );
-        } else {
-            throw new UnsupportedOperationException(
-                    String.format("Multivariate polynomial subtraction with function type %s not supported",  other.getClass().getName())
-            );
-        }
-    }
-
-    @Override
-    public AbstractMultivariateFunction multiply(final AbstractMultivariateFunction other) {
-        if (other instanceof MultivariatePolynomial) {
-            final Set<Variable> newVariables = new HashSet<>(
-                    Stream.concat(this.getVariables().stream(), other.getVariables().stream())
-                            .toList()
-            );
-            final List<MultivariatePolynomialTerm> newTerms = new ArrayList<>();
-            for (final MultivariatePolynomialTerm term1: this.terms) {
-                for (final MultivariatePolynomialTerm term2: ((MultivariatePolynomial) other).terms) {
-                    newTerms.add(term1.multiply(term2));
-                }
-            }
-            return new MultivariatePolynomial(
-                    String.format("(%s x %s)", this.getFuncName(), other.getFuncName()),
-                    newVariables.stream().toList(),
-                    this.isIndefiniteIntegral(),
-                    newTerms
-            );
-        } else {
-            throw new UnsupportedOperationException(
-                    String.format("Multivariate polynomial multiplication with function type %s not supported", other.getClass().getName())
-            );
-        }
+    public MultivariatePolynomial add(final MultivariatePolynomial other) {
+        return new MultivariatePolynomial(
+                String.format("(%s + %s)", this.getFuncName(), other.getFuncName()),
+                Stream.concat(this.getVariables().stream(), other.getVariables().stream()).distinct().toList(),
+                Stream.concat(this.terms.stream(), other.terms.stream().filter(term -> term.getCoefficient() != 0.0))
+                        .toList()
+        );
     }
 
     /**
-     * Divides by a nonzero constant or by a single nonzero term c · x^a · y^b · ...: each term's
-     * coefficient is divided by c and each variable's exponent is lowered by the divisor's, so
-     * (6x²y + 3xy²) / (3xy) is 2x + y. An exponent that reaches 0 drops the variable, and one
-     * below 0 stays (x / x² is x^-1).
-     * @throws ArithmeticException when dividing by 0
-     * @throws UnsupportedOperationException when dividing by a polynomial with more than one term,
-     * or by a function that is not a polynomial or a constant
+     * The difference, with like terms combined. It uses the variables of both polynomials.
      */
-    @Override
-    public AbstractMultivariateFunction divide(final AbstractMultivariateFunction other) {
-        final MultivariatePolynomialTerm divisor;
-        if (other instanceof MultivariateConstant constant) {
-            divisor = new MultivariatePolynomialTerm(Map.of(), constant.getValue());
-        } else if (other instanceof MultivariatePolynomial polynomial) {
-            final List<MultivariatePolynomialTerm> nonZero = polynomial.terms.stream()
-                    .filter(term -> term.getCoefficient() != 0.0)
-                    .toList();
-            if (nonZero.isEmpty()) {
-                throw new ArithmeticException("Division by the zero polynomial " + other.getFuncName());
+    public MultivariatePolynomial subtract(final MultivariatePolynomial other) {
+        final MultivariatePolynomial otherFuncNegated = new MultivariatePolynomial(
+                other.getFuncName(),
+                other.getVariables().stream().toList(),
+                other.terms.stream()
+                        .map(MultivariatePolynomialTerm::negate)
+                        .toList()
+        );
+        final MultivariatePolynomial newFunc = this.add(otherFuncNegated);
+        return new MultivariatePolynomial(
+                String.format("(%s - %s)", this.getFuncName(), other.getFuncName()),
+                newFunc.getVariables().stream().toList(),
+                newFunc.terms.stream().toList()
+        );
+    }
+
+    /**
+     * The product: every term of this polynomial times every term of the other, with like terms
+     * combined. It uses the variables of both polynomials.
+     */
+    public MultivariatePolynomial multiply(final MultivariatePolynomial other) {
+        final Set<Variable> newVariables = new HashSet<>(
+                Stream.concat(this.getVariables().stream(), other.getVariables().stream())
+                        .toList()
+        );
+        final List<MultivariatePolynomialTerm> newTerms = new ArrayList<>();
+        for (final MultivariatePolynomialTerm term1: this.terms) {
+            for (final MultivariatePolynomialTerm term2: other.terms) {
+                newTerms.add(term1.multiply(term2));
             }
-            if (nonZero.size() > 1) {
-                throw new UnsupportedOperationException("Multivariate polynomial division is only supported by a"
-                        + " constant or a single term, not by " + polynomial);
-            }
-            divisor = nonZero.get(0);
-        } else {
-            throw new UnsupportedOperationException(
-                    String.format("Multivariate polynomial division by function type %s not supported", other.getClass().getName()));
         }
-        if (divisor.getCoefficient() == 0.0) {
+        return new MultivariatePolynomial(
+                String.format("(%s x %s)", this.getFuncName(), other.getFuncName()),
+                newVariables.stream().toList(),
+                newTerms
+        );
+    }
+
+    /**
+     * Divides by a single nonzero term c · x^a · y^b · ...: each term's coefficient is divided by
+     * c and each variable's exponent is lowered by the divisor's, so (6x²y + 3xy²) / (3xy) is
+     * 2x + y. An exponent that reaches 0 drops the variable, and one below 0 stays (x / x² is x^-1).
+     * Terms of the divisor with a coefficient of 0 are ignored.
+     * @throws ArithmeticException when dividing by the zero polynomial
+     * @throws UnsupportedOperationException when the divisor has more than one nonzero term
+     */
+    public MultivariatePolynomial divide(final MultivariatePolynomial other) {
+        final List<MultivariatePolynomialTerm> nonZero = other.terms.stream()
+                .filter(term -> term.getCoefficient() != 0.0)
+                .toList();
+        if (nonZero.isEmpty()) {
+            throw new ArithmeticException("Division by the zero polynomial " + other.getFuncName());
+        }
+        if (nonZero.size() > 1) {
+            throw new UnsupportedOperationException("Multivariate polynomial division is only supported by a"
+                    + " constant or a single term, not by " + other);
+        }
+        return divideByTerm(nonZero.get(0), other.getFuncName(), other.getVariables());
+    }
+
+    /**
+     * Divides every coefficient by a nonzero constant.
+     * @throws ArithmeticException when the constant is 0
+     */
+    public MultivariatePolynomial divide(final MultivariateConstant other) {
+        if (other.getValue() == 0.0) {
             throw new ArithmeticException("Division by zero");
         }
+        return divideByTerm(new MultivariatePolynomialTerm(Map.of(), other.getValue()), other.getFuncName(), Set.of());
+    }
 
+    private MultivariatePolynomial divideByTerm(final MultivariatePolynomialTerm divisor, final String divisorName,
+                                                final Set<Variable> divisorVariables) {
         final List<MultivariatePolynomialTerm> quotientTerms = new ArrayList<>();
         for (final MultivariatePolynomialTerm term : this.terms) {
             final Map<Variable, Double> exponents = new TreeMap<>(term.getVariableToExponentMap());
@@ -355,9 +356,8 @@ public final class MultivariatePolynomial extends AbstractMultivariateFunction {
             quotientTerms.add(new MultivariatePolynomialTerm(exponents, term.getCoefficient() / divisor.getCoefficient()));
         }
         return new MultivariatePolynomial(
-                String.format("(%s / %s)", this.getFuncName(), other.getFuncName()),
-                Stream.concat(this.getVariables().stream(), other.getVariables().stream()).distinct().toList(),
-                this.isIndefiniteIntegral(),
+                String.format("(%s / %s)", this.getFuncName(), divisorName),
+                Stream.concat(this.getVariables().stream(), divisorVariables.stream()).distinct().toList(),
                 quotientTerms
         );
     }

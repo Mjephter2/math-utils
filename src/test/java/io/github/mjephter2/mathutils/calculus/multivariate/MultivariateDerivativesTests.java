@@ -59,7 +59,7 @@ class MultivariateDerivativesTests {
 
     private static MultivariatePolynomial polynomial(final String name, final List<Variable> variables,
                                                  final MultivariatePolynomialTerm... terms) {
-        return new MultivariatePolynomial(name, variables, false, List.of(terms));
+        return new MultivariatePolynomial(name, variables, List.of(terms));
     }
 
     private static void assertMatrix(final double[][] expected, final Matrix actual) {
@@ -297,7 +297,7 @@ class MultivariateDerivativesTests {
                 product.put(v, 1.0);
             }
             terms.add(new MultivariatePolynomialTerm(product, 1.0));
-            return new MultivariatePolynomial("big", variables, false, terms);
+            return new MultivariatePolynomial("big", variables, terms);
         }
 
         private List<Variable> variables() {

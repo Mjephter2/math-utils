@@ -38,16 +38,6 @@ public final class MultivariatePolynomialTerm {
         return variableToExponentMap.isEmpty();
     }
 
-    public static MultivariatePolynomialTerm defaultPolynomialTerm() {
-        return new MultivariatePolynomialTerm(
-                new TreeMap<>(Map.of(
-                        Variable.defaultVariable(), 1.0,
-                        new Variable("y"), 1.0
-                )),
-                1.0
-        );
-    }
-
     public boolean containsVariable(final Variable variable) {
         return this.getVariableToExponentMap().containsKey(variable);
     }

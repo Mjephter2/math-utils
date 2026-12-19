@@ -1,7 +1,6 @@
 package io.github.mjephter2.mathutils.calculus.multivariate;
 
 import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
-import io.github.mjephter2.mathutils.calculus.multivariate.functions.AbstractMultivariateFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
@@ -54,7 +53,7 @@ class MultivariateTaylorSeriesTests {
                 polynomial(final List<Variable> variables,
                            final MultivariatePolynomialTerm... terms) {
             return new MultivariatePolynomial(
-                    "g", variables, false, List.of(terms));
+                    "g", variables, List.of(terms));
         }
 
         private MultivariatePolynomialTerm term(
@@ -151,13 +150,13 @@ class MultivariateTaylorSeriesTests {
                 variables.add(new Variable("v" + i));
             }
             MultivariateFunction sum = new MultivariatePolynomial(
-                    "s", variables, false, variables.stream()
+                    "s", variables, variables.stream()
                     .map(v -> new MultivariatePolynomialTerm(Map.of(v, 1.0), 1.0))
                     .toList());
             MultivariateFunction power = sum;
             for (int i = 1; i < 8; i++) {
-                power = ((AbstractMultivariateFunction) power)
-                        .multiply((AbstractMultivariateFunction) sum);
+                power = ((MultivariatePolynomial) power)
+                        .multiply((MultivariatePolynomial) sum);
             }
             final MultivariateFunction taylor = MultivariateTaylorSeries.taylorPolynomial(power, variables, RealVector.of(0.5, -0.5, 1, 0), 8);
             final Map<Variable, Double> point = new HashMap<>();
