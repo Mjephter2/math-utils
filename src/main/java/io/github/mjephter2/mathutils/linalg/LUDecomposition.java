@@ -148,6 +148,87 @@ public final class LUDecomposition {
     }
 
     /**
+     * The vector x with A · x = b: the unique solution of the system of linear equations.
+     * @throws IllegalArgumentException when b's dimension differs from the size of A
+     * @throws ArithmeticException when A is singular (see {@link #isSingular()}), so there is no
+     *         unique solution, or when the solution overflows a {@code double}
+     */
+    public Vector solve(final Vector b) {
+        if (b.dimension() != this.size) {
+            throw new IllegalArgumentException("The right-hand side needs " + this.size + " entries, got "
+                    + b.dimension());
+        }
+        checkInvertible();
+        return Vector.of(checkFinite(substitute(b.toArray())));
+    }
+
+    /**
+     * The matrix X with A · X = B: each column of X solves A · x = the same column of B.
+     * @throws IllegalArgumentException when B's row count differs from the size of A
+     * @throws ArithmeticException when A is singular (see {@link #isSingular()}), or when the
+     *         solution overflows a {@code double}
+     */
+    public Matrix solve(final Matrix b) {
+        if (b.rows() != this.size) {
+            throw new IllegalArgumentException("The right-hand side needs " + this.size + " rows, got " + b.rows());
+        }
+        checkInvertible();
+        final double[][] solution = new double[this.size][b.columns()];
+        for (int j = 0; j < b.columns(); j++) {
+            final double[] column = checkFinite(substitute(b.column(j).toArray()));
+            for (int i = 0; i < this.size; i++) {
+                solution[i][j] = column[i];
+            }
+        }
+        return Matrix.of(solution);
+    }
+
+    /**
+     * The inverse A⁻¹, with A · A⁻¹ = A⁻¹ · A = I.
+     * @throws ArithmeticException when A is singular (see {@link #isSingular()}), or when an entry
+     *         of the inverse overflows a {@code double}
+     */
+    public Matrix inverse() {
+        return solve(Matrix.identity(this.size));
+    }
+
+    private void checkInvertible() {
+        if (isSingular()) {
+            throw new ArithmeticException("The matrix is singular, so it has no inverse and A · x = b has no unique solution");
+        }
+    }
+
+    /** Solves L · U · x = P · b by forward then back substitution. */
+    private double[] substitute(final double[] b) {
+        final int n = this.size;
+        final double[] x = new double[n];
+        for (int i = 0; i < n; i++) {
+            double sum = b[this.pivot[i]];
+            for (int j = 0; j < i; j++) {
+                sum -= this.lu[i * n + j] * x[j];
+            }
+            x[i] = sum;
+        }
+        for (int i = n - 1; i >= 0; i--) {
+            double sum = x[i];
+            for (int j = i + 1; j < n; j++) {
+                sum -= this.lu[i * n + j] * x[j];
+            }
+            x[i] = sum / this.lu[i * n + i];
+        }
+        return x;
+    }
+
+    private static double[] checkFinite(final double[] solution) {
+        for (final double value : solution) {
+            if (!Double.isFinite(value)) {
+                throw new ArithmeticException("The solution overflows a double");
+            }
+        }
+        return solution;
+    }
+
+    /**
      * Whether A is singular (has no inverse), up to rounding: some diagonal entry of U is at most
      * n · ε · max|aᵢⱼ| in size, where ε is the gap between 1 and the next {@code double}.
      */
