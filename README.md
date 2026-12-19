@@ -3,9 +3,10 @@
 ![line coverage](https://raw.githubusercontent.com/Mjephter2/math-utils/badges/jacoco.svg)
 ![branch coverage](https://raw.githubusercontent.com/Mjephter2/math-utils/badges/branches.svg)
 
-Java library for mathematical computation: evaluating functions, solving equations and
-inequalities, derivatives and integrals (of one or several variables), root finding, Taylor
-polynomials, set theory, counting and primes, and linear algebra.
+Java library for mathematical computation: reading math written as text, evaluating
+functions, solving equations and inequalities, derivatives and integrals (of one or several
+variables), root finding, Taylor polynomials, set theory, counting and primes, and linear
+algebra.
 
 ## Requirements
 
@@ -19,14 +20,14 @@ Add this to your `pom.xml`:
 <dependency>
     <groupId>io.github.mjephter2</groupId>
     <artifactId>math-utils</artifactId>
-    <version>0.6.0</version>
+    <version>0.7.0</version>
 </dependency>
 ```
 
 Gradle:
 
 ```groovy
-implementation 'io.github.mjephter2:math-utils:0.6.0'
+implementation 'io.github.mjephter2:math-utils:0.7.0'
 ```
 
 ## Quick example
@@ -46,6 +47,49 @@ PolynomialFunction p = new PolynomialFunction(terms, "P", "x");   // P(x) = x² 
 
 double value = p.evaluate(2.0); // 1.0
 ```
+
+### Reading math from text
+
+`Functions` turns text into functions, equations and inequalities, so they don't have to be
+built from constructors:
+
+```java
+import io.github.mjephter2.mathutils.parser.Functions;
+
+MultivariateFunction f = Functions.parse("x^2 + sin(x*y)");
+f.evaluate(Map.of(x, 2.0, y, 0.0));                     // 4.0
+f.partialDerivative(x).evaluate(Map.of(x, 1.0, y, 0.0)); // 2.0
+
+Function p = Functions.parseUnivariate("(x - 1)(x + 3)"); // a PolynomialFunction: x² + 2x - 3
+p.derivative();                                           // 2x + 2
+Functions.parseUnivariate("x^2").integral(0, 3);         // 9.0
+
+GeneralEquation equation = Functions.parseEquation("x^2 - 4 = 0");
+equation.solve();                                         // x = -2 and x = 2
+
+GeneralInequality inequality = Functions.parseInequality("2x + 1 < 5");
+inequality.solve();                                       // (-∞, 2)
+```
+
+The text can use numbers, variables (one letter, optionally followed by digits or a subscript,
+such as `x`, `y2` or `x_1`), the constants `pi` and `e`, the operators `+ - * / ^`,
+parentheses, and the functions `sin cos tan sec csc cot arctan exp ln log sqrt abs`. Operands
+written side by side are multiplied: `2x`, `3sin(x)`, `(x + 1)(x - 1)` and `xy` all work.
+`parse` reads any expression into a `MultivariateFunction`; `parseUnivariate` builds the
+one-variable types (polynomials, trigonometric functions and so on) so their exact derivatives
+and integrals apply.
+
+Text that isn't valid throws a `ParseException` that says what is wrong and where:
+
+```java
+Functions.parse("sin(x");
+// ParseException: Expected ')' to match the '(' at index 3 but found the end of the expression
+// at index 5 in "sin(x"
+```
+
+`ExpressionParser.parse` gives the syntax tree itself (an `Expression`), where every node
+records the part of the text it came from, and `ExpressionPrinter.print` writes a tree back as
+text with only the parentheses it needs, such as `2*x*(x + 1)^(-1)` for `2x(x+1)^-1`.
 
 ### Sets
 
@@ -266,6 +310,7 @@ All code lives under `io.github.mjephter2.mathutils`:
 | `calculus.univariate.roots` | `RootFinding`: bisection, Newton's method and Brent's method |
 | `calculus.multivariate` | Functions of several variables: polynomials, `MultivariateFunctions` (building and combining functions), `MultivariateDerivatives`, `MultivariateIntegrals` and `CriticalPoints` |
 | `calculus.multivariate.combinations` | `CombinedFunction` (sums, differences, products, quotients) and `ComposedFunction` |
+| `parser` | Reading math written as text: `Functions` (text to functions, equations and inequalities), `ExpressionParser`, `Expression` (the syntax tree) and `ExpressionPrinter` |
 | `geometry` | Shapes such as circles, triangles and rectangles |
 | `internal` | Helpers used by the library itself; not part of the public API and may change in any release |
 

@@ -11,8 +11,10 @@
 
     <name>math-utils</name>
     <description>
-        Java library for mathematical computation: evaluating functions, solving equations and
-        inequalities, derivatives and integrals, with room to grow into set theory.
+        Java library for mathematical computation: reading math written as text, evaluating
+        functions, solving equations and inequalities, derivatives and integrals (of one or several
+        variables), root finding, Taylor polynomials, set theory, counting and primes, and linear
+        algebra.
     </description>
     <url>https://github.com/Mjephter2/math-utils</url>
 
