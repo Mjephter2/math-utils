@@ -34,11 +34,12 @@ public final class MultivariateTaylorSeries {
     }
 
     /**
-     * The Taylor polynomial of a function of several variables around a point, as a
-     * multivariate polynomial in the given variables.
+     * {@return the Taylor polynomial of a function of several variables around a point, as a
+     * multivariate polynomial in the given variables}
      * @param variables the variables, in the order of the center's entries
      * @param center the point a the polynomial is built around, one entry per variable
      * @param degree the highest total power, 0 or more
+     * @param function the function to expand
      * @throws NullPointerException when an argument or a variable is null
      * @throws IllegalArgumentException when there are no variables, a variable is listed twice,
      * the function has a variable that is not listed, the center has a different number of
@@ -112,7 +113,7 @@ public final class MultivariateTaylorSeries {
         return new MultivariatePolynomial("T" + degree + "_" + function.getFuncName(), variables, terms);
     }
 
-    /** Every list of n orders, each 0 or more, adding up to at most the degree, lowest total first. */
+    /** {@return every list of n orders, each 0 or more, adding up to at most the degree, lowest total first} */
     private static List<int[]> multiIndices(final int n, final int degree) {
         final List<int[]> all = new ArrayList<>();
         for (int total = 0; total <= degree; total++) {
@@ -134,7 +135,7 @@ public final class MultivariateTaylorSeries {
         }
     }
 
-    /** The partial derivative with the given orders, built from one of lower order already known. */
+    /** {@return the partial derivative with the given orders, built from one of lower order already known} */
     private static MultivariateFunction derivative(final Map<List<Integer>, MultivariateFunction> known,
                                                    final int[] alpha, final List<Variable> variables) {
         final List<Integer> key = Arrays.stream(alpha).boxed().toList();

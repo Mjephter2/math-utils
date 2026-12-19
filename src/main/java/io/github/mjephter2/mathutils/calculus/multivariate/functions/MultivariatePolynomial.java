@@ -20,18 +20,10 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Stream;
 
-/** This class implements a multi term multi variate polynomial.
- * Assume the form:
- *               ____
- *              |    c11*x1^p11*x2^p21*...*xn^pn1
- *              |  + c21*x1^p12*x2^p22*...*xn^pn2
- *  f(x) = ---- |  + c31*x1^p13*x2^p23*...*xn^pn3
- *              |  + ...
- *              |  + cm1*x1^p1m*x2^p2m*...*xn^pnm
- *              ____
- *  where c<ij> are coefficients, p<ij> are exponents and x<ij> are independent variables
- *  accounting for n variables and m terms
- * c is the coefficient and p is the exponent of the independent variable x
+/**
+ * A polynomial in several variables: a sum of terms c · x₁^p₁ · x₂^p₂ · … · xₙ^pₙ, each a
+ * coefficient c times variables raised to exponents, such as 3x²y + 2y - 1. It never changes once
+ * built: operations such as add, subtract and multiply return a new polynomial.
  */
 public final class MultivariatePolynomial implements MultivariateFunction {
 
@@ -50,6 +42,9 @@ public final class MultivariatePolynomial implements MultivariateFunction {
      * A polynomial with the given terms. Each term is simplified (a variable with exponent 0 is
      * dropped) and like terms are combined, so x·y + 2x·y + 3 is stored as 3x·y + 3. Terms with a
      * coefficient of 0 are kept until {@link #simplify()}.
+     * @param funcName the function name
+     * @param variableList the variables, in order
+     * @param terms the terms
      */
     public MultivariatePolynomial(
             final String funcName,
@@ -62,7 +57,7 @@ public final class MultivariatePolynomial implements MultivariateFunction {
     }
 
     /**
-     * The name, checked: it cannot be null or empty, and must start with a letter.
+     * {@return the name, checked: it cannot be null or empty, and must start with a letter}
      * @throws IllegalArgumentException when the name is null, empty or starts with a digit
      */
     static String checkedName(final String funcName) {
@@ -94,22 +89,29 @@ public final class MultivariatePolynomial implements MultivariateFunction {
     }
 
     /**
-     * The terms, with like terms combined. The set cannot be changed.
+     * {@return the terms, with like terms combined} The set cannot be changed.
      */
     public Set<MultivariatePolynomialTerm> getTerms() {
         return this.terms;
     }
 
+    /**
+     * {@return whether some term has the variable}
+     * @param variable the variable to look for
+     */
     public boolean containsVariable(final Variable variable) {
         return this.terms.stream().anyMatch(term -> term.containsVariable(variable));
     }
 
+    /**
+     * {@return whether this is constant}
+     */
     public boolean isConstant() {
         return this.terms.stream().allMatch(MultivariatePolynomialTerm::isConstant);
     }
 
     /**
-     * The values each variable can take, given the exponents it is raised to:
+     * {@return the values each variable can take, given the exponents it is raised to:
      * <ul>
      *   <li>only whole exponents of 0 or more: every real number;</li>
      *   <li>some positive exponent that is not whole (x^0.5): x ≥ 0;</li>
@@ -117,7 +119,7 @@ public final class MultivariatePolynomial implements MultivariateFunction {
      *   together with a positive one that is not whole (x^-1 and x^0.5): x &gt; 0;</li>
      *   <li>some negative whole exponent and none that is not whole (x^-1): every x except 0.</li>
      * </ul>
-     * The map cannot be changed.
+     * The map cannot be changed}
      */
     public Map<Variable, RealSet> getDomain() {
         final Map<Variable, RealSet> domain = new TreeMap<>();
@@ -144,14 +146,14 @@ public final class MultivariatePolynomial implements MultivariateFunction {
     }
 
     /**
-     * The values the polynomial takes, when they are simple to find exactly:
+     * {@return the values the polynomial takes, when they are simple to find exactly:
      * <ul>
      *   <li>a constant c (or no terms, which is 0): [c, c];</li>
      *   <li>a polynomial in one variable with whole exponents of 0 or more: the exact range of
      *   that one-variable polynomial, so x² + 1 gives [1, ∞);</li>
      *   <li>a linear polynomial in several variables (whole exponents of 0 or 1, no products of
      *   variables), such as 2x - y + 3: every real number.</li>
-     * </ul>
+     * </ul>}
      * @throws UnsupportedOperationException for any other polynomial, such as x² + y² or xy
      */
     @Override
@@ -190,7 +192,7 @@ public final class MultivariatePolynomial implements MultivariateFunction {
                 + " constants, polynomials in one variable and linear polynomials, not " + this);
     }
 
-    /** The exponents each variable is raised to in the terms with a nonzero coefficient (never 0, see the constructor). */
+    /** {@return the exponents each variable is raised to in the terms with a nonzero coefficient (never 0, see the constructor)} */
     private Map<Variable, List<Double>> exponentsByVariable() {
         final Map<Variable, List<Double>> exponents = new TreeMap<>();
         for (final MultivariatePolynomialTerm term : this.terms) {
@@ -208,7 +210,7 @@ public final class MultivariatePolynomial implements MultivariateFunction {
     }
 
     /**
-     * The same polynomial without its terms whose coefficient is 0, so x·y + 0x + 0 becomes x·y.
+     * {@return the same polynomial without its terms whose coefficient is 0, so x·y + 0x + 0 becomes x·y}
      * This polynomial is not changed.
      */
     @Override
@@ -219,6 +221,12 @@ public final class MultivariatePolynomial implements MultivariateFunction {
                 this.terms.stream().filter(term -> term.getCoefficient() != 0.0).toList());
     }
 
+    /**
+     * {@return the polynomial with the given variables replaced by their values, as a polynomial of
+     * the other variables: 3xy + x at x = 2 is 6y + 2}
+     * Terms that become 0 are dropped.
+     * @param variableToValuesMap values for some of the variables
+     */
     public MultivariatePolynomial partialEvaluate(Map<Variable, Double> variableToValuesMap) {
         final List<MultivariatePolynomialTerm> newTerms = this.terms.stream()
                 .map(term -> term.partialEvaluate(variableToValuesMap))
@@ -257,9 +265,10 @@ public final class MultivariatePolynomial implements MultivariateFunction {
     }
 
     /**
-     * The sum, with like terms combined: (5x·y + x²) + (2x·y) is 7x·y + x². It uses the
+     * {@return the sum, with like terms combined: (5x·y + x²) + (2x·y) is 7x·y + x²} It uses the
      * variables of both polynomials. Terms whose coefficients cancel stay with a coefficient of
      * 0 (see {@link #simplify()}).
+     * @param other the polynomial to combine with
      * @throws UnsupportedOperationException when the other function is not a polynomial
      */
     public MultivariatePolynomial add(final MultivariatePolynomial other) {
@@ -272,7 +281,8 @@ public final class MultivariatePolynomial implements MultivariateFunction {
     }
 
     /**
-     * The difference, with like terms combined. It uses the variables of both polynomials.
+     * {@return the difference, with like terms combined} It uses the variables of both polynomials.
+     * @param other the polynomial to combine with
      */
     public MultivariatePolynomial subtract(final MultivariatePolynomial other) {
         final MultivariatePolynomial otherFuncNegated = new MultivariatePolynomial(
@@ -291,8 +301,9 @@ public final class MultivariatePolynomial implements MultivariateFunction {
     }
 
     /**
-     * The product: every term of this polynomial times every term of the other, with like terms
-     * combined. It uses the variables of both polynomials.
+     * {@return the product: every term of this polynomial times every term of the other, with like terms
+     * combined} It uses the variables of both polynomials.
+     * @param other the polynomial to combine with
      */
     public MultivariatePolynomial multiply(final MultivariatePolynomial other) {
         final Set<Variable> newVariables = new HashSet<>(
@@ -317,6 +328,8 @@ public final class MultivariatePolynomial implements MultivariateFunction {
      * c and each variable's exponent is lowered by the divisor's, so (6x²y + 3xy²) / (3xy) is
      * 2x + y. An exponent that reaches 0 drops the variable, and one below 0 stays (x / x² is x^-1).
      * Terms of the divisor with a coefficient of 0 are ignored.
+     * @param other the divisor
+     * @return the quotient
      * @throws ArithmeticException when dividing by the zero polynomial
      * @throws UnsupportedOperationException when the divisor has more than one nonzero term
      */
@@ -336,6 +349,8 @@ public final class MultivariatePolynomial implements MultivariateFunction {
 
     /**
      * Divides every coefficient by a nonzero constant.
+     * @param other the constant to divide by
+     * @return the quotient
      * @throws ArithmeticException when the constant is 0
      */
     public MultivariatePolynomial divide(final MultivariateConstant other) {
@@ -375,8 +390,8 @@ public final class MultivariatePolynomial implements MultivariateFunction {
     }
 
     /**
-     * The polynomial as text, such as x^2 + 2x - 3: its nonzero terms in order, joined with
-     * " + " or " - " by sign. With no nonzero terms it is "0".
+     * {@return the polynomial as text, such as x^2 + 2x - 3: its nonzero terms in order, joined with
+     * " + " or " - " by sign} With no nonzero terms it is "0".
      */
     public String formula() {
         final StringBuilder text = new StringBuilder();

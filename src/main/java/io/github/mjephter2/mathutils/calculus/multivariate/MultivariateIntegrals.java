@@ -55,8 +55,15 @@ public final class MultivariateIntegrals {
     }
 
     /**
-     * The double integral of the function over [x0, x1] × [y0, y1], with x integrated outermost,
-     * to the default tolerance.
+     * {@return the double integral of the function over [x0, x1] × [y0, y1], with x integrated outermost,
+     * to the default tolerance}
+     * @param function the function to integrate
+     * @param x the first variable
+     * @param x0 the lower bound of x
+     * @param x1 the upper bound of x
+     * @param y the second variable
+     * @param y0 the lower bound of y
+     * @param y1 the upper bound of y
      * @throws NullPointerException when the function or a variable is null
      * @throws IllegalArgumentException when x and y are the same variable, the function has a
      * variable other than x and y, or a bound is not finite
@@ -69,8 +76,18 @@ public final class MultivariateIntegrals {
     }
 
     /**
-     * The triple integral of the function over [x0, x1] × [y0, y1] × [z0, z1], with x integrated
-     * outermost and z innermost, to the default tolerance.
+     * {@return the triple integral of the function over [x0, x1] × [y0, y1] × [z0, z1], with x integrated
+     * outermost and z innermost, to the default tolerance}
+     * @param function the function to integrate
+     * @param x the first variable
+     * @param x0 the lower bound of x
+     * @param x1 the upper bound of x
+     * @param y the second variable
+     * @param y0 the lower bound of y
+     * @param y1 the upper bound of y
+     * @param z the third variable
+     * @param z0 the lower bound of z
+     * @param z1 the upper bound of z
      * @throws NullPointerException when the function or a variable is null
      * @throws IllegalArgumentException when two of the variables are the same, the function has a
      * variable other than x, y and z, or a bound is not finite
@@ -84,8 +101,12 @@ public final class MultivariateIntegrals {
     }
 
     /**
-     * The integral of the function over the box where each variable runs from its lower bound to
-     * its upper bound, to the default tolerance.
+     * {@return the integral of the function over the box where each variable runs from its lower bound to
+     * its upper bound, to the default tolerance}
+     * @param function the function to integrate
+     * @param variables the variables, in order
+     * @param lower the lower bounds, one per variable
+     * @param upper the upper bounds, one per variable
      * @see #integrate(MultivariateFunction, List, RealVector, RealVector, double)
      */
     public static double integrate(final MultivariateFunction function, final List<Variable> variables,
@@ -94,13 +115,14 @@ public final class MultivariateIntegrals {
     }
 
     /**
-     * The integral of the function over the box where each variable runs from its lower bound to
-     * its upper bound. The first variable is integrated outermost. A listed variable the function
+     * {@return the integral of the function over the box where each variable runs from its lower bound to
+     * its upper bound} The first variable is integrated outermost. A listed variable the function
      * does not have is allowed, and multiplies the result by the length of its interval.
      * @param variables the variables to integrate over, outermost first
      * @param lower the lower bound of each variable, in the order of the variables
      * @param upper the upper bound of each variable, in the order of the variables
      * @param tolerance the target absolute error of each one-variable integral; finite and above 0
+     * @param function the function to integrate
      * @throws NullPointerException when an argument or a variable is null
      * @throws IllegalArgumentException when there are no variables, a variable is listed twice,
      * the function has a variable that is not listed, a bound vector has a different number of

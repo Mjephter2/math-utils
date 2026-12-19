@@ -43,7 +43,7 @@ public final class CombinedFunction implements MultivariateFunction {
             this.symbol = symbol;
         }
 
-        /** The symbol written between the two functions, such as "+". */
+        /** {@return the symbol written between the two functions, such as "+"} */
         public String getSymbol() {
             return this.symbol;
         }
@@ -58,6 +58,9 @@ public final class CombinedFunction implements MultivariateFunction {
 
     /**
      * The function left (operation) right, such as f + g, named after its two parts: "(f + g)".
+     * @param operation the operation that joins the two functions
+     * @param left the left operand
+     * @param right the right operand
      * @throws NullPointerException when an argument is null
      */
     public CombinedFunction(final Operation operation, final MultivariateFunction left,
@@ -68,6 +71,9 @@ public final class CombinedFunction implements MultivariateFunction {
     /**
      * The function left (operation) right, such as f + g, with the given name.
      * @param funcName the name, or null to name it after its two parts, such as "(f + g)"
+     * @param operation the operation that joins the two functions
+     * @param left the left operand
+     * @param right the right operand
      * @throws NullPointerException when the operation or a function is null
      * @throws IllegalArgumentException when the name is empty
      */
@@ -85,24 +91,24 @@ public final class CombinedFunction implements MultivariateFunction {
         this.variables = Collections.unmodifiableSet(all);
     }
 
-    /** How the two functions are combined. */
+    /** {@return how the two functions are combined} */
     public Operation getOperation() {
         return this.operation;
     }
 
-    /** The function on the left of the operation, such as f in f + g. */
+    /** {@return the function on the left of the operation, such as f in f + g} */
     public MultivariateFunction getLeft() {
         return this.left;
     }
 
-    /** The function on the right of the operation, such as g in f + g. */
+    /** {@return the function on the right of the operation, such as g in f + g} */
     public MultivariateFunction getRight() {
         return this.right;
     }
 
     /**
-     * The name given when the function was built, or else one made from the two parts' names,
-     * such as "(f + g)".
+     * {@return the name given when the function was built, or else one made from the two parts' names,
+     * such as "(f + g)"}
      */
     @Override
     public String getFuncName() {
@@ -132,8 +138,8 @@ public final class CombinedFunction implements MultivariateFunction {
     }
 
     /**
-     * This function and the combinations down its left side, outermost first: f, then its left
-     * side when that is a combination, and so on.
+     * {@return this function and the combinations down its left side, outermost first: f, then its left
+     * side when that is a combination, and so on}
      * @param unnamedOnly whether to stop at a combination that has a name of its own
      */
     private List<CombinedFunction> leftSpine(final boolean unnamedOnly) {
@@ -155,7 +161,7 @@ public final class CombinedFunction implements MultivariateFunction {
         }
     }
 
-    /** Every variable of either function, in alphabetical order. The set cannot be changed. */
+    /** {@return every variable of either function, in alphabetical order} The set cannot be changed. */
     @Override
     public Set<Variable> getVariables() {
         return this.variables;
@@ -191,8 +197,8 @@ public final class CombinedFunction implements MultivariateFunction {
     }
 
     /**
-     * The partial derivative, by the sum, product and quotient rules:
-     * (f ± g)' = f' ± g', (f * g)' = f' * g + f * g' and (f / g)' = (f' * g - f * g') / g².
+     * {@return the partial derivative, by the sum, product and quotient rules:
+     * (f ± g)' = f' ± g', (f * g)' = f' * g + f * g' and (f / g)' = (f' * g - f * g') / g²}
      * Parts that are 0 are left out, and the derivative with respect to a variable this function
      * does not have is the constant 0.
      */
@@ -236,7 +242,7 @@ public final class CombinedFunction implements MultivariateFunction {
     }
 
     /**
-     * The values the function takes, when they are simple to find exactly:
+     * {@return the values the function takes, when they are simple to find exactly:
      * <ul>
      *   <li>a combination of two constants: its single value;</li>
      *   <li>a function f and a constant c: the values of f shifted (f + c, f - c, c + f, c - f)
@@ -244,7 +250,7 @@ public final class CombinedFunction implements MultivariateFunction {
      *   <li>the sum or difference of two functions with no variable in common, such as
      *   x² + sin y: every sum (or difference) of a value of one and a value of the other, so
      *   x² + sin y gives [-1, ∞).</li>
-     * </ul>
+     * </ul>}
      * @throws UnsupportedOperationException for any other combination, such as x · sin x or
      * x / y, or when the range of one of the two functions is not known exactly
      * @throws ArithmeticException when the range's bounds are too large for a double
@@ -300,8 +306,8 @@ public final class CombinedFunction implements MultivariateFunction {
     }
 
     /**
-     * Whether the other object is a combination with the same operation and equal functions on
-     * each side; names are not compared.
+     * {@return whether the other object is a combination with the same operation and equal functions on
+     * each side; names are not compared}
      */
     @Override
     public boolean equals(final Object other) {
@@ -316,7 +322,7 @@ public final class CombinedFunction implements MultivariateFunction {
         return Objects.hash(this.operation, this.left, this.right);
     }
 
-    /** The name, variables and formula, such as "h(x, y) = x * y + sin(x)". */
+    /** {@return the name, variables and formula, such as "h(x, y) = x * y + sin(x)"} */
     @Override
     public String toString() {
         final StringBuilder text = new StringBuilder(this.getFuncName()).append('(');
@@ -333,7 +339,7 @@ public final class CombinedFunction implements MultivariateFunction {
         return text.toString();
     }
 
-    /** The formula without the name, such as "x * y + sin(x)". */
+    /** {@return the formula without the name, such as "x * y + sin(x)"} */
     public String formula() {
         final StringBuilder text = new StringBuilder();
         this.appendBody(text, false);

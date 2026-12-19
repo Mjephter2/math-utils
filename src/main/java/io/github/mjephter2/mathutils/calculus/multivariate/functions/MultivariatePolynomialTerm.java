@@ -27,6 +27,11 @@ public final class MultivariatePolynomialTerm {
     private final Variable[] variables;
     private final double[] exponents;
 
+    /**
+     * A term c · x₁^p₁ · x₂^p₂ · …: the coefficient times each variable raised to its exponent.
+     * @param variableToExponentMap each variable mapped to its exponent; the map is copied
+     * @param coefficient the coefficient c
+     */
     public MultivariatePolynomialTerm(final Map<Variable, Double> variableToExponentMap, final Double coefficient) {
         this.variableToExponentMap = Collections.unmodifiableSortedMap(new TreeMap<>(variableToExponentMap));
         this.coefficient = coefficient;
@@ -34,14 +39,22 @@ public final class MultivariatePolynomialTerm {
         this.exponents = this.variableToExponentMap.values().stream().mapToDouble(Double::doubleValue).toArray();
     }
 
+    /**
+     * {@return whether this is constant}
+     */
     public boolean isConstant() {
         return variableToExponentMap.isEmpty();
     }
 
+    /**
+     * {@return whether the term has the variable, with any exponent, even 0}
+     * @param variable the variable to look for
+     */
     public boolean containsVariable(final Variable variable) {
         return this.getVariableToExponentMap().containsKey(variable);
     }
 
+    /** {@return the same term without the variables whose exponent is 0} */
     public MultivariatePolynomialTerm simplify() {
         final Map<Variable, Double> newVariableToExponentMap = new LinkedHashMap<>();
         for (Map.Entry<Variable, Double> entry : this.variableToExponentMap.entrySet()) {
@@ -52,6 +65,12 @@ public final class MultivariatePolynomialTerm {
         return new MultivariatePolynomialTerm(newVariableToExponentMap, this.coefficient);
     }
 
+    /**
+     * {@return the term with the given variables replaced by their values: they are multiplied into
+     * the coefficient and dropped, so 3x²y at x = 2 is 12y}
+     * @param inputVariableToValueMap values for some of the variables; values for variables the term
+     * does not have are ignored
+     */
     public MultivariatePolynomialTerm partialEvaluate(final Map<Variable, Double> inputVariableToValueMap) {
         Double newCoefficient = this.coefficient;
         for (Map.Entry<Variable, Double> entry : inputVariableToValueMap.entrySet()) {
@@ -69,9 +88,10 @@ public final class MultivariatePolynomialTerm {
     }
 
     /**
-     * The term's value: the coefficient times each of the term's variables raised to its
-     * exponent. Values for variables the term does not have are ignored, so 3x² at
+     * {@return the term's value: the coefficient times each of the term's variables raised to its
+     * exponent} Values for variables the term does not have are ignored, so 3x² at
      * (x = 2, y = 5) is 12.
+     * @param values the value of each variable
      * @throws IllegalArgumentException when a variable of the term has no value
      */
     public double evaluate(final Map<Variable, Double> values) {
@@ -107,6 +127,11 @@ public final class MultivariatePolynomialTerm {
         }
     }
 
+    /**
+     * {@return the product of the two terms: coefficients multiply and exponents of the same
+     * variable add, so 2xy · 3x is 6x²y}
+     * @param other the term to multiply by
+     */
     public MultivariatePolynomialTerm multiply(final MultivariatePolynomialTerm other) {
         final Set<Variable> newVarSet = Stream
                 .concat(this.variableToExponentMap.keySet().stream(), other.variableToExponentMap.keySet().stream())
@@ -119,6 +144,11 @@ public final class MultivariatePolynomialTerm {
         return new MultivariatePolynomialTerm(newVarToExponentMap, this.coefficient * other.getCoefficient());
     }
 
+    /**
+     * {@return the sum of the two terms: one term when they are like terms (3xy + 2xy is 5xy), and
+     * both terms otherwise}
+     * @param other the term to add
+     */
     public List<MultivariatePolynomialTerm> add(final MultivariatePolynomialTerm other) {
         if (this.isLikeTerm(other)) {
             return List.of(new MultivariatePolynomialTerm(this.variableToExponentMap, this.coefficient + other.coefficient));
@@ -126,14 +156,20 @@ public final class MultivariatePolynomialTerm {
         return List.of(this, other);
     }
 
+    /**
+     * {@return whether the two terms have the same variables with the same exponents, so they can
+     * be added into one term}
+     * @param other the term to compare with
+     */
     public boolean isLikeTerm(final MultivariatePolynomialTerm other) {
         return this.variableToExponentMap.equals(other.getVariableToExponentMap());
     }
 
     /**
-     * The term's partial derivative with respect to {@code variable}: c · x^p becomes c·p · x^(p-1),
-     * and the variable is dropped when its new exponent is 0, so ∂/∂x (3x·y) is 3y. A term without
+     * {@return the term's partial derivative with respect to {@code variable}: c · x^p becomes c·p · x^(p-1),
+     * and the variable is dropped when its new exponent is 0, so ∂/∂x (3x·y) is 3y} A term without
      * the variable is constant in it, so its derivative is the zero term.
+     * @param variable the variable to differentiate by
      */
     public MultivariatePolynomialTerm partialDerivative(final Variable variable) {
         if (!this.variableToExponentMap.containsKey(variable)) {
@@ -150,6 +186,7 @@ public final class MultivariatePolynomialTerm {
         return new MultivariatePolynomialTerm(newVariableToExponentMap, newCoefficient);
     }
 
+    /** {@return the term with the opposite coefficient} */
     public MultivariatePolynomialTerm negate() {
         return new MultivariatePolynomialTerm(this.variableToExponentMap, -this.coefficient);
     }
@@ -172,8 +209,8 @@ public final class MultivariatePolynomialTerm {
     }
 
     /**
-     * The term as text: the coefficient, then each variable with its exponent, such as 2x,
-     * -x^2y or 0.5xy^-1. A coefficient of 1 or -1 is left out unless the term is a constant, an
+     * {@return the term as text: the coefficient, then each variable with its exponent, such as 2x,
+     * -x^2y or 0.5xy^-1} A coefficient of 1 or -1 is left out unless the term is a constant, an
      * exponent of 1 is left out, a variable with exponent 0 is left out, and whole numbers print without ".0". Variables follow each
      * other directly when every name is one letter (xy), and are joined with "·" otherwise
      * (x_1·x_2).
@@ -204,7 +241,7 @@ public final class MultivariatePolynomialTerm {
         return text.toString();
     }
 
-    /** A number without ".0" when it is whole: 2 rather than 2.0, but 2.5 stays 2.5. */
+    /** {@return a number without ".0" when it is whole: 2 rather than 2.0, but 2.5 stays 2.5} */
     static String number(final double value) {
         if (value == Math.rint(value) && Math.abs(value) < 1e15) {
             return Long.toString((long) value);
@@ -213,12 +250,15 @@ public final class MultivariatePolynomialTerm {
     }
 
     /**
-     * Each variable's exponent, sorted by variable name. The map cannot be changed.
+     * {@return each variable's exponent, sorted by variable name} The map cannot be changed.
      */
     public Map<Variable, Double> getVariableToExponentMap() {
         return this.variableToExponentMap;
     }
 
+    /**
+     * {@return the coefficient}
+     */
     public Double getCoefficient() {
         return this.coefficient;
     }
