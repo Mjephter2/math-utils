@@ -3,7 +3,9 @@ package io.github.mjephter2.mathutils.core;
 import lombok.NonNull;
 import lombok.experimental.UtilityClass;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * Arithmetic on numbers written as strings of decimal digits, of any length:
@@ -51,6 +53,24 @@ public class NumberStrings {
     private static final int KARATSUBA_PIECES = 40;
 
     private static final int[] ZERO = new int[0];
+
+    private static final int[] ONE = {1};
+
+    /**
+     * Trial division by the primes below this settles small numbers before the slower tests.
+     */
+    private static final int SMALL_PRIME_LIMIT = 1000;
+
+    private static final int[] SMALL_PRIMES = NumberTheory.primesUpTo(SMALL_PRIME_LIMIT - 1).stream()
+            .mapToInt(Long::intValue).toArray();
+
+    /**
+     * Below this number (3,317,044,064,679,887,385,961,981, as pieces lowest first) a Miller–Rabin
+     * test with the bases 2 to 41 is exact.
+     */
+    private static final int[] MILLER_RABIN_LIMIT = {385_961_981, 64_679_887, 3_317_044};
+
+    private static final int[] MILLER_RABIN_BASES = {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41};
 
     /**
      * The sum a + b, exactly.
@@ -276,6 +296,51 @@ public class NumberStrings {
     }
 
     /**
+     * Whether a whole number string is prime: larger than 1 and divisible only by 1 and itself.
+     *
+     * <p>Numbers are first divided by the primes below 1000, which settles every number below
+     * 1,000,000 and most others. Below 3,317,044,064,679,887,385,961,981 (about 3.3 · 10²⁴) the
+     * answer is then exact: a Miller–Rabin test with the 13 primes from 2 to 41 as bases has no
+     * exceptions there. Above it the Baillie–PSW test is used (a Miller–Rabin test to base 2 and a
+     * strong Lucas test). No composite number passing Baillie–PSW is known, and none exists below
+     * 2⁶⁴; it is the test most number libraries use.
+     * @param n -> a whole number string
+     * @return true when n is prime (above about 3.3 · 10²⁴: when n passes Baillie–PSW)
+     * @throws NumberFormatException when n is not a whole number string
+     */
+    public static boolean isPrime(@NonNull final String n) {
+        final Whole number = Whole.read(n);
+        if (number.negative) {
+            return false;
+        }
+        final int[] m = number.pieces;
+        if (m.length == 0 || m.length == 1 && m[0] == 1) {
+            return false;
+        }
+        for (final int prime : SMALL_PRIMES) {
+            if (m.length == 1 && m[0] == prime) {
+                return true;
+            }
+            if (modSmall(m, prime) == 0) {
+                return false;
+            }
+        }
+        // No prime below 1000 divides it, so below 1000² it is prime.
+        if (m.length == 1 && m[0] < SMALL_PRIME_LIMIT * SMALL_PRIME_LIMIT) {
+            return true;
+        }
+        if (compareSizes(m, MILLER_RABIN_LIMIT) < 0) {
+            for (final int base : MILLER_RABIN_BASES) {
+                if (!strongProbablePrime(m, new int[]{base})) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        return !isSquare(m) && strongProbablePrime(m, new int[]{2}) && strongLucasProbablePrime(m);
+    }
+
+    /**
      * The canonical form of a decimal string: {@code normalize("+007.50")} is {@code "7.5"} and
      * {@code normalize("-0")} is {@code "0"}. Strings with the same value have the same canonical
      * form, so normalizing them first makes a set of number strings hold each value once.
@@ -286,6 +351,219 @@ public class NumberStrings {
      */
     public static String normalize(@NonNull final String a) {
         return Decimal.read(a).toText();
+    }
+
+    /**
+     * The Miller–Rabin test to one base a: with m − 1 = d · 2^s and d odd, a prime m has
+     * a^d ≡ 1 or a^(d · 2^r) ≡ −1 (mod m) for some r below s.
+     */
+    private static boolean strongProbablePrime(final int[] m, final int[] base) {
+        final int[] minusOne = trim(subtractSizes(m, new int[]{1}));
+        int[] d = minusOne;
+        int s = 0;
+        while (isEven(d)) {
+            d = divideByPiece(d, 2)[0];
+            s++;
+        }
+        int[] x = modPow(base, d, m);
+        if (compareSizes(x, ONE) == 0 || compareSizes(x, minusOne) == 0) {
+            return true;
+        }
+        for (int r = 1; r < s; r++) {
+            x = multiplyMod(x, x, m);
+            if (compareSizes(x, minusOne) == 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The strong Lucas test with Selfridge's parameters: D is the first of 5, −7, 9, −11, … whose
+     * Jacobi symbol (D / m) is −1, P = 1 and Q = (1 − D) / 4. With m + 1 = d · 2^s and d odd, a
+     * prime m has U_d ≡ 0 or V_(d · 2^r) ≡ 0 (mod m) for some r below s, where U and V are the
+     * Lucas sequences U_0 = 0, U_1 = 1, V_0 = 2, V_1 = P and X_(k+2) = P · X_(k+1) − Q · X_k.
+     * m must be odd, not a square, and have no prime factor below 1000.
+     */
+    private static boolean strongLucasProbablePrime(final int[] m) {
+        int d = 5;
+        while (jacobi(d, m) != -1) {
+            d = d > 0 ? -(d + 2) : -d + 2;
+        }
+        final int[] dModM = residue(d, m);
+        final int[] q = residue((1 - d) / 4, m);
+        int[] exponent = trim(addSizes(m, new int[]{1}));
+        int s = 0;
+        while (isEven(exponent)) {
+            exponent = divideByPiece(exponent, 2)[0];
+            s++;
+        }
+        // Go through the bits of the exponent from the top, doubling the index at each bit
+        // (U_2k = U_k · V_k, V_2k = V_k² − 2 Q^k) and adding one where the bit is 1
+        // (U_(k+1) = (U_k + V_k) / 2, V_(k+1) = (D · U_k + V_k) / 2, with P = 1).
+        final boolean[] bits = bits(exponent);
+        int[] u = {1};
+        int[] v = {1};
+        int[] qk = q;
+        for (int i = bits.length - 2; i >= 0; i--) {
+            u = multiplyMod(u, v, m);
+            v = subtractMod(multiplyMod(v, v, m), addMod(qk, qk, m), m);
+            qk = multiplyMod(qk, qk, m);
+            if (bits[i]) {
+                final int[] nextU = half(addMod(u, v, m), m);
+                v = half(addMod(multiplyMod(dModM, u, m), v, m), m);
+                u = nextU;
+                qk = multiplyMod(qk, q, m);
+            }
+        }
+        if (u.length == 0 || v.length == 0) {
+            return true;
+        }
+        for (int r = 1; r < s; r++) {
+            v = subtractMod(multiplyMod(v, v, m), addMod(qk, qk, m), m);
+            if (v.length == 0) {
+                return true;
+            }
+            qk = multiplyMod(qk, qk, m);
+        }
+        return false;
+    }
+
+    /**
+     * The Jacobi symbol (a / m) for a small odd a and an odd m with no prime factor below 1000,
+     * by quadratic reciprocity: (−1 / m) = (−1)^((m − 1) / 2), and for odd a > 0,
+     * (a / m) = (m mod a / a) · (−1)^((a − 1)/2 · (m − 1)/2).
+     */
+    private static int jacobi(final int a, final int[] m) {
+        final boolean mIsThreeModFour = m[0] % 4 == 3;
+        int sign = a < 0 && mIsThreeModFour ? -1 : 1;
+        final int size = Math.abs(a);
+        if (size % 4 == 3 && mIsThreeModFour) {
+            sign = -sign;
+        }
+        return sign * smallJacobi(modSmall(m, size), size);
+    }
+
+    /**
+     * The Jacobi symbol (a / n) for 0 ≤ a and odd n > 0, both small, with no common factor
+     * (m has no prime factor below 1000), so the symbol is 1 or −1.
+     */
+    private static int smallJacobi(final int a, final int n) {
+        int x = a % n;
+        int y = n;
+        int result = 1;
+        while (x != 0) {
+            while (x % 2 == 0) {
+                x /= 2;
+                if (y % 8 == 3 || y % 8 == 5) {
+                    result = -result;
+                }
+            }
+            final int swap = x;
+            x = y;
+            y = swap;
+            if (x % 4 == 3 && y % 4 == 3) {
+                result = -result;
+            }
+            x %= y;
+        }
+        return result;
+    }
+
+    /**
+     * Whether m is a perfect square, by Newton's method for the integer square root: from any
+     * guess at least √m, x ← (x + m / x) / 2 decreases to ⌊√m⌋.
+     */
+    private static boolean isSquare(final int[] m) {
+        int[] x = new int[m.length / 2 + 1];
+        x[x.length - 1] = 1;
+        while (true) {
+            final int[] next = divideByPiece(trim(addSizes(x, divideAndRemainder(m, x)[0])), 2)[0];
+            if (compareSizes(next, x) >= 0) {
+                return compareSizes(multiply(x, x), m) == 0;
+            }
+            x = next;
+        }
+    }
+
+    /**
+     * base^exponent mod m, by square and multiply.
+     */
+    private static int[] modPow(final int[] base, final int[] exponent, final int[] m) {
+        final boolean[] bits = bits(exponent);
+        int[] result = {1};
+        for (int i = bits.length - 1; i >= 0; i--) {
+            result = multiplyMod(result, result, m);
+            if (bits[i]) {
+                result = multiplyMod(result, base, m);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * The binary digits of a, lowest first, found by dividing by 2³⁰ repeatedly.
+     */
+    private static boolean[] bits(final int[] a) {
+        final int chunk = 1 << 30;
+        final List<Integer> chunks = new ArrayList<>();
+        int[] rest = a;
+        while (rest.length > 0) {
+            chunks.add(modSmall(rest, chunk));
+            rest = divideByPiece(rest, chunk)[0];
+        }
+        final int top = chunks.get(chunks.size() - 1);
+        final boolean[] bits = new boolean[(chunks.size() - 1) * 30 + Integer.SIZE - Integer.numberOfLeadingZeros(top)];
+        for (int i = 0; i < bits.length; i++) {
+            bits[i] = (chunks.get(i / 30) >> (i % 30) & 1) == 1;
+        }
+        return bits;
+    }
+
+    private static int[] multiplyMod(final int[] a, final int[] b, final int[] m) {
+        return divideAndRemainder(multiply(a, b), m)[1];
+    }
+
+    private static int[] addMod(final int[] a, final int[] b, final int[] m) {
+        final int[] sum = trim(addSizes(a, b));
+        return compareSizes(sum, m) >= 0 ? trim(subtractSizes(sum, m)) : sum;
+    }
+
+    private static int[] subtractMod(final int[] a, final int[] b, final int[] m) {
+        if (compareSizes(a, b) >= 0) {
+            return trim(subtractSizes(a, b));
+        }
+        return trim(subtractSizes(trim(addSizes(a, m)), b));
+    }
+
+    /**
+     * x / 2 mod an odd m: x itself when it is even, otherwise x + m, which is.
+     */
+    private static int[] half(final int[] x, final int[] m) {
+        return divideByPiece(isEven(x) ? x : trim(addSizes(x, m)), 2)[0];
+    }
+
+    /**
+     * A small number as a residue mod m, from 0 to m − 1, for |value| below m.
+     */
+    private static int[] residue(final int value, final int[] m) {
+        final int[] size = trim(new int[]{Math.abs(value)});
+        return value < 0 ? trim(subtractSizes(m, size)) : size;
+    }
+
+    private static boolean isEven(final int[] a) {
+        return modSmall(a, 2) == 0;
+    }
+
+    /**
+     * a mod k for a small positive k, reading the pieces from the top: r ← (r · B + piece) mod k.
+     */
+    private static int modSmall(final int[] a, final int k) {
+        long remainder = 0;
+        for (int i = a.length - 1; i >= 0; i--) {
+            remainder = (remainder * BASE + a[i]) % k;
+        }
+        return (int) remainder;
     }
 
     private static int[] gcdOfSizes(final int[] a, final int[] b) {
