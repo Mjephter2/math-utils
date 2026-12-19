@@ -141,9 +141,9 @@ public class LogIntegralTests {
         @Test
         void originalFunctionIsUnchanged() {
             final LogFunction f = log(2, polynomial(2, 1));
-            final String before = f.printFunc();
+            final String before = f.toString();
             f.integral();
-            assertEquals(before, f.printFunc());
+            assertEquals(before, f.toString());
             assertValues(f, x -> Math.log(2 * x + 1) / Math.log(2));
         }
     }

@@ -34,7 +34,7 @@ public class TrigonometricFunctionTests {
                 .innerFunction(innerFunction)
                 .build();
 
-        assertEquals("f(x) = sin(x)", sinFunc.printFunc());
+        assertEquals("f(x) = sin(x)", sinFunc.toString());
         assertEquals("f", sinFunc.getFuncName());
         assertEquals("x", sinFunc.getVarName());
         assertEquals(FunctionType.TRIGONOMETRIC, sinFunc.getFuncType());
@@ -67,7 +67,7 @@ public class TrigonometricFunctionTests {
                 .innerFunction(innerFunction)
                 .build();
 
-        assertEquals("f(x) = cos(x)", sinFunc.printFunc());
+        assertEquals("f(x) = cos(x)", sinFunc.toString());
         assertEquals("f", sinFunc.getFuncName());
         assertEquals("x", sinFunc.getVarName());
         assertEquals(FunctionType.TRIGONOMETRIC, sinFunc.getFuncType());
@@ -97,7 +97,7 @@ public class TrigonometricFunctionTests {
                 .innerFunction(innerFunction)
                 .build();
 
-        assertEquals("f(x) = tan(x)", tanFunc.printFunc());
+        assertEquals("f(x) = tan(x)", tanFunc.toString());
         assertEquals("f", tanFunc.getFuncName());
         assertEquals("x", tanFunc.getVarName());
         assertEquals(FunctionType.TRIGONOMETRIC, tanFunc.getFuncType());
@@ -127,7 +127,7 @@ public class TrigonometricFunctionTests {
                 .innerFunction(innerFunction)
                 .build();
 
-        assertEquals("f(x) = sec(x)", secFunc.printFunc());
+        assertEquals("f(x) = sec(x)", secFunc.toString());
         assertEquals("f", secFunc.getFuncName());
         assertEquals("x", secFunc.getVarName());
         assertEquals(FunctionType.TRIGONOMETRIC, secFunc.getFuncType());
@@ -157,7 +157,7 @@ public class TrigonometricFunctionTests {
                 .innerFunction(innerFunction)
                 .build();
 
-        assertEquals("f(x) = csc(x)", cscFunc.printFunc());
+        assertEquals("f(x) = csc(x)", cscFunc.toString());
         assertEquals("f", cscFunc.getFuncName());
         assertEquals("x", cscFunc.getVarName());
         assertEquals(FunctionType.TRIGONOMETRIC, cscFunc.getFuncType());
@@ -187,7 +187,7 @@ public class TrigonometricFunctionTests {
                 .innerFunction(innerFunction)
                 .build();
 
-        assertEquals("f(x) = cot(x)", cotFunc.printFunc());
+        assertEquals("f(x) = cot(x)", cotFunc.toString());
         assertEquals("f", cotFunc.getFuncName());
         assertEquals("x", cotFunc.getVarName());
         assertEquals(FunctionType.TRIGONOMETRIC, cotFunc.getFuncType());
@@ -214,7 +214,7 @@ public class TrigonometricFunctionTests {
                 .innerFunction(innerFunction1)
                 .build();
 
-        assertEquals("f(x) = cos(5)", trigFunc.printFunc());
+        assertEquals("f(x) = cos(5)", trigFunc.toString());
 
         final UnivariateFunction funcSimplified = trigFunc.simplify();
         assertEquals("f() = 0.28", funcSimplified.toString());
@@ -235,7 +235,7 @@ public class TrigonometricFunctionTests {
                 .build();
         final UnivariateFunction funcSimplified2 = trigFunc2.simplify();
 
-        assertEquals("f(x) = cos(2)", trigFunc2.printFunc());
+        assertEquals("f(x) = cos(2)", trigFunc2.toString());
     }
 
     @Test
@@ -254,7 +254,7 @@ public class TrigonometricFunctionTests {
                 .innerFunction(innerFunction)
                 .build();
 
-        assertEquals("f(x) = sin(x)", sinFunc.printFunc());
+        assertEquals("f(x) = sin(x)", sinFunc.toString());
         assertEquals("f", sinFunc.getFuncName());
         assertEquals("x", sinFunc.getVarName());
         assertEquals(FunctionType.TRIGONOMETRIC, sinFunc.getFuncType());
@@ -262,7 +262,7 @@ public class TrigonometricFunctionTests {
         assertEquals(innerFunction, sinFunc.getInnerFunction());
 
         final UnivariateFunction derivative = sinFunc.derivative();
-        assertEquals("f'(x) = ( 1 )( 1 )( cos(x) )", derivative.printFunc());
+        assertEquals("f'(x) = ( 1 )( 1 )( cos(x) )", derivative.toString());
     }
 
     @Test
@@ -281,7 +281,7 @@ public class TrigonometricFunctionTests {
                 .innerFunction(innerFunction)
                 .build();
 
-        assertEquals("f(x) = cos(x)", cosFunc.printFunc());
+        assertEquals("f(x) = cos(x)", cosFunc.toString());
         assertEquals("f", cosFunc.getFuncName());
         assertEquals("x", cosFunc.getVarName());
         assertEquals(FunctionType.TRIGONOMETRIC, cosFunc.getFuncType());
@@ -289,7 +289,7 @@ public class TrigonometricFunctionTests {
         assertEquals(innerFunction, cosFunc.getInnerFunction());
 
         final UnivariateFunction derivative = cosFunc.derivative();
-        assertEquals("f'(x) = ( 1 )( - 1 )( 1 )( sin(x) )", derivative.printFunc());
+        assertEquals("f'(x) = ( 1 )( - 1 )( 1 )( sin(x) )", derivative.toString());
     }
 
     @Test
@@ -356,7 +356,7 @@ public class TrigonometricFunctionTests {
                 .build();
 
         final TrigonometricFunction copy = (TrigonometricFunction) cosFunc.withName("g");
-        assertEquals("g(x) = cos(x)", copy.printFunc());
+        assertEquals("g(x) = cos(x)", copy.toString());
         assertEquals("g", copy.getFuncName());
         assertEquals("x", copy.getVarName());
         assertEquals(FunctionType.TRIGONOMETRIC, copy.getFuncType());

@@ -181,9 +181,9 @@ public class RationalIntegralTests {
         @Test
         void originalFunctionIsUnchanged() {
             final RationalFunction f = ratio(polynomial(1, 0, 0), polynomial(1, 1));
-            final String before = f.printFunc();
+            final String before = f.toString();
             f.integral();
-            assertEquals(before, f.printFunc());
+            assertEquals(before, f.toString());
             assertValues(f, x -> x * x / (x + 1));
         }
     }

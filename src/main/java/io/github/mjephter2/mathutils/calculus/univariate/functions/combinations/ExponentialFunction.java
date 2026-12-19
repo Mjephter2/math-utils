@@ -183,8 +183,13 @@ public class ExponentialFunction implements UnivariateFunction {
     }
 
     @Override
-    public String printBody() {
-        return String.format("%s^(%s)", NumberUtils.round(base, 2), exponent.printBody());
+    public String formula() {
+        return String.format("%s^(%s)", NumberUtils.round(base, 2), exponent.formula());
+    }
+
+    @Override
+    public String toString() {
+        return this.getFuncName() + "(" + this.getVarName() + ") = " + this.formula();
     }
 
     @Override
@@ -204,7 +209,7 @@ public class ExponentialFunction implements UnivariateFunction {
         }
         if (other instanceof ExponentialFunction) {
             final ExponentialFunction otherExp = (ExponentialFunction) other;
-            return this.base == otherExp.base && this.exponent.printBody().equals(otherExp.exponent.printBody());
+            return this.base == otherExp.base && this.exponent.formula().equals(otherExp.exponent.formula());
         }
         return false;
     }

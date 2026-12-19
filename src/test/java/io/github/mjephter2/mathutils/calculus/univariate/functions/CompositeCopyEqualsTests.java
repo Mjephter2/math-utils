@@ -162,11 +162,11 @@ public class CompositeCopyEqualsTests {
     }
 
     @Test
-    void printBodyWrapsEveryFactorInParentheses() {
+    void formulaWrapsEveryFactorInParentheses() {
         // every factor, the square root included, is wrapped in "( " and " )"
-        final String body = product(polynomial(1, 0), squareRoot()).printBody();
+        final String body = product(polynomial(1, 0), squareRoot()).formula();
 
         assertEquals(body.chars().filter(c -> c == '(').count(), body.chars().filter(c -> c == ')').count());
-        assertTrue(body.contains("( " + squareRoot().printBody() + " )"));
+        assertTrue(body.contains("( " + squareRoot().formula() + " )"));
     }
 }

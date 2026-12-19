@@ -41,7 +41,7 @@ public class LogFunctionTests {
         assertEquals("x", logFunction.getVarName());
         assertEquals(10.0, logFunction.getBase(), 0.0);
         assertEquals(innerFunc, logFunction.getBody());
-        assertEquals("f(x) = log_10.0(4x²)", logFunction.printFunc());
+        assertEquals("f(x) = log_10.0(4x²)", logFunction.toString());
 
         assertEquals(Range.all(), logFunction.getRange().getIntervals().get(0));
 
@@ -80,9 +80,9 @@ public class LogFunctionTests {
                 .base(10)
                 .build();
 
-        assertEquals("f(x) = log_10.0(10)", logFunction.printFunc());
+        assertEquals("f(x) = log_10.0(10)", logFunction.toString());
         final UnivariateFunction simplified = logFunction.simplify();
-        assertEquals("f(null) = 1", simplified.printFunc());
+        assertEquals("f() = 1", simplified.toString());
 
         final PolynomialFunction innerFunc2 = new PolynomialFunction(new LinkedList<>() {{
             add(PolynomialTerm.builder()
@@ -127,7 +127,7 @@ public class LogFunctionTests {
         final UnivariateFunction derivative = func.derivative();
 
         assertTrue(derivative instanceof RationalFunction);
-        assertEquals("func'(x) = ( 4x ) / ( ( 1 )( 2x² + 1 ) )", derivative.printFunc());
+        assertEquals("func'(x) = ( 4x ) / ( ( 1 )( 2x² + 1 ) )", derivative.toString());
     }
 
     @Test
@@ -162,7 +162,7 @@ public class LogFunctionTests {
                 .base(10)
                 .build();
         final UnivariateFunction copy = logFunction.withName("g");
-        assertEquals("g(x) = log_10.0(10)", copy.printFunc());
+        assertEquals("g(x) = log_10.0(10)", copy.toString());
         assertEquals(logFunction, copy);
 
         assertNotEquals(logFunction, new Object());
@@ -179,7 +179,7 @@ public class LogFunctionTests {
         }}, "inner", "x");
         final NaturalLogFunction logFunction = new NaturalLogFunction("f", "x", innerFunc);
 
-        assertEquals("f(x) = ln(x²)", logFunction.printFunc());
+        assertEquals("f(x) = ln(x²)", logFunction.toString());
 
         assertEquals(2.0, logFunction.evaluate(Math.E), 0.0);
     }

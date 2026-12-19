@@ -218,7 +218,7 @@ public class PolynomialIntegralTests {
                         NumericIntegration.integrate(p, bounds[0], bounds[1]),
                         p.integral(bounds[0], bounds[1]),
                         1e-8,
-                        "over [" + bounds[0] + ", " + bounds[1] + "] for " + p.printFunc());
+                        "over [" + bounds[0] + ", " + bounds[1] + "] for " + p.toString());
             }
         }
     }

@@ -319,9 +319,9 @@ public class RadicalRootTests {
         @Test
         void derivativeLeavesTheOriginalUnchanged() {
             final RadicalFunction f = root(3, polynomial(1, 0));
-            final String before = f.printFunc();
+            final String before = f.toString();
             f.derivative();
-            assertEquals(before, f.printFunc());
+            assertEquals(before, f.toString());
             assertEquals(-2.0, f.evaluate(-8.0), ALLOWED_ERROR);
         }
     }

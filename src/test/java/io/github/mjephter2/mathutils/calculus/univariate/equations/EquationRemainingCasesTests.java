@@ -73,7 +73,7 @@ public class EquationRemainingCasesTests {
         @Test
         void toStringPrintsTheReducedEquation() {
             final LinearEquation equation = new LinearEquation(polynomial(2, 1), polynomial(3));
-            assertEquals(equation.getLeftSide().printBody() + " = " + equation.getRightSide().printBody(),
+            assertEquals(equation.getLeftSide().formula() + " = " + equation.getRightSide().formula(),
                     equation.toString());
         }
     }
@@ -97,7 +97,7 @@ public class EquationRemainingCasesTests {
         @Test
         void toStringPrintsTheReducedEquation() {
             final QuadraticEquation equation = new QuadraticEquation(polynomial(1, 0, 0), polynomial(4));
-            assertEquals(equation.getLeftSide().printBody() + " = " + equation.getRightSide().printBody(),
+            assertEquals(equation.getLeftSide().formula() + " = " + equation.getRightSide().formula(),
                     equation.toString());
         }
     }
@@ -132,7 +132,7 @@ public class EquationRemainingCasesTests {
             final GeneralEquation equation = GeneralEquation.builder().leftSide(left).rightSide(right).build();
             assertSame(left, equation.getLeftSide());
             assertSame(right, equation.getRightSide());
-            assertEquals(left.printBody() + " = " + right.printBody(), equation.print());
+            assertEquals(left.formula() + " = " + right.formula(), equation.print());
         }
     }
 }

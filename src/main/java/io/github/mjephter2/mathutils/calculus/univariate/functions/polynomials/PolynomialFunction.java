@@ -783,11 +783,11 @@ public class PolynomialFunction implements UnivariateFunction {
      * @return the polynomial written as name(variable) = body, such as {@code f(x) = x² + 1}
      */
     public String toString() {
-        return this.printFunc();
+        return this.getFuncName() + "(" + this.getVarName() + ") = " + this.formula();
     }
 
     @Override
-    public String printBody() {
+    public String formula() {
         if (isZeroFunction()) {
             return "0.0";
         }

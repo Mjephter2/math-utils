@@ -67,7 +67,7 @@ public class LogEquation implements Equation {
             final PolynomialFunction right = asPolynomial(this.rightSide, varName);
             if (right.getDegree() > 0) {
                 throw new UnsupportedOperationException("LogEquation only solves a logarithm equal to a constant or to"
-                        + " another logarithm, not to " + this.rightSide.printBody());
+                        + " another logarithm, not to " + this.rightSide.formula());
             }
             other = PolynomialFunction.constant(Math.pow(base, right.evaluate(0.0)), "b^c", varName);
         }

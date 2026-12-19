@@ -234,15 +234,15 @@ public class CompositeFunctionDerivativeTests {
 
         @Test
         void printsAsASumOfProducts() {
-            assertEquals("f'(x) = ( 1 )( 1 )( x ) + ( 1 )( x )( 1 )", product(x(), x()).derivative().printFunc());
+            assertEquals("f'(x) = ( 1 )( 1 )( x ) + ( 1 )( x )( 1 )", product(x(), x()).derivative().toString());
         }
 
         @Test
         void originalFunctionIsUnchanged() {
             final CompositeFunction f = product(polynomial(1, 0, 0), trig(TrigonometricFunctionType.SINE, x()));
-            final String before = f.printFunc();
+            final String before = f.toString();
             f.derivative();
-            assertEquals(before, f.printFunc());
+            assertEquals(before, f.toString());
             assertValues(f, x -> x * x * Math.sin(x));
         }
 

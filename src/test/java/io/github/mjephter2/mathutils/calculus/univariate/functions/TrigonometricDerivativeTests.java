@@ -250,28 +250,28 @@ public class TrigonometricDerivativeTests {
 
         @Test
         void tangentDerivativePrintsSecantSquared() {
-            final String printed = trig(TANGENT, polynomial(1, 0)).derivative().printFunc();
+            final String printed = trig(TANGENT, polynomial(1, 0)).derivative().toString();
             assertTrue(printed.startsWith("f'(x) = "), printed);
             assertEquals(2, printed.split("sec\\(x\\)", -1).length - 1, printed);
         }
 
         @Test
         void secantDerivativePrintsSecantAndTangent() {
-            final String printed = trig(SECANT, polynomial(1, 0)).derivative().printFunc();
+            final String printed = trig(SECANT, polynomial(1, 0)).derivative().toString();
             assertTrue(printed.contains("sec(x)"), printed);
             assertTrue(printed.contains("tan(x)"), printed);
         }
 
         @Test
         void cosecantDerivativePrintsCosecantAndCotangent() {
-            final String printed = trig(COSECANT, polynomial(1, 0)).derivative().printFunc();
+            final String printed = trig(COSECANT, polynomial(1, 0)).derivative().toString();
             assertTrue(printed.contains("csc(x)"), printed);
             assertTrue(printed.contains("cot(x)"), printed);
         }
 
         @Test
         void cotangentDerivativePrintsCosecantSquared() {
-            final String printed = trig(COTANGENT, polynomial(1, 0)).derivative().printFunc();
+            final String printed = trig(COTANGENT, polynomial(1, 0)).derivative().toString();
             assertEquals(2, printed.split("csc\\(x\\)", -1).length - 1, printed);
         }
 
@@ -280,17 +280,17 @@ public class TrigonometricDerivativeTests {
         void originalFunctionIsUnchanged(final TrigonometricFunctionType type) {
             final TrigonometricFunction f = trig(type, polynomial(1, 0));
             final double before = f.evaluate(0.7);
-            final String printedBefore = f.printFunc();
+            final String printedBefore = f.toString();
             f.derivative();
             assertEquals(before, f.evaluate(0.7), 0.0);
-            assertEquals(printedBefore, f.printFunc());
+            assertEquals(printedBefore, f.toString());
         }
 
         @Test
         void sineAndCosineOutputIsUnchanged() {
             // These two were already supported; their printed form stays the same.
-            assertEquals("f'(x) = ( 1 )( 1 )( cos(x) )", trig(SINE, polynomial(1, 0)).derivative().printFunc());
-            assertEquals("f'(x) = ( 1 )( - 1 )( 1 )( sin(x) )", trig(COSINE, polynomial(1, 0)).derivative().printFunc());
+            assertEquals("f'(x) = ( 1 )( 1 )( cos(x) )", trig(SINE, polynomial(1, 0)).derivative().toString());
+            assertEquals("f'(x) = ( 1 )( - 1 )( 1 )( sin(x) )", trig(COSINE, polynomial(1, 0)).derivative().toString());
         }
     }
 }

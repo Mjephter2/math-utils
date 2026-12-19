@@ -265,7 +265,7 @@ public class CompositeFunctionEvaluateTests {
 
         @Test
         void printedFormStillListsTheConstant() {
-            final String printed = product(constant(2), sin()).printFunc();
+            final String printed = product(constant(2), sin()).toString();
             assertTrue(printed.contains("2"), printed);
             assertTrue(printed.contains("sin"), printed);
         }

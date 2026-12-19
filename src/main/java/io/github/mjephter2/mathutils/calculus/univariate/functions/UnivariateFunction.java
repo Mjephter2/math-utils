@@ -162,16 +162,11 @@ public interface UnivariateFunction extends MultivariateFunction {
     }
 
     /**
-     * Returns the string representation of the function
+     * The function's expression alone, such as {@code x² + 1} for f(x) = x² + 1. Every function's
+     * {@code toString()} gives the whole definition, such as {@code f(x) = x² + 1}.
+     * @return the expression
      */
-    default String printFunc() {
-        return this.getFuncName() + "(" + this.getVarName() + ")" + " = " + this.printBody();
-    };
-
-    /*
-     * Returns only the function's expression
-     */
-    String printBody();
+    String formula();
 
     /**
      * The same function under another name. Functions cannot be changed, so the copy shares its

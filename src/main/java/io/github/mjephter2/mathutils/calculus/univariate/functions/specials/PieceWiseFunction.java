@@ -146,7 +146,7 @@ public class PieceWiseFunction implements UnivariateFunction {
                 if (!used.equals(pieceDomain)) {
                     throw new UnsupportedOperationException("getRange of a piecewise function is only implemented"
                             + " for polynomial and constant pieces, or pieces whose range covers their whole domain;"
-                            + " got " + piece.printFunc() + " on " + range);
+                            + " got " + piece.toString() + " on " + range);
                 }
                 values.addAll(piece.getRange().getIntervals());
             }
@@ -246,7 +246,7 @@ public class PieceWiseFunction implements UnivariateFunction {
         if (!Double.isFinite(value)) {
             throw new ArithmeticException(String.format(
                     "The antiderivative %s is not finite at x = %s, where two pieces of %s join",
-                    antiderivative.printFunc(), x, this.funcName));
+                    antiderivative.toString(), x, this.funcName));
         }
         return value;
     }
@@ -272,10 +272,15 @@ public class PieceWiseFunction implements UnivariateFunction {
 
 
     @Override
-    public String printBody() {
+    public String formula() {
         return this.pieces.stream()
-                .map(piece -> piece.function().printBody() + "  for " + piece.range().toString())
+                .map(piece -> piece.function().formula() + "  for " + piece.range().toString())
                 .collect(Collectors.joining(", "));
+    }
+
+    @Override
+    public String toString() {
+        return this.getFuncName() + "(" + this.getVarName() + ") = " + this.formula();
     }
 
     @Override

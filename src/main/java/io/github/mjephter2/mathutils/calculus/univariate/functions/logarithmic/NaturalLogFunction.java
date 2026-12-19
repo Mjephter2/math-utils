@@ -28,12 +28,7 @@ public class NaturalLogFunction extends LogFunction {
     }
 
     @Override
-    public String printBody() {
-        return "ln" + "(" + this.getBody().printBody() + ")";
-    }
-
-    @Override
-    public String printFunc() {
-        return this.getFuncName() + "(" + this.getVarName() + ") = " + this.printBody();
+    public String formula() {
+        return "ln" + "(" + this.getBody().formula() + ")";
     }
 }

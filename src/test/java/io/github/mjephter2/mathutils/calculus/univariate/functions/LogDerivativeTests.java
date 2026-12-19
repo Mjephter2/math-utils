@@ -280,9 +280,9 @@ public class LogDerivativeTests {
         @Test
         void originalFunctionIsUnchanged() {
             final LogFunction f = log(2, polynomial(1, 0, 1));
-            final String before = f.printFunc();
+            final String before = f.toString();
             f.derivative();
-            assertEquals(before, f.printFunc());
+            assertEquals(before, f.toString());
             assertValues(f, x -> Math.log(x * x + 1) / Math.log(2));
         }
     }

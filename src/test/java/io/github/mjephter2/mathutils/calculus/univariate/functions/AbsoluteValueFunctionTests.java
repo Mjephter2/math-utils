@@ -26,7 +26,7 @@ public class AbsoluteValueFunctionTests {
                         .build())
                 .build();
 
-        assertEquals("f(x) = | 5 |", f.printFunc());
+        assertEquals("f(x) = | 5 |", f.toString());
         assertEquals(ConstantFunction.builder()
                 .funcName("g")
                 .value(5.0)
@@ -95,8 +95,8 @@ public class AbsoluteValueFunctionTests {
                 .build();
         final AbsoluteValueFunction fCopy = (AbsoluteValueFunction) f.withName("g");
 
-        assertEquals("f(x) = | 2x³ |", f.printFunc());
-        assertEquals("g(x) = | 2x³ |", fCopy.printFunc());
+        assertEquals("f(x) = | 2x³ |", f.toString());
+        assertEquals("g(x) = | 2x³ |", fCopy.toString());
 
     }
 }

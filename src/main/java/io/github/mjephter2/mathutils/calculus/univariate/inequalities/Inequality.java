@@ -26,6 +26,6 @@ public interface Inequality {
      * @return the inequality as a string
      */
     default String printInequality() {
-        return this.getLeftSide().printBody() + " " + this.getType().getSymbol() + " " + this.getRightSide().printBody();
+        return this.getLeftSide().formula() + " " + this.getType().getSymbol() + " " + this.getRightSide().formula();
     }
 }

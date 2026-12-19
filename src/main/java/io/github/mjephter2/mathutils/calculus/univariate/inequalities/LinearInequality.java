@@ -96,6 +96,6 @@ public class LinearInequality implements Inequality {
     }
 
     public String toString() {
-        return this.leftSide.printBody() + " " +  this.type.getSymbol() + " " + this.rightSide.printBody();
+        return this.leftSide.formula() + " " +  this.type.getSymbol() + " " + this.rightSide.formula();
     }
 }

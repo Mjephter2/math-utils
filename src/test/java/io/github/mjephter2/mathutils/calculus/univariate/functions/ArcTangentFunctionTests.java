@@ -94,7 +94,7 @@ public class ArcTangentFunctionTests {
 
         @Test
         void printsBody() {
-            assertEquals("arctan(" + x().printBody() + ")", arctan(x()).printBody());
+            assertEquals("arctan(" + x().formula() + ")", arctan(x()).formula());
         }
 
         @Test

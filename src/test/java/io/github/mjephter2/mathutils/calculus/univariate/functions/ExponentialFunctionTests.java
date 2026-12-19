@@ -130,8 +130,8 @@ public class ExponentialFunctionTests {
         final ExponentialFunction func1 = exponentialFuncSample().get(0); // f(x) = 2^(2x^2 + x)
         final ExponentialFunction func2 = exponentialFuncSample().get(2); // f(x) = 2^(5)
 
-        assertEquals("f(x) = 2.0^(2x² + x)", func1.simplify().printFunc());
-        assertEquals("f(null) = 32", func2.simplify().printFunc());
+        assertEquals("f(x) = 2.0^(2x² + x)", func1.simplify().toString());
+        assertEquals("f() = 32", func2.simplify().toString());
     }
 
     @Test

@@ -200,7 +200,7 @@ public final class MultivariateFunctions {
             return composed.formula();
         }
         if (function instanceof UnivariateFunction univariate) {
-            return univariate.printBody();
+            return univariate.formula();
         }
         if (function instanceof MultivariatePolynomial polynomial) {
             final String text = polynomial.toString();

@@ -173,9 +173,9 @@ public class RadicalIntegralTests {
         @Test
         void originalFunctionIsUnchanged() {
             final RadicalFunction f = root(3, polynomial(2, -1));
-            final String before = f.printFunc();
+            final String before = f.toString();
             f.integral();
-            assertEquals(before, f.printFunc());
+            assertEquals(before, f.toString());
             assertValues(f, POINTS, x -> Math.cbrt(2 * x - 1));
         }
     }
