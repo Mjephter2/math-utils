@@ -13,6 +13,11 @@ import java.util.Objects;
 public record Relation(Expression left, RelationOperator operator, int operatorIndex, Expression right) {
 
     /**
+     * Checks the values given.
+     * @param left the left side
+     * @param operator the sign between the sides
+     * @param operatorIndex where the sign is in the text, counting from 0
+     * @param right the right side
      * @throws NullPointerException when a side or the operator is null
      * @throws IllegalArgumentException when the sign is not between the sides
      */

@@ -121,6 +121,21 @@
                 <configuration>
                     <release>${maven.compiler.release}</release>
                 </configuration>
+                <executions>
+                    <execution>
+                        <!-- Main code only: every public and protected API element must have complete Javadoc
+                             (doclint); any warning fails the build. -->
+                        <id>default-compile</id>
+                        <configuration>
+                            <compilerArgs>
+                                <arg>-Xdoclint:all/protected</arg>
+                                <!-- The module name must match the groupId, whose digits javac warns about. -->
+                                <arg>-Xlint:-module</arg>
+                                <arg>-Werror</arg>
+                            </compilerArgs>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -211,8 +226,9 @@
                         <artifactId>maven-javadoc-plugin</artifactId>
                         <version>${maven-javadoc-plugin.version}</version>
                         <configuration>
-                            <!-- Many classes lack Javadoc comments today; don't fail the release on missing docs. -->
-                            <doclint>none</doclint>
+                            <!-- Every public API element is documented; any doclint warning fails the release. -->
+                            <doclint>all</doclint>
+                            <failOnWarnings>true</failOnWarnings>
                         </configuration>
                         <executions>
                             <execution>

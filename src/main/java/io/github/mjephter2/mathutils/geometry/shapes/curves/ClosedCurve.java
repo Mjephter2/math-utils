@@ -6,12 +6,12 @@ package io.github.mjephter2.mathutils.geometry.shapes.curves;
 public interface ClosedCurve {
 
     /**
-     * @return the perimeter of the closed curve.
+     * {@return the perimeter of the closed curve}
      */
     double perimeter();
 
     /**
-     * @return the area of the closed curve.
+     * {@return the area of the closed curve}
      */
     double area();
 }

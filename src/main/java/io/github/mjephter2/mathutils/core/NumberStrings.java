@@ -375,8 +375,8 @@ public final class NumberStrings {
     }
 
     /**
-     * The Miller–Rabin test to one base a: with m − 1 = d · 2^s and d odd, a prime m has
-     * a^d ≡ 1 or a^(d · 2^r) ≡ −1 (mod m) for some r below s.
+     * {@return the Miller–Rabin test to one base a: with m − 1 = d · 2^s and d odd, a prime m has
+     * a^d ≡ 1 or a^(d · 2^r) ≡ −1 (mod m) for some r below s}
      */
     private static boolean strongProbablePrime(final int[] m, final int[] base) {
         final int[] minusOne = trim(subtractSizes(m, new int[]{1}));
@@ -400,8 +400,8 @@ public final class NumberStrings {
     }
 
     /**
-     * The strong Lucas test with Selfridge's parameters: D is the first of 5, −7, 9, −11, … whose
-     * Jacobi symbol (D / m) is −1, P = 1 and Q = (1 − D) / 4. With m + 1 = d · 2^s and d odd, a
+     * {@return the strong Lucas test with Selfridge's parameters: D is the first of 5, −7, 9, −11, … whose
+     * Jacobi symbol (D / m) is −1, P = 1 and Q = (1 − D) / 4} With m + 1 = d · 2^s and d odd, a
      * prime m has U_d ≡ 0 or V_(d · 2^r) ≡ 0 (mod m) for some r below s, where U and V are the
      * Lucas sequences U_0 = 0, U_1 = 1, V_0 = 2, V_1 = P and X_(k+2) = P · X_(k+1) − Q · X_k.
      * m must be odd, not a square, and have no prime factor below 1000.
@@ -451,9 +451,9 @@ public final class NumberStrings {
     }
 
     /**
-     * The Jacobi symbol (a / m) for a small odd a and an odd m with no prime factor below 1000,
+     * {@return the Jacobi symbol (a / m) for a small odd a and an odd m with no prime factor below 1000,
      * by quadratic reciprocity: (−1 / m) = (−1)^((m − 1) / 2), and for odd a > 0,
-     * (a / m) = (m mod a / a) · (−1)^((a − 1)/2 · (m − 1)/2).
+     * (a / m) = (m mod a / a) · (−1)^((a − 1)/2 · (m − 1)/2)}
      */
     private static int jacobi(final int a, final int[] m) {
         final boolean mIsThreeModFour = m[0] % 4 == 3;
@@ -466,8 +466,8 @@ public final class NumberStrings {
     }
 
     /**
-     * The Jacobi symbol (a / n) for 0 ≤ a and odd n > 0, both small, with no common factor
-     * (m has no prime factor below 1000), so the symbol is 1 or −1.
+     * {@return the Jacobi symbol (a / n) for 0 ≤ a and odd n > 0, both small, with no common factor
+     * (m has no prime factor below 1000), so the symbol is 1 or −1}
      */
     private static int smallJacobi(final int a, final int n) {
         int x = a % n;
@@ -492,8 +492,8 @@ public final class NumberStrings {
     }
 
     /**
-     * Whether m is a perfect square, by Newton's method for the integer square root: from any
-     * guess at least √m, x ← (x + m / x) / 2 decreases to ⌊√m⌋.
+     * {@return whether m is a perfect square, by Newton's method for the integer square root: from any
+     * guess at least √m, x ← (x + m / x) / 2 decreases to ⌊√m⌋}
      */
     private static boolean isSquare(final int[] m) {
         int[] x = new int[m.length / 2 + 1];
@@ -523,7 +523,7 @@ public final class NumberStrings {
     }
 
     /**
-     * The binary digits of a, lowest first, found by dividing by 2³⁰ repeatedly.
+     * {@return the binary digits of a, lowest first, found by dividing by 2³⁰ repeatedly}
      */
     private static boolean[] bits(final int[] a) {
         final int chunk = 1 << 30;
@@ -565,7 +565,7 @@ public final class NumberStrings {
     }
 
     /**
-     * A small number as a residue mod m, from 0 to m − 1, for |value| below m.
+     * {@return a small number as a residue mod m, from 0 to m − 1, for |value| below m}
      */
     private static int[] residue(final int value, final int[] m) {
         final int[] size = trim(new int[]{Math.abs(value)});
@@ -629,7 +629,7 @@ public final class NumberStrings {
     }
 
     /**
-     * Whether [from, to) holds one or more ASCII digits and nothing else.
+     * {@return whether [from, to) holds one or more ASCII digits and nothing else}
      */
     private static boolean isDigits(final String a, final int from, final int to) {
         if (from >= to) {
@@ -679,7 +679,7 @@ public final class NumberStrings {
         }
 
         /**
-         * The value as a whole number of units of 10^−newScale, for newScale at least scale.
+         * {@return the value as a whole number of units of 10^−newScale, for newScale at least scale}
          */
         Whole rescale(final int newScale) {
             return Whole.of(value.negative, timesPowerOfTen(value.pieces, newScale - scale));
@@ -849,7 +849,7 @@ public final class NumberStrings {
     }
 
     /**
-     * The product of two sizes, without zero pieces at the top.
+     * {@return the product of two sizes, without zero pieces at the top}
      */
     private static int[] multiply(final int[] a, final int[] b) {
         if (a.length == 0 || b.length == 0) {

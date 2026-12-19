@@ -60,7 +60,8 @@ public final class ExpressionParser {
     }
 
     /**
-     * The syntax tree of the given text.
+     * {@return the syntax tree of the given text}
+     * @param text the text to parse
      * @throws NullPointerException when the text is null
      * @throws ParseException when the text is not a valid expression
      */
@@ -73,9 +74,10 @@ public final class ExpressionParser {
     }
 
     /**
-     * The two sides and the sign of an equation or inequality, such as x^2 = 4 or 2x + 1 &lt; 5.
+     * {@return the two sides and the sign of an equation or inequality, such as x^2 = 4 or 2x + 1 &lt; 5}
      * The sign is one of {@link RelationOperator}, and each side is an expression as described
      * above.
+     * @param text the text to parse
      * @throws NullPointerException when the text is null
      * @throws ParseException when the text is not two valid expressions with one sign between
      * them
@@ -109,7 +111,7 @@ public final class ExpressionParser {
         }
     }
 
-    /** The next token, which must be of the given type. */
+    /** {@return the next token, which must be of the given type} */
     private Token expect(final TokenType type, final String expected) {
         final Token next = next();
         if (next.type() != type) {
@@ -228,7 +230,7 @@ public final class ExpressionParser {
                 + "by digits or a subscript, such as x2 or x_1", input, token.start());
     }
 
-    /** The same node read from a wider part of the text, such as x + 1 read from (x + 1). */
+    /** {@return the same node read from a wider part of the text, such as x + 1 read from (x + 1)} */
     private static Expression withSpan(final Expression node, final int start, final int end) {
         if (node instanceof NumberLiteral number) {
             return new NumberLiteral(number.value(), start, end);
@@ -393,7 +395,7 @@ public final class ExpressionParser {
             tokens.add(new Token(TokenType.NAME, input.substring(nameStart, index), nameStart, index));
         }
 
-        /** The length of the longest function or constant name at the index that ends by the limit, or 1. */
+        /** {@return the length of the longest function or constant name at the index that ends by the limit, or 1} */
         private int knownNameLength(final int index, final int limit) {
             int longest = 1;
             for (final MathFunction function : MathFunction.values()) {

@@ -131,8 +131,8 @@ public final class NumberTheory {
     }
 
     /**
-     * Whether a base proves n composite in the Miller–Rabin test, in long arithmetic: n is below
-     * {@link #LONG_SQUARE_LIMIT}, so the product of two values below n fits in a long.
+     * {@return whether a base proves n composite in the Miller–Rabin test, in long arithmetic: n is below
+     * {@link #LONG_SQUARE_LIMIT}, so the product of two values below n fits in a long}
      */
     private static boolean isWitness(final long base, final long d, final int s, final long n) {
         long x = modPow(base, d, n);
@@ -164,7 +164,7 @@ public final class NumberTheory {
     }
 
     /**
-     * Whether a base proves n composite in the Miller–Rabin test.
+     * {@return whether a base proves n composite in the Miller–Rabin test}
      */
     private static boolean isWitness(final BigInteger base, final BigInteger d, final int s,
                                      final BigInteger modulus, final BigInteger minusOne) {

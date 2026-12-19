@@ -35,14 +35,14 @@ public final class RealSet implements MathSet<Double, RealSet> {
     }
 
     /**
-     * The set with no values.
+     * {@return the set with no values}
      */
     public static RealSet empty() {
         return EMPTY;
     }
 
     /**
-     * Every real number, (-∞, ∞).
+     * {@return every real number, (-∞, ∞)}
      */
     public static RealSet all() {
         return ALL;
@@ -84,7 +84,7 @@ public final class RealSet implements MathSet<Double, RealSet> {
     }
 
     /**
-     * The intervals of this set, sorted, none overlapping or touching at an included bound.
+     * {@return the intervals of this set, sorted, none overlapping or touching at an included bound}
      * The list cannot be changed.
      */
     public List<Range> getIntervals() {
@@ -92,7 +92,7 @@ public final class RealSet implements MathSet<Double, RealSet> {
     }
 
     /**
-     * Whether this set has no values.
+     * {@return whether this set has no values}
      */
     @Override
     public boolean isEmpty() {
@@ -100,21 +100,22 @@ public final class RealSet implements MathSet<Double, RealSet> {
     }
 
     /**
-     * Whether this set is every real number.
+     * {@return whether this set is every real number}
      */
     public boolean isAll() {
         return this.equals(ALL);
     }
 
     /**
-     * Whether the value is in this set. NaN and infinite values never are.
+     * {@return whether the value is in this set} NaN and infinite values never are.
+     * @param value the value to look for
      */
     public boolean contains(final double value) {
         return Double.isFinite(value) && this.intervals.stream().anyMatch(interval -> interval.includes(value));
     }
 
     /**
-     * Whether the value is in this set. Null, NaN and infinite values never are.
+     * {@return whether the value is in this set} Null, NaN and infinite values never are.
      */
     @Override
     public boolean contains(final Double value) {
@@ -122,15 +123,16 @@ public final class RealSet implements MathSet<Double, RealSet> {
     }
 
     /**
-     * Whether every value of the other set is in this set. The empty set is in every set.
+     * {@return whether every value of the other set is in this set} The empty set is in every set.
      * The same as {@link #isSupersetOf}.
+     * @param other the other set
      */
     public boolean containsAll(final RealSet other) {
         return other.difference(this).isEmpty();
     }
 
     /**
-     * Whether every value of this set is in the other set: A ⊆ B.
+     * {@return whether every value of this set is in the other set: A ⊆ B}
      */
     @Override
     public boolean isSubsetOf(final RealSet other) {
@@ -138,7 +140,7 @@ public final class RealSet implements MathSet<Double, RealSet> {
     }
 
     /**
-     * Whether this set is a subset of the other set and not equal to it: A ⊂ B.
+     * {@return whether this set is a subset of the other set and not equal to it: A ⊂ B}
      */
     @Override
     public boolean isProperSubsetOf(final RealSet other) {
@@ -146,7 +148,7 @@ public final class RealSet implements MathSet<Double, RealSet> {
     }
 
     /**
-     * Whether every value of the other set is in this set: A ⊇ B. The same as {@link #containsAll}.
+     * {@return whether every value of the other set is in this set: A ⊇ B} The same as {@link #containsAll}.
      */
     @Override
     public boolean isSupersetOf(final RealSet other) {
@@ -154,7 +156,7 @@ public final class RealSet implements MathSet<Double, RealSet> {
     }
 
     /**
-     * Whether this set is a superset of the other set and not equal to it: A ⊃ B.
+     * {@return whether this set is a superset of the other set and not equal to it: A ⊃ B}
      */
     @Override
     public boolean isProperSupersetOf(final RealSet other) {
@@ -162,7 +164,7 @@ public final class RealSet implements MathSet<Double, RealSet> {
     }
 
     /**
-     * Whether this set and the other set have no value in common: A ∩ B = ∅.
+     * {@return whether this set and the other set have no value in common: A ∩ B = ∅}
      */
     @Override
     public boolean isDisjointFrom(final RealSet other) {
@@ -170,7 +172,7 @@ public final class RealSet implements MathSet<Double, RealSet> {
     }
 
     /**
-     * The values in this set, the other set, or both.
+     * {@return the values in this set, the other set, or both}
      */
     @Override
     public RealSet union(final RealSet other) {
@@ -180,7 +182,7 @@ public final class RealSet implements MathSet<Double, RealSet> {
     }
 
     /**
-     * The values in both this set and the other set.
+     * {@return the values in both this set and the other set}
      */
     @Override
     public RealSet intersection(final RealSet other) {
@@ -188,7 +190,7 @@ public final class RealSet implements MathSet<Double, RealSet> {
     }
 
     /**
-     * The values in this set that are not in the other set.
+     * {@return the values in this set that are not in the other set}
      */
     @Override
     public RealSet difference(final RealSet other) {
@@ -196,7 +198,7 @@ public final class RealSet implements MathSet<Double, RealSet> {
     }
 
     /**
-     * The values in exactly one of this set and the other set: A △ B, which is (A \ B) ∪ (B \ A).
+     * {@return the values in exactly one of this set and the other set: A △ B, which is (A \ B) ∪ (B \ A)}
      */
     @Override
     public RealSet symmetricDifference(final RealSet other) {
@@ -204,7 +206,7 @@ public final class RealSet implements MathSet<Double, RealSet> {
     }
 
     /**
-     * The values of a universe that are not in this set: U \ A. {@link #complement()} is the
+     * {@return the values of a universe that are not in this set: U \ A} {@link #complement()} is the
      * complement in every real number.
      * @throws IllegalArgumentException when this set has a value outside the universe
      */
@@ -217,7 +219,7 @@ public final class RealSet implements MathSet<Double, RealSet> {
     }
 
     /**
-     * The real numbers not in this set. The complement of the empty set is every real number,
+     * {@return the real numbers not in this set} The complement of the empty set is every real number,
      * and the other way round.
      */
     public RealSet complement() {
@@ -241,7 +243,7 @@ public final class RealSet implements MathSet<Double, RealSet> {
     }
 
     /**
-     * The least upper bound: the largest upper bound, whether or not it is included.
+     * {@return the least upper bound: the largest upper bound, whether or not it is included}
      * [0, 1) ∪ {2} gives 2, and [0, ∞) gives +∞.
      * @throws ArithmeticException when the set is empty
      */
@@ -250,7 +252,7 @@ public final class RealSet implements MathSet<Double, RealSet> {
     }
 
     /**
-     * The greatest lower bound: the smallest lower bound, whether or not it is included.
+     * {@return the greatest lower bound: the smallest lower bound, whether or not it is included}
      * (0, 1] gives 0, and (-∞, 0) gives -∞.
      * @throws ArithmeticException when the set is empty
      */
@@ -272,7 +274,7 @@ public final class RealSet implements MathSet<Double, RealSet> {
     }
 
     /**
-     * The set in interval notation, such as "(-∞, 0) ∪ {1} ∪ [2, 3]", or "∅" when it is empty.
+     * {@return the set in interval notation, such as "(-∞, 0) ∪ {1} ∪ [2, 3]", or "∅" when it is empty}
      */
     @Override
     public String toString() {

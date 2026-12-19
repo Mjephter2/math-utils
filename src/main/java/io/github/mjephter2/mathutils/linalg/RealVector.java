@@ -20,7 +20,8 @@ public final class RealVector {
     }
 
     /**
-     * The vector of the given entries, in order.
+     * {@return the vector of the given entries, in order}
+     * @param entries the entries
      * @throws IllegalArgumentException when there are no entries, or an entry is NaN or infinite
      */
     public static RealVector of(final double... entries) {
@@ -38,7 +39,8 @@ public final class RealVector {
     }
 
     /**
-     * The zero vector (0, 0, …, 0) with the given number of entries.
+     * {@return the zero vector (0, 0, …, 0) with the given number of entries}
+     * @param dimension the number of entries
      * @throws IllegalArgumentException when the dimension is below 1
      */
     public static RealVector zero(final int dimension) {
@@ -47,7 +49,9 @@ public final class RealVector {
     }
 
     /**
-     * The standard basis vector eᵢ: 1 at the given position (counting from 0) and 0 elsewhere.
+     * {@return the standard basis vector eᵢ: 1 at the given position (counting from 0) and 0 elsewhere}
+     * @param dimension the number of entries
+     * @param index the index of the entry that is 1, counted from 0
      * @throws IllegalArgumentException when the dimension is below 1
      * @throws IndexOutOfBoundsException when the position is negative or not below the dimension
      */
@@ -59,14 +63,15 @@ public final class RealVector {
     }
 
     /**
-     * The number of entries, n.
+     * {@return the number of entries, n}
      */
     public int dimension() {
         return this.entries.length;
     }
 
     /**
-     * The entry at a position, counting from 0.
+     * {@return the entry at a position, counting from 0}
+     * @param index the index of the entry that is 1, counted from 0
      * @throws IndexOutOfBoundsException when the position is negative or not below the dimension
      */
     public double get(final int index) {
@@ -74,14 +79,15 @@ public final class RealVector {
     }
 
     /**
-     * The entries as a new array; changing it does not change the vector.
+     * {@return the entries as a new array; changing it does not change the vector}
      */
     public double[] toArray() {
         return this.entries.clone();
     }
 
     /**
-     * The sum u + v, entry by entry.
+     * {@return the sum u + v, entry by entry}
+     * @param other the other vector
      * @throws IllegalArgumentException when the dimensions differ
      * @throws ArithmeticException when an entry of the sum overflows
      */
@@ -95,7 +101,8 @@ public final class RealVector {
     }
 
     /**
-     * The difference u - v, entry by entry.
+     * {@return the difference u - v, entry by entry}
+     * @param other the other vector
      * @throws IllegalArgumentException when the dimensions differ
      * @throws ArithmeticException when an entry of the difference overflows
      */
@@ -109,7 +116,8 @@ public final class RealVector {
     }
 
     /**
-     * The vector multiplied by a number, c · v.
+     * {@return the vector multiplied by a number, c · v}
+     * @param factor the number to multiply by
      * @throws IllegalArgumentException when the factor is NaN or infinite
      * @throws ArithmeticException when an entry of the product overflows
      */
@@ -125,7 +133,7 @@ public final class RealVector {
     }
 
     /**
-     * The opposite vector, -v.
+     * {@return the opposite vector, -v}
      */
     public RealVector negate() {
         final double[] opposite = new double[dimension()];
@@ -136,7 +144,8 @@ public final class RealVector {
     }
 
     /**
-     * The dot product u · v = u₁v₁ + u₂v₂ + … + uₙvₙ.
+     * {@return the dot product u · v = u₁v₁ + u₂v₂ + … + uₙvₙ}
+     * @param other the other vector
      * @throws IllegalArgumentException when the dimensions differ
      * @throws ArithmeticException when the dot product overflows
      */
@@ -160,7 +169,7 @@ public final class RealVector {
     }
 
     /**
-     * The Euclidean norm (length) ‖v‖ = √(x₁² + x₂² + … + xₙ²). Entries too large or too small
+     * {@return the Euclidean norm (length) ‖v‖ = √(x₁² + x₂² + … + xₙ²)} Entries too large or too small
      * to square in a {@code double} are handled without overflow or underflow.
      * @throws ArithmeticException when the norm itself is too large for a {@code double}
      */
@@ -181,7 +190,7 @@ public final class RealVector {
     }
 
     /**
-     * The unit vector v / ‖v‖ pointing the same way as this one. Works for any nonzero vector,
+     * {@return the unit vector v / ‖v‖ pointing the same way as this one} Works for any nonzero vector,
      * including ones whose norm is too large or too small for a {@code double}.
      * @throws ArithmeticException when this is the zero vector, which has no direction
      */
@@ -199,7 +208,8 @@ public final class RealVector {
     }
 
     /**
-     * The cross product u × v of two vectors with 3 entries: a vector perpendicular to both.
+     * {@return the cross product u × v of two vectors with 3 entries: a vector perpendicular to both}
+     * @param other the other vector
      * @throws IllegalArgumentException when either vector does not have exactly 3 entries
      * @throws ArithmeticException when an entry of the product overflows
      */
@@ -218,7 +228,8 @@ public final class RealVector {
     }
 
     /**
-     * The Euclidean distance ‖u - v‖ between two vectors seen as points.
+     * {@return the Euclidean distance ‖u - v‖ between two vectors seen as points}
+     * @param other the other vector
      * @throws IllegalArgumentException when the dimensions differ
      * @throws ArithmeticException when the distance is too large for a {@code double}
      */
@@ -227,7 +238,7 @@ public final class RealVector {
     }
 
     /**
-     * Whether every entry is 0.
+     * {@return whether every entry is 0}
      */
     public boolean isZero() {
         for (final double entry : this.entries) {
@@ -239,8 +250,10 @@ public final class RealVector {
     }
 
     /**
-     * Whether the two vectors have the same dimension and each pair of entries differs by at
-     * most the tolerance.
+     * {@return whether the two vectors have the same dimension and each pair of entries differs by at
+     * most the tolerance}
+     * @param other the other vector
+     * @param tolerance the absolute tolerance on the root, greater than 0
      * @throws IllegalArgumentException when the tolerance is negative or NaN
      */
     public boolean equalsWithin(final RealVector other, final double tolerance) {
@@ -259,7 +272,7 @@ public final class RealVector {
     }
 
     /**
-     * Whether the other object is a vector with exactly the same entries.
+     * {@return whether the other object is a vector with exactly the same entries}
      */
     @Override
     public boolean equals(final Object other) {
@@ -272,7 +285,7 @@ public final class RealVector {
     }
 
     /**
-     * The vector as text, such as "(1.0, -2.5, 3.0)".
+     * {@return the vector as text, such as "(1.0, -2.5, 3.0)"}
      */
     @Override
     public String toString() {
@@ -283,7 +296,7 @@ public final class RealVector {
         return text.toString();
     }
 
-    /** The norm of the vector divided by 2^exponent, computed without overflow. */
+    /** {@return the norm of the vector divided by 2^exponent, computed without overflow} */
     private double scaledNorm(final int exponent) {
         double sumOfSquares = 0.0;
         for (final double entry : this.entries) {

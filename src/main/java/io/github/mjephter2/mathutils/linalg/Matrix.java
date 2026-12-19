@@ -26,7 +26,8 @@ public final class Matrix {
     }
 
     /**
-     * The matrix with the given rows, such as {@code Matrix.of(new double[] {1, 2}, new double[] {3, 4})}.
+     * {@return the matrix with the given rows, such as {@code Matrix.of(new double[] {1, 2}, new double[] {3, 4})}}
+     * @param rows the rows, all of the same length, at least one
      * @throws IllegalArgumentException when there are no rows, a row is empty, the rows have
      *         different lengths, or an entry is NaN or infinite
      */
@@ -56,7 +57,8 @@ public final class Matrix {
     }
 
     /**
-     * The matrix whose rows are the given vectors.
+     * {@return the matrix whose rows are the given vectors}
+     * @param rows the rows, all of the same length, at least one
      * @throws IllegalArgumentException when there are no vectors or their dimensions differ
      */
     public static Matrix ofRows(final RealVector... rows) {
@@ -68,7 +70,8 @@ public final class Matrix {
     }
 
     /**
-     * The matrix whose columns are the given vectors.
+     * {@return the matrix whose columns are the given vectors}
+     * @param columns the columns, all of the same length, at least one
      * @throws IllegalArgumentException when there are no vectors or their dimensions differ
      */
     public static Matrix ofColumns(final RealVector... columns) {
@@ -76,7 +79,9 @@ public final class Matrix {
     }
 
     /**
-     * The m × n matrix of zeros.
+     * {@return the m × n matrix of zeros}
+     * @param rows the rows, all of the same length, at least one
+     * @param columns the columns, all of the same length, at least one
      * @throws IllegalArgumentException when either size is below 1
      */
     public static Matrix zero(final int rows, final int columns) {
@@ -85,7 +90,8 @@ public final class Matrix {
     }
 
     /**
-     * The n × n identity matrix I: 1 on the diagonal and 0 elsewhere.
+     * {@return the n × n identity matrix I: 1 on the diagonal and 0 elsewhere}
+     * @param size the number of rows and columns
      * @throws IllegalArgumentException when the size is below 1
      */
     public static Matrix identity(final int size) {
@@ -98,7 +104,8 @@ public final class Matrix {
     }
 
     /**
-     * The square matrix with the given entries on its diagonal and 0 elsewhere.
+     * {@return the square matrix with the given entries on its diagonal and 0 elsewhere}
+     * @param diagonal the entries on the diagonal
      * @throws IllegalArgumentException when there are no entries, or an entry is NaN or infinite
      */
     public static Matrix diagonal(final double... diagonal) {
@@ -112,28 +119,30 @@ public final class Matrix {
     }
 
     /**
-     * The number of rows, m.
+     * {@return the number of rows, m}
      */
     public int rows() {
         return this.rows;
     }
 
     /**
-     * The number of columns, n.
+     * {@return the number of columns, n}
      */
     public int columns() {
         return this.columns;
     }
 
     /**
-     * Whether the matrix has as many rows as columns.
+     * {@return whether the matrix has as many rows as columns}
      */
     public boolean isSquare() {
         return this.rows == this.columns;
     }
 
     /**
-     * The entry in a row and column.
+     * {@return the entry in a row and column}
+     * @param row the row index, counted from 0
+     * @param column the column index, counted from 0
      * @throws IndexOutOfBoundsException when the row or column is outside the matrix
      */
     public double get(final int row, final int column) {
@@ -143,7 +152,8 @@ public final class Matrix {
     }
 
     /**
-     * A row as a vector.
+     * {@return a row as a vector}
+     * @param row the row index, counted from 0
      * @throws IndexOutOfBoundsException when the row is outside the matrix
      */
     public RealVector row(final int row) {
@@ -152,7 +162,8 @@ public final class Matrix {
     }
 
     /**
-     * A column as a vector.
+     * {@return a column as a vector}
+     * @param column the column index, counted from 0
      * @throws IndexOutOfBoundsException when the column is outside the matrix
      */
     public RealVector column(final int column) {
@@ -165,7 +176,7 @@ public final class Matrix {
     }
 
     /**
-     * The entries as a new array of rows; changing it does not change the matrix.
+     * {@return the entries as a new array of rows; changing it does not change the matrix}
      */
     public double[][] toArray() {
         final double[][] array = new double[this.rows][];
@@ -176,7 +187,8 @@ public final class Matrix {
     }
 
     /**
-     * The sum A + B, entry by entry.
+     * {@return the sum A + B, entry by entry}
+     * @param other the other matrix
      * @throws IllegalArgumentException when the sizes differ
      * @throws ArithmeticException when an entry of the sum overflows
      */
@@ -190,7 +202,8 @@ public final class Matrix {
     }
 
     /**
-     * The difference A - B, entry by entry.
+     * {@return the difference A - B, entry by entry}
+     * @param other the other matrix
      * @throws IllegalArgumentException when the sizes differ
      * @throws ArithmeticException when an entry of the difference overflows
      */
@@ -204,7 +217,8 @@ public final class Matrix {
     }
 
     /**
-     * The matrix multiplied by a number, c · A.
+     * {@return the matrix multiplied by a number, c · A}
+     * @param factor the number to multiply by
      * @throws IllegalArgumentException when the factor is NaN or infinite
      * @throws ArithmeticException when an entry of the product overflows
      */
@@ -220,7 +234,7 @@ public final class Matrix {
     }
 
     /**
-     * The opposite matrix, -A.
+     * {@return the opposite matrix, -A}
      */
     public Matrix negate() {
         final double[] opposite = new double[this.entries.length];
@@ -231,7 +245,8 @@ public final class Matrix {
     }
 
     /**
-     * The matrix product A · B, where A is m × n and B is n × p; the result is m × p.
+     * {@return the matrix product A · B, where A is m × n and B is n × p; the result is m × p}
+     * @param other the other matrix
      * @throws IllegalArgumentException when A's column count differs from B's row count
      * @throws ArithmeticException when an entry of the product overflows
      */
@@ -265,7 +280,8 @@ public final class Matrix {
     }
 
     /**
-     * The product A · v of the matrix and a column vector; the result has one entry per row.
+     * {@return the product A · v of the matrix and a column vector; the result has one entry per row}
+     * @param vector the vector, one entry per column
      * @throws IllegalArgumentException when the vector's dimension differs from the column count
      * @throws ArithmeticException when an entry of the product overflows
      */
@@ -282,7 +298,7 @@ public final class Matrix {
     }
 
     /**
-     * The transpose Aᵀ: row i of A becomes column i.
+     * {@return the transpose Aᵀ: row i of A becomes column i}
      */
     public Matrix transpose() {
         final double[] transposed = new double[this.entries.length];
@@ -295,7 +311,7 @@ public final class Matrix {
     }
 
     /**
-     * The trace: the sum of the diagonal entries of a square matrix.
+     * {@return the trace: the sum of the diagonal entries of a square matrix}
      * @throws IllegalArgumentException when the matrix is not square
      * @throws ArithmeticException when the sum overflows
      */
@@ -312,7 +328,7 @@ public final class Matrix {
     }
 
     /**
-     * The LU (lower–upper) decomposition P · A = L · U of a square matrix, with partial pivoting.
+     * {@return the LU (lower–upper) decomposition P · A = L · U of a square matrix, with partial pivoting}
      * @throws IllegalArgumentException when the matrix is not square
      * @throws ArithmeticException when the elimination overflows a {@code double}
      */
@@ -321,8 +337,8 @@ public final class Matrix {
     }
 
     /**
-     * The determinant det(A) of a square matrix, computed from its LU decomposition, so expect
-     * small rounding errors unless the matrix is triangular with no row swaps needed. A determinant too small for a {@code double} is 0.
+     * {@return the determinant det(A) of a square matrix, computed from its LU decomposition, so expect
+     * small rounding errors unless the matrix is triangular with no row swaps needed} A determinant too small for a {@code double} is 0.
      * @throws IllegalArgumentException when the matrix is not square
      * @throws ArithmeticException when the determinant is too large for a {@code double}
      */
@@ -331,8 +347,8 @@ public final class Matrix {
     }
 
     /**
-     * The inverse A⁻¹ of a square matrix, with A · A⁻¹ = A⁻¹ · A = I, computed from its LU
-     * decomposition.
+     * {@return the inverse A⁻¹ of a square matrix, with A · A⁻¹ = A⁻¹ · A = I, computed from its LU
+     * decomposition}
      * @throws IllegalArgumentException when the matrix is not square
      * @throws ArithmeticException when the matrix is singular (see {@link LUDecomposition#isSingular()}),
      *         or when an entry of the inverse overflows a {@code double}
@@ -342,9 +358,10 @@ public final class Matrix {
     }
 
     /**
-     * The vector x with A · x = b, for a square matrix A with a unique solution.
+     * {@return the vector x with A · x = b, for a square matrix A with a unique solution}
      * To solve for several right-hand sides, call {@link #lu()} once and then
      * {@link LUDecomposition#solve(RealVector)} for each.
+     * @param b the right-hand side, one entry per row
      * @throws IllegalArgumentException when the matrix is not square, or b's dimension differs
      *         from its size
      * @throws ArithmeticException when the matrix is singular, so there is no unique solution,
@@ -355,9 +372,9 @@ public final class Matrix {
     }
 
     /**
-     * The reduced row echelon form (RREF) from Gauss–Jordan elimination: each nonzero row starts
+     * {@return the reduced row echelon form (RREF) from Gauss–Jordan elimination: each nonzero row starts
      * with a leading 1, each leading 1 is to the right of the one above and is the only nonzero
-     * entry in its column, and zero rows come last.
+     * entry in its column, and zero rows come last}
      *
      * <p>Entries that rounding leaves tiny count as zero: at most max(m, n) · ε · ‖A‖∞ for the
      * matrix scaled so its largest entry is between 1 and 2, where ε is the gap between 1 and the
@@ -369,16 +386,18 @@ public final class Matrix {
     }
 
     /**
-     * The rank: the number of linearly independent rows (equally, columns), found by row
-     * reduction with the tolerance described in {@link #reducedRowEchelonForm()}.
+     * {@return the rank: the number of linearly independent rows (equally, columns), found by row
+     * reduction with the tolerance described in {@link #reducedRowEchelonForm()}}
      */
     public int rank() {
         return new RowReduction(this).rank();
     }
 
     /**
-     * Whether the two matrices have the same size and each pair of entries differs by at most
-     * the tolerance.
+     * {@return whether the two matrices have the same size and each pair of entries differs by at most
+     * the tolerance}
+     * @param other the other matrix
+     * @param tolerance the absolute tolerance on the root, greater than 0
      * @throws IllegalArgumentException when the tolerance is negative or NaN
      */
     public boolean equalsWithin(final Matrix other, final double tolerance) {
@@ -397,7 +416,7 @@ public final class Matrix {
     }
 
     /**
-     * Whether the other object is a matrix of the same size with exactly the same entries.
+     * {@return whether the other object is a matrix of the same size with exactly the same entries}
      */
     @Override
     public boolean equals(final Object other) {
@@ -414,7 +433,7 @@ public final class Matrix {
     }
 
     /**
-     * The matrix as text, row by row, such as "[[1.0, 2.0], [3.0, 4.0]]".
+     * {@return the matrix as text, row by row, such as "[[1.0, 2.0], [3.0, 4.0]]"}
      */
     @Override
     public String toString() {
@@ -429,7 +448,7 @@ public final class Matrix {
         return text.toString();
     }
 
-    /** The size as text, such as "2 × 3". */
+    /** {@return the size as text, such as "2 × 3"} */
     private String size() {
         return this.rows + " × " + this.columns;
     }

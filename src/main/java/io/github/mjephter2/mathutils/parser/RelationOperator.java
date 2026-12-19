@@ -25,14 +25,15 @@ public enum RelationOperator {
     }
 
     /**
-     * The sign as it is written, such as "&lt;=".
+     * {@return the sign as it is written, such as "&lt;="}
      */
     public String symbol() {
         return symbol;
     }
 
     /**
-     * The operator written with the given sign, such as {@link #LESS_THAN} for "&lt;".
+     * {@return the operator written with the given sign, such as {@link #LESS_THAN} for "&lt;"}
+     * @param symbol the symbol, such as <code>&lt;=</code>
      */
     public static Optional<RelationOperator> fromSymbol(final String symbol) {
         for (final RelationOperator operator : values()) {

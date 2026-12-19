@@ -17,6 +17,11 @@ public class Rectangle implements Polygon {
      */
     private final double width;
 
+    /**
+     * A rectangle with the given length and width.
+     * @param length the length
+     * @param width the width
+     */
     public Rectangle(final double length, final double width) {
         this.length = length;
         this.width = width;
