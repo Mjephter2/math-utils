@@ -219,7 +219,11 @@ public final class MultivariatePolynomial extends AbstractMultivariateFunction {
 
     @Override
     public double evaluate(final Map<Variable, Double> values) {
-        return terms.stream().map(term -> term.evaluate(values)).reduce(0.0, Double::sum);
+        double sum = 0;
+        for (final MultivariatePolynomialTerm term : this.terms) {
+            sum += term.value(values);
+        }
+        return sum;
     }
 
     @Override

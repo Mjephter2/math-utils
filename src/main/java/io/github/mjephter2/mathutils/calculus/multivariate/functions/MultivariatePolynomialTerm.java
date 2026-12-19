@@ -1,6 +1,7 @@
 package io.github.mjephter2.mathutils.calculus.multivariate.functions;
 
 import io.github.mjephter2.mathutils.core.Variable;
+import lombok.AccessLevel;
 import lombok.Getter;
 
 import java.util.Collections;
@@ -25,10 +26,17 @@ public final class MultivariatePolynomialTerm {
      */
     private final Map<Variable, Double> variableToExponentMap;
     private final Double coefficient;
+    /** The variables and their exponents as arrays, in the map's order, for a fast evaluate. */
+    @Getter(AccessLevel.NONE)
+    private final Variable[] variables;
+    @Getter(AccessLevel.NONE)
+    private final double[] exponents;
 
     public MultivariatePolynomialTerm(final Map<Variable, Double> variableToExponentMap, final Double coefficient) {
         this.variableToExponentMap = Collections.unmodifiableSortedMap(new TreeMap<>(variableToExponentMap));
         this.coefficient = coefficient;
+        this.variables = this.variableToExponentMap.keySet().toArray(new Variable[0]);
+        this.exponents = this.variableToExponentMap.values().stream().mapToDouble(Double::doubleValue).toArray();
     }
 
     public boolean isConstant() {
@@ -82,24 +90,40 @@ public final class MultivariatePolynomialTerm {
      * @throws IllegalArgumentException when a variable of the term has no value
      */
     public Double evaluate(final Map<Variable, Double> inputVariableToValueMap) {
-        verifyCompleteInputValues(inputVariableToValueMap);
-        return this.coefficient
-                *
-                this.variableToExponentMap.entrySet().stream()
-                .mapToDouble(entry -> Math.pow(inputVariableToValueMap.get(entry.getKey()), entry.getValue()))
-                .reduce(1.0, (a, b) -> a * b);
+        return this.value(inputVariableToValueMap);
+    }
+
+    /** {@link #evaluate} without boxing the result, for {@link MultivariatePolynomial#evaluate}. */
+    double value(final Map<Variable, Double> values) {
+        double product = this.coefficient;
+        for (int i = 0; i < this.variables.length; i++) {
+            final Double value = values.get(this.variables[i]);
+            if (value == null) {
+                verifyCompleteInputValues(values);
+                throw new IllegalArgumentException("No value for " + this.variables[i].getName());
+            }
+            product *= power(value, this.exponents[i]);
+        }
+        return product;
+    }
+
+    /** x^n, multiplying directly for the small whole exponents that most terms have. */
+    private static double power(final double x, final double n) {
+        if (n == 1) {
+            return x;
+        } else if (n == 2) {
+            return x * x;
+        } else if (n == 3) {
+            return x * x * x;
+        }
+        return Math.pow(x, n);
     }
 
     public void verifyCompleteInputValues(final Map<Variable, Double> values) {
-        if (
-                values.size() != this.variableToExponentMap.size()
-                        || !values.keySet().containsAll(this.variableToExponentMap.keySet())
-        ) {
-            final Set<Variable> missingVariableValues = this.variableToExponentMap.keySet().stream().filter(variable -> !values.containsKey(variable))
-                    .collect(Collectors.toSet());
-            if (!missingVariableValues.isEmpty()) {
-                throw new IllegalArgumentException("\nMissing variable values: " + String.join(", ", missingVariableValues.stream().map(Variable::getName).toList()));
-            }
+        final Set<Variable> missingVariableValues = this.variableToExponentMap.keySet().stream().filter(variable -> !values.containsKey(variable))
+                .collect(Collectors.toSet());
+        if (!missingVariableValues.isEmpty()) {
+            throw new IllegalArgumentException("\nMissing variable values: " + String.join(", ", missingVariableValues.stream().map(Variable::getName).toList()));
         }
     }
 
