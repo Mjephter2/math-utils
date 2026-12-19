@@ -1,0 +1,413 @@
+package io.github.mjephter2.mathutils.linalg;
+
+import java.util.Arrays;
+import java.util.StringJoiner;
+
+/**
+ * An immutable m × n matrix of real numbers, with at least one row and one column.
+ *
+ * <p>Entries are finite {@code double} values. Every operation returns a new matrix, and an
+ * operation whose result would overflow throws {@link ArithmeticException}. The entry -0.0 is
+ * stored as 0.0, so {@code equals} treats them as the same number. Rows and columns are
+ * counted from 0.</p>
+ */
+public final class Matrix {
+
+    private final int rows;
+    private final int columns;
+    /** Entries row by row: entry (i, j) is at i * columns + j. */
+    private final double[] entries;
+
+    /** Takes ownership of an array whose entries are finite and free of -0.0. */
+    private Matrix(final int rows, final int columns, final double[] entries) {
+        this.rows = rows;
+        this.columns = columns;
+        this.entries = entries;
+    }
+
+    /**
+     * The matrix with the given rows, such as {@code Matrix.of(new double[] {1, 2}, new double[] {3, 4})}.
+     * @throws IllegalArgumentException when there are no rows, a row is empty, the rows have
+     *         different lengths, or an entry is NaN or infinite
+     */
+    public static Matrix of(final double[]... rows) {
+        if (rows.length == 0) {
+            throw new IllegalArgumentException("A matrix needs at least one row");
+        }
+        final int columns = rows[0].length;
+        if (columns == 0) {
+            throw new IllegalArgumentException("A matrix needs at least one column");
+        }
+        final double[] entries = new double[rows.length * columns];
+        for (int i = 0; i < rows.length; i++) {
+            if (rows[i].length != columns) {
+                throw new IllegalArgumentException("Every row needs " + columns + " entries, but row "
+                        + i + " has " + rows[i].length);
+            }
+            for (int j = 0; j < columns; j++) {
+                final double entry = rows[i][j];
+                if (!Double.isFinite(entry)) {
+                    throw new IllegalArgumentException("Matrix entries must be finite, got " + entry);
+                }
+                entries[i * columns + j] = entry + 0.0;
+            }
+        }
+        return new Matrix(rows.length, columns, entries);
+    }
+
+    /**
+     * The matrix whose rows are the given vectors.
+     * @throws IllegalArgumentException when there are no vectors or their dimensions differ
+     */
+    public static Matrix ofRows(final Vector... rows) {
+        final double[][] arrays = new double[rows.length][];
+        for (int i = 0; i < rows.length; i++) {
+            arrays[i] = rows[i].toArray();
+        }
+        return of(arrays);
+    }
+
+    /**
+     * The matrix whose columns are the given vectors.
+     * @throws IllegalArgumentException when there are no vectors or their dimensions differ
+     */
+    public static Matrix ofColumns(final Vector... columns) {
+        return ofRows(columns).transpose();
+    }
+
+    /**
+     * The m × n matrix of zeros.
+     * @throws IllegalArgumentException when either size is below 1
+     */
+    public static Matrix zero(final int rows, final int columns) {
+        checkSize(rows, columns);
+        return new Matrix(rows, columns, new double[rows * columns]);
+    }
+
+    /**
+     * The n × n identity matrix I: 1 on the diagonal and 0 elsewhere.
+     * @throws IllegalArgumentException when the size is below 1
+     */
+    public static Matrix identity(final int size) {
+        checkSize(size, size);
+        final double[] entries = new double[size * size];
+        for (int i = 0; i < size; i++) {
+            entries[i * size + i] = 1.0;
+        }
+        return new Matrix(size, size, entries);
+    }
+
+    /**
+     * The square matrix with the given entries on its diagonal and 0 elsewhere.
+     * @throws IllegalArgumentException when there are no entries, or an entry is NaN or infinite
+     */
+    public static Matrix diagonal(final double... diagonal) {
+        final Vector checked = Vector.of(diagonal);
+        final int size = checked.dimension();
+        final double[] entries = new double[size * size];
+        for (int i = 0; i < size; i++) {
+            entries[i * size + i] = checked.get(i);
+        }
+        return new Matrix(size, size, entries);
+    }
+
+    /**
+     * The number of rows, m.
+     */
+    public int rows() {
+        return this.rows;
+    }
+
+    /**
+     * The number of columns, n.
+     */
+    public int columns() {
+        return this.columns;
+    }
+
+    /**
+     * Whether the matrix has as many rows as columns.
+     */
+    public boolean isSquare() {
+        return this.rows == this.columns;
+    }
+
+    /**
+     * The entry in a row and column.
+     * @throws IndexOutOfBoundsException when the row or column is outside the matrix
+     */
+    public double get(final int row, final int column) {
+        checkRow(row);
+        checkColumn(column);
+        return this.entries[row * this.columns + column];
+    }
+
+    /**
+     * A row as a vector.
+     * @throws IndexOutOfBoundsException when the row is outside the matrix
+     */
+    public Vector row(final int row) {
+        checkRow(row);
+        return Vector.of(Arrays.copyOfRange(this.entries, row * this.columns, (row + 1) * this.columns));
+    }
+
+    /**
+     * A column as a vector.
+     * @throws IndexOutOfBoundsException when the column is outside the matrix
+     */
+    public Vector column(final int column) {
+        checkColumn(column);
+        final double[] values = new double[this.rows];
+        for (int i = 0; i < this.rows; i++) {
+            values[i] = this.entries[i * this.columns + column];
+        }
+        return Vector.of(values);
+    }
+
+    /**
+     * The entries as a new array of rows; changing it does not change the matrix.
+     */
+    public double[][] toArray() {
+        final double[][] array = new double[this.rows][];
+        for (int i = 0; i < this.rows; i++) {
+            array[i] = Arrays.copyOfRange(this.entries, i * this.columns, (i + 1) * this.columns);
+        }
+        return array;
+    }
+
+    /**
+     * The sum A + B, entry by entry.
+     * @throws IllegalArgumentException when the sizes differ
+     * @throws ArithmeticException when an entry of the sum overflows
+     */
+    public Matrix add(final Matrix other) {
+        checkSameSize(other);
+        final double[] sum = new double[this.entries.length];
+        for (int k = 0; k < sum.length; k++) {
+            sum[k] = this.entries[k] + other.entries[k];
+        }
+        return result(this.rows, this.columns, sum, "The sum");
+    }
+
+    /**
+     * The difference A - B, entry by entry.
+     * @throws IllegalArgumentException when the sizes differ
+     * @throws ArithmeticException when an entry of the difference overflows
+     */
+    public Matrix subtract(final Matrix other) {
+        checkSameSize(other);
+        final double[] difference = new double[this.entries.length];
+        for (int k = 0; k < difference.length; k++) {
+            difference[k] = this.entries[k] - other.entries[k];
+        }
+        return result(this.rows, this.columns, difference, "The difference");
+    }
+
+    /**
+     * The matrix multiplied by a number, c · A.
+     * @throws IllegalArgumentException when the factor is NaN or infinite
+     * @throws ArithmeticException when an entry of the product overflows
+     */
+    public Matrix scale(final double factor) {
+        if (!Double.isFinite(factor)) {
+            throw new IllegalArgumentException("The factor must be finite, got " + factor);
+        }
+        final double[] product = new double[this.entries.length];
+        for (int k = 0; k < product.length; k++) {
+            product[k] = this.entries[k] * factor;
+        }
+        return result(this.rows, this.columns, product, "The product");
+    }
+
+    /**
+     * The opposite matrix, -A.
+     */
+    public Matrix negate() {
+        final double[] opposite = new double[this.entries.length];
+        for (int k = 0; k < opposite.length; k++) {
+            opposite[k] = -this.entries[k] + 0.0;
+        }
+        return new Matrix(this.rows, this.columns, opposite);
+    }
+
+    /**
+     * The matrix product A · B, where A is m × n and B is n × p; the result is m × p.
+     * @throws IllegalArgumentException when A's column count differs from B's row count
+     * @throws ArithmeticException when an entry of the product overflows
+     */
+    public Matrix multiply(final Matrix other) {
+        if (this.columns != other.rows) {
+            throw new IllegalArgumentException("Cannot multiply a " + size() + " matrix by a " + other.size()
+                    + " matrix: the first needs as many columns as the second has rows");
+        }
+        final int p = other.columns;
+        final double[] product = new double[this.rows * p];
+        // Row i of the product is the sum of A(i, k) times row k of B: reads both arrays in order.
+        for (int i = 0; i < this.rows; i++) {
+            for (int k = 0; k < this.columns; k++) {
+                final double a = this.entries[i * this.columns + k];
+                if (a != 0.0) {
+                    for (int j = 0; j < p; j++) {
+                        product[i * p + j] += a * other.entries[k * p + j];
+                    }
+                }
+            }
+        }
+        for (int i = 0; i < this.rows; i++) {
+            for (int j = 0; j < p; j++) {
+                if (!Double.isFinite(product[i * p + j])) {
+                    // A partial sum overflowed; the dot product rescales and throws only on real overflow.
+                    product[i * p + j] = row(i).dot(other.column(j));
+                }
+            }
+        }
+        return result(this.rows, p, product, "The product");
+    }
+
+    /**
+     * The product A · v of the matrix and a column vector; the result has one entry per row.
+     * @throws IllegalArgumentException when the vector's dimension differs from the column count
+     * @throws ArithmeticException when an entry of the product overflows
+     */
+    public Vector multiply(final Vector vector) {
+        if (this.columns != vector.dimension()) {
+            throw new IllegalArgumentException("Cannot multiply a " + size() + " matrix by a vector with "
+                    + vector.dimension() + " entries");
+        }
+        final double[] product = new double[this.rows];
+        for (int i = 0; i < this.rows; i++) {
+            product[i] = row(i).dot(vector);
+        }
+        return Vector.of(product);
+    }
+
+    /**
+     * The transpose Aᵀ: row i of A becomes column i.
+     */
+    public Matrix transpose() {
+        final double[] transposed = new double[this.entries.length];
+        for (int i = 0; i < this.rows; i++) {
+            for (int j = 0; j < this.columns; j++) {
+                transposed[j * this.rows + i] = this.entries[i * this.columns + j];
+            }
+        }
+        return new Matrix(this.columns, this.rows, transposed);
+    }
+
+    /**
+     * The trace: the sum of the diagonal entries of a square matrix.
+     * @throws IllegalArgumentException when the matrix is not square
+     * @throws ArithmeticException when the sum overflows
+     */
+    public double trace() {
+        checkSquare("The trace");
+        double sum = 0.0;
+        for (int i = 0; i < this.rows; i++) {
+            sum += this.entries[i * this.columns + i];
+        }
+        if (!Double.isFinite(sum)) {
+            throw new ArithmeticException("The trace overflows a double");
+        }
+        return sum;
+    }
+
+    /**
+     * Whether the two matrices have the same size and each pair of entries differs by at most
+     * the tolerance.
+     * @throws IllegalArgumentException when the tolerance is negative or NaN
+     */
+    public boolean equalsWithin(final Matrix other, final double tolerance) {
+        if (!(tolerance >= 0.0)) {
+            throw new IllegalArgumentException("The tolerance must be 0 or more, got " + tolerance);
+        }
+        if (this.rows != other.rows || this.columns != other.columns) {
+            return false;
+        }
+        for (int k = 0; k < this.entries.length; k++) {
+            if (!(Math.abs(this.entries[k] - other.entries[k]) <= tolerance)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Whether the other object is a matrix of the same size with exactly the same entries.
+     */
+    @Override
+    public boolean equals(final Object other) {
+        if (!(other instanceof Matrix)) {
+            return false;
+        }
+        final Matrix that = (Matrix) other;
+        return this.rows == that.rows && Arrays.equals(this.entries, that.entries);
+    }
+
+    @Override
+    public int hashCode() {
+        return 31 * this.rows + Arrays.hashCode(this.entries);
+    }
+
+    /**
+     * The matrix as text, row by row, such as "[[1.0, 2.0], [3.0, 4.0]]".
+     */
+    @Override
+    public String toString() {
+        final StringJoiner text = new StringJoiner(", ", "[", "]");
+        for (int i = 0; i < this.rows; i++) {
+            final StringJoiner row = new StringJoiner(", ", "[", "]");
+            for (int j = 0; j < this.columns; j++) {
+                row.add(Double.toString(this.entries[i * this.columns + j]));
+            }
+            text.add(row.toString());
+        }
+        return text.toString();
+    }
+
+    /** The size as text, such as "2 × 3". */
+    private String size() {
+        return this.rows + " × " + this.columns;
+    }
+
+    private void checkRow(final int row) {
+        if (row < 0 || row >= this.rows) {
+            throw new IndexOutOfBoundsException("Row " + row + " is outside a " + size() + " matrix");
+        }
+    }
+
+    private void checkColumn(final int column) {
+        if (column < 0 || column >= this.columns) {
+            throw new IndexOutOfBoundsException("Column " + column + " is outside a " + size() + " matrix");
+        }
+    }
+
+    void checkSquare(final String what) {
+        if (!isSquare()) {
+            throw new IllegalArgumentException(what + " needs a square matrix, got " + size());
+        }
+    }
+
+    private void checkSameSize(final Matrix other) {
+        if (this.rows != other.rows || this.columns != other.columns) {
+            throw new IllegalArgumentException("Matrices have different sizes: " + size() + " and " + other.size());
+        }
+    }
+
+    private static void checkSize(final int rows, final int columns) {
+        if (rows < 1 || columns < 1) {
+            throw new IllegalArgumentException("A matrix needs at least one row and one column, got "
+                    + rows + " × " + columns);
+        }
+    }
+
+    /** Wraps computed entries, rejecting overflow and storing -0.0 as 0.0. */
+    private static Matrix result(final int rows, final int columns, final double[] entries, final String what) {
+        for (int k = 0; k < entries.length; k++) {
+            if (!Double.isFinite(entries[k])) {
+                throw new ArithmeticException(what + " overflows a double");
+            }
+            entries[k] += 0.0;
+        }
+        return new Matrix(rows, columns, entries);
+    }
+}
