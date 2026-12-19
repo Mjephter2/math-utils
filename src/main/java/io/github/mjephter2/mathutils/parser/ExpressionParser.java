@@ -72,13 +72,50 @@ public final class ExpressionParser {
         return new ExpressionParser(text).parseAll();
     }
 
+    /**
+     * The two sides and the sign of an equation or inequality, such as x^2 = 4 or 2x + 1 &lt; 5.
+     * The sign is one of {@link RelationOperator}, and each side is an expression as described
+     * above.
+     * @throws NullPointerException when the text is null
+     * @throws ParseException when the text is not two valid expressions with one sign between
+     * them
+     */
+    public static Relation parseRelation(final String text) {
+        Objects.requireNonNull(text, "text");
+        if (text.isBlank()) {
+            throw new ParseException("The equation is empty", text, 0);
+        }
+        return new ExpressionParser(text).parseRelation();
+    }
+
     private Expression parseAll() {
         final Expression expression = sum();
+        expectEnd();
+        return expression;
+    }
+
+    private Relation parseRelation() {
+        final Expression left = sum();
+        final Token sign = expect(TokenType.RELATION, "'=', '<', '<=', '>' or '>='");
+        final Expression right = sum();
+        expectEnd();
+        return new Relation(left, RelationOperator.fromSymbol(sign.text()).orElseThrow(), sign.start(), right);
+    }
+
+    private void expectEnd() {
         final Token next = peek();
         if (next.type() != TokenType.END) {
             throw new ParseException("Unexpected " + describe(next), input, next.start());
         }
-        return expression;
+    }
+
+    /** The next token, which must be of the given type. */
+    private Token expect(final TokenType type, final String expected) {
+        final Token next = next();
+        if (next.type() != type) {
+            throw new ParseException("Expected " + expected + " but found " + describe(next), input, next.start());
+        }
+        return next;
     }
 
     /** sum := product (('+' | '-') product)* */
@@ -249,7 +286,7 @@ public final class ExpressionParser {
     }
 
     private enum TokenType {
-        NUMBER, NAME, PLUS, MINUS, STAR, SLASH, CARET, LEFT_PARENTHESIS, RIGHT_PARENTHESIS, END
+        NUMBER, NAME, PLUS, MINUS, STAR, SLASH, CARET, LEFT_PARENTHESIS, RIGHT_PARENTHESIS, RELATION, END
     }
 
     private record Token(TokenType type, String text, int start, int end) {
@@ -287,6 +324,14 @@ public final class ExpressionParser {
             }
             if (isLetter(c)) {
                 names(tokens);
+                return;
+            }
+            if (c == '=' || c == '<' || c == '>') {
+                final int start = index++;
+                if (c != '=' && index < input.length() && input.charAt(index) == '=') {
+                    index++;
+                }
+                tokens.add(new Token(TokenType.RELATION, input.substring(start, index), start, index));
                 return;
             }
             final TokenType type = switch (c) {
