@@ -6,7 +6,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.specials.Abso
 /**
  * A natural logarithm function.
  */
-public class NaturalLogFunction extends LogFunction {
+public final class NaturalLogFunction extends LogFunction {
 
     public NaturalLogFunction(final String funcName, final String varName, final UnivariateFunction body) {
         super(funcName, varName, body, Math.E);

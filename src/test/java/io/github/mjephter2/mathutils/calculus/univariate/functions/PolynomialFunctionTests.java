@@ -765,19 +765,19 @@ public class PolynomialFunctionTests {
             add(new PolynomialTerm(-1.0, "x", 3));
         }}, "P", "x");
 
-        final int[] func1SignChanges = func1.runDescartesRuleOfSign();
+        final int[] func1SignChanges = func1.descartesSignChanges();
         assertEquals(0, func1SignChanges[0]);
         assertEquals(0, func1SignChanges[1]);
 
-        final int[] func2SignChanges = func2.runDescartesRuleOfSign();
+        final int[] func2SignChanges = func2.descartesSignChanges();
         assertEquals(0, func2SignChanges[0]);
         assertEquals(0, func2SignChanges[1]);
 
-        final int[] func3SignChanges = func3.runDescartesRuleOfSign();
+        final int[] func3SignChanges = func3.descartesSignChanges();
         assertEquals(0, func3SignChanges[0]);
         assertEquals(2, func3SignChanges[1]);
 
-        final int[] func4SignChanges = func4.runDescartesRuleOfSign();
+        final int[] func4SignChanges = func4.descartesSignChanges();
         assertEquals(2, func4SignChanges[0]);
         assertEquals(0, func4SignChanges[1]);
     }

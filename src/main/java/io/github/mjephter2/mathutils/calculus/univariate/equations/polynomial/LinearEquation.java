@@ -9,7 +9,7 @@ import java.util.Map;
 /**
  * Class representing a linear equation.
  */
-public class LinearEquation extends PolynomialEquation {
+public final class LinearEquation extends PolynomialEquation {
 
     /**
      * @throws IllegalArgumentException if a side is null, or if left - right has a degree above 1

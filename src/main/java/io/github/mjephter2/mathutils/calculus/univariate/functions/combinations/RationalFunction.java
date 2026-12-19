@@ -21,7 +21,7 @@ import java.util.OptionalDouble;
 /**
  * Class implementing a Rational function
  */
-public class RationalFunction implements UnivariateFunction {
+public final class RationalFunction implements UnivariateFunction {
 
     private final UnivariateFunction numerator;
     private final UnivariateFunction denominator;

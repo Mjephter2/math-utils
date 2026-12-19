@@ -240,7 +240,7 @@ public final class MultivariatePolynomial implements MultivariateFunction {
     public double evaluate(final Map<Variable, Double> values) {
         double sum = 0;
         for (final MultivariatePolynomialTerm term : this.terms) {
-            sum += term.value(values);
+            sum += term.evaluate(values);
         }
         return sum;
     }

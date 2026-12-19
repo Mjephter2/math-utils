@@ -18,7 +18,7 @@ import java.util.stream.Stream;
 /**
  * Represents an exponential function
  */
-public class ExponentialFunction implements UnivariateFunction {
+public final class ExponentialFunction implements UnivariateFunction {
 
     private final double base;
     private final String funcName;

@@ -74,12 +74,7 @@ public final class MultivariatePolynomialTerm {
      * (x = 2, y = 5) is 12.
      * @throws IllegalArgumentException when a variable of the term has no value
      */
-    public Double evaluate(final Map<Variable, Double> inputVariableToValueMap) {
-        return this.value(inputVariableToValueMap);
-    }
-
-    /** {@link #evaluate} without boxing the result, for {@link MultivariatePolynomial#evaluate}. */
-    double value(final Map<Variable, Double> values) {
+    public double evaluate(final Map<Variable, Double> values) {
         double product = this.coefficient;
         for (int i = 0; i < this.variables.length; i++) {
             final Double value = values.get(this.variables[i]);
@@ -104,7 +99,7 @@ public final class MultivariatePolynomialTerm {
         return Math.pow(x, n);
     }
 
-    public void verifyCompleteInputValues(final Map<Variable, Double> values) {
+    private void verifyCompleteInputValues(final Map<Variable, Double> values) {
         final Set<Variable> missingVariableValues = this.variableToExponentMap.keySet().stream().filter(variable -> !values.containsKey(variable))
                 .collect(Collectors.toSet());
         if (!missingVariableValues.isEmpty()) {

@@ -2,7 +2,7 @@ package io.github.mjephter2.mathutils.core;
 
 import java.util.Objects;
 
-public class Variable implements Comparable<Variable> {
+public final class Variable implements Comparable<Variable> {
     private final String name;
 
     public Variable(final String varName) {

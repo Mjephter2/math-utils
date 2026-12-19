@@ -11,7 +11,7 @@ import java.util.LinkedList;
 /**
  * Class implementing a Constant function. It never changes once built.
  */
-public class ConstantFunction implements UnivariateFunction {
+public final class ConstantFunction implements UnivariateFunction {
 
     private final String funcName;
     private final double value;

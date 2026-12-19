@@ -5,7 +5,7 @@ import java.util.Arrays;
 /**
  * Class to represent a triangle.
  */
-public class Triangle implements Polygon {
+public final class Triangle implements Polygon {
 
     private final double[] sides;
     private final double[] angles;
@@ -17,8 +17,8 @@ public class Triangle implements Polygon {
         if (sides.length != 3) {
             throw new IllegalArgumentException("Triangle must have 3 sides.");
         }
-        this.sides = sides;
-        this.angles = Triangle.calculateAngles(sides);
+        this.sides = sides.clone();
+        this.angles = Triangle.calculateAngles(this.sides);
     }
 
     @Override
@@ -38,11 +38,11 @@ public class Triangle implements Polygon {
     }
 
     /**
-     * @return the sides of the triangle.
+     * @return a copy of the sides of the triangle.
      */
     @Override
     public double[] sides() {
-        return this.sides;
+        return this.sides.clone();
     }
 
     private static double[] calculateAngles(final double[] sides) {
@@ -57,10 +57,10 @@ public class Triangle implements Polygon {
     }
 
     /**
-     * @return the angles of the triangle.
+     * @return a copy of the angles of the triangle, in degrees.
      */
     @Override
     public double[] angles() {
-        return this.angles;
+        return this.angles.clone();
     }
 }

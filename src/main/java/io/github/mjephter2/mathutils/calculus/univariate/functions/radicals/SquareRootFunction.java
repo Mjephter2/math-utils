@@ -6,7 +6,7 @@ import io.github.mjephter2.mathutils.internal.SuperscriptUtil;
 /**
  * Class implementing a Square Root function.
  */
-public class SquareRootFunction extends RadicalFunction {
+public final class SquareRootFunction extends RadicalFunction {
 
     private static final String SQUARE_ROOT = "√";
 

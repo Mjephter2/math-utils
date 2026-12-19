@@ -9,7 +9,7 @@ import java.util.Map;
 /**
  * Class representing a quadratic equation.
  */
-public class QuadraticEquation extends PolynomialEquation {
+public final class QuadraticEquation extends PolynomialEquation {
 
     public QuadraticEquation(final PolynomialFunction leftSide, final PolynomialFunction rightSide) {
         super(leftSide, rightSide);

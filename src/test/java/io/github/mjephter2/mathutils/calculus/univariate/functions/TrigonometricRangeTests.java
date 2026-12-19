@@ -6,8 +6,8 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.Squa
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.core.Range;
-import io.github.mjephter2.mathutils.core.TestRanges;
 import io.github.mjephter2.mathutils.core.RealSet;
+import io.github.mjephter2.mathutils.core.TestRanges;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -51,12 +51,7 @@ public class TrigonometricRangeTests {
      * angles directly.
      */
     private static UnivariateFunction angles(final Range... ranges) {
-        return new PolynomialFunction(new LinkedList<>(List.of(new PolynomialTerm(1, "x", 1))), "g", "x") {
-            @Override
-            public RealSet getRange() {
-                return RealSet.of(ranges);
-            }
-        };
+        return new AngleFunction(ranges);
     }
 
     private static TrigonometricFunction trig(final TrigonometricFunctionType type, final UnivariateFunction inner) {

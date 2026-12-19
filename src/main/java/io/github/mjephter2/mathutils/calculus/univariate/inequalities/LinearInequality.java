@@ -11,7 +11,7 @@ import java.util.logging.Logger;
 /**
  * Class representing an inequality
  */
-public class LinearInequality implements Inequality {
+public final class LinearInequality implements Inequality {
 
     private static final Logger LOGGER = Logger.getLogger(LinearInequality.class.getName());
 

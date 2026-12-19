@@ -25,7 +25,7 @@ import static io.github.mjephter2.mathutils.calculus.univariate.functions.trigon
 /**
  * Represents a trigonometric function
  */
-public class TrigonometricFunction implements UnivariateFunction {
+public final class TrigonometricFunction implements UnivariateFunction {
 
     /** π/2, the spacing of the angles where sin and cos are 0 or ±1. */
     private static final double HALF_PI = Math.PI / 2;

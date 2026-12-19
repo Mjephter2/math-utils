@@ -15,7 +15,7 @@ import static io.github.mjephter2.mathutils.internal.SuperscriptUtil.convertToSu
  * A PolynomialTerm never changes once built: operations such as multiplyBy, negate and
  * derivative return a new term.
  */
-public class PolynomialTerm {
+public final class PolynomialTerm {
 
     // Static members
 

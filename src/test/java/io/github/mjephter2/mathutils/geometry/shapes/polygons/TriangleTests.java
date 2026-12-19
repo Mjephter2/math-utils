@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import io.github.mjephter2.mathutils.geometry.shapes.polygons.Polygon;
 import io.github.mjephter2.mathutils.geometry.shapes.polygons.Triangle;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class TriangleTests {
@@ -70,5 +71,25 @@ public class TriangleTests {
         } catch (IllegalArgumentException e) {
             assertEquals("Triangle must have 3 sides.", e.getMessage());
         }
+    }
+
+    @Test
+    public void changingTheGivenSidesDoesNotChangeTheTriangle() {
+        final double[] sides = {3, 4, 5};
+        final Triangle triangle = new Triangle(sides);
+        sides[0] = 100;
+
+        assertArrayEquals(new double[]{3, 4, 5}, triangle.sides());
+        assertEquals(12, triangle.perimeter(), 1e-12);
+    }
+
+    @Test
+    public void changingTheReturnedArraysDoesNotChangeTheTriangle() {
+        final Triangle triangle = new Triangle(new double[]{3, 4, 5});
+        triangle.sides()[0] = 100;
+        triangle.angles()[0] = 100;
+
+        assertArrayEquals(new double[]{3, 4, 5}, triangle.sides());
+        assertEquals(90, triangle.angles()[2], 1e-12);
     }
 }
