@@ -69,6 +69,67 @@ public final class Functions {
         return new Builder(text).build(ExpressionParser.parse(text));
     }
 
+    /**
+     * The function of one variable written in the given text, built from the one-variable types
+     * so that their exact derivatives, integrals, domains and ranges apply: a polynomial such as
+     * (x + 1)^2 - 3x is a {@link io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction},
+     * sin(x) a {@link TrigonometricFunction} and so on. Sums of other functions are
+     * {@link io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.ComplexFunction}s,
+     * products {@link io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.CompositeFunction}s
+     * and quotients {@link io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.RationalFunction}s,
+     * with constants folded. The function's variable is the one in the text, or x when there is
+     * none, and every part of it is named "f".
+     *
+     * <p>Powers are limited to what the one-variable types hold: a whole-number power, or the
+     * power 0.5 (a square root), of any function, where the power of a function that is not a
+     * polynomial is at most {@value UnivariateBuilder#MAX_PRODUCT_POWER}, and a positive constant
+     * raised to any function. {@link #parse} reads any power.
+     * @throws NullPointerException when the text is null
+     * @throws ParseException when the text is not a valid expression, has more than one variable,
+     * has a power outside the limits above, or a part of it is a constant that is not a finite
+     * real number
+     */
+    public static Function parseUnivariate(final String text) {
+        final Expression tree = ExpressionParser.parse(text);
+        return new UnivariateBuilder(text, onlyVariable(text, tree)).fold(tree);
+    }
+
+    /** The name of the one variable in the tree, or x when there is none. */
+    private static String onlyVariable(final String text, final Expression tree) {
+        final String[] found = {null};
+        new TreeFold<Boolean>() {
+            @Override
+            Boolean leaf(final Expression node) {
+                if (node instanceof VariableReference reference) {
+                    final String name = reference.variable().getName();
+                    if (found[0] == null) {
+                        found[0] = name;
+                    } else if (!found[0].equals(name)) {
+                        throw new ParseException("A function of one variable can't have both " + found[0]
+                                + " and " + name, text, node.start());
+                    }
+                }
+                return true;
+            }
+
+            @Override
+            Boolean negation(final Negation node, final Boolean operand) {
+                return true;
+            }
+
+            @Override
+            Boolean binary(final BinaryOperation node, final Boolean left, final Boolean right) {
+                return true;
+            }
+
+            @Override
+            Boolean call(final FunctionCall node, final Boolean argument) {
+                return true;
+            }
+        }.fold(tree);
+        return found[0] == null ? Variable.defaultVariable().getName() : found[0];
+    }
+
     /** Builds the function of a tree, keeping the text for error messages. */
     private static final class Builder extends TreeFold<MultivariateFunction> {
 
