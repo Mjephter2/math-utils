@@ -331,6 +331,30 @@ public final class Matrix {
     }
 
     /**
+     * The inverse A⁻¹ of a square matrix, with A · A⁻¹ = A⁻¹ · A = I, computed from its LU
+     * decomposition.
+     * @throws IllegalArgumentException when the matrix is not square
+     * @throws ArithmeticException when the matrix is singular (see {@link LUDecomposition#isSingular()}),
+     *         or when an entry of the inverse overflows a {@code double}
+     */
+    public Matrix inverse() {
+        return lu().inverse();
+    }
+
+    /**
+     * The vector x with A · x = b, for a square matrix A with a unique solution.
+     * To solve for several right-hand sides, call {@link #lu()} once and then
+     * {@link LUDecomposition#solve(Vector)} for each.
+     * @throws IllegalArgumentException when the matrix is not square, or b's dimension differs
+     *         from its size
+     * @throws ArithmeticException when the matrix is singular, so there is no unique solution,
+     *         or when the solution overflows a {@code double}
+     */
+    public Vector solve(final Vector b) {
+        return lu().solve(b);
+    }
+
+    /**
      * Whether the two matrices have the same size and each pair of entries differs by at most
      * the tolerance.
      * @throws IllegalArgumentException when the tolerance is negative or NaN
