@@ -2,14 +2,15 @@ package io.github.mjephter2.mathutils.calculus.univariate.functions;
 
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialDivision;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunctionType;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -329,17 +330,13 @@ public class PolynomialFunctionTests {
         PolynomialFunction f1 = this.functionSample3().get(0); // P(x) = x + 1
         PolynomialFunction f2 = this.functionSample3().get(1); // Q(x) = x^4 + 7x^2
 
-        HashMap<PolynomialFunction, PolynomialFunction> result = f2.divideBy(f1);
+        final PolynomialDivision result = f2.divideBy(f1);
 
-        assertEquals(1, result.size());
-        assertEquals("Q(x) = x³ - x² + 8x - 8", result.keySet().toArray()[0].toString());
-        assertEquals("Q(x) = 8", result.values().toArray()[0].toString());
+        assertEquals("Q(x) = x³ - x² + 8x - 8", result.quotient().toString());
+        assertEquals("Q(x) = 8", result.remainder().toString());
 
         // Testing for equality when reconstructing the original function (dividend)
-        PolynomialFunction res = (PolynomialFunction) result.keySet().toArray()[0];
-        res = res.multiplyBy(f1);
-        PolynomialFunction rem = (PolynomialFunction) result.values().toArray()[0];
-        res = res.add(rem);
+        final PolynomialFunction res = result.quotient().multiplyBy(f1).add(result.remainder());
         assertEquals(f2.toString(false), res.toString(false));
     }
 
@@ -417,7 +414,7 @@ public class PolynomialFunctionTests {
                             .build());
                 }}, "f", "x", false); // f(x) = x + 1
 
-        final HashMap<PolynomialFunction, Integer> factors = func.factor();
+        final Map<PolynomialFunction, Integer> factors = func.factor();
 
         assertEquals(3, factors.size());
 
@@ -457,7 +454,7 @@ public class PolynomialFunctionTests {
                     .build());
         }}, "f", "x", false); // f(x) = x - 1
 
-        final HashMap<PolynomialFunction, Integer> factors = func.factor();
+        final Map<PolynomialFunction, Integer> factors = func.factor();
 
         assertEquals(1, factors.keySet().size());
         assertTrue(factors.containsKey(func));

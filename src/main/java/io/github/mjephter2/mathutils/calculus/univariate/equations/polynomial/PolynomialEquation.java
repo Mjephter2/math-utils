@@ -1,12 +1,14 @@
 package io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial;
 
 import io.github.mjephter2.mathutils.calculus.univariate.equations.Equation;
+import io.github.mjephter2.mathutils.calculus.univariate.equations.EquationSolution;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import lombok.Getter;
 
 import java.util.HashMap;
+import java.util.Map;
 import java.util.stream.Stream;
 
 /**
@@ -17,8 +19,7 @@ public class PolynomialEquation implements Equation {
 
     private final PolynomialFunction leftSide;
     private final PolynomialFunction rightSide;
-    private int degree;
-    HashMap<Range, Integer> solutions;
+    private final int degree;
 
     /**
      * Constructs a PolynomialEquation with provided left and right side expressions.
@@ -33,7 +34,6 @@ public class PolynomialEquation implements Equation {
         // Reduce the right side to zero: left - right = 0. The polynomials passed in are unchanged.
         this.leftSide = left.subtract(right);
         this.rightSide = right.subtract(right);
-        this.solutions = new HashMap<>();
         this.degree = computeDegree();
     }
 
@@ -51,34 +51,26 @@ public class PolynomialEquation implements Equation {
     }
 
     /**
-     * Solves left - right = 0. The solutions map each root, as a single-point range, to its
-     * multiplicity. Degrees 1 and 2 use {@link LinearEquation} and {@link QuadraticEquation}.
+     * Solves left - right = 0, giving each root with its multiplicity. Degrees 1 and 2 use {@link LinearEquation} and {@link QuadraticEquation}.
      * A higher degree uses {@link PolynomialFunction#realRoots}, and a root's multiplicity is the
      * number of derivatives (starting from the polynomial itself) that are 0 there: x³ - x² gives
      * 0 twice and 1 once. Degree 0 has no solution, unless both sides are equal, when every x is a
-     * solution: {@link Range#all()} mapped to -1, as in {@code GeneralEquation}.
+     * solution.
      */
     @Override
-    public void solve() {
+    public EquationSolution solve() {
         if (this.degree == 0) {
-            this.solutions = new HashMap<>();
-            if (this.leftSide.isZeroFunction()) {
-                this.solutions.put(Range.all(), -1);
-            }
+            return this.leftSide.isZeroFunction() ? EquationSolution.everywhereOn(RealSet.all()) : EquationSolution.none();
         } else if (this.degree == 1) {
-            final LinearEquation linearEquation =  new LinearEquation(this.leftSide, this.rightSide);
-            linearEquation.solve();
-            this.solutions = linearEquation.getSolutions();
+            return new LinearEquation(this.leftSide, this.rightSide).solve();
         } else if (this.degree == 2) {
-            final QuadraticEquation quadraticEquation = new QuadraticEquation(this.leftSide, this.rightSide);
-            quadraticEquation.solve();
-            this.solutions = new HashMap<>(quadraticEquation.getSolutions());
-        } else {
-            this.solutions = new HashMap<>();
-            for (final double root : PolynomialFunction.realRoots(this.leftSide)) {
-                this.solutions.put(Range.singleton(root), multiplicity(this.leftSide, root));
-            }
+            return new QuadraticEquation(this.leftSide, this.rightSide).solve();
         }
+        final Map<Double, Integer> roots = new HashMap<>();
+        for (final double root : PolynomialFunction.realRoots(this.leftSide)) {
+            roots.put(root, multiplicity(this.leftSide, root));
+        }
+        return EquationSolution.ofRoots(roots);
     }
 
     /**
@@ -118,13 +110,5 @@ public class PolynomialEquation implements Equation {
                 .filter(term -> term.getExponent() == exponent)
                 .mapToDouble(PolynomialTerm::getCoefficient)
                 .sum();
-    }
-
-    public HashMap<Double, Integer> solutionRangeToDouble() {
-        final HashMap<Double, Integer> result = new HashMap<>();
-        for (Range range : this.solutions.keySet()) {
-            result.put(range.getLowerBound(), this.solutions.get(range));
-        }
-        return result;
     }
 }

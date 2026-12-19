@@ -4,17 +4,16 @@ import io.github.mjephter2.mathutils.calculus.univariate.equations.GeneralEquati
 import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.PolynomialEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Test;
 
-import java.util.Arrays;
-import java.util.HashMap;
 import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class PolynomialEquationTests {
 
@@ -54,12 +53,7 @@ public class PolynomialEquationTests {
         assertEquals(rhs.subtract(rhs), equation.getRightSide());
         assertEquals(2, equation.getDegree());
 
-        equation.solve();
-        final HashMap<Range, Integer> solution = equation.getSolutions();
-        assertEquals(2, solution.size());
-//        final Set<Range> solutionRanges = solution.keySet();
-//        assertTrue(solutionRanges.contains(Range.singleton(-2.0)));
-//        assertTrue(solutionRanges.contains(Range.singleton(1.0)));
+        assertEquals(Map.of(-2.0, 1, 1.0, 1), equation.solve().roots());
     }
 
     @Test
@@ -91,12 +85,7 @@ public class PolynomialEquationTests {
         assertEquals(rhs.subtract(rhs), equation.getRightSide());
         assertEquals(1, equation.getDegree());
 
-        equation.solve();
-        final HashMap<Range, Integer> solution = equation.getSolutions();
-        final Set<Range> solutionRanges = solution.keySet();
-
-        assertEquals(1, solution.size());
-        assertTrue(solutionRanges.stream().anyMatch(range -> range.equals(Range.singleton(-2.0))));
+        assertEquals(EquationSolution.ofRoots(Map.of(-2.0, 1)), equation.solve());
     }
 
     @Test
@@ -130,16 +119,7 @@ public class PolynomialEquationTests {
                 .leftSide(lhs)
                 .rightSide(rhs)
                 .build();
-        equation.solve();
-
-        final HashMap<Range, Integer> expectedSolution = new HashMap<>(){{
-            put(Range.all(), -1);
-        }};
-        assertEquals(expectedSolution.keySet().size(), equation.getSolutions().keySet().size());
-
-        assertEquals(Arrays.stream(
-                expectedSolution.keySet().toArray()).toArray()[0],
-                Arrays.stream(equation.getSolutions().keySet().toArray()).toArray()[0]);
+        assertEquals(EquationSolution.everywhereOn(RealSet.all()), equation.solve());
     }
 
     @Test
@@ -169,18 +149,7 @@ public class PolynomialEquationTests {
         final PolynomialFunction rhs = new PolynomialFunction(new LinkedList<>(), "g", "x");
 
         final PolynomialEquation eq = new PolynomialEquation(lhs, rhs);
-        eq.solve();
-
-        assertEquals(3, eq.getSolutions().size());
-        assertTrue(eq.getSolutions().keySet().stream().anyMatch(range -> range.equals(Range.singleton(-1.0))));
-        assertTrue(eq.getSolutions().keySet().stream().anyMatch(range -> range.equals(Range.singleton(0.0))));
-        assertTrue(eq.getSolutions().keySet().stream().anyMatch(range -> range.equals(Range.singleton(1.0))));
-
-        final Double[] expected = {-1.0, 0.0, 1.0};
-        final Double[] actual = eq.solutionRangeToDouble().keySet().toArray(new Double[0]);
-        for (double d : expected) {
-            assertTrue(Arrays.asList(actual).contains(d));
-        }
+        assertEquals(List.of(-1.0, 0.0, 1.0), List.copyOf(eq.solve().roots().keySet()));
     }
 
     @Test
@@ -227,11 +196,11 @@ public class PolynomialEquationTests {
         }}, "g", "x");
 
         final PolynomialEquation equation = new PolynomialEquation(lhs, rhs);
-        equation.solve();
+        final EquationSolution solution = equation.solve();
 
         assertEquals("f(x) = x² + 2x", lhs.toString());
         assertEquals("g(x) = x + 6", rhs.toString());
         assertEquals("f(x) = x² + x - 6", equation.getLeftSide().toString());
-        assertEquals(Set.of(-3.0, 2.0), equation.solutionRangeToDouble().keySet());
+        assertEquals(Set.of(-3.0, 2.0), solution.roots().keySet());
     }
 }

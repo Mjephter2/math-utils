@@ -8,7 +8,6 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.InequalityType;
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.PolynomialInequality;
-import io.github.mjephter2.mathutils.core.Range;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -26,9 +25,9 @@ import java.util.Optional;
  * the equation becomes p = q.
  * </p>
  * <p>
- * The solutions map each root, as a single-point range, to its multiplicity in the squared
- * equation. When the squared equation holds for every x (as for √(x²) = x), the solutions are the
- * ranges where the original equation holds, each mapped to -1, as in {@link GeneralEquation}.
+ * The solution lists each root with its multiplicity in the squared equation. When the squared
+ * equation holds for every x (as for √(x²) = x), the solution is the intervals where the original
+ * equation holds, as in {@link GeneralEquation}.
  * </p>
  */
 @Builder
@@ -39,14 +38,13 @@ public class SquareRootEquation implements Equation {
 
     private final SquareRootFunction leftSide;
     private final UnivariateFunction rightSide;
-    private HashMap<Range, Integer> solutions;
 
     /**
      * @throws UnsupportedOperationException when the body or the right side is not one of the
      * supported kinds
      */
     @Override
-    public void solve() {
+    public EquationSolution solve() {
         final String varName = this.leftSide.getVarName();
         final PolynomialFunction body = asPolynomial(this.leftSide.getBody(), varName);
 
@@ -67,23 +65,20 @@ public class SquareRootEquation implements Equation {
             mustBeNonNegative = right;
         }
 
-        this.solutions = new HashMap<>();
         final boolean squaredHoldsEverywhere = squaredLeft.subtract(squaredRight).isZeroFunction();
         if (squaredHoldsEverywhere) {
             final PolynomialInequality holds = new PolynomialInequality(InequalityType.GREATER_THAN_OR_EQUAL_TO,
                     mustBeNonNegative, PolynomialFunction.constant(0, "zero", varName));
-            holds.solve();
-            holds.getSolution().getIntervals().forEach(range -> this.solutions.put(range, -1));
-            return;
+            return EquationSolution.everywhereOn(holds.solve());
         }
 
-        final PolynomialEquation squared = new PolynomialEquation(squaredLeft, squaredRight);
-        squared.solve();
-        for (final Map.Entry<Range, Integer> solution : squared.getSolutions().entrySet()) {
-            if (this.holdsAt(solution.getKey().getLowerBound())) {
-                this.solutions.put(solution.getKey(), solution.getValue());
+        final Map<Double, Integer> roots = new HashMap<>();
+        new PolynomialEquation(squaredLeft, squaredRight).solve().roots().forEach((root, multiplicity) -> {
+            if (this.holdsAt(root)) {
+                roots.put(root, multiplicity);
             }
-        }
+        });
+        return EquationSolution.ofRoots(roots);
     }
 
     /** Whether both sides are defined and equal at x. */

@@ -18,9 +18,10 @@ public interface Equation {
     UnivariateFunction getRightSide();
 
     /**
-     * Solves the equation.
+     * Solves the equation. The equation is not changed, so each call gives the same answer.
+     * @return the roots and the intervals where every x solves the equation
      */
-    void solve();
+    EquationSolution solve();
 
     default String print() {
         return this.getLeftSide().printBody() + " = " + this.getRightSide().printBody();

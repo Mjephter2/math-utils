@@ -44,8 +44,7 @@ public class InequalityRemainingCasesTests {
         // x² + x > x² + 2 reduces to x - 2 > 0
         final PolynomialInequality inequality = new PolynomialInequality(InequalityType.GREATER_THAN,
                 polynomial(1, 1, 0), polynomial(1, 0, 2));
-        inequality.solve();
-        assertEquals(RealSet.of(Range.greaterThan(2.0)), inequality.getSolution());
+        assertEquals(RealSet.of(Range.greaterThan(2.0)), inequality.solve());
     }
 
     @Test

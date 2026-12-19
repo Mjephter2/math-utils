@@ -10,17 +10,17 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.Squa
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests for {@link SquareRootEquation#solve()}: √p = q solved by squaring, with the false
@@ -54,24 +54,14 @@ public class SquareRootEquationCasesTests {
         return new CompositeFunction("f", List.of(factors));
     }
 
-    private static HashMap<Range, Integer> solve(final SquareRootFunction left, final UnivariateFunction right) {
+    private static EquationSolution solve(final SquareRootFunction left, final UnivariateFunction right) {
         final SquareRootEquation equation = SquareRootEquation.builder().leftSide(left).rightSide(right).build();
-        equation.solve();
-        return equation.getSolutions();
+        return equation.solve();
     }
 
-    /** The single-point solutions, sorted, as root to multiplicity. */
-    private static TreeMap<Double, Integer> points(final HashMap<Range, Integer> solutions) {
-        final TreeMap<Double, Integer> points = new TreeMap<>();
-        for (final Map.Entry<Range, Integer> entry : solutions.entrySet()) {
-            assertEquals(entry.getKey().getLowerBound(), entry.getKey().getUpperBound(), "a single point: " + solutions);
-            points.put(entry.getKey().getLowerBound(), entry.getValue());
-        }
-        return points;
-    }
-
-    private static void assertSolutions(final HashMap<Range, Integer> solutions, final double... expected) {
-        final TreeMap<Double, Integer> points = points(solutions);
+    private static void assertSolutions(final EquationSolution solutions, final double... expected) {
+        assertTrue(solutions.intervals().isEmpty(), "single points only: " + solutions);
+        final Map<Double, Integer> points = solutions.roots();
         assertEquals(expected.length, points.size(), "solutions: " + points);
         int i = 0;
         for (final double root : points.keySet()) {
@@ -116,8 +106,8 @@ public class SquareRootEquationCasesTests {
         @Test
         void doubleRootKeepsItsMultiplicity() {
             // √(2x - 1) = x: 2x - 1 = x² is (x - 1)² = 0, so 1 twice
-            final HashMap<Range, Integer> solutions = solve(sqrt(polynomial(2, -1)), polynomial(1, 0));
-            assertEquals(Map.of(Range.singleton(1.0), 2), solutions);
+            final EquationSolution solutions = solve(sqrt(polynomial(2, -1)), polynomial(1, 0));
+            assertEquals(EquationSolution.ofRoots(Map.of(1.0, 2)), solutions);
         }
     }
 
@@ -194,25 +184,25 @@ public class SquareRootEquationCasesTests {
         @Test
         void squareRootOfASquareEqualsTheLinearPart() {
             // √((x - 1)²) = x - 1 holds wherever x - 1 ≥ 0
-            assertEquals(Map.of(Range.atLeast(1), -1), solve(sqrt(polynomial(1, -2, 1)), polynomial(1, -1)));
+            assertEquals(EquationSolution.everywhereOn(RealSet.of(Range.atLeast(1))), solve(sqrt(polynomial(1, -2, 1)), polynomial(1, -1)));
         }
 
         @Test
         void sameRootOnBothSides() {
             // √(2x + 6) = √(2x + 6) holds wherever 2x + 6 ≥ 0
-            assertEquals(Map.of(Range.atLeast(-3), -1), solve(sqrt(polynomial(2, 6)), sqrt(polynomial(2, 6))));
+            assertEquals(EquationSolution.everywhereOn(RealSet.of(Range.atLeast(-3))), solve(sqrt(polynomial(2, 6)), sqrt(polynomial(2, 6))));
         }
 
         @Test
         void constantsThatAgree() {
             // √9 = 3 holds for every x
-            assertEquals(Map.of(Range.all(), -1), solve(sqrt(constant(9)), constant(3)));
+            assertEquals(EquationSolution.everywhereOn(RealSet.of(Range.all())), solve(sqrt(constant(9)), constant(3)));
         }
 
         @Test
         void constantsThatDisagree() {
             // √9 = -3 never holds
-            assertEquals(Map.of(), solve(sqrt(constant(9)), constant(-3)));
+            assertEquals(EquationSolution.none(), solve(sqrt(constant(9)), constant(-3)));
         }
     }
 

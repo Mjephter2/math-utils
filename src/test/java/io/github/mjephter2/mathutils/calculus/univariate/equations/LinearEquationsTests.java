@@ -3,17 +3,14 @@ package io.github.mjephter2.mathutils.calculus.univariate.equations;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.LinearEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashMap;
 import java.util.LinkedList;
-import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class LinearEquationsTests {
 
@@ -36,10 +33,7 @@ public class LinearEquationsTests {
         }}, "f", "x");
 
         final LinearEquation linearEquation = new LinearEquation(leftSide, rightSide);
-        linearEquation.solve();
-
-        assertEquals(linearEquation.getSolutions().size(), 1);
-        assertTrue(linearEquation.getSolutions().keySet().stream().anyMatch(range -> range.equals(Range.all())));
+        assertEquals(EquationSolution.everywhereOn(RealSet.all()), linearEquation.solve());
     }
 
     @Test
@@ -62,15 +56,7 @@ public class LinearEquationsTests {
 
         final LinearEquation linearEquation = new LinearEquation(leftSide, rightSide);
 
-        linearEquation.solve();
-        final HashMap<Range, Integer> solutions = linearEquation.getSolutions();
-
-        final List<Double> expected = List.of(3.0);
-
-        assertNotNull(solutions);
-        assertEquals(solutions.size(), 1.0);
-        assertTrue(expected.contains(((Range) solutions.keySet().toArray()[0]).getLowerBound()));
-        assertTrue(expected.contains(((Range) solutions.keySet().toArray()[0]).getLowerBound()));
+        assertEquals(EquationSolution.ofRoots(Map.of(3.0, 1)), linearEquation.solve());
     }
 
     @Test
@@ -102,14 +88,7 @@ public class LinearEquationsTests {
         assertEquals(leftSide.subtract(rightSide), linearEquation.getLeftSide());
         assertEquals(rightSide.subtract(rightSide), linearEquation.getRightSide());
 
-        linearEquation.solve();
-        final HashMap<Range, Integer> solutions = linearEquation.getSolutions();
-
-        assertNotNull(solutions);
-        assertEquals(1, solutions.size());
-        final List<Double> expected = List.of(3.0);
-
-        assertTrue(expected.contains(((Range) solutions.keySet().toArray()[0]).getLowerBound()));
+        assertEquals(EquationSolution.ofRoots(Map.of(3.0, 1)), linearEquation.solve());
     }
 
     @Test
@@ -156,7 +135,6 @@ public class LinearEquationsTests {
 
         final LinearEquation linearEquation = new LinearEquation(leftSide, rightSide);
 
-        linearEquation.solve();
-        assertTrue(linearEquation.getSolutions().isEmpty());
+        assertEquals(EquationSolution.none(), linearEquation.solve());
     }
 }

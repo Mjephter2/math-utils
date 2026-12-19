@@ -14,7 +14,6 @@ import java.util.LinkedList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class GeneralInequalityTests {
@@ -39,8 +38,7 @@ public class GeneralInequalityTests {
                 .type(InequalityType.LESS_THAN)
                 .build();
 
-        generalInequality.solve();
-        List<Range> solution = generalInequality.getSolution().getIntervals();
+        List<Range> solution = generalInequality.solve().getIntervals();
         assertEquals(1, solution.size());
         assertEquals(Range.lessThan(1.0), solution.get(0));
     }

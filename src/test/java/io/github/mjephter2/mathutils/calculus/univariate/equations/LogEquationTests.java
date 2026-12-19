@@ -7,10 +7,8 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.L
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.RadicalFunction;
-import io.github.mjephter2.mathutils.core.Range;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashMap;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -60,9 +58,7 @@ public class LogEquationTests {
         assertEquals(((ConstantFunction)logEquation.getRightSide()).getValue(), 2, 0);
         assertEquals(logEquation.getRightSide().getFuncName(), "C");
 
-        logEquation.solve();
-        HashMap<Range, Integer> solutions = logEquation.getSolutions();
-        assertEquals(solutions.size(), 1);
+        assertEquals(1, logEquation.solve().roots().size());
     }
 
     @Test

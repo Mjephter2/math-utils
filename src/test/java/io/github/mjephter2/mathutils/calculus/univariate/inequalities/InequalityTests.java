@@ -55,8 +55,7 @@ public class InequalityTests {
         assertEquals(inequality.getLeftSide(), leftSide);
         assertEquals(inequality.getRightSide(), rightSide);
 
-        inequality.solve();
-        List<Range> ranges = inequality.getSolution().getIntervals();
+        List<Range> ranges = inequality.solve().getIntervals();
         assertEquals(1, ranges.size());
         assertEquals(Range.lessThan(2.0), ranges.get(0));
     }
@@ -99,8 +98,7 @@ public class InequalityTests {
         assertEquals(inequality.getLeftSide(), leftSide);
         assertEquals(inequality.getRightSide(), rightSide);
 
-        inequality.solve();
-        List<Range> ranges = inequality.getSolution().getIntervals();
+        List<Range> ranges = inequality.solve().getIntervals();
         assertEquals(1, ranges.size());
         assertEquals(Range.atMost(2.0), ranges.get(0));
     }
@@ -142,8 +140,7 @@ public class InequalityTests {
         assertEquals(inequality.getLeftSide(), leftSide);
         assertEquals(inequality.getRightSide(), rightSide);
 
-        inequality.solve();
-        List<Range> ranges = inequality.getSolution().getIntervals();
+        List<Range> ranges = inequality.solve().getIntervals();
         assertEquals(1, ranges.size());
         assertEquals(Range.greaterThan(2.0), ranges.get(0));
     }
@@ -170,8 +167,7 @@ public class InequalityTests {
         assertEquals(inequality.getLeftSide(), leftSide);
         assertEquals(inequality.getRightSide(), rightSide);
 
-        inequality.solve();
-        List<Range> ranges = inequality.getSolution().getIntervals();
+        List<Range> ranges = inequality.solve().getIntervals();
         assertEquals(1, ranges.size());
         assertEquals(Range.atLeast(3.0), ranges.get(0));
     }
@@ -198,8 +194,7 @@ public class InequalityTests {
         assertEquals(inequality.getLeftSide(), leftSide);
         assertEquals(inequality.getRightSide(), rightSide);
 
-        inequality.solve();
-        List<Range> ranges = inequality.getSolution().getIntervals();
+        List<Range> ranges = inequality.solve().getIntervals();
         assertEquals(1, ranges.size());
         assertEquals(Range.all(), ranges.get(0));
     }
@@ -211,11 +206,9 @@ public class InequalityTests {
         final Inequality inequality1 = new LinearInequality(InequalityType.LESS_THAN_OR_EQUAL_TO, leftSide, rightSide);
         final Inequality inequality2 = new LinearInequality(InequalityType.GREATER_THAN_OR_EQUAL_TO, leftSide, rightSide);
 
-        inequality1.solve();
-        inequality2.solve();
 
-        assertEquals(Range.all(), inequality1.getSolution().getIntervals().get(0));
-        assertEquals(Range.all(), inequality2.getSolution().getIntervals().get(0));
+        assertEquals(Range.all(), inequality1.solve().getIntervals().get(0));
+        assertEquals(Range.all(), inequality2.solve().getIntervals().get(0));
     }
 
     @Test
@@ -225,11 +218,9 @@ public class InequalityTests {
         final Inequality inequality1 = new LinearInequality(InequalityType.LESS_THAN, leftSide, rightSide);
         final Inequality inequality2 = new LinearInequality(InequalityType.GREATER_THAN, leftSide, rightSide);
 
-        inequality1.solve();
-        inequality2.solve();
 
-        assertEquals(RealSet.empty(), inequality1.getSolution());
-        assertEquals(RealSet.empty(), inequality2.getSolution());
+        assertEquals(RealSet.empty(), inequality1.solve());
+        assertEquals(RealSet.empty(), inequality2.solve());
     }
 
     @Test
@@ -245,11 +236,9 @@ public class InequalityTests {
         final Inequality inequality1 = new LinearInequality(InequalityType.LESS_THAN, leftSide, rightSide);
         final Inequality inequality2 = new LinearInequality(InequalityType.LESS_THAN_OR_EQUAL_TO, leftSide, rightSide);
 
-        inequality1.solve();
-        inequality2.solve();
 
-        assertEquals(RealSet.empty(), inequality1.getSolution());
-        assertEquals(RealSet.empty(), inequality2.getSolution());
+        assertEquals(RealSet.empty(), inequality1.solve());
+        assertEquals(RealSet.empty(), inequality2.solve());
     }
 
     @Test
@@ -265,11 +254,9 @@ public class InequalityTests {
         final Inequality inequality1 = new LinearInequality(InequalityType.GREATER_THAN, leftSide, rightSide);
         final Inequality inequality2 = new LinearInequality(InequalityType.GREATER_THAN_OR_EQUAL_TO, leftSide, rightSide);
 
-        inequality1.solve();
-        inequality2.solve();
 
-        assertEquals(RealSet.of(Range.all()), inequality1.getSolution());
-        assertEquals(RealSet.of(Range.all()), inequality2.getSolution());
+        assertEquals(RealSet.of(Range.all()), inequality1.solve());
+        assertEquals(RealSet.of(Range.all()), inequality2.solve());
     }
 
     @Test
@@ -285,11 +272,9 @@ public class InequalityTests {
         final Inequality inequality1 = new LinearInequality(InequalityType.LESS_THAN, leftSide, rightSide);
         final Inequality inequality2 = new LinearInequality(InequalityType.LESS_THAN_OR_EQUAL_TO, leftSide, rightSide);
 
-        inequality1.solve();
-        inequality2.solve();
 
-        assertEquals(RealSet.of(Range.all()), inequality1.getSolution());
-        assertEquals(RealSet.of(Range.all()), inequality2.getSolution());
+        assertEquals(RealSet.of(Range.all()), inequality1.solve());
+        assertEquals(RealSet.of(Range.all()), inequality2.solve());
     }
 
     @Test
@@ -311,8 +296,7 @@ public class InequalityTests {
         final Inequality inequality1 = new LinearInequality(InequalityType.EQUAL_TO, leftSide, rightSide);
 
         // 2x = 1 is an equation, solved as one: x = 0.5
-        inequality1.solve();
-        assertEquals(RealSet.of(Range.singleton(0.5)), inequality1.getSolution());
+        assertEquals(RealSet.of(Range.singleton(0.5)), inequality1.solve());
     }
 
     @Test
@@ -328,11 +312,9 @@ public class InequalityTests {
         final Inequality inequality1 = new LinearInequality(InequalityType.GREATER_THAN, leftSide, rightSide);
         final Inequality inequality2 = new LinearInequality(InequalityType.GREATER_THAN_OR_EQUAL_TO, leftSide, rightSide);
 
-        inequality1.solve();
-        inequality2.solve();
 
-        assertEquals(RealSet.empty(), inequality1.getSolution());
-        assertEquals(RealSet.empty(), inequality2.getSolution());
+        assertEquals(RealSet.empty(), inequality1.solve());
+        assertEquals(RealSet.empty(), inequality2.solve());
     }
 
     @Test

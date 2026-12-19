@@ -3,16 +3,13 @@ package io.github.mjephter2.mathutils.calculus.univariate.equations;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.QuadraticEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.core.Range;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashMap;
 import java.util.LinkedList;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class QuadraticEquationsTests {
 
@@ -40,14 +37,7 @@ public class QuadraticEquationsTests {
         assertEquals(leftSide.subtract(rightSide), quadraticEquation.getLeftSide());
         assertEquals(rightSide.subtract(rightSide), quadraticEquation.getRightSide());
 
-        quadraticEquation.solve();
-        final HashMap<Range, Integer> solutions = quadraticEquation.getSolutions();
-
-        assertEquals(2, solutions.size());
-//        assertEquals(1.0, solution.get(0).getLowerBound(), 0.0);
-//        assertEquals(1.0, solution.get(0).getUpperBound(), 0.0);
-//        assertEquals(-1.0, solution.get(1).getLowerBound(), 0.0);
-//        assertEquals(-1.0, solution.get(1).getUpperBound(), 0.0);
+        assertEquals(Map.of(-1.0, 1, 1.0, 1), quadraticEquation.solve().roots());
     }
 
     @Test
@@ -75,14 +65,7 @@ public class QuadraticEquationsTests {
 
         final QuadraticEquation quadraticEquation = new QuadraticEquation(func1, func2);
 
-        quadraticEquation.solve();
-        final HashMap<Range, Integer> solutions = quadraticEquation.getSolutions();
-
-        assertEquals(2, solutions.size());
-//        assertEquals(1.0, solution.get(0).getLowerBound());
-//        assertEquals(1.0, solution.get(0).getUpperBound());
-//        assertEquals(-1.0, solution.get(1).getLowerBound());
-//        assertEquals(-1.0, solution.get(1).getUpperBound());
+        assertEquals(Map.of(-1.0, 1, 1.0, 1), quadraticEquation.solve().roots());
     }
 
     @Test
@@ -104,8 +87,7 @@ public class QuadraticEquationsTests {
         }}, "f", "x");
 
         final QuadraticEquation quadraticEquation = new QuadraticEquation(leftSide, rightSide);
-        quadraticEquation.solve();
-        assertTrue(quadraticEquation.getSolutions().isEmpty());
+        assertEquals(EquationSolution.none(), quadraticEquation.solve());
     }
 
     @Test
@@ -140,12 +122,7 @@ public class QuadraticEquationsTests {
 
         final QuadraticEquation quadraticEquation = new QuadraticEquation(func1, func2);
 
-        quadraticEquation.solve();
-        final HashMap<Range, Integer> solutions = quadraticEquation.getSolutions();
-
-        assertEquals(1, solutions.size());
-//        assertEquals(-1.0, solution.get(0).getLowerBound());
-//        assertEquals(-1.0, solution.get(0).getUpperBound());
+        assertEquals(Map.of(-1.0, 2), quadraticEquation.solve().roots());
     }
 
     @Test

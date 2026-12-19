@@ -11,19 +11,15 @@ import lombok.Getter;
 @Builder
 public class GeneralInequality implements Inequality {
 
-    private UnivariateFunction leftSide;
-    private UnivariateFunction rightSide;
-    private InequalityType type;
-    private RealSet solution;
+    private final UnivariateFunction leftSide;
+    private final UnivariateFunction rightSide;
+    private final InequalityType type;
 
     @Override
-    public void solve() {
+    public RealSet solve() {
         // If both sides are polynomials, solve as a polynomial inequality
-        if (leftSide instanceof PolynomialFunction && rightSide instanceof PolynomialFunction) {
-            final PolynomialInequality polynomialInequality = new PolynomialInequality(type, (PolynomialFunction) leftSide, (PolynomialFunction) rightSide);
-            polynomialInequality.solve();
-            this.solution = polynomialInequality.getSolution();
-            return;
+        if (leftSide instanceof PolynomialFunction left && rightSide instanceof PolynomialFunction right) {
+            return new PolynomialInequality(type, left, right).solve();
         }
         throw new UnsupportedOperationException("Unimplemented solver for provided inputs: " + this.printInequality());
     }

@@ -6,9 +6,9 @@ import io.github.mjephter2.mathutils.core.Range;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -88,7 +88,7 @@ public class PolynomialRemainingCasesTests {
     @Test
     void factorKeepsAFactorWithNoRationalRoot() {
         // x³ - x² + x - 1 = (x - 1)(x² + 1)
-        final HashMap<PolynomialFunction, Integer> factors = polynomial(1, -1, 1, -1).factor();
+        final Map<PolynomialFunction, Integer> factors = polynomial(1, -1, 1, -1).factor();
 
         assertTrue(factors.containsKey(polynomial(1, -1)), "factors: " + factors.keySet());
         assertTrue(factors.containsKey(polynomial(1, 0, 1)), "factors: " + factors.keySet());
@@ -99,7 +99,7 @@ public class PolynomialRemainingCasesTests {
     @Test
     void factorWithDecimalCoefficientsTakesOutOnlyThePowerOfX() {
         // 0.5x² + 1.5x: gcd is only for whole numbers, so the common factor is x, not 0.5x
-        final HashMap<PolynomialFunction, Integer> factors = polynomial(0.5, 1.5, 0).factor();
+        final Map<PolynomialFunction, Integer> factors = polynomial(0.5, 1.5, 0).factor();
 
         assertTrue(factors.containsKey(polynomial(1, 0)), "factors: " + factors.keySet());
         assertEquals(1, factors.get(polynomial(1, 0)));

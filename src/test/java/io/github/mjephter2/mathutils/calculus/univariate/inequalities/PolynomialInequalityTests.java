@@ -40,8 +40,7 @@ public class PolynomialInequalityTests {
         assertEquals(leftSide.subtract(rightSide), inequality.getLeftSide());
         assertEquals(rightSide.subtract(rightSide), inequality.getRightSide());
 
-        inequality.solve();
-        List<Range> solution = inequality.getSolution().getIntervals();
+        List<Range> solution = inequality.solve().getIntervals();
 
         assertEquals(1, solution.size());
     }
@@ -70,8 +69,7 @@ public class PolynomialInequalityTests {
         assertEquals(rightSide.subtract(rightSide), inequality1.getRightSide());
         assertEquals(5, inequality1.getDegree());
 
-        inequality1.solve();
-        List<Range> solution = inequality1.getSolution().getIntervals();
+        List<Range> solution = inequality1.solve().getIntervals();
 
         assertEquals(2, solution.size());
         assertTrue(solution.contains(new Range(1.0, Double.POSITIVE_INFINITY, false, false)));
@@ -83,8 +81,7 @@ public class PolynomialInequalityTests {
         assertEquals(leftSide.subtract(rightSide), inequality2.getLeftSide());
         assertEquals(rightSide.subtract(rightSide), inequality2.getRightSide());
 
-        inequality2.solve();
-        List<Range> solution2 = inequality2.getSolution().getIntervals();
+        List<Range> solution2 = inequality2.solve().getIntervals();
 
         assertEquals(2, solution2.size());
         assertTrue(solution2.contains(new Range(Double.NEGATIVE_INFINITY, -1.0, false, false)));
@@ -119,7 +116,6 @@ public class PolynomialInequalityTests {
         }}, "g", "x");
 
         final PolynomialInequality inequality = new PolynomialInequality(InequalityType.GREATER_THAN, leftSide, rightSide);
-        inequality.solve();
 
         assertEquals("f(x) = x²", leftSide.toString());
         assertEquals("g(x) = x", rightSide.toString());

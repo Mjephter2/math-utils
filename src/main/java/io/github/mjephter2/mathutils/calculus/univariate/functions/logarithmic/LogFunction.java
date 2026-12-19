@@ -61,8 +61,7 @@ public class LogFunction implements UnivariateFunction {
                 .leftSide(body)
                 .rightSide(new PolynomialFunction(new LinkedList<>(), this.funcName + "body", this.varName))
                 .build();
-        inequality.solve();
-        return inequality.getSolution();
+        return inequality.solve();
     }
 
     /**

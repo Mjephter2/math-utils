@@ -10,7 +10,6 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.N
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
-import io.github.mjephter2.mathutils.core.Range;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -21,7 +20,6 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Tests for the parts of the equation classes not covered elsewhere. */
 public class EquationRemainingCasesTests {
@@ -50,8 +48,7 @@ public class EquationRemainingCasesTests {
         void sidesWhoseDifferenceIsLinearAreAccepted() {
             // x² + x = x² + 2 reduces to x - 2 = 0
             final LinearEquation equation = new LinearEquation(polynomial(1, 1, 0), polynomial(1, 0, 2));
-            equation.solve();
-            assertEquals(Map.of(Range.singleton(2.0), 1), equation.getSolutions());
+            assertEquals(EquationSolution.ofRoots(Map.of(2.0, 1)), equation.solve());
         }
 
         @Test
@@ -63,16 +60,14 @@ public class EquationRemainingCasesTests {
         void zeroIsWrittenWithoutASign() {
             // -2x = 0 has the solution 0, not -0
             final LinearEquation equation = new LinearEquation(polynomial(-2, 0), polynomial(0));
-            equation.solve();
-            final double root = equation.getSolutions().keySet().iterator().next().getLowerBound();
+            final double root = equation.solve().roots().keySet().iterator().next();
             assertEquals(0, Double.compare(0.0, root));
         }
 
         @Test
         void constantThatIsNotZeroHasNoSolution() {
             final LinearEquation equation = new LinearEquation(polynomial(3), polynomial(5));
-            equation.solve();
-            assertTrue(equation.getSolutions().isEmpty());
+            assertEquals(EquationSolution.none(), equation.solve());
         }
 
         @Test
@@ -90,15 +85,13 @@ public class EquationRemainingCasesTests {
         void withoutAnXSquaredTermItIsSolvedAsLinear() {
             // x + 1 = 5
             final QuadraticEquation equation = new QuadraticEquation(polynomial(1, 1), polynomial(5));
-            equation.solve();
-            assertEquals(Map.of(Range.singleton(4.0), 1), equation.getSolutions());
+            assertEquals(EquationSolution.ofRoots(Map.of(4.0, 1)), equation.solve());
         }
 
         @Test
         void withoutAnyXTermsAndUnequalSidesThereIsNoSolution() {
             final QuadraticEquation equation = new QuadraticEquation(polynomial(1), polynomial(5));
-            equation.solve();
-            assertTrue(equation.getSolutions().isEmpty());
+            assertEquals(EquationSolution.none(), equation.solve());
         }
 
         @Test
