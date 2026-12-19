@@ -93,16 +93,55 @@ public class MultivariatePolynomialTermTests {
 
     @Test
     void toStringWithCoefficientOneLeavesItOut() {
-        assertEquals("x^2.0 * y^1.0", term(1, Map.of(X, 2.0, Y, 1.0)).toString());
+        assertEquals("x^2y", term(1, Map.of(X, 2.0, Y, 1.0)).toString());
     }
 
     @Test
     void toStringWithOtherCoefficient() {
-        assertEquals("-3.0 * x^1.0", term(-3, Map.of(X, 1.0)).toString());
+        assertEquals("-3x", term(-3, Map.of(X, 1.0)).toString());
     }
 
     @Test
     void toStringSkipsZeroExponents() {
-        assertEquals("2.0 * y^3.0", term(2, Map.of(X, 0.0, Y, 3.0)).toString());
+        assertEquals("2y^3", term(2, Map.of(X, 0.0, Y, 3.0)).toString());
+    }
+
+    @Test
+    void toStringWithMinusOneShowsOnlyTheSign() {
+        assertEquals("-xy^2", term(-1, Map.of(X, 1.0, Y, 2.0)).toString());
+    }
+
+    @Test
+    void toStringKeepsFractionsAndNegativeExponents() {
+        assertEquals("0.5x^-1y^1.5", term(0.5, Map.of(X, -1.0, Y, 1.5)).toString());
+    }
+
+    @Test
+    void toStringJoinsLongerVariableNamesWithADot() {
+        final Variable x1 = new Variable("x_1");
+        final Variable x2 = new Variable("x_2");
+        assertEquals("3x_1·x_2^2", term(3, Map.of(x1, 1.0, x2, 2.0)).toString());
+    }
+
+    @Test
+    void toStringWithOnlyZeroExponentsIsTheCoefficient() {
+        assertEquals("2", term(2, Map.of(X, 0.0)).toString());
+    }
+
+    @Test
+    void toStringOfAVeryLargeCoefficientUsesScientificNotation() {
+        assertEquals("1.0E20x", term(1e20, Map.of(X, 1.0)).toString());
+    }
+
+    @Test
+    void toStringOfATermWithManyVariables() {
+        final Map<Variable, Double> exponents = new java.util.TreeMap<>();
+        final StringBuilder expected = new StringBuilder("2");
+        for (int i = 0; i < 1_000; i++) {
+            final Variable variable = new Variable(String.format("v_%04d", i));
+            exponents.put(variable, 2.0);
+            expected.append(i == 0 ? "" : "·").append(variable.getName()).append("^2");
+        }
+        assertEquals(expected.toString(), term(2, exponents).toString());
     }
 }

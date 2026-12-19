@@ -295,27 +295,27 @@ class ComposedFunctionTests {
         @Test
         void showsNameVariablesAndFormula() {
             final ComposedFunction f = new ComposedFunction("h", SIN_U, Map.of(U, XY));
-            assertEquals("h(x, y) = sin(u) where u = x^1.0 * y^1.0", f.toString());
-            assertEquals("sin(u) where u = x^1.0 * y^1.0", f.formula());
+            assertEquals("h(x, y) = sin(u) where u = xy", f.toString());
+            assertEquals("sin(u) where u = xy", f.formula());
             assertEquals(f.formula(), MultivariateFunctions.formula(f));
         }
 
         @Test
         void severalReplacementsAreListedInAlphabeticalOrder() {
             final ComposedFunction f = new ComposedFunction(U2_PLUS_V, Map.of(V, XY, U, SIN_X));
-            assertEquals("u^2.0 + v^1.0 where u = sin(x), v = x^1.0 * y^1.0", f.formula());
+            assertEquals("u^2 + v where u = sin(x), v = xy", f.formula());
         }
 
         @Test
         void nestedCompositionsAreParenthesized() {
             final ComposedFunction f = new ComposedFunction(SIN_U, Map.of(U, sinXY()));
-            assertEquals("sin(u) where u = (sin(u) where u = x^1.0 * y^1.0)", f.formula());
+            assertEquals("sin(u) where u = (sin(u) where u = xy)", f.formula());
         }
 
         @Test
         void compositionInsideACombinationIsParenthesized() {
             final CombinedFunction f = new CombinedFunction(Operation.ADD, sinXY(), SIN_X);
-            assertEquals("(sin(u) where u = x^1.0 * y^1.0) + sin(x)", f.formula());
+            assertEquals("(sin(u) where u = xy) + sin(x)", f.formula());
         }
     }
 

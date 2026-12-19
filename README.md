@@ -232,7 +232,7 @@ f.evaluate(Map.of(x, 1.0, y, Math.PI / 2));                          // 1.0
 
 MultivariateFunction g = MultivariateFunctions.sum(xy,
         MultivariateFunctions.product(MultivariateFunctions.constant(2), xPlusY));
-MultivariateFunctions.formula(g);  // "x^1.0 * y^1.0 + (2 * (x^1.0 + y^1.0))"
+MultivariateFunctions.formula(g);  // "xy + (2 * (x + y))"
 ```
 
 Every combination has exact partial derivatives (product, quotient and chain rules), and
@@ -336,6 +336,9 @@ MultivariateTaylorSeries.taylorPolynomial(f, xAndY, RealVector.of(0, 0), 2); // 
   `degExists` is gone. `MultivariatePolynomialTerm.verifyCompleteInputValues` is no longer public,
   and `MultivariatePolynomialTerm.evaluate` returns `double`.
 - `Triangle` copies the sides it is given, and `sides()` and `angles()` return copies.
+- `Equation.print()` and `Inequality.printInequality()` are replaced by `toString()`.
+- Multivariate polynomials print like `x^2 + 2xy - 3` instead of `x^2.0 + (2.0 * x^1.0 * y^1.0)`,
+  and `MultivariatePolynomial.formula()` gives that text without the name.
 
 ## Upgrading from 0.2
 

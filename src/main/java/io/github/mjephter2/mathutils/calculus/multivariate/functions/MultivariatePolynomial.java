@@ -371,10 +371,29 @@ public final class MultivariatePolynomial implements MultivariateFunction {
                 .reduce((s1, s2) -> s1 + ", " + s2)
                 .orElse("");
         lh += ") = ";
-        return lh + this.terms.stream()
-                .map(MultivariatePolynomialTerm::toString)
-                .reduce((s1, s2) -> s1 + " + " + s2)
-                .orElse("");
+        return lh + formula();
+    }
+
+    /**
+     * The polynomial as text, such as x^2 + 2x - 3: its nonzero terms in order, joined with
+     * " + " or " - " by sign. With no nonzero terms it is "0".
+     */
+    public String formula() {
+        final StringBuilder text = new StringBuilder();
+        for (final MultivariatePolynomialTerm term : this.terms) {
+            if (term.getCoefficient() == 0.0) {
+                continue;
+            }
+            final String printed = term.toString();
+            if (text.length() == 0) {
+                text.append(printed);
+            } else if (printed.startsWith("-")) {
+                text.append(" - ").append(printed.substring(1));
+            } else {
+                text.append(" + ").append(printed);
+            }
+        }
+        return text.length() == 0 ? "0" : text.toString();
     }
 
 }

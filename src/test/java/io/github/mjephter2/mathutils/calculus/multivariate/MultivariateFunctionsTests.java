@@ -291,7 +291,7 @@ class MultivariateFunctionsTests {
 
         @Test
         void polynomialIsItsTerms() {
-            assertEquals("x^1.0 * y^1.0", MultivariateFunctions.formula(XY));
+            assertEquals("xy", MultivariateFunctions.formula(XY));
         }
 
         @Test
@@ -301,7 +301,7 @@ class MultivariateFunctionsTests {
 
         @Test
         void combinationIsItsFormula() {
-            assertEquals("x^1.0 * y^1.0 / sin(x)", MultivariateFunctions.formula(MultivariateFunctions.quotient(XY, SIN_X)));
+            assertEquals("xy / sin(x)", MultivariateFunctions.formula(MultivariateFunctions.quotient(XY, SIN_X)));
         }
 
         @Test

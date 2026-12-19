@@ -121,4 +121,9 @@ public class PolynomialEquation implements Equation {
     public int getDegree() {
         return this.degree;
     }
+
+    @Override
+    public String toString() {
+        return this.getLeftSide().formula() + " = " + this.getRightSide().formula();
+    }
 }

@@ -171,20 +171,45 @@ public final class MultivariatePolynomialTerm {
         return Objects.hash(this.coefficient + 0.0, this.variableToExponentMap);
     }
 
+    /**
+     * The term as text: the coefficient, then each variable with its exponent, such as 2x,
+     * -x^2y or 0.5xy^-1. A coefficient of 1 or -1 is left out unless the term is a constant, an
+     * exponent of 1 is left out, a variable with exponent 0 is left out, and whole numbers print without ".0". Variables follow each
+     * other directly when every name is one letter (xy), and are joined with "·" otherwise
+     * (x_1·x_2).
+     */
+    @Override
     public String toString() {
-        if (isConstant()) {
-            return coefficient.toString();
+        final double c = this.coefficient + 0.0;
+        if (c == 0.0 || this.variableToExponentMap.values().stream().allMatch(exponent -> exponent == 0.0)) {
+            return number(c);
         }
-        if (coefficient == 0.0) {
-            return "0";
+        final boolean oneLetterNames = this.variableToExponentMap.keySet().stream()
+                .allMatch(variable -> variable.getName().length() == 1);
+        final StringBuilder text = new StringBuilder(c == 1.0 ? "" : c == -1.0 ? "-" : number(c));
+        boolean first = true;
+        for (final Map.Entry<Variable, Double> entry : this.variableToExponentMap.entrySet()) {
+            if (entry.getValue() == 0.0) {
+                continue;
+            }
+            if (!first && !oneLetterNames) {
+                text.append('·');
+            }
+            text.append(entry.getKey().getName());
+            if (entry.getValue() != 1.0) {
+                text.append('^').append(number(entry.getValue()));
+            }
+            first = false;
         }
+        return text.toString();
+    }
 
-        return (coefficient == 1.0 ? "" : coefficient.toString()) + (coefficient == 1.0 ? "" : " * ") +
-                variableToExponentMap.entrySet().stream()
-                        .filter(entry -> entry.getValue() != 0.0)
-                        .map(entry -> entry.getKey().getName() + "^" + entry.getValue())
-                        .reduce((s1, s2) -> s1 + " * " + s2)
-                        .orElse("");
+    /** A number without ".0" when it is whole: 2 rather than 2.0, but 2.5 stays 2.5. */
+    static String number(final double value) {
+        if (value == Math.rint(value) && Math.abs(value) < 1e15) {
+            return Long.toString((long) value);
+        }
+        return Double.toString(value);
     }
 
     /**

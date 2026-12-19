@@ -22,10 +22,9 @@ public interface Inequality {
     RealSet solve();
 
     /**
-     * Prints the inequality
-     * @return the inequality as a string
+     * The inequality as text: each side's formula on either side of its symbol, such as
+     * "6x + 2 < x + 12".
      */
-    default String printInequality() {
-        return this.getLeftSide().formula() + " " + this.getType().getSymbol() + " " + this.getRightSide().formula();
-    }
+    @Override
+    String toString();
 }

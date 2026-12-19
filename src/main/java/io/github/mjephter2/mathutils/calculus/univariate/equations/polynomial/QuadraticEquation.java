@@ -44,8 +44,4 @@ public final class QuadraticEquation extends PolynomialEquation {
         }
         return EquationSolution.ofRoots(roots);
     }
-
-    public String toString() {
-        return this.getLeftSide().formula() + " = " + this.getRightSide().formula();
-    }
 }

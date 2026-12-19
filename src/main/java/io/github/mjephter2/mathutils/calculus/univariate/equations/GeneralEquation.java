@@ -116,4 +116,9 @@ public final class GeneralEquation implements Equation {
     public UnivariateFunction getRightSide() {
         return this.rightSide;
     }
+
+    @Override
+    public String toString() {
+        return this.getLeftSide().formula() + " = " + this.getRightSide().formula();
+    }
 }
