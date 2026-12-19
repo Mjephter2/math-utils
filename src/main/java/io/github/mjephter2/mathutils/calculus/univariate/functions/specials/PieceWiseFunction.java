@@ -296,13 +296,11 @@ public class PieceWiseFunction implements UnivariateFunction {
     }
 
     @Override
-    public UnivariateFunction deepCopy(final String newFuncName) {
+    public UnivariateFunction withName(final String newFuncName) {
         return new PieceWiseFunction(
                 newFuncName,
                 this.varName,
-                this.pieces.stream()
-                        .map(piece -> new Piece(piece.function().deepCopy(piece.function().getFuncName()), piece.range()))
-                        .toList(),
+                this.pieces,
                 this.isIndefiniteIntegral);
     }
 

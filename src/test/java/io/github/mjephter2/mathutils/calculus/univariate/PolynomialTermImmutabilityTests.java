@@ -76,7 +76,6 @@ public class PolynomialTermImmutabilityTests {
         term.negate();
         term.derivative();
         term.integral();
-        term.deepCopy();
         term.evaluate(2.0);
         term.toString(true);
         assertEquals(5, term.getCoefficient());

@@ -16,7 +16,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -64,15 +64,16 @@ public class ComplexFunctionTests {
     }
 
     @Test
-    void deepCopyHasTheNewNameAndTheSameValues() {
+    void withNameHasTheNewNameAndTheSameValues() {
         final ComplexFunction original = sum(product(polynomial(1, 0, 0)), product(sine()));
 
-        final ComplexFunction copy = assertInstanceOf(ComplexFunction.class, original.deepCopy("t"));
+        final ComplexFunction copy = assertInstanceOf(ComplexFunction.class, original.withName("t"));
 
         assertEquals("t", copy.getFuncName());
         assertEquals("x", copy.getVarName());
         assertEquals(original.getFunctions().size(), copy.getFunctions().size());
-        assertNotSame(original.getFunctions().get(0), copy.getFunctions().get(0));
+        // Functions cannot be changed, so the renamed copy shares its terms
+        assertSame(original.getFunctions().get(0), copy.getFunctions().get(0));
         assertEquals(original.evaluate(1.3), copy.evaluate(1.3), DELTA);
     }
 

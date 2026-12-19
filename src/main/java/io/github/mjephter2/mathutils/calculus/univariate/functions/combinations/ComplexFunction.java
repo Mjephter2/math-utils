@@ -165,14 +165,11 @@ public class ComplexFunction implements UnivariateFunction {
     }
 
     @Override
-    public UnivariateFunction deepCopy(final String newFuncName) {
+    public UnivariateFunction withName(final String newFuncName) {
         return ComplexFunction.builder()
                 .funcName(newFuncName)
                 .varName(this.varName)
-                .functions(this.functions.stream()
-                        .map(func -> func.deepCopy(func.getFuncName()))
-                        .map(CompositeFunction.class::cast)
-                        .collect(Collectors.toList()))
+                .functions(this.functions)
                 .build();
     }
 

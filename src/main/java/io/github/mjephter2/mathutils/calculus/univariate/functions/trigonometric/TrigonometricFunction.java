@@ -354,7 +354,7 @@ public class TrigonometricFunction implements UnivariateFunction {
     /** A trigonometric function of the given type with a copy of this function's inner function. */
     private TrigonometricFunction withType(final TrigonometricFunctionType type) {
         return new TrigonometricFunction(this.funcName, this.varName, type,
-                innerFunction.deepCopy(innerFunction.getFuncName()), false);
+                innerFunction, false);
     }
 
     /**
@@ -418,12 +418,12 @@ public class TrigonometricFunction implements UnivariateFunction {
     }
 
     @Override
-    public UnivariateFunction deepCopy(final String newFuncName) {
+    public UnivariateFunction withName(final String newFuncName) {
         return TrigonometricFunction.builder()
                 .funcName(newFuncName)
                 .varName(this.varName)
                 .trigonometricFunctionType(this.trigonometricFunctionType)
-                .innerFunction(this.innerFunction.deepCopy(this.innerFunction.getFuncName()))
+                .innerFunction(this.innerFunction)
                 .build();
     }
 

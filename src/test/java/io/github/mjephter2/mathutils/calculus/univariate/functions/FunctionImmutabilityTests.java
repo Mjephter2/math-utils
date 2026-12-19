@@ -200,7 +200,7 @@ public class FunctionImmutabilityTests {
 
             product.derivative();
             product.simplify();
-            product.deepCopy("g");
+            product.withName("g");
 
             // f(2) = 2·3 = 6
             assertEquals(6.0, product.evaluate(2.0), 1e-12);

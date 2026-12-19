@@ -203,8 +203,8 @@ public class RadicalRootTests {
         }
 
         @Test
-        void deepCopyKeepsTheRootIndex() {
-            final RadicalFunction copy = (RadicalFunction) root(3, polynomial(1, 0)).deepCopy("h");
+        void withNameKeepsTheRootIndex() {
+            final RadicalFunction copy = (RadicalFunction) root(3, polynomial(1, 0)).withName("h");
             assertEquals(3, copy.getRootIndex());
             assertEquals(-2.0, copy.evaluate(-8.0), 0.0);
         }

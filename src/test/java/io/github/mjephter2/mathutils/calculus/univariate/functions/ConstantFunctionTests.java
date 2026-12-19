@@ -92,7 +92,7 @@ public class ConstantFunctionTests {
                 .value(1.0)
                 .build();
 
-        final ConstantFunction copy = (ConstantFunction) constantFunction.deepCopy("fCopy");
+        final ConstantFunction copy = (ConstantFunction) constantFunction.withName("fCopy");
         assertEquals("fCopy() = 1", copy.toString());
     }
 

@@ -98,8 +98,8 @@ public final class AbsoluteValueFunction implements UnivariateFunction {
         final RationalFunction signOfInner = RationalFunction.builder()
                 .funcName("sign")
                 .varName(this.varName)
-                .numerator(this.innerFunction.deepCopy(this.innerFunction.getFuncName()))
-                .denominator(this.deepCopy(this.funcName))
+                .numerator(this.innerFunction)
+                .denominator(this)
                 .build();
         return new CompositeFunction(this.funcName + "'", List.of(innerDerivative, signOfInner));
     }
@@ -125,8 +125,8 @@ public final class AbsoluteValueFunction implements UnivariateFunction {
         }
         return new CompositeFunction(name, List.of(
                 PolynomialFunction.constant(1 / (2 * slope), name, this.varName),
-                this.innerFunction.deepCopy(this.innerFunction.getFuncName()),
-                this.deepCopy(this.funcName)));
+                this.innerFunction,
+                this));
     }
 
 
@@ -137,11 +137,11 @@ public final class AbsoluteValueFunction implements UnivariateFunction {
     }
 
     @Override
-    public UnivariateFunction deepCopy(final String newFuncName) {
+    public UnivariateFunction withName(final String newFuncName) {
         return AbsoluteValueFunction.builder()
                 .funcName(newFuncName)
                 .varName(this.varName)
-                .innerFunction(this.innerFunction.deepCopy(this.innerFunction.getFuncName()))
+                .innerFunction(this.innerFunction)
                 .build();
     }
 

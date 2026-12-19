@@ -182,10 +182,13 @@ public interface UnivariateFunction extends MultivariateFunction {
      */
     String printBody();
 
-    /*
-     * Returns a deep copy of the function
+    /**
+     * The same function under another name. Functions cannot be changed, so the copy shares its
+     * parts with this one.
+     * @param newFuncName the name of the copy, such as "g"
+     * @return the function with the new name
      */
-    UnivariateFunction deepCopy(final String newFuncName);
+    UnivariateFunction withName(String newFuncName);
 
     /**
      * Returns true if the given function is equal to this function

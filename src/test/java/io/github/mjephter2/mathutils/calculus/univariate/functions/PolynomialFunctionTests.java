@@ -33,7 +33,7 @@ public class PolynomialFunctionTests {
         assertEquals(1, func1.getDegree());
         assertEquals(PolynomialFunctionType.LINEAR, func1.getType());
 
-        PolynomialFunction func2 = func1.deepCopy(func1.getFuncName());
+        PolynomialFunction func2 = func1.withName(func1.getFuncName());
         assertEquals("P", func2.getFuncName());
         assertEquals("x", func2.getVarName());
         assertEquals(1, func2.getTerms().size());

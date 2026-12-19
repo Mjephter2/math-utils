@@ -58,7 +58,7 @@ public class RationalFunctionTests {
         assertEquals(2, ((PolynomialFunction) ratFunc.getDenominator()).getTerms().size());
 
 
-        final RationalFunction copy = (RationalFunction) ratFunc.deepCopy(ratFunc.getFuncName());
+        final RationalFunction copy = (RationalFunction) ratFunc.withName(ratFunc.getFuncName());
 
         assertEquals(ratFunc.getFuncName(), copy.getFuncName());
         assertEquals(ratFunc.getVarName(), copy.getVarName());

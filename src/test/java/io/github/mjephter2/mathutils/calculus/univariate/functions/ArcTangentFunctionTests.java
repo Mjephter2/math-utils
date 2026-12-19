@@ -275,15 +275,15 @@ public class ArcTangentFunctionTests {
     class CopiesAndEquality {
 
         @Test
-        void deepCopyHasTheNewNameAndSameValues() {
-            final UnivariateFunction copy = arctan(polynomial(2, 1)).deepCopy("copy");
+        void withNameHasTheNewNameAndSameValues() {
+            final UnivariateFunction copy = arctan(polynomial(2, 1)).withName("copy");
             assertEquals("copy", copy.getFuncName());
             assertValues(copy, POINTS, x -> Math.atan(2 * x + 1));
         }
 
         @Test
         void equalWhenInnerFunctionsAreEqual() {
-            assertEquals(arctan(polynomial(2, 1)), arctan(polynomial(2, 1)).deepCopy("other"));
+            assertEquals(arctan(polynomial(2, 1)), arctan(polynomial(2, 1)).withName("other"));
             assertEquals(arctan(polynomial(2, 1)).hashCode(), arctan(polynomial(2, 1)).hashCode());
         }
 

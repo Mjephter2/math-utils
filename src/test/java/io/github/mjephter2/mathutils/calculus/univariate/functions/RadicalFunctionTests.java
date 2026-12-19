@@ -45,7 +45,7 @@ public class RadicalFunctionTests {
         assertEquals(FunctionType.RADICAL, func.getFuncType());
         assertFalse(func.isIndefiniteIntegral());
 
-        final UnivariateFunction copy = func.deepCopy("copy");
+        final UnivariateFunction copy = func.withName("copy");
         assertEquals("copy(x) = [3.0]√(2x²)", copy.printFunc());
     }
 

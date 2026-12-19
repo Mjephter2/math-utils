@@ -128,7 +128,7 @@ public class ArcTangentFunction implements UnivariateFunction {
                     .varName(this.varName)
                     .functions(List.of(
                             new CompositeFunction("one", List.of(PolynomialFunction.constant(1, "one", this.varName))),
-                            new CompositeFunction("square", List.of(this.copyOfInner(), this.copyOfInner()))))
+                            new CompositeFunction("square", List.of(this.innerFunction, this.innerFunction))))
                     .build();
         }
         return RationalFunction.builder()
@@ -174,8 +174,8 @@ public class ArcTangentFunction implements UnivariateFunction {
                 .functions(List.of(
                         new CompositeFunction(name, List.of(
                                 PolynomialFunction.constant(1 / slope, name, this.varName),
-                                this.copyOfInner(),
-                                this.deepCopy(this.funcName))),
+                                this.innerFunction,
+                                this)),
                         new CompositeFunction(name, List.of(
                                 PolynomialFunction.constant(-0.5 / slope, name, this.varName),
                                 new NaturalLogFunction("ln", this.varName,
@@ -200,12 +200,8 @@ public class ArcTangentFunction implements UnivariateFunction {
     }
 
     @Override
-    public UnivariateFunction deepCopy(final String newFuncName) {
-        return new ArcTangentFunction(newFuncName, this.varName, this.copyOfInner(), this.isIndefiniteIntegral);
-    }
-
-    private UnivariateFunction copyOfInner() {
-        return this.innerFunction.deepCopy(this.innerFunction.getFuncName());
+    public UnivariateFunction withName(final String newFuncName) {
+        return new ArcTangentFunction(newFuncName, this.varName, this.innerFunction, this.isIndefiniteIntegral);
     }
 
     /** Equal when the inner functions are equal; names are ignored. */

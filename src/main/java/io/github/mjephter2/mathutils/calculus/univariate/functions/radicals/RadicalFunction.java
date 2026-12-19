@@ -237,7 +237,7 @@ public class RadicalFunction implements UnivariateFunction {
             return PolynomialFunction.constant(0, name, this.varName);
         }
         final CompositeFunction numerator = new CompositeFunction(name + "numerator", List.of(
-                this.deepCopy(this.funcName),
+                this,
                 this.body.derivative(),
                 ConstantFunction.builder()
                         .funcName(name + "const")
@@ -247,7 +247,7 @@ public class RadicalFunction implements UnivariateFunction {
                 .funcName(name)
                 .varName(this.varName)
                 .numerator(numerator)
-                .denominator(this.body.deepCopy(this.body.getFuncName()))
+                .denominator(this.body)
                 .build();
     }
 
@@ -278,8 +278,8 @@ public class RadicalFunction implements UnivariateFunction {
         }
         return new CompositeFunction(name, List.of(
                 PolynomialFunction.constant(rootIndex / ((rootIndex + 1) * slope), name, this.varName),
-                this.body.deepCopy(this.body.getFuncName()),
-                this.deepCopy(this.funcName)));
+                this.body,
+                this));
     }
 
 
@@ -300,10 +300,10 @@ public class RadicalFunction implements UnivariateFunction {
     }
 
     @Override
-    public UnivariateFunction deepCopy(final String newFuncName) {
+    public UnivariateFunction withName(final String newFuncName) {
         return RadicalFunction.builder()
                 .rootIndex(this.rootIndex)
-                .body(this.body.deepCopy(this.body.getFuncName()))
+                .body(this.body)
                 .funcName(newFuncName)
                 .varName(this.varName)
                 .build();
