@@ -3,8 +3,8 @@ package io.github.mjephter2.mathutils.calculus.multivariate;
 import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.CriticalPoints.CriticalPoint;
 import io.github.mjephter2.mathutils.calculus.multivariate.CriticalPoints.Type;
-import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
 import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.linalg.Matrix;
 import io.github.mjephter2.mathutils.linalg.Vector;
@@ -26,21 +26,21 @@ class CriticalPointsTests {
     private static final Variable Y = new Variable("y");
     private static final double DELTA = 1e-9;
 
-    private static PolynomialTerm term(final double coefficient, final double xPower, final double yPower) {
+    private static MultivariatePolynomialTerm term(final double coefficient, final double xPower, final double yPower) {
         if (xPower == 0 && yPower == 0) {
-            return new PolynomialTerm(Map.of(), coefficient);
+            return new MultivariatePolynomialTerm(Map.of(), coefficient);
         }
         if (xPower == 0) {
-            return new PolynomialTerm(Map.of(Y, yPower), coefficient);
+            return new MultivariatePolynomialTerm(Map.of(Y, yPower), coefficient);
         }
         if (yPower == 0) {
-            return new PolynomialTerm(Map.of(X, xPower), coefficient);
+            return new MultivariatePolynomialTerm(Map.of(X, xPower), coefficient);
         }
-        return new PolynomialTerm(Map.of(X, xPower, Y, yPower), coefficient);
+        return new MultivariatePolynomialTerm(Map.of(X, xPower, Y, yPower), coefficient);
     }
 
-    private static PolynomialFunction polynomial(final PolynomialTerm... terms) {
-        return new PolynomialFunction("f", List.of(X, Y), false, List.of(terms));
+    private static MultivariatePolynomial polynomial(final MultivariatePolynomialTerm... terms) {
+        return new MultivariatePolynomial("f", List.of(X, Y), false, List.of(terms));
     }
 
     private static List<CriticalPoint> find(final MultivariateFunction f, final double min, final double max) {
@@ -128,7 +128,7 @@ class CriticalPointsTests {
         /** (x² − 1)² + (y² − 1)² has critical points at x, y ∈ {−1, 0, 1}; only (0, 0) is in the box */
         @Test
         void pointsOutsideTheBoxAreLeftOut() {
-            final PolynomialFunction f = polynomial(term(1, 4, 0), term(-2, 2, 0), term(1, 0, 4), term(-2, 0, 2),
+            final MultivariatePolynomial f = polynomial(term(1, 4, 0), term(-2, 2, 0), term(1, 0, 4), term(-2, 0, 2),
                     term(2, 0, 0));
             final List<CriticalPoint> points = find(f, -0.5, 0.5);
             assertEquals(1, points.size());
@@ -138,7 +138,7 @@ class CriticalPointsTests {
         /** The same function over a box that holds all nine critical points */
         @Test
         void allNinePointsInALargerBox() {
-            final PolynomialFunction f = polynomial(term(1, 4, 0), term(-2, 2, 0), term(1, 0, 4), term(-2, 0, 2),
+            final MultivariatePolynomial f = polynomial(term(1, 4, 0), term(-2, 2, 0), term(1, 0, 4), term(-2, 0, 2),
                     term(2, 0, 0));
             final List<CriticalPoint> points = find(f, -1.5, 1.5);
             assertEquals(9, points.size());
@@ -166,14 +166,14 @@ class CriticalPointsTests {
         /** x⁴/4 − x² + 2x + y²: Newton's method from x = 0 cycles between 0 and 1 and is given up */
         @Test
         void cyclingStartIsGivenUp() {
-            final PolynomialFunction f = polynomial(term(0.25, 4, 0), term(-1, 2, 0), term(2, 1, 0), term(1, 0, 2));
+            final MultivariatePolynomial f = polynomial(term(0.25, 4, 0), term(-1, 2, 0), term(2, 1, 0), term(1, 0, 2));
             assertTrue(find(f, -1, 1).isEmpty());
         }
 
         /** A function of the variables in the other order: the point lists x first, as given */
         @Test
         void variablesInTheGivenOrder() {
-            final PolynomialFunction f = polynomial(term(1, 2, 0), term(-2, 1, 0), term(1, 0, 2), term(4, 0, 1));
+            final MultivariatePolynomial f = polynomial(term(1, 2, 0), term(-2, 1, 0), term(1, 0, 2), term(4, 0, 1));
             final List<CriticalPoint> xy = CriticalPoints.find(f, X, Y, -5, 5, -5, 5);
             final List<CriticalPoint> yx = CriticalPoints.find(f, Y, X, -5, 5, -5, 5);
             assertPoint(xy.get(0), 1, -2, -5, Type.LOCAL_MINIMUM);
@@ -195,7 +195,7 @@ class CriticalPointsTests {
     @Nested
     class InvalidInput {
 
-        private final PolynomialFunction f = polynomial(term(1, 2, 0), term(1, 0, 2));
+        private final MultivariatePolynomial f = polynomial(term(1, 2, 0), term(1, 0, 2));
 
         @Test
         void nulls() {
@@ -226,7 +226,7 @@ class CriticalPointsTests {
         /** Values that overflow make Newton's method give up instead of failing */
         @Test
         void overflowIsSkipped() {
-            final PolynomialFunction steep = polynomial(term(1, 300, 0), term(1, 0, 2));
+            final MultivariatePolynomial steep = polynomial(term(1, 300, 0), term(1, 0, 2));
             final List<CriticalPoint> points = find(steep, -1e3, 1e3);
             assertTrue(points.stream().allMatch(p -> Math.abs(p.point().get(0)) < 1e3));
         }
@@ -242,7 +242,7 @@ class CriticalPointsTests {
         @Test
         @Timeout(10)
         void sixteenCriticalPoints() {
-            final PolynomialFunction f = polynomial(term(0.2, 5, 0), term(-5.0 / 3, 3, 0), term(4, 1, 0),
+            final MultivariatePolynomial f = polynomial(term(0.2, 5, 0), term(-5.0 / 3, 3, 0), term(4, 1, 0),
                     term(0.2, 0, 5), term(-5.0 / 3, 0, 3), term(4, 0, 1));
             final List<CriticalPoint> points = find(f, -3, 3);
             assertEquals(16, points.size());
@@ -267,7 +267,7 @@ class CriticalPointsTests {
         @Test
         @Timeout(10)
         void manyTerms() {
-            final List<PolynomialTerm> terms = new ArrayList<>();
+            final List<MultivariatePolynomialTerm> terms = new ArrayList<>();
             for (int i = 0; i <= 7; i++) {
                 for (int j = 0; j <= 7; j++) {
                     terms.add(term(1e-3 / (1 + i + j), i, j));
@@ -275,7 +275,7 @@ class CriticalPointsTests {
             }
             terms.add(term(1, 2, 0));
             terms.add(term(1, 0, 2));
-            final PolynomialFunction f = new PolynomialFunction("f", List.of(X, Y), false, terms);
+            final MultivariatePolynomial f = new MultivariatePolynomial("f", List.of(X, Y), false, terms);
             final List<CriticalPoint> points = find(f, -0.5, 0.5);
             assertEquals(1, points.size());
             assertEquals(Type.LOCAL_MINIMUM, points.get(0).type());

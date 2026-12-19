@@ -1,0 +1,524 @@
+package io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric;
+
+import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.ComplexFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.CompositeFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.NaturalLogFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
+import lombok.Builder;
+import lombok.Getter;
+
+import java.util.ArrayList;
+import java.util.LinkedList;
+import java.util.List;
+
+import static io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType.COSECANT;
+import static io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType.COSINE;
+import static io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType.COTANGENT;
+import static io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType.SECANT;
+import static io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType.SINE;
+import static io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType.TANGENT;
+
+/**
+ * Represents a trigonometric function
+ */
+@Builder
+@Getter
+public class TrigonometricFunction implements UnivariateFunction {
+
+    /** π/2, the spacing of the angles where sin and cos are 0 or ±1. */
+    private static final double HALF_PI = Math.PI / 2;
+
+    /** Angles at least this large are never treated as exact multiples of π/2. */
+    private static final double LARGEST_SNAPPED_ANGLE = 1e9;
+
+    /** How a cut in a range of angles behaves, in {@link #tangentLikeValues}. */
+    private static final double ASYMPTOTE = 0;
+    private static final double INCLUDED = 1;
+    private static final double EXCLUDED = 2;
+
+    private final String funcName;
+    private final String varName;
+    private final TrigonometricFunctionType trigonometricFunctionType;
+    private final UnivariateFunction innerFunction;
+    private final boolean isIndefiniteIntegral;
+
+    @Override
+    public FunctionType getFuncType() {
+        return FunctionType.TRIGONOMETRIC;
+    }
+
+    /**
+     * The inner function's domain. For tan and sec (asymptotes where cos g(x) = 0) and for
+     * cot and csc (where sin g(x) = 0) the asymptote points are not removed: there can be
+     * infinitely many of them, which a RealSet cannot hold, and {@link #evaluate}
+     * returns the limit from the right (±∞) at those points instead of failing.
+     */
+    @Override
+    public RealSet getDomain() {
+        return this.innerFunction.getDomain();
+    }
+
+    /**
+     * The values this function takes over the inner function's range of angles.
+     * An angle range longer than one period (2π, or π for tan and cot), or an unbounded one,
+     * gives the whole range of the function: [-1, 1] for sin and cos, all reals for tan and
+     * cot, (-∞, -1] ∪ [1, ∞) for sec and csc. A shorter one gives exactly what the function
+     * reaches there, so sin x over [0, π/2] gives [0, 1] and tan x over (-π/4, π/4) gives (-1, 1).
+     * The ±∞ that {@link #evaluate} returns at an asymptote is not a real value, so it is left out.
+     */
+    @Override
+    public RealSet getRange() {
+        final List<Range> values = new ArrayList<>();
+        for (final Range angles : this.innerFunction.getRange().getIntervals()) {
+            values.addAll(this.valuesOver(angles));
+        }
+        return RealSet.of(values);
+    }
+
+    /** The values this function takes for the angles in one range. */
+    private List<Range> valuesOver(final Range angles) {
+        final double period = this.isTangentLike() ? Math.PI : 2 * Math.PI;
+        final double lower = angles.getLowerBound();
+        final double upper = angles.getUpperBound();
+        if (!Double.isFinite(lower) || !Double.isFinite(upper) || upper - lower > period) {
+            return this.wholeRange();
+        }
+        return switch (this.trigonometricFunctionType) {
+            case SINE -> List.of(sineOrCosineValues(true, angles));
+            case COSINE -> List.of(sineOrCosineValues(false, angles));
+            case COSECANT -> reciprocals(sineOrCosineValues(true, angles));
+            case SECANT -> reciprocals(sineOrCosineValues(false, angles));
+            case TANGENT, COTANGENT -> this.tangentLikeValues(angles);
+        };
+    }
+
+    private boolean isTangentLike() {
+        return this.trigonometricFunctionType == TANGENT || this.trigonometricFunctionType == COTANGENT;
+    }
+
+    /** Every value the function takes over a full period. */
+    private List<Range> wholeRange() {
+        return switch (this.trigonometricFunctionType) {
+            case SINE, COSINE -> List.of(Range.closed(-1, 1));
+            case SECANT, COSECANT -> List.of(Range.atMost(-1), Range.atLeast(1));
+            case TANGENT, COTANGENT -> List.of(Range.all());
+        };
+    }
+
+    /**
+     * The values of sin or cos over a bounded range of angles. Both are continuous, so the
+     * values form one range from the smallest to the largest value found at the bounds and at
+     * the turning points inside (π/2 + kπ for sin, kπ for cos). A value at a bound the angle
+     * range leaves out is included only if the function also reaches it elsewhere.
+     */
+    private static Range sineOrCosineValues(final boolean sine, final Range angles) {
+        final double lower = angles.getLowerBound();
+        final double upper = angles.getUpperBound();
+        final List<double[]> candidates = new ArrayList<>();
+        candidates.add(new double[] {sineOrCosine(sine, lower), angles.isIncludeLowerBound() ? 1 : 0});
+        candidates.add(new double[] {sineOrCosine(sine, upper), angles.isIncludeUpperBound() ? 1 : 0});
+        final double offset = sine ? HALF_PI : 0;
+        for (long k = (long) Math.ceil((lower - offset) / Math.PI); ; k++) {
+            final double turningPoint = offset + k * Math.PI;
+            if (turningPoint > upper || sameAngle(turningPoint, upper)) {
+                break;
+            }
+            if (turningPoint > lower && !sameAngle(turningPoint, lower)) {
+                candidates.add(new double[] {sineOrCosine(sine, turningPoint), 1});
+            }
+        }
+        double min = Double.POSITIVE_INFINITY;
+        double max = Double.NEGATIVE_INFINITY;
+        for (final double[] candidate : candidates) {
+            min = Math.min(min, candidate[0]);
+            max = Math.max(max, candidate[0]);
+        }
+        boolean includeMin = false;
+        boolean includeMax = false;
+        for (final double[] candidate : candidates) {
+            final boolean reached = candidate[1] == 1;
+            includeMin |= reached && candidate[0] == min;
+            includeMax |= reached && candidate[0] == max;
+        }
+        return new Range(min, max, includeMin, includeMax);
+    }
+
+    /**
+     * The reciprocals 1/y of the values y in a range inside [-1, 1], as sec = 1/cos and
+     * csc = 1/sin. 1/y decreases on each side of 0, and y = 0 (an asymptote) has none.
+     */
+    private static List<Range> reciprocals(final Range values) {
+        final double min = values.getLowerBound();
+        final double max = values.getUpperBound();
+        final boolean includeMin = values.isIncludeLowerBound();
+        final boolean includeMax = values.isIncludeUpperBound();
+        if (min > 0 || max < 0) {
+            return List.of(new Range(1 / max, 1 / min, includeMax, includeMin));
+        }
+        final List<Range> reciprocals = new ArrayList<>();
+        if (min < 0) {
+            reciprocals.add(new Range(Double.NEGATIVE_INFINITY, 1 / min, false, includeMin));
+        }
+        if (max > 0) {
+            reciprocals.add(new Range(1 / max, Double.POSITIVE_INFINITY, includeMax, false));
+        }
+        return reciprocals;
+    }
+
+    /**
+     * The values of tan or cot over a bounded range of angles, at most one period plus its end.
+     * The range is cut at the asymptotes inside it (π/2 + kπ for tan, kπ for cot); between two
+     * cuts the function is monotone (tan increasing, cot decreasing) and runs off to ±∞ at each
+     * asymptote: tan to +∞ on the asymptote's left and -∞ on its right, cot the other way round.
+     */
+    private List<Range> tangentLikeValues(final Range angles) {
+        final boolean tangent = this.trigonometricFunctionType == TANGENT;
+        final double lower = angles.getLowerBound();
+        final double upper = angles.getUpperBound();
+        final double offset = tangent ? HALF_PI : 0;
+        if (sameAngle(lower, upper)) {
+            final boolean asymptote = sameAngle(lower, offset + Math.rint((lower - offset) / Math.PI) * Math.PI);
+            return asymptote ? List.of() : List.of(Range.singleton(tangentLike(tangent, lower)));
+        }
+        // the angles where the range is cut, each an asymptote or a bound of the range
+        final List<double[]> cuts = new ArrayList<>();
+        boolean lowerIsAsymptote = false;
+        boolean upperIsAsymptote = false;
+        for (long k = (long) Math.ceil((lower - offset) / Math.PI) - 1; ; k++) {
+            final double asymptote = offset + k * Math.PI;
+            if (sameAngle(asymptote, lower)) {
+                lowerIsAsymptote = true;
+            } else if (sameAngle(asymptote, upper)) {
+                upperIsAsymptote = true;
+            } else if (asymptote > upper) {
+                break;
+            } else if (asymptote > lower) {
+                cuts.add(new double[] {asymptote, ASYMPTOTE});
+            }
+        }
+        cuts.add(0, new double[] {lower, lowerIsAsymptote ? ASYMPTOTE : angles.isIncludeLowerBound() ? INCLUDED : EXCLUDED});
+        cuts.add(new double[] {upper, upperIsAsymptote ? ASYMPTOTE : angles.isIncludeUpperBound() ? INCLUDED : EXCLUDED});
+        final List<Range> values = new ArrayList<>();
+        for (int i = 0; i + 1 < cuts.size(); i++) {
+            final double[] left = cuts.get(i);
+            final double[] right = cuts.get(i + 1);
+            // tan runs to -∞ just right of an asymptote and +∞ just left of one; cot the other way round
+            final double afterAsymptote = tangent ? Double.NEGATIVE_INFINITY : Double.POSITIVE_INFINITY;
+            final double atLeft = left[1] == ASYMPTOTE ? afterAsymptote : tangentLike(tangent, left[0]);
+            final double atRight = right[1] == ASYMPTOTE ? -afterAsymptote : tangentLike(tangent, right[0]);
+            final boolean includeLeft = left[1] == INCLUDED;
+            final boolean includeRight = right[1] == INCLUDED;
+            values.add(tangent
+                    ? new Range(atLeft, atRight, includeLeft, includeRight)
+                    : new Range(atRight, atLeft, includeRight, includeLeft));
+        }
+        return values;
+    }
+
+    /** Whether two angles are the same up to rounding. */
+    private static boolean sameAngle(final double first, final double second) {
+        return Math.abs(first - second) <= 2 * Math.ulp(Math.max(Math.abs(first), Math.abs(second)));
+    }
+
+    /** sin or cos of an angle, exact (0 or ±1, never -0.0) at multiples of π/2. */
+    private static double sineOrCosine(final boolean sine, final double angle) {
+        final int quarterTurn = quarterTurn(angle);
+        if (quarterTurn >= 0) {
+            final double[] sines = {0, 1, 0, -1};
+            final double[] cosines = {1, 0, -1, 0};
+            return sine ? sines[quarterTurn] : cosines[quarterTurn];
+        }
+        return (sine ? Math.sin(angle) : Math.cos(angle)) + 0.0;
+    }
+
+    /** tan or cot of an angle that is not an asymptote; exactly 0 at multiples of π/2. */
+    private static double tangentLike(final boolean tangent, final double angle) {
+        if (quarterTurn(angle) >= 0) {
+            return 0;
+        }
+        return (tangent ? Math.tan(angle) : 1 / Math.tan(angle)) + 0.0;
+    }
+
+    @Override
+    public double evaluate(Double... values) {
+        final double angle = this.innerFunction.evaluate(values);
+        final int quarterTurn = quarterTurn(angle);
+        if (quarterTurn >= 0) {
+            return evaluateAtQuarterTurn(quarterTurn);
+        }
+        return switch (this.trigonometricFunctionType) {
+            case COSINE -> Math.cos(angle);
+            case SINE -> Math.sin(angle);
+            case TANGENT -> Math.tan(angle);
+            case SECANT -> 1 / Math.cos(angle);
+            case COSECANT -> 1 / Math.sin(angle);
+            case COTANGENT -> 1 / Math.tan(angle);
+        };
+    }
+
+    /**
+     * Returns which multiple of π/2 the angle is, as 0, 1, 2 or 3 (k mod 4 for kπ/2),
+     * or -1 when the angle is not a multiple of π/2.
+     * An angle counts as kπ/2 when it is within one unit in the last place (ulp) of it,
+     * which covers the rounding in values such as Math.PI / 2 or 3 * Math.PI / 2.
+     * Angles of size 1e9 or more are left to Math: there one ulp is no longer small next to π/2.
+     */
+    private static int quarterTurn(final double angle) {
+        if (!(Math.abs(angle) < LARGEST_SNAPPED_ANGLE)) {
+            return -1;
+        }
+        final double turns = Math.rint(angle / HALF_PI);
+        if (!(Math.abs(angle - turns * HALF_PI) <= Math.ulp(angle))) {
+            return -1;
+        }
+        return (int) Math.floorMod((long) turns, 4L);
+    }
+
+    /**
+     * Exact value at kπ/2, where sin and cos are 0 or ±1.
+     * Where the function has a vertical asymptote (tan and sec at π/2 + kπ, csc and cot at kπ)
+     * the value is the one-sided limit from the right, +∞ or -∞: csc(0) = +∞, csc(π) = -∞,
+     * tan(π/2) = -∞. The zeros below carry the sign that sin and cos have just to the right
+     * of each angle, so dividing by them gives that infinity.
+     */
+    private double evaluateAtQuarterTurn(final int quarterTurn) {
+        final double[] sines = {0.0, 1, -0.0, -1};
+        final double[] cosines = {1, -0.0, -1, 0.0};
+        final double sin = sines[quarterTurn];
+        final double cos = cosines[quarterTurn];
+        final double value = switch (this.trigonometricFunctionType) {
+            case SINE -> sin;
+            case COSINE -> cos;
+            case TANGENT -> sin / cos;
+            case SECANT -> 1 / cos;
+            case COSECANT -> 1 / sin;
+            case COTANGENT -> cos / sin;
+        };
+        // Adding 0.0 turns a -0.0 result into 0.0 and leaves every other value unchanged
+        return value + 0.0;
+    }
+
+    @Override
+    public UnivariateFunction simplify() {
+        if (this.innerFunction.getFuncType() == FunctionType.CONSTANT) {
+            return ConstantFunction.builder()
+                    .funcName(this.funcName)
+                    .value(this.evaluate())
+                    .build();
+        }
+        return TrigonometricFunction.builder()
+                .funcName(this.funcName)
+                .varName(this.varName)
+                .trigonometricFunctionType(this.trigonometricFunctionType)
+                .innerFunction(this.innerFunction.simplify())
+                .build();
+    }
+
+    /**
+     * Returns the derivative using the chain rule, where u is the inner function:
+     * <ul>
+     *     <li>sin(u)' = u' · cos(u)</li>
+     *     <li>cos(u)' = -1 · u' · sin(u)</li>
+     *     <li>tan(u)' = u' · sec(u) · sec(u)</li>
+     *     <li>sec(u)' = u' · sec(u) · tan(u)</li>
+     *     <li>csc(u)' = -1 · u' · csc(u) · cot(u)</li>
+     *     <li>cot(u)' = -1 · u' · csc(u) · csc(u)</li>
+     * </ul>
+     * The result is a {@link CompositeFunction} (a product of factors).
+     */
+    @Override
+    public UnivariateFunction derivative() {
+        final UnivariateFunction innerDerivative = innerFunction.derivative();
+        final PolynomialFunction minusOne = PolynomialFunction.constant(-1, this.funcName, this.varName);
+        return switch (this.trigonometricFunctionType) {
+            case SINE -> product(innerDerivative, withType(COSINE));
+            case COSINE -> product(minusOne, innerDerivative, withType(SINE));
+            case TANGENT -> product(innerDerivative, withType(SECANT), withType(SECANT));
+            case SECANT -> product(innerDerivative, withType(SECANT), withType(TANGENT));
+            case COSECANT -> product(minusOne, innerDerivative, withType(COSECANT), withType(COTANGENT));
+            case COTANGENT -> product(minusOne, innerDerivative, withType(COSECANT), withType(COSECANT));
+        };
+    }
+
+    /** The product of the given factors, named after this function's derivative. */
+    private CompositeFunction product(final UnivariateFunction... factors) {
+        return new CompositeFunction(this.funcName + "'", List.of(factors));
+    }
+
+    /** A trigonometric function of the given type with a copy of this function's inner function. */
+    private TrigonometricFunction withType(final TrigonometricFunctionType type) {
+        return new TrigonometricFunction(this.funcName, this.varName, type,
+                innerFunction.deepCopy(innerFunction.getFuncName()), false);
+    }
+
+    /**
+     * Antiderivative when the inner function is linear, u = ax + b (a PolynomialFunction of degree
+     * at most 1, or a ConstantFunction). With a ≠ 0, the constant of integration left out:
+     * <ul>
+     *     <li>∫sin(u) = -cos(u) / a</li>
+     *     <li>∫cos(u) = sin(u) / a</li>
+     *     <li>∫tan(u) = -ln|cos(u)| / a</li>
+     *     <li>∫sec(u) = ln|sec(u) + tan(u)| / a</li>
+     *     <li>∫csc(u) = -ln|csc(u) + cot(u)| / a</li>
+     *     <li>∫cot(u) = ln|sin(u)| / a</li>
+     * </ul>
+     * With a = 0 the function is the constant k = f(b), and the antiderivative is k·x.
+     * Other inner functions (such as sin(x²)) generally have no antiderivative in terms of
+     * these functions, so they throw; their definite integrals still work through the
+     * numeric fallback of {@link #integral(double, double)}.
+     * @throws UnsupportedOperationException when the inner function is not linear
+     */
+    @Override
+    public UnivariateFunction integral() {
+        final double slope = PolynomialFunction.linearSlope(this.innerFunction).orElseThrow(() -> new UnsupportedOperationException(
+                "Indefinite integral of a trigonometric function is only implemented for a linear inner function (ax + b)"));
+        final String name = "∫" + this.funcName;
+        if (slope == 0) {
+            final List<PolynomialTerm> terms = new LinkedList<>();
+            terms.add(new PolynomialTerm(this.evaluate(0.0), this.varName, 1));
+            return new PolynomialFunction(terms, name, this.varName, true);
+        }
+        final PolynomialFunction oneOverSlope = PolynomialFunction.constant(1 / slope, name, this.varName);
+        final PolynomialFunction minusOneOverSlope = PolynomialFunction.constant(-1 / slope, name, this.varName);
+        return switch (this.trigonometricFunctionType) {
+            case SINE -> new CompositeFunction(name, List.of(minusOneOverSlope, withType(COSINE)));
+            case COSINE -> new CompositeFunction(name, List.of(oneOverSlope, withType(SINE)));
+            case TANGENT -> new CompositeFunction(name, List.of(minusOneOverSlope, lnOfAbs(withType(COSINE))));
+            case SECANT -> new CompositeFunction(name, List.of(oneOverSlope, lnOfAbs(sum(withType(SECANT), withType(TANGENT)))));
+            case COSECANT -> new CompositeFunction(name, List.of(minusOneOverSlope, lnOfAbs(sum(withType(COSECANT), withType(COTANGENT)))));
+            case COTANGENT -> new CompositeFunction(name, List.of(oneOverSlope, lnOfAbs(withType(SINE))));
+        };
+    }
+
+    /** ln|g| for the given function g. */
+    private NaturalLogFunction lnOfAbs(final UnivariateFunction g) {
+        return NaturalLogFunction.lnOfAbs(g, this.varName);
+    }
+
+    /** f + g for two trigonometric functions. */
+    private ComplexFunction sum(final TrigonometricFunction f, final TrigonometricFunction g) {
+        return ComplexFunction.builder()
+                .funcName("sum")
+                .varName(this.varName)
+                .functions(List.of(new CompositeFunction("f", List.of(f)), new CompositeFunction("g", List.of(g))))
+                .build();
+    }
+
+
+
+    @Override
+    public String printBody() {
+        return TrigonometricFunctionType.toShortName(trigonometricFunctionType) + "(" + innerFunction.printBody() + ")";
+    }
+
+    @Override
+    public UnivariateFunction deepCopy(final String newFuncName) {
+        return TrigonometricFunction.builder()
+                .funcName(newFuncName)
+                .varName(this.varName)
+                .trigonometricFunctionType(this.trigonometricFunctionType)
+                .innerFunction(this.innerFunction.deepCopy(this.innerFunction.getFuncName()))
+                .build();
+    }
+
+    @Override
+    public boolean equals(final Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (other instanceof TrigonometricFunction) {
+            final TrigonometricFunction otherTrigonometricFunction = (TrigonometricFunction) other;
+            return this.trigonometricFunctionType.equals(otherTrigonometricFunction.trigonometricFunctionType) && this.innerFunction.equals(otherTrigonometricFunction.innerFunction);
+        }
+        return false;
+    }
+
+    /** Consistent with {@link #equals(Object)}: equal functions have the same type. */
+    @Override
+    public int hashCode() {
+        return this.trigonometricFunctionType.hashCode();
+    }
+
+    /**
+     * The largest value over the whole domain: the top of {@link #getRange()}, so 1 for sin x and
+     * +∞ for tan x or sec x. When the function only gets close to its top value without reaching
+     * it, this is that value anyway (the supremum): sin x for x in (0, π/2) gives 1.
+     * @throws ArithmeticException when the function takes no value at all
+     */
+    @Override
+    public double getMaxValue() {
+        return highest(this.getRange().getIntervals());
+    }
+
+    /**
+     * The largest value for x in a range, exact (the supremum, as in {@link #getMaxValue()}):
+     * sin x over [0, π/4] gives √2/2, and tan x over [0, π/2] gives +∞.
+     * @throws UnsupportedOperationException when the inner function is not a polynomial or a
+     * constant, since only those give exact angles over a range of x
+     * @throws ArithmeticException when the function takes no value for x in the range
+     */
+    @Override
+    public double getMaxValue(final Range range) {
+        return highest(this.valuesFor(range));
+    }
+
+    /**
+     * The smallest value over the whole domain: the bottom of {@link #getRange()}, so -1 for
+     * sin x and -∞ for tan x or sec x (the infimum when it is not reached).
+     * @throws ArithmeticException when the function takes no value at all
+     */
+    @Override
+    public double getMinValue() {
+        return lowest(this.getRange().getIntervals());
+    }
+
+    /**
+     * The smallest value for x in a range, exact (the infimum, as in {@link #getMinValue()}):
+     * cos x over [0, 2π/3] gives -1/2.
+     * @throws UnsupportedOperationException when the inner function is not a polynomial or a
+     * constant, since only those give exact angles over a range of x
+     * @throws ArithmeticException when the function takes no value for x in the range
+     */
+    @Override
+    public double getMinValue(final Range range) {
+        return lowest(this.valuesFor(range));
+    }
+
+    /** The values this function takes for x in a range, through the exact angles there. */
+    private List<Range> valuesFor(final Range range) {
+        final List<Range> angles;
+        if (this.innerFunction instanceof ConstantFunction) {
+            angles = List.of(Range.singleton(this.innerFunction.evaluate()));
+        } else if (this.innerFunction instanceof PolynomialFunction polynomial) {
+            angles = polynomial.getRange(range).getIntervals();
+        } else {
+            throw new UnsupportedOperationException("The maximum and minimum of a trigonometric function over a range "
+                    + "are only implemented for a polynomial or constant inner function: " + this.printFunc());
+        }
+        final List<Range> values = new ArrayList<>();
+        for (final Range angleRange : angles) {
+            values.addAll(this.valuesOver(angleRange));
+        }
+        return Range.union(values);
+    }
+
+    private double highest(final List<Range> values) {
+        if (values.isEmpty()) {
+            throw new ArithmeticException(this.printFunc() + " takes no value there");
+        }
+        return Range.supremum(values);
+    }
+
+    private double lowest(final List<Range> values) {
+        if (values.isEmpty()) {
+            throw new ArithmeticException(this.printFunc() + " takes no value there");
+        }
+        return Range.infimum(values);
+    }
+}

@@ -1,10 +1,12 @@
 package io.github.mjephter2.mathutils.calculus.multivariate;
 
 import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
-import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.linalg.Matrix;
 import io.github.mjephter2.mathutils.linalg.Vector;
@@ -32,32 +34,32 @@ class MultivariateDerivativesTests {
     private static final double DELTA = 1e-12;
 
     /** f(x, y) = x²·y */
-    private static final PolynomialFunction X2Y = polynomial("f", List.of(X, Y), new PolynomialTerm(Map.of(X, 2.0, Y, 1.0), 1.0));
+    private static final MultivariatePolynomial X2Y = polynomial("f", List.of(X, Y), new MultivariatePolynomialTerm(Map.of(X, 2.0, Y, 1.0), 1.0));
 
     /** p(x, y) = x·y */
-    private static final PolynomialFunction XY = polynomial("p", List.of(X, Y), new PolynomialTerm(Map.of(X, 1.0, Y, 1.0), 1.0));
+    private static final MultivariatePolynomial XY = polynomial("p", List.of(X, Y), new MultivariatePolynomialTerm(Map.of(X, 1.0, Y, 1.0), 1.0));
 
     /** q(x, y) = x + y */
-    private static final PolynomialFunction X_PLUS_Y = polynomial("q", List.of(X, Y),
-            new PolynomialTerm(Map.of(X, 1.0), 1.0), new PolynomialTerm(Map.of(Y, 1.0), 1.0));
+    private static final MultivariatePolynomial X_PLUS_Y = polynomial("q", List.of(X, Y),
+            new MultivariatePolynomialTerm(Map.of(X, 1.0), 1.0), new MultivariatePolynomialTerm(Map.of(Y, 1.0), 1.0));
 
     /** r(x) = √x, whose derivative is infinite at 0 */
-    private static final PolynomialFunction ROOT_X = polynomial("r", List.of(X), new PolynomialTerm(Map.of(X, 0.5), 1.0));
+    private static final MultivariatePolynomial ROOT_X = polynomial("r", List.of(X), new MultivariatePolynomialTerm(Map.of(X, 0.5), 1.0));
 
     /** s(u) = sin u */
     private static final TrigonometricFunction SIN_U = TrigonometricFunction.builder().funcName("s").varName("u")
             .trigonometricFunctionType(TrigonometricFunctionType.SINE)
-            .innerFunction(new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction(
-                    List.of(new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm(1.0, "u", 1)),
+            .innerFunction(new PolynomialFunction(
+                    List.of(new PolynomialTerm(1.0, "u", 1)),
                     "i", "u"))
             .build();
 
     /** sin(x·y) */
     private static final MultivariateFunction SIN_XY = MultivariateFunctions.compose(SIN_U, Map.of(U, XY));
 
-    private static PolynomialFunction polynomial(final String name, final List<Variable> variables,
-                                                 final PolynomialTerm... terms) {
-        return new PolynomialFunction(name, variables, false, List.of(terms));
+    private static MultivariatePolynomial polynomial(final String name, final List<Variable> variables,
+                                                 final MultivariatePolynomialTerm... terms) {
+        return new MultivariatePolynomial(name, variables, false, List.of(terms));
     }
 
     private static void assertMatrix(final double[][] expected, final Matrix actual) {
@@ -185,7 +187,7 @@ class MultivariateDerivativesTests {
         @Test
         void threeVariables() {
             // x·y·z²: ((0, z², 2yz), (z², 0, 2xz), (2yz, 2xz, 2xy)) at (1, 2, 3)
-            final PolynomialFunction f = polynomial("g", List.of(X, Y, Z), new PolynomialTerm(Map.of(X, 1.0, Y, 1.0, Z, 2.0), 1.0));
+            final MultivariatePolynomial f = polynomial("g", List.of(X, Y, Z), new MultivariatePolynomialTerm(Map.of(X, 1.0, Y, 1.0, Z, 2.0), 1.0));
             assertMatrix(new double[][] {{0, 9, 12}, {9, 0, 6}, {12, 6, 4}},
                     MultivariateDerivatives.hessian(f, List.of(X, Y, Z), Vector.of(1, 2, 3)));
         }
@@ -233,8 +235,8 @@ class MultivariateDerivativesTests {
         @Test
         void overflowThrows() {
             final double max = Double.MAX_VALUE;
-            final PolynomialFunction huge = polynomial("h", List.of(X, Y),
-                    new PolynomialTerm(Map.of(X, 1.0), max), new PolynomialTerm(Map.of(Y, 1.0), max));
+            final MultivariatePolynomial huge = polynomial("h", List.of(X, Y),
+                    new MultivariatePolynomialTerm(Map.of(X, 1.0), max), new MultivariatePolynomialTerm(Map.of(Y, 1.0), max));
             assertThrows(ArithmeticException.class,
                     () -> MultivariateDerivatives.directionalDerivative(huge, XY_ORDER, Vector.of(0, 0), Vector.of(1, 1)));
         }
@@ -287,15 +289,15 @@ class MultivariateDerivativesTests {
         private static final int SIZE = 60;
 
         /** v0² + v1² + ... plus v0·v1·...·v(SIZE-1) */
-        private PolynomialFunction bigPolynomial(final List<Variable> variables) {
-            final List<PolynomialTerm> terms = new ArrayList<>();
+        private MultivariatePolynomial bigPolynomial(final List<Variable> variables) {
+            final List<MultivariatePolynomialTerm> terms = new ArrayList<>();
             final Map<Variable, Double> product = new java.util.HashMap<>();
             for (final Variable v : variables) {
-                terms.add(new PolynomialTerm(Map.of(v, 2.0), 1.0));
+                terms.add(new MultivariatePolynomialTerm(Map.of(v, 2.0), 1.0));
                 product.put(v, 1.0);
             }
-            terms.add(new PolynomialTerm(product, 1.0));
-            return new PolynomialFunction("big", variables, false, terms);
+            terms.add(new MultivariatePolynomialTerm(product, 1.0));
+            return new MultivariatePolynomial("big", variables, false, terms);
         }
 
         private List<Variable> variables() {
@@ -311,7 +313,7 @@ class MultivariateDerivativesTests {
             final List<Variable> variables = variables();
             final double[] ones = new double[SIZE];
             Arrays.fill(ones, 1.0);
-            final PolynomialFunction f = bigPolynomial(variables);
+            final MultivariatePolynomial f = bigPolynomial(variables);
             // at (1, ..., 1): ∂f/∂vi = 2 + 1, ∂²f/∂vi² = 2, ∂²f/∂vi∂vj = 1
             final Vector gradient = MultivariateDerivatives.gradient(f, variables, Vector.of(ones));
             final Matrix hessian = MultivariateDerivatives.hessian(f, variables, Vector.of(ones));
@@ -330,7 +332,7 @@ class MultivariateDerivativesTests {
             for (int i = 0; i < SIZE; i++) {
                 // fi = vi · v((i + 1) mod SIZE)
                 functions.add(polynomial("f" + i, List.of(variables.get(i), variables.get((i + 1) % SIZE)),
-                        new PolynomialTerm(Map.of(variables.get(i), 1.0, variables.get((i + 1) % SIZE), 1.0), 1.0)));
+                        new MultivariatePolynomialTerm(Map.of(variables.get(i), 1.0, variables.get((i + 1) % SIZE), 1.0), 1.0)));
             }
             final double[] point = new double[SIZE];
             for (int i = 0; i < SIZE; i++) {

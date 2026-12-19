@@ -4,10 +4,12 @@ import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.combinations.CombinedFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.combinations.CombinedFunction.Operation;
 import io.github.mjephter2.mathutils.calculus.multivariate.combinations.ComposedFunction;
-import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.Variable;
 import org.junit.jupiter.api.Nested;
@@ -29,18 +31,18 @@ class MultivariateFunctionsTests {
     private static final Variable Y = new Variable("y");
 
     /** p(x, y) = x·y */
-    private static final PolynomialFunction XY = new PolynomialFunction("p", List.of(X, Y), false,
-            List.of(new PolynomialTerm(Map.of(X, 1.0, Y, 1.0), 1.0)));
+    private static final MultivariatePolynomial XY = new MultivariatePolynomial("p", List.of(X, Y), false,
+            List.of(new MultivariatePolynomialTerm(Map.of(X, 1.0, Y, 1.0), 1.0)));
 
     /** z(x, y) = 0·x + 0·y, a polynomial whose every coefficient is 0 */
-    private static final PolynomialFunction ZERO_POLYNOMIAL = new PolynomialFunction("z", List.of(X, Y), false,
-            List.of(new PolynomialTerm(Map.of(X, 1.0), 0.0), new PolynomialTerm(Map.of(Y, 1.0), 0.0)));
+    private static final MultivariatePolynomial ZERO_POLYNOMIAL = new MultivariatePolynomial("z", List.of(X, Y), false,
+            List.of(new MultivariatePolynomialTerm(Map.of(X, 1.0), 0.0), new MultivariatePolynomialTerm(Map.of(Y, 1.0), 0.0)));
 
     /** s(x) = sin x */
     private static final TrigonometricFunction SIN_X = TrigonometricFunction.builder().funcName("s").varName("x")
             .trigonometricFunctionType(TrigonometricFunctionType.SINE)
-            .innerFunction(new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction(
-                    List.of(new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm(1.0, "x", 1)),
+            .innerFunction(new PolynomialFunction(
+                    List.of(new PolynomialTerm(1.0, "x", 1)),
                     "u", "x"))
             .build();
 
@@ -228,8 +230,8 @@ class MultivariateFunctionsTests {
         private final Variable u = new Variable("u");
         private final TrigonometricFunction sinU = TrigonometricFunction.builder().funcName("s").varName("u")
                 .trigonometricFunctionType(TrigonometricFunctionType.SINE)
-                .innerFunction(new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction(
-                        List.of(new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm(1.0, "u", 1)),
+                .innerFunction(new PolynomialFunction(
+                        List.of(new PolynomialTerm(1.0, "u", 1)),
                         "i", "u"))
                 .build();
 

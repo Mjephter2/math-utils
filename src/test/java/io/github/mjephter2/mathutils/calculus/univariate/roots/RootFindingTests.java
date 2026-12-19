@@ -1,13 +1,13 @@
 package io.github.mjephter2.mathutils.calculus.univariate.roots;
 
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.ComplexFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.CompositeFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.RationalFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.ComplexFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.CompositeFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.RationalFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -48,12 +48,12 @@ class RootFindingTests {
     /** x⁹, very flat around its root 0 */
     private static final PolynomialFunction X9 = polynomial(0, 0, 0, 0, 0, 0, 0, 0, 0, 1);
     /** 1/x, infinite at 0 */
-    private static final Function INVERSE = RationalFunction.builder().funcName("i").varName("x")
+    private static final UnivariateFunction INVERSE = RationalFunction.builder().funcName("i").varName("x")
             .numerator(polynomial(1)).denominator(X).build();
 
     /** cos x - x */
-    private static Function cosMinusX() {
-        final Function cos = TrigonometricFunction.builder().funcName("c").varName("x")
+    private static UnivariateFunction cosMinusX() {
+        final UnivariateFunction cos = TrigonometricFunction.builder().funcName("c").varName("x")
                 .trigonometricFunctionType(TrigonometricFunctionType.COSINE).innerFunction(X).build();
         return new ComplexFunction("f", "x", List.of(
                 new CompositeFunction("a", List.of(cos)),

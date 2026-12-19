@@ -3,10 +3,12 @@ package io.github.mjephter2.mathutils.calculus.multivariate.combinations;
 import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.MultivariateFunctions;
 import io.github.mjephter2.mathutils.calculus.multivariate.combinations.CombinedFunction.Operation;
-import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.Variable;
 import org.junit.jupiter.api.Nested;
@@ -35,20 +37,20 @@ class ComposedFunctionTests {
     private static final double DELTA = 1e-12;
 
     /** p(x, y) = x·y */
-    private static final PolynomialFunction XY = new PolynomialFunction("p", List.of(X, Y), false,
-            List.of(new PolynomialTerm(Map.of(X, 1.0, Y, 1.0), 1.0)));
+    private static final MultivariatePolynomial XY = new MultivariatePolynomial("p", List.of(X, Y), false,
+            List.of(new MultivariatePolynomialTerm(Map.of(X, 1.0, Y, 1.0), 1.0)));
 
     /** f(u, v) = u² + v */
-    private static final PolynomialFunction U2_PLUS_V = new PolynomialFunction("f", List.of(U, V), false,
-            List.of(new PolynomialTerm(Map.of(U, 2.0), 1.0), new PolynomialTerm(Map.of(V, 1.0), 1.0)));
+    private static final MultivariatePolynomial U2_PLUS_V = new MultivariatePolynomial("f", List.of(U, V), false,
+            List.of(new MultivariatePolynomialTerm(Map.of(U, 2.0), 1.0), new MultivariatePolynomialTerm(Map.of(V, 1.0), 1.0)));
 
     /** g(u, y) = u·y */
-    private static final PolynomialFunction UY = new PolynomialFunction("g", List.of(U, Y), false,
-            List.of(new PolynomialTerm(Map.of(U, 1.0, Y, 1.0), 1.0)));
+    private static final MultivariatePolynomial UY = new MultivariatePolynomial("g", List.of(U, Y), false,
+            List.of(new MultivariatePolynomialTerm(Map.of(U, 1.0, Y, 1.0), 1.0)));
 
     /** q(x) = x² */
-    private static final PolynomialFunction X_SQUARED = new PolynomialFunction("q", List.of(X), false,
-            List.of(new PolynomialTerm(Map.of(X, 2.0), 1.0)));
+    private static final MultivariatePolynomial X_SQUARED = new MultivariatePolynomial("q", List.of(X), false,
+            List.of(new MultivariatePolynomialTerm(Map.of(X, 2.0), 1.0)));
 
     /** s(u) = sin u */
     private static final TrigonometricFunction SIN_U = sine("s", "u");
@@ -59,8 +61,8 @@ class ComposedFunctionTests {
     private static TrigonometricFunction sine(final String name, final String variable) {
         return TrigonometricFunction.builder().funcName(name).varName(variable)
                 .trigonometricFunctionType(TrigonometricFunctionType.SINE)
-                .innerFunction(new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction(
-                        List.of(new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm(1.0, variable, 1)),
+                .innerFunction(new PolynomialFunction(
+                        List.of(new PolynomialTerm(1.0, variable, 1)),
                         "i", variable))
                 .build();
     }
@@ -347,16 +349,16 @@ class ComposedFunctionTests {
             // v0 + v1 + ... + v499 with every vi replaced by x·y: 500·x·y, d/dx = 500·y
             final int count = 500;
             final List<Variable> variables = new ArrayList<>();
-            final List<PolynomialTerm> terms = new ArrayList<>();
+            final List<MultivariatePolynomialTerm> terms = new ArrayList<>();
             final Map<Variable, MultivariateFunction> substitutions = new HashMap<>();
             for (int i = 0; i < count; i++) {
                 final Variable v = new Variable("v" + i);
                 variables.add(v);
-                terms.add(new PolynomialTerm(Map.of(v, 1.0), 1.0));
+                terms.add(new MultivariatePolynomialTerm(Map.of(v, 1.0), 1.0));
                 substitutions.put(v, XY);
             }
             final ComposedFunction f = new ComposedFunction(
-                    new PolynomialFunction("big", variables, false, terms), substitutions);
+                    new MultivariatePolynomial("big", variables, false, terms), substitutions);
             final Map<Variable, Double> point = Map.of(X, 2.0, Y, 3.0);
             assertEquals(3000.0, f.evaluate(point), 1e-9);
             assertEquals(1500.0, f.partialDerivative(X).evaluate(point), 1e-9);

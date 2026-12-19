@@ -1,9 +1,11 @@
 package io.github.mjephter2.mathutils.calculus;
 
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.Variable;
@@ -30,20 +32,20 @@ class MultivariateFunctionTests {
     private static final double DELTA = 1e-9;
 
     /** x² + 1 as a function of one variable. */
-    private static Function xSquaredPlusOne() {
+    private static UnivariateFunction xSquaredPlusOne() {
         return new PolynomialFunction(new LinkedList<>(List.of(new PolynomialTerm(1, "x", 2), new PolynomialTerm(1, "x", 0))), "f", "x");
     }
 
-    private static Function constant(final double value) {
+    private static UnivariateFunction constant(final double value) {
         return ConstantFunction.builder().funcName("c").value(value).build();
     }
 
     /** 2x·y + y as a function of two variables. */
     private static MultivariateFunction twoXYPlusY() {
-        return new io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction(
+        return new MultivariatePolynomial(
                 "g", List.of(X, Y), false, List.of(
-                new io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm(Map.of(X, 1.0, Y, 1.0), 2.0),
-                new io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm(Map.of(Y, 1.0), 1.0)));
+                new MultivariatePolynomialTerm(Map.of(X, 1.0, Y, 1.0), 2.0),
+                new MultivariatePolynomialTerm(Map.of(Y, 1.0), 1.0)));
     }
 
     @Nested
@@ -71,7 +73,7 @@ class MultivariateFunctionTests {
 
         @Test
         void missingValueForItsVariableThrows() {
-            final Function f = xSquaredPlusOne();
+            final UnivariateFunction f = xSquaredPlusOne();
             final Map<Variable, Double> onlyY = Map.of(Y, 1.0);
             final IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> f.evaluate(onlyY));
             assertEquals("Missing a value for x", e.getMessage());
@@ -85,13 +87,13 @@ class MultivariateFunctionTests {
 
         @Test
         void partialDerivativeInItsVariableIsTheDerivative() {
-            final Function derivative = xSquaredPlusOne().partialDerivative(X);
+            final UnivariateFunction derivative = xSquaredPlusOne().partialDerivative(X);
             assertEquals(6.0, derivative.evaluate(3.0), DELTA);
         }
 
         @Test
         void partialDerivativeInAnotherVariableIsZero() {
-            final Function derivative = xSquaredPlusOne().partialDerivative(Y);
+            final UnivariateFunction derivative = xSquaredPlusOne().partialDerivative(Y);
             assertEquals(0.0, derivative.evaluate(Map.of(X, 3.0, Y, 1.0)), DELTA);
             assertEquals(Set.of(), derivative.getVariables());
         }
@@ -136,7 +138,7 @@ class MultivariateFunctionTests {
         @Test
         void simplifyThroughTheSharedType() {
             final MultivariateFunction f = xSquaredPlusOne();
-            assertInstanceOf(Function.class, f.simplify());
+            assertInstanceOf(UnivariateFunction.class, f.simplify());
             assertEquals(10.0, f.simplify().evaluate(Map.of(X, 3.0)), DELTA);
         }
     }

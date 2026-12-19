@@ -3,10 +3,12 @@ package io.github.mjephter2.mathutils.calculus.multivariate.combinations;
 import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.MultivariateFunctions;
 import io.github.mjephter2.mathutils.calculus.multivariate.combinations.CombinedFunction.Operation;
-import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.Variable;
 import org.junit.jupiter.api.Nested;
@@ -32,16 +34,16 @@ class CombinedFunctionTests {
     private static final double DELTA = 1e-12;
 
     /** p(x, y) = x·y */
-    private static final PolynomialFunction XY = new PolynomialFunction("p", List.of(X, Y), false,
-            List.of(new PolynomialTerm(Map.of(X, 1.0, Y, 1.0), 1.0)));
+    private static final MultivariatePolynomial XY = new MultivariatePolynomial("p", List.of(X, Y), false,
+            List.of(new MultivariatePolynomialTerm(Map.of(X, 1.0, Y, 1.0), 1.0)));
 
     /** q(x, y) = x + y */
-    private static final PolynomialFunction X_PLUS_Y = new PolynomialFunction("q", List.of(X, Y), false,
-            List.of(new PolynomialTerm(Map.of(X, 1.0), 1.0), new PolynomialTerm(Map.of(Y, 1.0), 1.0)));
+    private static final MultivariatePolynomial X_PLUS_Y = new MultivariatePolynomial("q", List.of(X, Y), false,
+            List.of(new MultivariatePolynomialTerm(Map.of(X, 1.0), 1.0), new MultivariatePolynomialTerm(Map.of(Y, 1.0), 1.0)));
 
     /** r(z) = z² */
-    private static final PolynomialFunction Z_SQUARED = new PolynomialFunction("r", List.of(Z), false,
-            List.of(new PolynomialTerm(Map.of(Z, 2.0), 1.0)));
+    private static final MultivariatePolynomial Z_SQUARED = new MultivariatePolynomial("r", List.of(Z), false,
+            List.of(new MultivariatePolynomialTerm(Map.of(Z, 2.0), 1.0)));
 
     /** s(x) = sin x, a function of one variable */
     private static final TrigonometricFunction SIN_X = sine("s");
@@ -49,8 +51,8 @@ class CombinedFunctionTests {
     private static TrigonometricFunction sine(final String name) {
         return TrigonometricFunction.builder().funcName(name).varName("x")
                 .trigonometricFunctionType(TrigonometricFunctionType.SINE)
-                .innerFunction(new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction(
-                        List.of(new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm(1.0, "x", 1)),
+                .innerFunction(new PolynomialFunction(
+                        List.of(new PolynomialTerm(1.0, "x", 1)),
                         "u", "x"))
                 .build();
     }
@@ -335,10 +337,10 @@ class CombinedFunctionTests {
         @Test
         void functionWithADifferenceOfTermsIsParenthesized() {
             // u(x) = x - 1, a polynomial of one variable whose formula has " - " and no " + "
-            final io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction xMinusOne =
-                    new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction(
-                            List.of(new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm(1.0, "x", 1),
-                                    new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm(-1.0, "x", 0)),
+            final PolynomialFunction xMinusOne =
+                    new PolynomialFunction(
+                            List.of(new PolynomialTerm(1.0, "x", 1),
+                                    new PolynomialTerm(-1.0, "x", 0)),
                             "u", "x");
             final String body = xMinusOne.printBody();
             assertTrue(body.contains(" - ") && !body.contains(" + "));

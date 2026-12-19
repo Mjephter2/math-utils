@@ -3,13 +3,15 @@ package io.github.mjephter2.mathutils.calculus.multivariate.combinations;
 import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.MultivariateFunctions;
 import io.github.mjephter2.mathutils.calculus.multivariate.combinations.CombinedFunction.Operation;
-import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radicals.SquareRootFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.ArcTangentFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.ArcTangentFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.Variable;
@@ -38,45 +40,45 @@ class DomainAndRangeTests {
     private static final MultivariateFunction SIN_U = trig(TrigonometricFunctionType.SINE, "u");
 
     /** x² */
-    private static final PolynomialFunction X_SQUARED = polynomial(List.of(X), term(X, 2));
+    private static final MultivariatePolynomial X_SQUARED = polynomial(List.of(X), term(X, 2));
     /** x·y */
-    private static final PolynomialFunction XY = polynomial(List.of(X, Y), new PolynomialTerm(Map.of(X, 1.0, Y, 1.0), 1.0));
+    private static final MultivariatePolynomial XY = polynomial(List.of(X, Y), new MultivariatePolynomialTerm(Map.of(X, 1.0, Y, 1.0), 1.0));
     /** x + y */
-    private static final PolynomialFunction X_PLUS_Y = polynomial(List.of(X, Y), term(X, 1), term(Y, 1));
+    private static final MultivariatePolynomial X_PLUS_Y = polynomial(List.of(X, Y), term(X, 1), term(Y, 1));
     /** y² + 1 */
-    private static final PolynomialFunction Y_SQUARED_PLUS_ONE = polynomial(List.of(Y), term(Y, 2), new PolynomialTerm(Map.of(), 1.0));
+    private static final MultivariatePolynomial Y_SQUARED_PLUS_ONE = polynomial(List.of(Y), term(Y, 2), new MultivariatePolynomialTerm(Map.of(), 1.0));
     /** x² + 1 */
-    private static final PolynomialFunction X_SQUARED_PLUS_ONE = polynomial(List.of(X), term(X, 2), new PolynomialTerm(Map.of(), 1.0));
+    private static final MultivariatePolynomial X_SQUARED_PLUS_ONE = polynomial(List.of(X), term(X, 2), new MultivariatePolynomialTerm(Map.of(), 1.0));
     /** √x, defined for x ≥ 0 */
-    private static final PolynomialFunction ROOT_X = polynomial(List.of(X), term(X, 0.5));
+    private static final MultivariatePolynomial ROOT_X = polynomial(List.of(X), term(X, 0.5));
     /** 1/x, defined for x ≠ 0 */
-    private static final PolynomialFunction INVERSE_X = polynomial(List.of(X), term(X, -1));
+    private static final MultivariatePolynomial INVERSE_X = polynomial(List.of(X), term(X, -1));
     /** 1/y, defined for y ≠ 0 */
-    private static final PolynomialFunction INVERSE_Y = polynomial(List.of(Y), term(Y, -1));
+    private static final MultivariatePolynomial INVERSE_Y = polynomial(List.of(Y), term(Y, -1));
     /** √x as a function of one variable, whose range [0, ∞) is known */
-    private static final Function SQRT_X = new SquareRootFunction("sq", "x", identity("x"));
+    private static final UnivariateFunction SQRT_X = new SquareRootFunction("sq", "x", identity("x"));
     /** √u, defined for u ≥ 0 */
-    private static final PolynomialFunction ROOT_U = polynomial(List.of(U), term(U, 0.5));
+    private static final MultivariatePolynomial ROOT_U = polynomial(List.of(U), term(U, 0.5));
     /** √u / y, defined for u ≥ 0 and y ≠ 0 */
-    private static final PolynomialFunction ROOT_U_OVER_Y = polynomial(List.of(U, Y),
-            new PolynomialTerm(Map.of(U, 0.5, Y, -1.0), 1.0));
+    private static final MultivariatePolynomial ROOT_U_OVER_Y = polynomial(List.of(U, Y),
+            new MultivariatePolynomialTerm(Map.of(U, 0.5, Y, -1.0), 1.0));
     /** u², a polynomial of one variable */
-    private static final io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction U_SQUARED =
-            new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction(
-                    List.of(new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm(1.0, "u", 2)),
+    private static final PolynomialFunction U_SQUARED =
+            new PolynomialFunction(
+                    List.of(new PolynomialTerm(1.0, "u", 2)),
                     "sq", "u");
 
-    private static PolynomialTerm term(final Variable v, final double power) {
-        return new PolynomialTerm(Map.of(v, power), 1.0);
+    private static MultivariatePolynomialTerm term(final Variable v, final double power) {
+        return new MultivariatePolynomialTerm(Map.of(v, power), 1.0);
     }
 
-    private static PolynomialFunction polynomial(final List<Variable> variables, final PolynomialTerm... terms) {
-        return new PolynomialFunction("p", variables, false, List.of(terms));
+    private static MultivariatePolynomial polynomial(final List<Variable> variables, final MultivariatePolynomialTerm... terms) {
+        return new MultivariatePolynomial("p", variables, false, List.of(terms));
     }
 
-    private static io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction identity(final String v) {
-        return new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction(
-                List.of(new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm(1.0, v, 1)), "i", v);
+    private static PolynomialFunction identity(final String v) {
+        return new PolynomialFunction(
+                List.of(new PolynomialTerm(1.0, v, 1)), "i", v);
     }
 
     private static MultivariateFunction trig(final TrigonometricFunctionType type, final String v) {
@@ -84,7 +86,7 @@ class DomainAndRangeTests {
                 .innerFunction(identity(v)).build();
     }
 
-    private static Function arctan(final String v) {
+    private static UnivariateFunction arctan(final String v) {
         return ArcTangentFunction.builder().funcName("a" + v).varName(v).innerFunction(identity(v)).build();
     }
 

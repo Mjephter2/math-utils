@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.calculus;
 
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.Variable;
 
@@ -9,7 +10,7 @@ import java.util.Set;
 /**
  * A real-valued function of any number of variables, such as f(x, y) = x² + y. It is the common
  * type of every function in the library: a function of one variable
- * ({@link io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function}) is one
+ * ({@link UnivariateFunction}) is one
  * with a single variable, and a constant is one with none.
  *
  * <p>Functions are immutable: every operation returns a new function.

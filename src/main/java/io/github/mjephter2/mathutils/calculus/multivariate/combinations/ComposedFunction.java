@@ -2,8 +2,8 @@ package io.github.mjephter2.mathutils.calculus.multivariate.combinations;
 
 import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.MultivariateFunctions;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.Variable;
@@ -227,7 +227,7 @@ public final class ComposedFunction implements MultivariateFunction {
         if (this.variables.isEmpty()) {
             return RealSet.ofValues(this.evaluate(Map.of()));
         }
-        if (this.outer instanceof Function univariate) {
+        if (this.outer instanceof UnivariateFunction univariate) {
             final RealSet innerValues = this.substitutions.values().iterator().next().getRange();
             if (innerValues.containsAll(univariate.getDomain())) {
                 return univariate.getRange();

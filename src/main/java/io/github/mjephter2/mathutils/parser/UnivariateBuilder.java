@@ -1,20 +1,20 @@
 package io.github.mjephter2.mathutils.parser;
 
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.ComplexFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.CompositeFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.ExponentialFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.RationalFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.logarithmic.LogFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.logarithmic.NaturalLogFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radicals.SquareRootFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.specials.AbsoluteValueFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.ArcTangentFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.ComplexFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.CompositeFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.ExponentialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.RationalFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.LogFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.NaturalLogFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.specials.AbsoluteValueFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.ArcTangentFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.parser.Expression.BinaryOperation;
 import io.github.mjephter2.mathutils.parser.Expression.Constant;
 import io.github.mjephter2.mathutils.parser.Expression.FunctionCall;
@@ -27,7 +27,7 @@ import java.util.List;
 /**
  * Builds the function of one variable of a tree, see {@link Functions#parseUnivariate}.
  */
-final class UnivariateBuilder extends TreeFold<Function> {
+final class UnivariateBuilder extends TreeFold<UnivariateFunction> {
 
     /** The name of every function built. */
     static final String NAME = "f";
@@ -48,7 +48,7 @@ final class UnivariateBuilder extends TreeFold<Function> {
     }
 
     @Override
-    Function leaf(final Expression node) {
+    UnivariateFunction leaf(final Expression node) {
         if (node instanceof NumberLiteral number) {
             return constant(number.value());
         }
@@ -59,12 +59,12 @@ final class UnivariateBuilder extends TreeFold<Function> {
     }
 
     @Override
-    Function negation(final Negation node, final Function operand) {
+    UnivariateFunction negation(final Negation node, final UnivariateFunction operand) {
         return multiply(node, constant(-1), operand);
     }
 
     @Override
-    Function binary(final BinaryOperation node, final Function left, final Function right) {
+    UnivariateFunction binary(final BinaryOperation node, final UnivariateFunction left, final UnivariateFunction right) {
         return switch (node.operator()) {
             case ADD -> add(node, left, right);
             case SUBTRACT -> add(node, left, multiply(node, constant(-1), right));
@@ -75,8 +75,8 @@ final class UnivariateBuilder extends TreeFold<Function> {
     }
 
     @Override
-    Function call(final FunctionCall node, final Function argument) {
-        final Function result = switch (node.function()) {
+    UnivariateFunction call(final FunctionCall node, final UnivariateFunction argument) {
+        final UnivariateFunction result = switch (node.function()) {
             case SIN -> trigonometric(TrigonometricFunctionType.SINE, argument);
             case COS -> trigonometric(TrigonometricFunctionType.COSINE, argument);
             case TAN -> trigonometric(TrigonometricFunctionType.TANGENT, argument);
@@ -95,7 +95,7 @@ final class UnivariateBuilder extends TreeFold<Function> {
         return argument instanceof ConstantFunction ? constant(node, result.evaluate()) : result;
     }
 
-    private Function add(final Expression node, final Function left, final Function right) {
+    private UnivariateFunction add(final Expression node, final UnivariateFunction left, final UnivariateFunction right) {
         if (left instanceof ConstantFunction && right instanceof ConstantFunction) {
             return constant(node, left.evaluate() + right.evaluate());
         }
@@ -114,7 +114,7 @@ final class UnivariateBuilder extends TreeFold<Function> {
         return new ComplexFunction(NAME, variable, terms, false);
     }
 
-    private void addTerms(final List<CompositeFunction> terms, final Function function) {
+    private void addTerms(final List<CompositeFunction> terms, final UnivariateFunction function) {
         if (function instanceof ComplexFunction sum) {
             terms.addAll(sum.getFunctions());
         } else if (function instanceof CompositeFunction product) {
@@ -125,7 +125,7 @@ final class UnivariateBuilder extends TreeFold<Function> {
         }
     }
 
-    private Function multiply(final Expression node, final Function left, final Function right) {
+    private UnivariateFunction multiply(final Expression node, final UnivariateFunction left, final UnivariateFunction right) {
         if (left instanceof ConstantFunction && right instanceof ConstantFunction) {
             return constant(node, left.evaluate() * right.evaluate());
         }
@@ -141,7 +141,7 @@ final class UnivariateBuilder extends TreeFold<Function> {
         if (isPolynomial(left) && isPolynomial(right)) {
             return polynomial(left).multiplyBy(polynomial(right));
         }
-        final List<Function> factors = new ArrayList<>();
+        final List<UnivariateFunction> factors = new ArrayList<>();
         addFactors(factors, left);
         addFactors(factors, right);
         // the first factor names the product's variable, so a constant goes last
@@ -149,7 +149,7 @@ final class UnivariateBuilder extends TreeFold<Function> {
         return new CompositeFunction(NAME, factors);
     }
 
-    private static void addFactors(final List<Function> factors, final Function function) {
+    private static void addFactors(final List<UnivariateFunction> factors, final UnivariateFunction function) {
         if (function instanceof CompositeFunction product) {
             factors.addAll(product.getConstantFunctions());
             factors.addAll(product.getPolynomialFactors());
@@ -163,7 +163,7 @@ final class UnivariateBuilder extends TreeFold<Function> {
         }
     }
 
-    private Function divide(final BinaryOperation node, final Function left, final Function right) {
+    private UnivariateFunction divide(final BinaryOperation node, final UnivariateFunction left, final UnivariateFunction right) {
         if (right instanceof ConstantFunction divisor) {
             if (divisor.evaluate() == 0) {
                 throw new ParseException("Division by zero", input, node.right().start());
@@ -177,7 +177,7 @@ final class UnivariateBuilder extends TreeFold<Function> {
                 .numerator(left instanceof ConstantFunction ? polynomial(left) : left).denominator(right).build();
     }
 
-    private Function power(final BinaryOperation node, final Function base, final Function exponent) {
+    private UnivariateFunction power(final BinaryOperation node, final UnivariateFunction base, final UnivariateFunction exponent) {
         if (exponent instanceof ConstantFunction) {
             final double n = exponent.evaluate();
             if (base instanceof ConstantFunction) {
@@ -191,7 +191,7 @@ final class UnivariateBuilder extends TreeFold<Function> {
         throw unsupported(node, "a power with a variable exponent needs a positive constant base");
     }
 
-    private Function constantPower(final BinaryOperation node, final Function base, final double n) {
+    private UnivariateFunction constantPower(final BinaryOperation node, final UnivariateFunction base, final double n) {
         if (n == 0) {
             return constant(1);
         }
@@ -202,11 +202,11 @@ final class UnivariateBuilder extends TreeFold<Function> {
             throw unsupported(node, "a power of a variable needs a whole-number exponent or 0.5");
         }
         final int whole = (int) Math.abs(n);
-        final Function positive;
+        final UnivariateFunction positive;
         if (isPolynomial(base)) {
             positive = polynomialPower(polynomial(base), whole);
         } else if (whole <= MAX_PRODUCT_POWER) {
-            Function product = constant(1);
+            UnivariateFunction product = constant(1);
             for (int i = 0; i < whole; i++) {
                 product = multiply(node, product, base);
             }
@@ -240,12 +240,12 @@ final class UnivariateBuilder extends TreeFold<Function> {
         return result;
     }
 
-    private Function trigonometric(final TrigonometricFunctionType type, final Function argument) {
+    private UnivariateFunction trigonometric(final TrigonometricFunctionType type, final UnivariateFunction argument) {
         return TrigonometricFunction.builder().funcName(NAME).varName(variable).trigonometricFunctionType(type)
                 .innerFunction(argument).build();
     }
 
-    private Function exponential(final double base, final Function exponent) {
+    private UnivariateFunction exponential(final double base, final UnivariateFunction exponent) {
         return ExponentialFunction.builder().funcName(NAME).varName(variable).base(base).exponent(exponent).build();
     }
 
@@ -254,7 +254,7 @@ final class UnivariateBuilder extends TreeFold<Function> {
                 + ": " + reason + "; Functions.parse can", input, node.start());
     }
 
-    private Function constant(final Expression node, final double value) {
+    private UnivariateFunction constant(final Expression node, final double value) {
         if (!Double.isFinite(value)) {
             throw new ParseException(input.substring(node.start(), node.end()) + " is not a finite real number",
                     input, node.start());
@@ -262,25 +262,25 @@ final class UnivariateBuilder extends TreeFold<Function> {
         return constant(value);
     }
 
-    private static Function constant(final double value) {
+    private static UnivariateFunction constant(final double value) {
         return ConstantFunction.builder().funcName(NAME).value(value + 0.0).build();
     }
 
-    private static boolean isPolynomial(final Function function) {
+    private static boolean isPolynomial(final UnivariateFunction function) {
         return function instanceof PolynomialFunction || function instanceof ConstantFunction;
     }
 
-    private PolynomialFunction polynomial(final Function function) {
+    private PolynomialFunction polynomial(final UnivariateFunction function) {
         return function instanceof PolynomialFunction polynomial ? polynomial
                 : PolynomialFunction.constant(function.evaluate(), NAME, variable);
     }
 
-    private static boolean isZero(final Function function) {
+    private static boolean isZero(final UnivariateFunction function) {
         return function instanceof ConstantFunction constant ? constant.evaluate() == 0
                 : function instanceof PolynomialFunction polynomial && polynomial.isZeroFunction();
     }
 
-    private static boolean isOne(final Function function) {
+    private static boolean isOne(final UnivariateFunction function) {
         return function instanceof ConstantFunction constant && constant.evaluate() == 1;
     }
 }

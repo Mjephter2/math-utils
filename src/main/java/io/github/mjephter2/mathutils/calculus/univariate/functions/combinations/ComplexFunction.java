@@ -1,0 +1,238 @@
+package io.github.mjephter2.mathutils.calculus.univariate.functions.combinations;
+
+import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
+import io.github.mjephter2.mathutils.internal.NumericExtremes;
+import lombok.Builder;
+import lombok.Getter;
+
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+/**
+ * Class implementing a Complex function.
+ * By Complex function we mean a function that is the sum of several functions.
+ * It never changes once built.
+ */
+@Getter
+public class ComplexFunction implements UnivariateFunction {
+
+    private final String funcName;
+    private final String varName;
+    /** The terms of the sum, in a list that cannot be changed. */
+    private final List<CompositeFunction> functions;
+    private final boolean isIndefiniteIntegral;
+
+    /**
+     * @param funcName the function's name
+     * @param varName the variable's name
+     * @param functions the terms of the sum; they are copied into a list that cannot be changed,
+     * so changing the given list later leaves this function alone (null means no terms)
+     * @param isIndefiniteIntegral whether the function is the result of an indefinite integral
+     */
+    @Builder
+    public ComplexFunction(final String funcName, final String varName, final List<CompositeFunction> functions,
+                           final boolean isIndefiniteIntegral) {
+        this.funcName = funcName;
+        this.varName = varName;
+        this.functions = functions == null ? List.of() : List.copyOf(functions);
+        this.isIndefiniteIntegral = isIndefiniteIntegral;
+    }
+
+    @Override
+    public String getFuncName() {
+        return this.funcName;
+    }
+
+    @Override
+    public String getVarName() {
+        return this.varName;
+    }
+
+    @Override
+    public FunctionType getFuncType() {
+        return FunctionType.OTHER;
+    }
+
+    @Override
+    /**
+     * Where every term is defined: the intersection of the terms' domains.
+     * @throws UnsupportedOperationException when a term's domain is not implemented
+     */
+    public RealSet getDomain() {
+        return this.functions.stream()
+                .map(UnivariateFunction::getDomain)
+                .reduce(RealSet.all(), RealSet::intersection);
+    }
+
+    /**
+     * The exact values of the sum when it is a polynomial (every term a product of polynomials
+     * and constants), using {@link PolynomialFunction#getRange()}, or a constant plus one other
+     * term, whose values are that term's shifted by the constant: 1 + sin x gives [0, 2].
+     * @throws UnsupportedOperationException for any other sum, such as x + sin x
+     */
+    @Override
+    public RealSet getRange() {
+        final String variable = this.varName == null ? "x" : this.varName;
+        PolynomialFunction polynomial = PolynomialFunction.constant(0, this.funcName, variable);
+        final List<CompositeFunction> others = new LinkedList<>();
+        for (final CompositeFunction term : this.functions) {
+            final Optional<PolynomialFunction> asPolynomial = term.asPolynomial();
+            if (asPolynomial.isPresent()) {
+                polynomial = polynomial.add(asPolynomial.get());
+            } else {
+                others.add(term);
+            }
+        }
+        if (others.isEmpty()) {
+            return polynomial.getRange();
+        }
+        if (others.size() == 1 && polynomial.getDegree() <= 0) {
+            final double shift = polynomial.evaluate(0.0);
+            return RealSet.of(others.get(0).getRange().getIntervals().stream()
+                    .map(range -> Range.add(range, shift))
+                    .toList());
+        }
+        throw new UnsupportedOperationException("getRange of a sum is only implemented for polynomials,"
+                + " or a constant plus one other term; got " + this.printFunc());
+    }
+
+    @Override
+    public double evaluate(Double... values) {
+        return functions.stream()
+                .mapToDouble(func -> func.evaluate(values))
+                .sum();
+    }
+
+    @Override
+    public UnivariateFunction simplify() {
+        return ComplexFunction.builder()
+                .funcName(this.funcName)
+                .varName(this.varName)
+                .functions(this.functions.stream()
+                        .map(CompositeFunction::simplify)
+                        .map(CompositeFunction.class::cast)
+                        .collect(Collectors.toList()))
+                .build();
+    }
+
+    @Override
+    public ComplexFunction derivative() {
+        return ComplexFunction.builder()
+                .funcName(this.funcName)
+                .varName(this.varName)
+                .functions(this.functions.stream()
+                        .map(CompositeFunction::derivative)
+                        .flatMap(sum -> sum.getFunctions().stream())
+                        .collect(Collectors.toList()))
+                .build();
+    }
+
+    @Override
+    public ComplexFunction integral() {
+        return ComplexFunction.builder()
+                .funcName(this.funcName)
+                .varName(this.varName)
+                .functions(this.functions.stream()
+                        .map(CompositeFunction::integral).collect(Collectors.toList()))
+                .build();
+    }
+
+    @Override
+    public double integral(double lowerBound, double upperBound) {
+        return functions.stream()
+                .mapToDouble(func -> func.integral(lowerBound, upperBound))
+                .sum();
+    }
+
+    @Override
+    public double limit(double value) {
+        return functions.stream()
+                .mapToDouble(func -> func.limit(value))
+                .sum();
+    }
+
+    @Override
+    public String printBody() {
+        return functions.stream()
+                .map(CompositeFunction::printBody)
+                .collect(Collectors.joining(" + "));
+    }
+
+    @Override
+    public UnivariateFunction deepCopy(final String newFuncName) {
+        return ComplexFunction.builder()
+                .funcName(newFuncName)
+                .varName(this.varName)
+                .functions(this.functions.stream()
+                        .map(func -> func.deepCopy(func.getFuncName()))
+                        .map(CompositeFunction.class::cast)
+                        .collect(Collectors.toList()))
+                .build();
+    }
+
+    public String toString() {
+        return this.printFunc();
+    }
+
+    @Override
+    public boolean equals(final Object other) {
+        if (other.hashCode() == this.hashCode()) {
+            return true;
+        }
+        if (other instanceof ComplexFunction) {
+            final ComplexFunction otherComplexFunction = (ComplexFunction) other;
+            return this.functions.equals(otherComplexFunction.functions);
+        }
+        return false;
+    }
+
+    /**
+     * The largest value of the sum over its whole domain: the top of {@link #getRange()}, so
+     * 1 + sin x gives 2, and x² + 1 gives +∞. When the sum only gets close to its top value
+     * without reaching it, this is that value anyway (the supremum).
+     * @throws UnsupportedOperationException when {@link #getRange()} is not exact for this sum
+     */
+    @Override
+    public double getMaxValue() {
+        return this.getRange().supremum();
+    }
+
+    /**
+     * The highest value of the sum over a range, found numerically by
+     * {@link NumericExtremes#max(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled.
+     * @throws ArithmeticException if the range and the domain share no value
+     * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
+     */
+    @Override
+    public double getMaxValue(final Range range) {
+        return NumericExtremes.max(this, range);
+    }
+
+    /**
+     * The smallest value of the sum over its whole domain: the bottom of {@link #getRange()}, so
+     * 1 + sin x gives 0, and x² + 1 gives 1. When the sum only gets close to its bottom value
+     * without reaching it, this is that value anyway (the infimum).
+     * @throws UnsupportedOperationException when {@link #getRange()} is not exact for this sum
+     */
+    @Override
+    public double getMinValue() {
+        return this.getRange().infimum();
+    }
+
+    /**
+     * The lowest value of the sum over a range, found numerically by
+     * {@link NumericExtremes#min(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled.
+     * @throws ArithmeticException if the range and the domain share no value
+     * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
+     */
+    @Override
+    public double getMinValue(final Range range) {
+        return NumericExtremes.min(this, range);
+    }
+}

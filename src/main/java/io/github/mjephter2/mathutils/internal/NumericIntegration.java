@@ -1,6 +1,6 @@
 package io.github.mjephter2.mathutils.internal;
 
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 import lombok.experimental.UtilityClass;
 
 import java.util.Objects;
@@ -43,14 +43,14 @@ public class NumericIntegration {
     public static final int MIN_DEPTH = 4;
 
     /**
-     * Integrates a {@link Function} over [lowerBound, upperBound] with the default tolerance.
+     * Integrates a {@link UnivariateFunction} over [lowerBound, upperBound] with the default tolerance.
      *
      * @param function   the function to integrate
      * @param lowerBound lower bound of integration
      * @param upperBound upper bound of integration
      * @return the approximate value of the definite integral
      */
-    public static double integrate(final Function function, final double lowerBound, final double upperBound) {
+    public static double integrate(final UnivariateFunction function, final double lowerBound, final double upperBound) {
         Objects.requireNonNull(function, "function must not be null");
         return integrate(x -> function.evaluate(x), lowerBound, upperBound);
     }

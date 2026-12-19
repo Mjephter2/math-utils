@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.core;
 
+import io.github.mjephter2.mathutils.sets.FiniteSet;
 import io.github.mjephter2.mathutils.sets.MathSet;
 
 import java.util.ArrayList;
@@ -17,7 +18,7 @@ import java.util.stream.Collectors;
  * the same values are therefore equal however they were built.
  *
  * <p>It shares the set operations of {@link MathSet} with
- * {@link io.github.mjephter2.mathutils.sets.FiniteSet}.
+ * {@link FiniteSet}.
  */
 public final class RealSet implements MathSet<Double, RealSet> {
 

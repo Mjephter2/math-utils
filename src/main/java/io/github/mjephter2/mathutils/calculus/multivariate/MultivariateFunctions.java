@@ -4,19 +4,20 @@ import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.combinations.CombinedFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.combinations.CombinedFunction.Operation;
 import io.github.mjephter2.mathutils.calculus.multivariate.combinations.ComposedFunction;
-import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.AbstractMultivariateFunction;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.Variable;
 
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.SortedMap;
 import java.util.TreeMap;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -59,8 +60,8 @@ public final class MultivariateFunctions {
      */
     public static MultivariateFunction variable(final Variable variable) {
         Objects.requireNonNull(variable, "variable");
-        return new PolynomialFunction(variable.getName(), List.of(variable), false,
-                List.of(new PolynomialTerm(Map.of(variable, 1.0), 1.0)));
+        return new MultivariatePolynomial(variable.getName(), List.of(variable), false,
+                List.of(new MultivariatePolynomialTerm(Map.of(variable, 1.0), 1.0)));
     }
 
     /**
@@ -198,10 +199,10 @@ public final class MultivariateFunctions {
         if (function instanceof ComposedFunction composed) {
             return composed.formula();
         }
-        if (function instanceof Function univariate) {
+        if (function instanceof UnivariateFunction univariate) {
             return univariate.printBody();
         }
-        if (function instanceof PolynomialFunction polynomial) {
+        if (function instanceof MultivariatePolynomial polynomial) {
             final String text = polynomial.toString();
             return text.substring(text.indexOf(" = ") + 3);
         }
@@ -225,9 +226,9 @@ public final class MultivariateFunctions {
             return Collections.emptySortedMap();
         }
         final Map<Variable, RealSet> domain;
-        if (function instanceof Function univariate) {
+        if (function instanceof UnivariateFunction univariate) {
             domain = Map.of(new Variable(univariate.getVarName()), univariate.getDomain());
-        } else if (function instanceof io.github.mjephter2.mathutils.calculus.multivariate.models.functions.Function multivariate) {
+        } else if (function instanceof AbstractMultivariateFunction multivariate) {
             domain = multivariate.getDomain();
         } else if (function instanceof CombinedFunction combined) {
             domain = combined.getDomain();
@@ -258,7 +259,7 @@ public final class MultivariateFunctions {
         if (isConstant(function)) {
             return function.evaluate(Map.of()) == 0.0;
         }
-        return function instanceof PolynomialFunction polynomial
+        return function instanceof MultivariatePolynomial polynomial
                 && polynomial.getTerms().stream().allMatch(term -> term.getCoefficient() == 0.0);
     }
 

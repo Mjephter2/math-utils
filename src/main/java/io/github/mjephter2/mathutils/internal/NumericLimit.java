@@ -1,6 +1,6 @@
 package io.github.mjephter2.mathutils.internal;
 
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 import lombok.experimental.UtilityClass;
 
 import java.util.Objects;
@@ -61,14 +61,14 @@ public class NumericLimit {
     private static final double DIVERGENCE_MAGNITUDE = 10;
 
     /**
-     * Two-sided limit of a {@link Function} as x approaches {@code point}.
+     * Two-sided limit of a {@link UnivariateFunction} as x approaches {@code point}.
      *
      * @param function the function
      * @param point    the finite point approached
      * @return the limit, possibly {@code ±Infinity}
      * @throws ArithmeticException if the limit does not exist or cannot be determined
      */
-    public static double limit(final Function function, final double point) {
+    public static double limit(final UnivariateFunction function, final double point) {
         Objects.requireNonNull(function, "function must not be null");
         return limit(x -> function.evaluate(x), point);
     }

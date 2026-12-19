@@ -1,0 +1,199 @@
+package io.github.mjephter2.mathutils.calculus.univariate.functions.specials;
+
+import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.CompositeFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.RationalFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
+import io.github.mjephter2.mathutils.internal.NumericExtremes;
+import lombok.Builder;
+import lombok.Getter;
+
+import java.util.LinkedList;
+import java.util.List;
+
+/**
+ * Class implementing an Absolute Value function
+ */
+@Getter
+@Builder
+public final class AbsoluteValueFunction implements UnivariateFunction {
+
+    private final String varName;
+    private final String funcName;
+    private final UnivariateFunction innerFunction;
+    private final boolean isIndefiniteIntegral;
+
+    public static UnivariateFunction defaultFunction() {
+        return AbsoluteValueFunction.builder()
+                .funcName("DefaultAbsoluteValueFunction")
+                .varName("x")
+                .innerFunction(PolynomialFunction.defaultFunc())
+                .build();
+    }
+
+    @Override
+    public String getFuncName() {
+        return this.funcName;
+    }
+
+    @Override
+    public FunctionType getFuncType() {
+        return FunctionType.ABSOLUTE_VALUE;
+    }
+
+    @Override
+    public RealSet getDomain() {
+        return this.innerFunction.getDomain();
+    }
+
+    @Override
+    public RealSet getRange() {
+        return RealSet.of(this.innerFunction.getRange().getIntervals().stream().map(Range::abs).toList());
+    }
+
+    @Override
+    public double evaluate(Double... values) {
+        return Math.abs(this.innerFunction.evaluate(values));
+    }
+
+    @Override
+    /**
+     * |c| for a constant inner function c, as a ConstantFunction; otherwise the absolute value of
+     * the simplified inner function.
+     */
+    public UnivariateFunction simplify() {
+        final UnivariateFunction inner = this.innerFunction.simplify();
+        if (inner instanceof ConstantFunction) {
+            return ConstantFunction.builder()
+                    .funcName(this.funcName)
+                    .value(Math.abs(inner.evaluate()))
+                    .build();
+        }
+        return AbsoluteValueFunction.builder()
+                .funcName(this.funcName)
+                .varName(this.varName)
+                .innerFunction(inner)
+                .build();
+    }
+
+    /**
+     * Derivative of |g(x)| by the chain rule: g'(x) · g(x) / |g(x)|.
+     * The factor g(x) / |g(x)| is the sign of g, so the derivative is g'(x) where g is positive
+     * and -g'(x) where g is negative. Where g(x) = 0 the derivative usually does not exist
+     * (|x| has a corner at 0), and the result evaluates to NaN there.
+     * The absolute value of a constant is a constant, so its derivative is the constant 0.
+     * The result is a {@link CompositeFunction} (a product of factors), except for a constant inner function.
+     */
+    @Override
+    public UnivariateFunction derivative() {
+        if (this.innerFunction instanceof ConstantFunction) {
+            return PolynomialFunction.constant(0, this.funcName + "'", this.varName);
+        }
+        final UnivariateFunction innerDerivative = this.innerFunction.derivative();
+        final RationalFunction signOfInner = RationalFunction.builder()
+                .funcName("sign")
+                .varName(this.varName)
+                .numerator(this.innerFunction.deepCopy(this.innerFunction.getFuncName()))
+                .denominator(this.deepCopy(this.funcName))
+                .build();
+        return new CompositeFunction(this.funcName + "'", List.of(innerDerivative, signOfInner));
+    }
+
+    /**
+     * Antiderivative when the inner function is linear, g = ax + b (a PolynomialFunction of degree
+     * at most 1, or a ConstantFunction). With a ≠ 0, the constant of integration left out:
+     * ∫|g| = g·|g| / (2a), which is smooth through the corner where g = 0.
+     * With a = 0 the function is the constant |b|, and the antiderivative is |b|·x.
+     * Other inner functions (such as |x² - 4|) throw; their definite integrals still use the
+     * numeric fallback.
+     * @throws UnsupportedOperationException when the inner function is not linear
+     */
+    @Override
+    public UnivariateFunction integral() {
+        final double slope = PolynomialFunction.linearSlope(this.innerFunction).orElseThrow(() -> new UnsupportedOperationException(
+                "Indefinite integral of an absolute value is only implemented for a linear inner function (ax + b)"));
+        final String name = "∫" + this.funcName;
+        if (slope == 0) {
+            final List<PolynomialTerm> terms = new LinkedList<>();
+            terms.add(new PolynomialTerm(this.evaluate(0.0), this.varName, 1));
+            return new PolynomialFunction(terms, name, this.varName, true);
+        }
+        return new CompositeFunction(name, List.of(
+                PolynomialFunction.constant(1 / (2 * slope), name, this.varName),
+                this.innerFunction.deepCopy(this.innerFunction.getFuncName()),
+                this.deepCopy(this.funcName)));
+    }
+
+
+
+    @Override
+    public String printBody() {
+        return "| " + this.innerFunction.printBody() + " |";
+    }
+
+    @Override
+    public UnivariateFunction deepCopy(final String newFuncName) {
+        return AbsoluteValueFunction.builder()
+                .funcName(newFuncName)
+                .varName(this.varName)
+                .innerFunction(this.innerFunction.deepCopy(this.innerFunction.getFuncName()))
+                .build();
+    }
+
+    @Override
+    public boolean equals(final Object other) {
+        if (this.hashCode() == other.hashCode()) {
+            return true;
+        }
+        if (other instanceof AbsoluteValueFunction) {
+            return this.varName.equals(((AbsoluteValueFunction) other).varName) &&
+                    this.innerFunction.equals(((AbsoluteValueFunction) other).innerFunction);
+        }
+        return false;
+    }
+
+    /**
+     * The largest value over the whole domain: the top of {@link #getRange()}, so |x² - 4| gives +∞
+     * and |sin x| gives 1.
+     */
+    @Override
+    public double getMaxValue() {
+        return this.getRange().supremum();
+    }
+
+    /**
+     * The highest value of the absolute value over a range, found numerically by
+     * {@link NumericExtremes#max(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled.
+     * @throws ArithmeticException if the range and the domain share no value
+     * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
+     */
+    @Override
+    public double getMaxValue(final Range range) {
+        return NumericExtremes.max(this, range);
+    }
+
+    /**
+     * The smallest value over the whole domain: the bottom of {@link #getRange()}, so |x| and
+     * |x² - 4| give 0 and |x² + 1| gives 1.
+     */
+    @Override
+    public double getMinValue() {
+        return this.getRange().infimum();
+    }
+
+    /**
+     * The lowest value of the absolute value over a range, found numerically by
+     * {@link NumericExtremes#min(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled.
+     * @throws ArithmeticException if the range and the domain share no value
+     * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
+     */
+    @Override
+    public double getMinValue(final Range range) {
+        return NumericExtremes.min(this, range);
+    }
+}

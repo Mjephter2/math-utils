@@ -1,10 +1,10 @@
 package io.github.mjephter2.mathutils.parser;
 
-import io.github.mjephter2.mathutils.calculus.univariate.models.equations.GeneralEquation;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
-import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.GeneralInequality;
-import io.github.mjephter2.mathutils.calculus.univariate.models.inequalities.InequalityType;
+import io.github.mjephter2.mathutils.calculus.univariate.equations.GeneralEquation;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.inequalities.GeneralInequality;
+import io.github.mjephter2.mathutils.calculus.univariate.inequalities.InequalityType;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Nested;

@@ -1,0 +1,228 @@
+package io.github.mjephter2.mathutils.calculus.univariate.functions;
+
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+import java.util.LinkedList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Tests for {@link PolynomialFunction#realRoots(PolynomialFunction)}.
+ */
+public class PolynomialRealRootsTests {
+
+    private static final double DELTA = 1e-9;
+
+    /** Polynomial in x from coefficients listed from the highest power down to the constant. */
+    private static PolynomialFunction polynomial(final double... coefficientsHighToLow) {
+        final LinkedList<PolynomialTerm> terms = new LinkedList<>();
+        final int degree = coefficientsHighToLow.length - 1;
+        for (int i = 0; i < coefficientsHighToLow.length; i++) {
+            if (coefficientsHighToLow[i] != 0) {
+                terms.add(new PolynomialTerm(coefficientsHighToLow[i], "x", degree - i));
+            }
+        }
+        return new PolynomialFunction(terms, "p", "x");
+    }
+
+    private static void assertRoots(final List<Double> expected, final PolynomialFunction polynomial) {
+        final List<Double> actual = PolynomialFunction.realRoots(polynomial);
+        assertEquals(expected.size(), actual.size(), "roots of " + polynomial + ": " + actual);
+        for (int i = 0; i < expected.size(); i++) {
+            assertEquals(expected.get(i), actual.get(i), DELTA, "roots of " + polynomial + ": " + actual);
+        }
+    }
+
+    @Nested
+    class LowDegree {
+
+        @Test
+        void nonzeroConstantHasNoRoots() {
+            assertRoots(List.of(), polynomial(5));
+            assertRoots(List.of(), polynomial(-0.5));
+        }
+
+        @Test
+        void zeroPolynomialThrows() {
+            assertThrows(ArithmeticException.class, () -> PolynomialFunction.realRoots(polynomial()));
+            assertThrows(ArithmeticException.class, () -> PolynomialFunction.realRoots(polynomial(0, 0)));
+        }
+
+        @Test
+        void linear() {
+            assertRoots(List.of(2.0), polynomial(1, -2));
+            assertRoots(List.of(-1.5), polynomial(2, 3));
+            assertRoots(List.of(0.0), polynomial(-4, 0));
+        }
+
+        @Test
+        void zeroRootIsNeverNegativeZero() {
+            // -4x = 0 would give -0.0 from -0 / -4
+            assertEquals(0, Double.compare(0.0, PolynomialFunction.realRoots(polynomial(-4, 0)).get(0)));
+        }
+
+        @Test
+        void quadraticWithTwoRoots() {
+            assertRoots(List.of(-2.0, 2.0), polynomial(1, 0, -4));
+            assertRoots(List.of(1.0, 3.0), polynomial(1, -4, 3));
+            assertRoots(List.of(-0.5, 1.0), polynomial(-2, 1, 1));
+        }
+
+        @Test
+        void quadraticWithZeroAsARoot() {
+            assertRoots(List.of(0.0, 3.0), polynomial(1, -3, 0));
+        }
+
+        @Test
+        void quadraticWithADoubleRoot() {
+            assertRoots(List.of(3.0), polynomial(1, -6, 9));
+        }
+
+        @Test
+        void quadraticWithNoRealRoots() {
+            assertRoots(List.of(), polynomial(1, 0, 1));
+            assertRoots(List.of(), polynomial(2, 1, 5));
+        }
+
+        @Test
+        void quadraticWithIrrationalRoots() {
+            assertRoots(List.of(-Math.sqrt(2), Math.sqrt(2)), polynomial(1, 0, -2));
+        }
+
+        @Test
+        void quadraticWithRootsOfVeryDifferentSizes() {
+            // x² - 1e8 x + 1: the naive formula loses the small root to cancellation
+            assertRoots(List.of(1e-8, 1e8), polynomial(1, -1e8, 1));
+        }
+    }
+
+    @Nested
+    class HigherDegree {
+
+        @Test
+        void cubicWithThreeRoots() {
+            // (x + 2)(x - 1)(x - 3) = x³ - 2x² - 5x + 6
+            assertRoots(List.of(-2.0, 1.0, 3.0), polynomial(1, -2, -5, 6));
+        }
+
+        @Test
+        void cubicWithOneRealRoot() {
+            // (x - 1)(x² + 1) = x³ - x² + x - 1
+            assertRoots(List.of(1.0), polynomial(1, -1, 1, -1));
+        }
+
+        @Test
+        void cubicWithADoubleRoot() {
+            // (x - 1)²(x + 2) = x³ - 3x + 2
+            assertRoots(List.of(-2.0, 1.0), polynomial(1, 0, -3, 2));
+        }
+
+        @Test
+        void cubeHasOneTripleRoot() {
+            assertRoots(List.of(0.0), polynomial(1, 0, 0, 0));
+            // (x - 2)³ = x³ - 6x² + 12x - 8
+            assertRoots(List.of(2.0), polynomial(1, -6, 12, -8));
+        }
+
+        @Test
+        void cubeRootOfTwoIsIrrational() {
+            assertRoots(List.of(Math.cbrt(2)), polynomial(1, 0, 0, -2));
+        }
+
+        @Test
+        void quarticWithFourRoots() {
+            // (x² - 1)(x² - 4) = x⁴ - 5x² + 4
+            assertRoots(List.of(-2.0, -1.0, 1.0, 2.0), polynomial(1, 0, -5, 0, 4));
+        }
+
+        @Test
+        void quarticWithNoRealRoots() {
+            assertRoots(List.of(), polynomial(1, 0, 0, 0, 1));
+            assertRoots(List.of(), polynomial(1, 0, 2, 0, 1));
+        }
+
+        @Test
+        void quarticWithTwoDoubleRoots() {
+            // (x² - 1)² = x⁴ - 2x² + 1
+            assertRoots(List.of(-1.0, 1.0), polynomial(1, 0, -2, 0, 1));
+        }
+
+        @Test
+        void quinticWithIrrationalRoots() {
+            // x(x² - 2)(x² - 3) = x⁵ - 5x³ + 6x
+            assertRoots(List.of(-Math.sqrt(3), -Math.sqrt(2), 0.0, Math.sqrt(2), Math.sqrt(3)),
+                    polynomial(1, 0, -5, 0, 6, 0));
+        }
+
+        @Test
+        void negativeLeadingCoefficient() {
+            // -(x + 2)(x - 1)(x - 3) = -x³ + 2x² + 5x - 6
+            assertRoots(List.of(-2.0, 1.0, 3.0), polynomial(-1, 2, 5, -6));
+        }
+
+        @Test
+        void largeRootsAreInsideTheBound() {
+            // (x - 100)(x + 50)(x - 0.5) = x³ - 50.5x² - 4975x + 2500
+            assertRoots(List.of(-50.0, 0.5, 100.0), polynomial(1, -50.5, -4975, 2500));
+        }
+
+        @Test
+        void hugeCoefficientsDoNotOverflow() {
+            // x³ + 10¹²⁰ has the one root -10⁴⁰
+            final List<Double> roots = PolynomialFunction.realRoots(polynomial(1, 0, 0, 1e120));
+            assertEquals(1, roots.size(), "roots: " + roots);
+            assertEquals(-1e40, roots.get(0), 1e40 * 1e-12);
+        }
+
+        @Test
+        void tinyCoefficients() {
+            // x³ - 10⁻¹²⁰ has the one root 10⁻⁴⁰
+            final List<Double> roots = PolynomialFunction.realRoots(polynomial(1, 0, 0, -1e-120));
+            assertEquals(1, roots.size(), "roots: " + roots);
+            assertEquals(1e-40, roots.get(0), 1e-40 * 1e-12);
+        }
+
+        @Test
+        void hugeRootsOfAQuartic() {
+            // (x² - 10¹⁴⁰)(x² + 1) = x⁴ + (1 - 10¹⁴⁰)x² - 10¹⁴⁰, roots ±10⁷⁰
+            final List<Double> roots = PolynomialFunction.realRoots(polynomial(1, 0, 1 - 1e140, 0, -1e140));
+            assertEquals(2, roots.size(), "roots: " + roots);
+            assertEquals(-1e70, roots.get(0), 1e70 * 1e-12);
+            assertEquals(1e70, roots.get(1), 1e70 * 1e-12);
+        }
+
+        @Test
+        void everyRootEvaluatesToZero() {
+            final PolynomialFunction p = polynomial(3, -7, 0, 11, -2, -5);
+            final List<Double> roots = PolynomialFunction.realRoots(p);
+            assertTrue(roots.size() >= 1);
+            for (final double root : roots) {
+                assertEquals(0, p.evaluate(root), 1e-9);
+            }
+        }
+    }
+
+    @Test
+    void termsWithTheSameExponentAreAdded() {
+        // x + x - 4 = 2x - 4
+        final LinkedList<PolynomialTerm> terms = new LinkedList<>();
+        terms.add(new PolynomialTerm(1, "x", 1));
+        terms.add(new PolynomialTerm(1, "x", 1));
+        terms.add(new PolynomialTerm(-4, "x", 0));
+        assertRoots(List.of(2.0), new PolynomialFunction(terms, "p", "x"));
+    }
+
+    @Test
+    void polynomialIsUnchanged() {
+        final PolynomialFunction p = polynomial(1, -2, -5, 6);
+        final String before = p.toString();
+        PolynomialFunction.realRoots(p);
+        assertEquals(before, p.toString());
+    }
+}

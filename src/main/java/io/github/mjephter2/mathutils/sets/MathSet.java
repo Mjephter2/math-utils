@@ -1,4 +1,5 @@
 package io.github.mjephter2.mathutils.sets;
+import io.github.mjephter2.mathutils.core.RealSet;
 
 /**
  * The operations every kind of set in the library shares, so finite sets and sets of real numbers
@@ -6,7 +7,7 @@ package io.github.mjephter2.mathutils.sets;
  *
  * <p>Sets are immutable: every operation returns a new set and leaves both operands unchanged.
  * Operations combine two sets of the same kind, such as two {@link FiniteSet}s or two
- * {@link io.github.mjephter2.mathutils.core.RealSet}s.
+ * {@link RealSet}s.
  *
  * @param <T> the type of the elements
  * @param <S> the kind of set, which operations take and return
