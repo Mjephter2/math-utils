@@ -528,6 +528,109 @@ class NumberStringsTests {
     }
 
     @Nested
+    class Primes {
+
+        /**
+         * 2^p − 1.
+         */
+        private String mersenne(final int p) {
+            return NumberStrings.subtract(NumberStrings.pow("2", p), "1");
+        }
+
+        @Test
+        void numbersBelowTwoAreNotPrime() {
+            assertFalse(NumberStrings.isPrime("0"));
+            assertFalse(NumberStrings.isPrime("1"));
+            assertFalse(NumberStrings.isPrime("-7"));
+            assertFalse(NumberStrings.isPrime("-0"));
+        }
+
+        @Test
+        void smallNumbers() {
+            for (final String prime : new String[]{"2", "3", "5", "997", "+0011", "999983", "1000003"}) {
+                assertTrue(NumberStrings.isPrime(prime), prime);
+            }
+            for (final String composite : new String[]{"4", "9", "1000", "994009", "1022117", "999999999"}) {
+                assertFalse(NumberStrings.isPrime(composite), composite);
+            }
+        }
+
+        @Test
+        void agreesWithTheLongVersionUpToAHundredThousand() {
+            for (long n = 0; n <= 100_000; n++) {
+                assertEquals(NumberTheory.isPrime(n), NumberStrings.isPrime(String.valueOf(n)), "n = " + n);
+            }
+        }
+
+        @Test
+        void agreesWithTheLongVersionOnLargeLongs() {
+            final Random random = new Random(11);
+            for (int i = 0; i < 2000; i++) {
+                final long n = Long.MAX_VALUE - random.nextInt(1_000_000);
+                assertEquals(NumberTheory.isPrime(n), NumberStrings.isPrime(String.valueOf(n)), "n = " + n);
+            }
+            assertTrue(NumberStrings.isPrime("9223372036854775783"));
+        }
+
+        @Test
+        void strongPseudoprimesToSmallBasesAreNotPrime() {
+            // Strong pseudoprimes to the bases 2, 3, 5 and 7, and to every prime base up to 23.
+            assertFalse(NumberStrings.isPrime("3215031751"));
+            assertFalse(NumberStrings.isPrime("3825123056546413051"));
+            // Carmichael numbers; 9624742921 = 1171 · 2341 · 3511 has no prime factor below 1000.
+            assertFalse(NumberStrings.isPrime("561"));
+            assertFalse(NumberStrings.isPrime("9624742921"));
+        }
+
+        @Test
+        void mersenneNumbersPastTheExactLimit() {
+            for (final int p : new int[]{89, 107, 127, 521, 607}) {
+                assertTrue(NumberStrings.isPrime(mersenne(p)), "2^" + p + " - 1");
+            }
+            // 2^67 − 1 = 193707721 · 761838257287, and 2^83 − 1 and 2^101 − 1 are composite too.
+            for (final int p : new int[]{67, 83, 101}) {
+                assertFalse(NumberStrings.isPrime(mersenne(p)), "2^" + p + " - 1");
+            }
+        }
+
+        @Test
+        void largePrimesAndTheirProducts() {
+            // 10^30 + 57 and 10^40 + 121 are the smallest primes above those powers of ten.
+            final String p = "1" + "0".repeat(28) + "57";
+            final String q = "1" + "0".repeat(37) + "121";
+            assertTrue(NumberStrings.isPrime(p));
+            assertTrue(NumberStrings.isPrime(q));
+            assertFalse(NumberStrings.isPrime(NumberStrings.multiply(p, q)));
+            assertFalse(NumberStrings.isPrime(NumberStrings.add(p, "2")));
+            // 10^30 + 211 is a prime that the last step of the Lucas test settles in a different way.
+            assertTrue(NumberStrings.isPrime("1" + "0".repeat(27) + "211"));
+        }
+
+        @Test
+        void squaresAreNotPrime() {
+            final String p = "1" + "0".repeat(28) + "57";
+            assertFalse(NumberStrings.isPrime(NumberStrings.multiply(p, p)));
+            assertFalse(NumberStrings.isPrime(NumberStrings.pow("1000000000000037", 2)));
+        }
+
+        @Test
+        void strongPseudoprimesToBaseTwoPastTheExactLimitAreNotPrime() {
+            // Products (6k + 1)(12k + 1)(18k + 1) of three primes that pass the Miller–Rabin test
+            // to base 2; the Lucas test rejects them.
+            for (final String n : new String[]{"3557725523452902604315321", "3559006278089817733841401",
+                "3560180573160531764146441"}) {
+                assertFalse(NumberStrings.isPrime(n), n);
+            }
+        }
+
+        @Test
+        void rejectsStringsThatAreNotWholeNumbers() {
+            assertThrows(NumberFormatException.class, () -> NumberStrings.isPrime("7.0"));
+            assertThrows(NullPointerException.class, () -> NumberStrings.isPrime(null));
+        }
+    }
+
+    @Nested
     class Normalize {
 
         @Test
@@ -787,6 +890,18 @@ class NumberStringsTests {
             for (final String k : numbers) {
                 assertEquals("0", NumberStrings.remainder(lcm, k), k);
             }
+        }
+
+        @Test
+        @Timeout(value = 10, unit = TimeUnit.SECONDS)
+        void testsMersennePrimesWithHundredsOfDigits() {
+            // 2^2203 − 1 (664 digits) and 2^2281 − 1 (687 digits) are prime.
+            final String m2203 = NumberStrings.subtract(NumberStrings.pow("2", 2203), "1");
+            final String m2281 = NumberStrings.subtract(NumberStrings.pow("2", 2281), "1");
+            assertTrue(NumberStrings.isPrime(m2203));
+            assertTrue(NumberStrings.isPrime(m2281));
+            assertFalse(NumberStrings.isPrime(NumberStrings.multiply(m2203, m2281)));
+            assertFalse(NumberStrings.isPrime(NumberStrings.add(m2281, "2")));
         }
 
         @Test
