@@ -35,7 +35,7 @@ public class PieceWiseMaxMinTests {
     }
 
     private static ConstantFunction constant(final double value) {
-        return new ConstantFunction("c", value, false);
+        return new ConstantFunction("c", value);
     }
 
     private static TrigonometricFunction sine() {

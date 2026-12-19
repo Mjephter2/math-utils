@@ -28,7 +28,7 @@ class PolynomialDivisionTests {
     void exactDivisionLeavesAZeroRemainder() {
         // (x² - 1) / (x - 1) = x + 1
         final PolynomialDivision division = polynomial(1, 0, -1).divideBy(polynomial(1, -1));
-        assertEquals(polynomial(1, 1).toString(false), division.quotient().toString(false));
+        assertEquals(polynomial(1, 1).toString(), division.quotient().toString());
         assertTrue(division.remainder().isZeroFunction());
     }
 
@@ -38,17 +38,17 @@ class PolynomialDivisionTests {
         final PolynomialFunction dividend = polynomial(2, 0, 3, 5);
         final PolynomialFunction divisor = polynomial(1, 0, 1);
         final PolynomialDivision division = dividend.divideBy(divisor);
-        assertEquals(polynomial(2, 0).toString(false), division.quotient().toString(false));
-        assertEquals(polynomial(1, 5).toString(false), division.remainder().toString(false));
-        assertEquals(dividend.toString(false),
-                division.quotient().multiplyBy(divisor).add(division.remainder()).toString(false));
+        assertEquals(polynomial(2, 0).toString(), division.quotient().toString());
+        assertEquals(polynomial(1, 5).toString(), division.remainder().toString());
+        assertEquals(dividend.toString(),
+                division.quotient().multiplyBy(divisor).add(division.remainder()).toString());
     }
 
     @Test
     void divisorOfHigherDegreeGivesAZeroQuotient() {
         final PolynomialDivision division = polynomial(1, 1).divideBy(polynomial(1, 0, 0));
         assertTrue(division.quotient().isZeroFunction());
-        assertEquals(polynomial(1, 1).toString(false), division.remainder().toString(false));
+        assertEquals(polynomial(1, 1).toString(), division.remainder().toString());
     }
 
     @Test

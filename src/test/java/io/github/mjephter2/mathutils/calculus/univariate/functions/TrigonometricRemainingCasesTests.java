@@ -153,7 +153,7 @@ public class TrigonometricRemainingCasesTests {
         @Test
         void constantInnerGivesItsOneValue() {
             // sin(π/6) for every x
-            final TrigonometricFunction f = trig(SINE, new ConstantFunction("c", Math.PI / 6, false));
+            final TrigonometricFunction f = trig(SINE, new ConstantFunction("c", Math.PI / 6));
             assertEquals(0.5, f.getMaxValue(Range.closed(0, 10)), DELTA);
             assertEquals(0.5, f.getMinValue(Range.closed(0, 10)), DELTA);
         }
@@ -162,24 +162,18 @@ public class TrigonometricRemainingCasesTests {
     @Nested
     class ArcTangent {
 
-        private ArcTangentFunction arctan(final boolean indefiniteIntegral) {
-            return new ArcTangentFunction("a", "x", x(), indefiniteIntegral);
-        }
-
-        @Test
-        void remembersWhetherItIsAnIndefiniteIntegral() {
-            assertTrue(arctan(true).isIndefiniteIntegral());
-            assertFalse(arctan(false).isIndefiniteIntegral());
+        private ArcTangentFunction arctan() {
+            return new ArcTangentFunction("a", "x", x());
         }
 
         @Test
         void toStringPrintsTheFunction() {
-            assertEquals(arctan(false).printFunc(), arctan(false).toString());
+            assertEquals(arctan().printFunc(), arctan().toString());
         }
 
         @Test
         void constructorRequiresAnInnerFunction() {
-            assertThrows(NullPointerException.class, () -> new ArcTangentFunction("a", "x", null, false));
+            assertThrows(NullPointerException.class, () -> new ArcTangentFunction("a", "x", null));
         }
 
         @Test

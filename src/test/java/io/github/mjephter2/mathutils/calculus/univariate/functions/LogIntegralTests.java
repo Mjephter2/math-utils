@@ -158,7 +158,6 @@ public class LogIntegralTests {
             // log₂(8) = 3, so ∫ = 3x
             final UnivariateFunction antiderivative = log(2, PolynomialFunction.constant(8, "c", "x")).integral();
             assertInstanceOf(PolynomialFunction.class, antiderivative);
-            assertTrue(((PolynomialFunction) antiderivative).isIndefiniteIntegral());
             assertValues(antiderivative, x -> 3 * x);
         }
 

@@ -197,9 +197,9 @@ public class RadicalRootTests {
 
         @Test
         void simplifyOfAConstantBodyTakesTheRoot() {
-            assertEquals(-3.0, root(3, new ConstantFunction("c", -27.0, false)).simplify().evaluate(0.0), 0.0);
-            assertEquals(3.0, root(2, new ConstantFunction("c", 9.0, false)).simplify().evaluate(0.0), 0.0);
-            assertEquals(2.0, root(4, new ConstantFunction("c", 16.0, false)).simplify().evaluate(0.0), 0.0);
+            assertEquals(-3.0, root(3, new ConstantFunction("c", -27.0)).simplify().evaluate(0.0), 0.0);
+            assertEquals(3.0, root(2, new ConstantFunction("c", 9.0)).simplify().evaluate(0.0), 0.0);
+            assertEquals(2.0, root(4, new ConstantFunction("c", 16.0)).simplify().evaluate(0.0), 0.0);
         }
 
         @Test
@@ -306,7 +306,7 @@ public class RadicalRootTests {
 
         @Test
         void constantBodyHasZeroDerivative() {
-            final UnivariateFunction derivative = root(3, new ConstantFunction("c", 8.0, false)).derivative();
+            final UnivariateFunction derivative = root(3, new ConstantFunction("c", 8.0)).derivative();
             assertInstanceOf(PolynomialFunction.class, derivative);
             assertEquals(0.0, derivative.evaluate(5.0), 0.0);
         }

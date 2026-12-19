@@ -143,7 +143,7 @@ public class FunctionImmutabilityTests {
         @Test
         void changingTheListsGivenToTheBuilderLeavesTheProductAlone() {
             final List<PolynomialFunction> polynomials = new ArrayList<>(List.of(x()));
-            final List<ConstantFunction> constants = new ArrayList<>(List.of(new ConstantFunction("c", 3, false)));
+            final List<ConstantFunction> constants = new ArrayList<>(List.of(new ConstantFunction("c", 3)));
             final List<UnivariateFunction> others = new ArrayList<>(List.of(AbsoluteValueFunction.builder().funcName("a").varName("x").innerFunction(x()).build()));
             final CompositeFunction product = CompositeFunction.builder()
                     .funcName("f").varName("x")
@@ -167,7 +167,7 @@ public class FunctionImmutabilityTests {
         void everyFactorListCannotBeChanged() {
             final CompositeFunction product = new CompositeFunction("f", List.of(
                     x(),
-                    new ConstantFunction("c", 2, false),
+                    new ConstantFunction("c", 2),
                     new SquareRootFunction("r", "x", xPlusOne()),
                     ExponentialFunction.builder().funcName("e").varName("x").base(Math.E).exponent(x()).build(),
                     AbsoluteValueFunction.builder().funcName("a").varName("x").innerFunction(x()).build()));
@@ -215,7 +215,7 @@ public class FunctionImmutabilityTests {
         void changingTheGivenMapLeavesThePiecewiseFunctionAlone() {
             final Map<UnivariateFunction, Range> pieces = new LinkedHashMap<>();
             pieces.put(x(), Range.lessThan(0));
-            pieces.put(new ConstantFunction("c", 5, false), Range.atLeast(0));
+            pieces.put(new ConstantFunction("c", 5), Range.atLeast(0));
             final PieceWiseFunction piecewise = new PieceWiseFunction("f", "x", pieces);
 
             pieces.clear();
@@ -229,11 +229,11 @@ public class FunctionImmutabilityTests {
         void theListOfPiecesCannotBeChanged() {
             final Map<UnivariateFunction, Range> pieces = new LinkedHashMap<>();
             pieces.put(x(), Range.lessThan(0));
-            pieces.put(new ConstantFunction("c", 5, false), Range.atLeast(0));
+            pieces.put(new ConstantFunction("c", 5), Range.atLeast(0));
             final List<PieceWiseFunction.Piece> held = new PieceWiseFunction("f", "x", pieces).getPieces();
 
             assertThrows(UnsupportedOperationException.class,
-                    () -> held.add(new PieceWiseFunction.Piece(new ConstantFunction("c", 1, false), Range.all())));
+                    () -> held.add(new PieceWiseFunction.Piece(new ConstantFunction("c", 1), Range.all())));
             assertThrows(UnsupportedOperationException.class, held::clear);
         }
 
@@ -254,7 +254,7 @@ public class FunctionImmutabilityTests {
         void piecesKeepTheirOrder() {
             final Map<UnivariateFunction, Range> pieces = new LinkedHashMap<>();
             final PolynomialFunction first = x();
-            final ConstantFunction second = new ConstantFunction("c", 5, false);
+            final ConstantFunction second = new ConstantFunction("c", 5);
             pieces.put(first, Range.lessThan(0));
             pieces.put(second, Range.atLeast(0));
 

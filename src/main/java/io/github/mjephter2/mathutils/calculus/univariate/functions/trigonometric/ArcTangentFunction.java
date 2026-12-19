@@ -32,21 +32,17 @@ public class ArcTangentFunction implements UnivariateFunction {
     private final String funcName;
     private final String varName;
     private final UnivariateFunction innerFunction;
-    private final boolean isIndefiniteIntegral;
 
     /**
      * @param funcName the function's name
      * @param varName the variable's name
      * @param innerFunction g in arctan(g(x))
-     * @param isIndefiniteIntegral whether the function is the result of an indefinite integral
      */
     @Builder
-    public ArcTangentFunction(final String funcName, final String varName, final @NonNull UnivariateFunction innerFunction,
-                              final boolean isIndefiniteIntegral) {
+    public ArcTangentFunction(final String funcName, final String varName, final @NonNull UnivariateFunction innerFunction) {
         this.funcName = funcName;
         this.varName = varName;
         this.innerFunction = innerFunction;
-        this.isIndefiniteIntegral = isIndefiniteIntegral;
     }
 
     /** arctan x, named "arctan", in the variable x. */
@@ -61,11 +57,6 @@ public class ArcTangentFunction implements UnivariateFunction {
     @Override
     public FunctionType getFuncType() {
         return FunctionType.INVERSE_TRIGONOMETRIC;
-    }
-
-    @Override
-    public boolean isIndefiniteIntegral() {
-        return this.isIndefiniteIntegral;
     }
 
     /** The inner function's domain, since arctan is defined for every real number. */
@@ -106,7 +97,7 @@ public class ArcTangentFunction implements UnivariateFunction {
         if (inner instanceof ConstantFunction) {
             return ConstantFunction.builder().funcName(this.funcName).value(Math.atan(inner.evaluate(0.0))).build();
         }
-        return new ArcTangentFunction(this.funcName, this.varName, inner, this.isIndefiniteIntegral);
+        return new ArcTangentFunction(this.funcName, this.varName, inner);
     }
 
     /**
@@ -159,7 +150,7 @@ public class ArcTangentFunction implements UnivariateFunction {
         if (slope == 0) {
             final List<PolynomialTerm> terms = new LinkedList<>();
             terms.add(new PolynomialTerm(this.evaluate(0.0), this.varName, 1));
-            return new PolynomialFunction(terms, name, this.varName, true);
+            return new PolynomialFunction(terms, name, this.varName);
         }
         final double intercept = this.innerFunction.evaluate(0.0);
         // 1 + u² = a²x² + 2abx + (1 + b²)
@@ -170,7 +161,6 @@ public class ArcTangentFunction implements UnivariateFunction {
         return ComplexFunction.builder()
                 .funcName(name)
                 .varName(this.varName)
-                .isIndefiniteIntegral(true)
                 .functions(List.of(
                         new CompositeFunction(name, List.of(
                                 PolynomialFunction.constant(1 / slope, name, this.varName),
@@ -201,7 +191,7 @@ public class ArcTangentFunction implements UnivariateFunction {
 
     @Override
     public UnivariateFunction withName(final String newFuncName) {
-        return new ArcTangentFunction(newFuncName, this.varName, this.innerFunction, this.isIndefiniteIntegral);
+        return new ArcTangentFunction(newFuncName, this.varName, this.innerFunction);
     }
 
     /** Equal when the inner functions are equal; names are ignored. */

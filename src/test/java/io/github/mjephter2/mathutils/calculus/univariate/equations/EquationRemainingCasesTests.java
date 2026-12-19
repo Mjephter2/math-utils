@@ -109,7 +109,7 @@ public class EquationRemainingCasesTests {
         void logOfAProductThatIsNotAPolynomialThrows() {
             final LogEquation equation = LogEquation.builder()
                     .leftSide(new NaturalLogFunction("l", "x", notAPolynomial()))
-                    .rightSide(new ConstantFunction("c", 1, false)).build();
+                    .rightSide(new ConstantFunction("c", 1)).build();
             assertThrows(UnsupportedOperationException.class, equation::solve);
         }
 
@@ -117,7 +117,7 @@ public class EquationRemainingCasesTests {
         void squareRootOfAProductThatIsNotAPolynomialThrows() {
             final SquareRootEquation equation = SquareRootEquation.builder()
                     .leftSide(new SquareRootFunction("r", "x", notAPolynomial()))
-                    .rightSide(new ConstantFunction("c", 1, false)).build();
+                    .rightSide(new ConstantFunction("c", 1)).build();
             assertThrows(UnsupportedOperationException.class, equation::solve);
         }
     }

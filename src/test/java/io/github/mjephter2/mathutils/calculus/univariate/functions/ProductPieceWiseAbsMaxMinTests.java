@@ -39,7 +39,7 @@ public class ProductPieceWiseAbsMaxMinTests {
     }
 
     private static ConstantFunction constant(final double value) {
-        return new ConstantFunction("c", value, false);
+        return new ConstantFunction("c", value);
     }
 
     private static CompositeFunction product(final UnivariateFunction... factors) {

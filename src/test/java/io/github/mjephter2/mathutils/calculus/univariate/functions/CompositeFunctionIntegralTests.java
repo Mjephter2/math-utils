@@ -48,7 +48,7 @@ public class CompositeFunctionIntegralTests {
     }
 
     private static ConstantFunction constant(final double value) {
-        return new ConstantFunction("c", value, false);
+        return new ConstantFunction("c", value);
     }
 
     private static TrigonometricFunction trig(final TrigonometricFunctionType type, final PolynomialFunction inner) {
@@ -112,7 +112,6 @@ public class CompositeFunctionIntegralTests {
             final CompositeFunction antiderivative = product(polynomial(1, 0), polynomial(1, 0)).integral();
             assertEquals("∫f", antiderivative.getFuncName());
             assertEquals(1, antiderivative.getPolynomialFactors().size());
-            assertTrue(antiderivative.getPolynomialFactors().get(0).isIndefiniteIntegral());
         }
     }
 

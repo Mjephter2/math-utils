@@ -52,7 +52,7 @@ public class NumericExtremesTests {
 
         @Test
         void maxAndMinOfAConstant() {
-            final UnivariateFunction constant = new ConstantFunction("c", -7, false);
+            final UnivariateFunction constant = new ConstantFunction("c", -7);
             assertEquals(-7.0, NumericExtremes.max(constant, Range.closed(0, 3)));
             assertEquals(-7.0, NumericExtremes.min(constant, Range.closed(0, 3)));
         }
@@ -60,7 +60,7 @@ public class NumericExtremesTests {
         @Test
         void tinyPositiveValuesAreNotLost() {
             // 1e-320 is below Double.MIN_NORMAL but above zero
-            final UnivariateFunction tiny = new ConstantFunction("c", 1e-320, false);
+            final UnivariateFunction tiny = new ConstantFunction("c", 1e-320);
             assertEquals(1e-320, NumericExtremes.max(tiny, Range.closed(0, 1)));
         }
     }
@@ -154,7 +154,7 @@ public class NumericExtremesTests {
 
         @Test
         void functionWithoutAnyValueThrows() {
-            final UnivariateFunction undefined = new ConstantFunction("c", Double.NaN, false);
+            final UnivariateFunction undefined = new ConstantFunction("c", Double.NaN);
             assertThrows(ArithmeticException.class, () -> NumericExtremes.max(undefined, Range.closed(0, 1)));
             assertThrows(ArithmeticException.class, () -> NumericExtremes.min(undefined, Range.closed(0, 1)));
         }

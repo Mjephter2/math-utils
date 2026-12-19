@@ -76,7 +76,6 @@ public class PolynomialFunction implements UnivariateFunction {
     /**
      * boolean representing whether the polynomial is an indefinite integral or not.
      */
-    private final boolean isIndefiniteIntegral;
 
     /**
      * Creates a polynomial function from a list of terms. Terms with the same exponent are
@@ -85,20 +84,7 @@ public class PolynomialFunction implements UnivariateFunction {
      * @param funcName -> name of the polynomial function
      * @param varName -> name of the independent variable
      */
-    public PolynomialFunction(final List<PolynomialTerm> pTerms, final String funcName, final String varName) {
-        // the four-argument constructor checks for nulls
-        this(pTerms, funcName, varName, false);
-    }
-
-    /**
-     * Creates a polynomial function from a list of terms. Terms with the same exponent are
-     * added together and zero terms are dropped; the list passed in is not kept or changed.
-     * @param pTerms -> list of terms
-     * @param funcName -> name of the polynomial function
-     * @param varName -> name of the independent variable
-     * @param isIndefiniteIntegral -> boolean representing whether the polynomial is an indefinite integral or not
-     */
-    public PolynomialFunction(final @NonNull List<PolynomialTerm> pTerms, final @NonNull String funcName, final @NonNull String varName, final boolean isIndefiniteIntegral) {
+    public PolynomialFunction(final @NonNull List<PolynomialTerm> pTerms, final @NonNull String funcName, final @NonNull String varName) {
         validate(pTerms, varName);
 
         this.terms = normalized(pTerms, varName);
@@ -106,7 +92,6 @@ public class PolynomialFunction implements UnivariateFunction {
         this.type = typeFromDegree(this.degree);
         this.funcName = funcName;
         this.varName = varName;
-        this.isIndefiniteIntegral = isIndefiniteIntegral;
         this.maxValue = this.extremeValue(true, Range.all());
         this.minValue = this.extremeValue(false, Range.all());
     }
@@ -397,7 +382,7 @@ public class PolynomialFunction implements UnivariateFunction {
                 parsedTerms.add(PolynomialTerm.from(sign + " " + cleaned, varName));
             }
         }
-        return new PolynomialFunction(parsedTerms, funcName, varName, false);
+        return new PolynomialFunction(parsedTerms, funcName, varName);
     }
 
     /**
@@ -408,7 +393,7 @@ public class PolynomialFunction implements UnivariateFunction {
     public PolynomialFunction addTerm(final PolynomialTerm t) {
         final List<PolynomialTerm> sum = new ArrayList<>(this.terms);
         sum.add(new PolynomialTerm(t.getCoefficient(), this.varName, t.getExponent()));
-        return new PolynomialFunction(sum, this.funcName, this.varName, this.isIndefiniteIntegral);
+        return new PolynomialFunction(sum, this.funcName, this.varName);
     }
 
     /**
@@ -422,7 +407,7 @@ public class PolynomialFunction implements UnivariateFunction {
         }
         final List<PolynomialTerm> sum = new ArrayList<>(this.terms);
         sum.addAll(other.terms);
-        return new PolynomialFunction(sum, this.funcName, this.varName, this.isIndefiniteIntegral);
+        return new PolynomialFunction(sum, this.funcName, this.varName);
     }
 
     /**
@@ -443,7 +428,7 @@ public class PolynomialFunction implements UnivariateFunction {
      */
     public PolynomialFunction negate() {
         return new PolynomialFunction(this.terms.stream().map(PolynomialTerm::negate).collect(Collectors.toList()),
-                this.funcName, this.varName, false);
+                this.funcName, this.varName);
     }
 
     /**
@@ -471,7 +456,7 @@ public class PolynomialFunction implements UnivariateFunction {
         return new PolynomialFunction(this.terms.stream()
                 .map(term -> new PolynomialTerm(term.getCoefficient() * other.getCoefficient(), this.varName,
                         term.getExponent() + other.getExponent()))
-                .collect(Collectors.toList()), this.funcName, this.varName, this.isIndefiniteIntegral);
+                .collect(Collectors.toList()), this.funcName, this.varName);
     }
 
     /**
@@ -487,7 +472,7 @@ public class PolynomialFunction implements UnivariateFunction {
                         term.getExponent() + t.getExponent()));
             }
         }
-        return new PolynomialFunction(products, this.funcName, this.varName, false);
+        return new PolynomialFunction(products, this.funcName, this.varName);
     }
 
     /**
@@ -496,8 +481,8 @@ public class PolynomialFunction implements UnivariateFunction {
      * @return the quotient and the remainder
      */
     public PolynomialDivision divideBy(final PolynomialFunction divider) {
-        PolynomialFunction quotient = new PolynomialFunction(new LinkedList<>(), this.funcName, this.varName, false);
-        PolynomialFunction remainder = new PolynomialFunction(this.terms, this.funcName, this.varName, false);
+        PolynomialFunction quotient = new PolynomialFunction(new LinkedList<>(), this.funcName, this.varName);
+        PolynomialFunction remainder = new PolynomialFunction(this.terms, this.funcName, this.varName);
         while (!remainder.terms.isEmpty() && remainder.degree >= divider.degree) {
             final PolynomialTerm term = PolynomialTerm.builder()
                     .coefficient(remainder.terms.get(0).getCoefficient() / divider.terms.get(0).getCoefficient())
@@ -528,7 +513,7 @@ public class PolynomialFunction implements UnivariateFunction {
                 .varName(term.getVarName())
                 .exponent(term.getExponent() - gcd.getTerms().get(0).getExponent())
                 .build()).collect(Collectors.toList());
-        final PolynomialFunction reducedFunc = new PolynomialFunction(reducedTerms, "reducedFunc", "x", false);
+        final PolynomialFunction reducedFunc = new PolynomialFunction(reducedTerms, "reducedFunc", "x");
 
         final HashMap<PolynomialFunction, Integer> result = new HashMap<>();
 
@@ -540,7 +525,7 @@ public class PolynomialFunction implements UnivariateFunction {
                     .varName(varName)
                     .exponent(1)
                     .build());
-        }}, funcName + "_terms_gcd", varName, false), gcd.degree);
+        }}, funcName + "_terms_gcd", varName), gcd.degree);
 
         for (int i = (int) -maxValue; i <= maxValue; i++) {
             if (result.values().stream().reduce((a, b) -> a + b).orElse(0) == this.degree) {
@@ -562,7 +547,7 @@ public class PolynomialFunction implements UnivariateFunction {
                                 .varName(varName)
                                 .exponent(0)
                                 .build());
-                    }}, funcName + "_factor_" + result.size(), varName, false);
+                    }}, funcName + "_factor_" + result.size(), varName);
                     funcCopy = funcCopy.divideBy(factor).quotient();
 
                     while (funcCopy.evaluate(candidateSolution) == 0) {
@@ -596,7 +581,7 @@ public class PolynomialFunction implements UnivariateFunction {
                     .varName(varName)
                     .exponent(lowestExponent)
                     .build());
-        }}, funcName + "_gcd", varName, false);
+        }}, funcName + "_gcd", varName);
     };
 
     /**
@@ -605,7 +590,7 @@ public class PolynomialFunction implements UnivariateFunction {
      * @return the resulting Polynomial (composition)
      */
     public PolynomialFunction composeWith(final PolynomialFunction other) {
-        PolynomialFunction result = new PolynomialFunction(new LinkedList<>(), this.funcName, this.varName, false);
+        PolynomialFunction result = new PolynomialFunction(new LinkedList<>(), this.funcName, this.varName);
         for (PolynomialTerm term : this.terms) {
             result = result.add(other.power(term.getExponent())
                     .multiplyByTerm(new PolynomialTerm(term.getCoefficient(), this.varName, 0)));
@@ -626,9 +611,9 @@ public class PolynomialFunction implements UnivariateFunction {
         if (p == 0) {
             return new PolynomialFunction(new LinkedList<>() { {
                 add(new PolynomialTerm(1.0, varName, 0));
-            } }, this.funcName, this.varName, false);
+            } }, this.funcName, this.varName);
         }
-        PolynomialFunction result = new PolynomialFunction(this.terms, this.funcName, this.varName, false);
+        PolynomialFunction result = new PolynomialFunction(this.terms, this.funcName, this.varName);
         for (int i = 1; i < p; i++) {
             result = result.multiplyBy(this);
         }
@@ -750,7 +735,7 @@ public class PolynomialFunction implements UnivariateFunction {
             for (PolynomialTerm term : terms) {
                 add(term.derivative());
             }
-        } }, this.funcName + "'", this.varName, false);
+        } }, this.funcName + "'", this.varName);
     }
 
     public static UnivariateFunction defaultFunc() {
@@ -770,8 +755,7 @@ public class PolynomialFunction implements UnivariateFunction {
                     }
                 }},
                 "∫" + this.funcName,
-                this.varName,
-                true);
+                this.varName);
     }
 
     /**
@@ -795,42 +779,11 @@ public class PolynomialFunction implements UnivariateFunction {
 
     @Override
     public PolynomialFunction withName(final String newFuncName) {
-        return new PolynomialFunction(this.terms, newFuncName, this.varName, false);
+        return new PolynomialFunction(this.terms, newFuncName, this.varName);
     }
 
     /**
-     * Constructs a String representation of the current Polynomial, depending on whether it is an indefinite integral or not.
-     * @param isIndefiniteIntegral : boolean representing whether the polynomial is an indefinite integral or not
-     * @return the String representation of the Polynomial
-     */
-    public String toString(final boolean isIndefiniteIntegral) {
-        if (isZeroFunction()) {
-            return this.funcName + "(" + this.varName + ") = 0.0";
-        }
-
-        String repPrefix;
-        if (isIndefiniteIntegral) {
-            repPrefix = this.funcName +  "(" + this.varName + ")d" + this.varName + " = ";
-        } else {
-            repPrefix = this.funcName + "(" + this.varName + ") = ";
-        }
-
-        if (this.terms.size() == 1) {
-            return repPrefix + this.terms.get(0).toString(true) + (isIndefiniteIntegral ? " + C" : "");
-        }
-
-        final StringBuilder rep = new StringBuilder();
-
-        for (PolynomialTerm term : this.terms) {
-            rep.append(term.toString(false)).append(" ");
-        }
-
-        return (repPrefix + trimTrailingLeadingPlus(rep.toString())).trim() + (isIndefiniteIntegral ? " + C" : "");
-    }
-
-    /**
-     * Constructs a String representation of the current Polynomial, assuming it is not an indefinite integral.
-     * @return the String representation of the Polynomial
+     * @return the polynomial written as name(variable) = body, such as {@code f(x) = x² + 1}
      */
     public String toString() {
         return this.printFunc();
@@ -856,8 +809,8 @@ public class PolynomialFunction implements UnivariateFunction {
     }
 
     /**
-     * Two polynomials are equal when they have the same variable name, the same
-     * indefinite-integral flag and the same coefficient for every exponent.
+     * Two polynomials are equal when they have the same variable name and the same coefficient
+     * for every exponent.
      * The function name is ignored, as are terms with a zero coefficient, the order of
      * the terms, and terms with the same exponent that were not combined (x + x equals 2x).
      */
@@ -871,7 +824,6 @@ public class PolynomialFunction implements UnivariateFunction {
         }
         final PolynomialFunction otherPolynomial = (PolynomialFunction) other;
         return this.varName.equals(otherPolynomial.varName)
-                && this.isIndefiniteIntegral == otherPolynomial.isIndefiniteIntegral
                 && this.coefficientsByExponent().equals(otherPolynomial.coefficientsByExponent());
     }
 
@@ -902,7 +854,7 @@ public class PolynomialFunction implements UnivariateFunction {
     /** Consistent with {@link #equals(Object)}: built from the same values it compares. */
     @Override
     public int hashCode() {
-        return Objects.hash(this.varName, this.isIndefiniteIntegral, this.coefficientsByExponent());
+        return Objects.hash(this.varName, this.coefficientsByExponent());
     }
 
     /**

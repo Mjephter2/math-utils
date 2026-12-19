@@ -26,22 +26,18 @@ public class ComplexFunction implements UnivariateFunction {
     private final String varName;
     /** The terms of the sum, in a list that cannot be changed. */
     private final List<CompositeFunction> functions;
-    private final boolean isIndefiniteIntegral;
 
     /**
      * @param funcName the function's name
      * @param varName the variable's name
      * @param functions the terms of the sum; they are copied into a list that cannot be changed,
      * so changing the given list later leaves this function alone (null means no terms)
-     * @param isIndefiniteIntegral whether the function is the result of an indefinite integral
      */
     @Builder
-    public ComplexFunction(final String funcName, final String varName, final List<CompositeFunction> functions,
-                           final boolean isIndefiniteIntegral) {
+    public ComplexFunction(final String funcName, final String varName, final List<CompositeFunction> functions) {
         this.funcName = funcName;
         this.varName = varName;
         this.functions = functions == null ? List.of() : List.copyOf(functions);
-        this.isIndefiniteIntegral = isIndefiniteIntegral;
     }
 
     @Override

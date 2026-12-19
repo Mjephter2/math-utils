@@ -111,7 +111,7 @@ final class UnivariateBuilder extends TreeFold<UnivariateFunction> {
         final List<CompositeFunction> terms = new ArrayList<>();
         addTerms(terms, left);
         addTerms(terms, right);
-        return new ComplexFunction(NAME, variable, terms, false);
+        return new ComplexFunction(NAME, variable, terms);
     }
 
     private void addTerms(final List<CompositeFunction> terms, final UnivariateFunction function) {

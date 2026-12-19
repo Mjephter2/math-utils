@@ -47,7 +47,7 @@ public class PieceWiseIntegralTests {
     }
 
     private static ConstantFunction constant(final double value) {
-        return new ConstantFunction("c", value, false);
+        return new ConstantFunction("c", value);
     }
 
     private static TrigonometricFunction trig(final TrigonometricFunctionType type) {
@@ -265,12 +265,11 @@ public class PieceWiseIntegralTests {
         private final PieceWiseFunction f = pieces(polynomial(-1, 0), Range.lessThan(0), polynomial(1, 0), Range.atLeast(0));
 
         @Test
-        void resultIsAPiecewiseIndefiniteIntegralNamedAfterTheFunction() {
+        void resultIsAPiecewiseFunctionNamedAfterTheFunction() {
             final UnivariateFunction antiderivative = f.integral();
             assertInstanceOf(PieceWiseFunction.class, antiderivative);
             assertEquals("∫f", antiderivative.getFuncName());
             assertEquals("x", antiderivative.getVarName());
-            assertTrue(antiderivative.isIndefiniteIntegral());
         }
 
         @Test
@@ -287,7 +286,6 @@ public class PieceWiseIntegralTests {
             g.integral();
             assertValues(g, new double[]{-1, 0}, x -> 2);
             assertValues(g, new double[]{1, 3}, x -> x);
-            assertTrue(!g.isIndefiniteIntegral());
         }
     }
 

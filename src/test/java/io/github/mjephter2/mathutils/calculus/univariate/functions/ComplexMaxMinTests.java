@@ -68,7 +68,7 @@ public class ComplexMaxMinTests {
         @Test
         void sumThatIsNegativeEverywhere() {
             // -x² + (-1) on [-1, 1] is highest at x = 0
-            assertEquals(-1.0, sum(polynomial(-1, 0, 0), new ConstantFunction("c", -1, false))
+            assertEquals(-1.0, sum(polynomial(-1, 0, 0), new ConstantFunction("c", -1))
                     .getMaxValue(Range.closed(-1, 1)), SAMPLING);
         }
 
@@ -81,7 +81,7 @@ public class ComplexMaxMinTests {
         @Test
         void domainWithAGapUsesEveryPiece() {
             // x²/x + 1 on [-3, 2] except 0: highest at 2, on the second piece of the domain
-            assertEquals(3.0, sum(xWithAHoleAtZero(), new ConstantFunction("c", 1, false))
+            assertEquals(3.0, sum(xWithAHoleAtZero(), new ConstantFunction("c", 1))
                     .getMaxValue(Range.closed(-3, 2)), SAMPLING);
         }
 
@@ -110,7 +110,7 @@ public class ComplexMaxMinTests {
         @Test
         void sumThatIsPositiveEverywhere() {
             // x² + 1 on [-1, 1] is lowest at x = 0
-            assertEquals(1.0, sum(polynomial(1, 0, 0), new ConstantFunction("c", 1, false))
+            assertEquals(1.0, sum(polynomial(1, 0, 0), new ConstantFunction("c", 1))
                     .getMinValue(Range.closed(-1, 1)), SAMPLING);
         }
 
@@ -123,7 +123,7 @@ public class ComplexMaxMinTests {
         @Test
         void domainWithAGapUsesEveryPiece() {
             // x²/x + 1 on [-1, 5] except 0: lowest at -1, on the first piece of the domain
-            assertEquals(0.0, sum(xWithAHoleAtZero(), new ConstantFunction("c", 1, false))
+            assertEquals(0.0, sum(xWithAHoleAtZero(), new ConstantFunction("c", 1))
                     .getMinValue(Range.closed(-1, 5)), SAMPLING);
         }
 

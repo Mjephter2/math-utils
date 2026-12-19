@@ -148,7 +148,6 @@ public class AbsoluteValueIntegralTests {
         void constantPolynomialInnerGivesALinearAntiderivative(final double value) {
             final UnivariateFunction antiderivative = abs(PolynomialFunction.constant(value, "c", "x")).integral();
             assertInstanceOf(PolynomialFunction.class, antiderivative);
-            assertTrue(((PolynomialFunction) antiderivative).isIndefiniteIntegral());
             assertValues(antiderivative, x -> Math.abs(value) * x);
         }
 

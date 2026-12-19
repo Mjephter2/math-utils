@@ -110,7 +110,7 @@ public class RationalRemainingCasesTests {
             // (√x + √(-x)) / (x - 1): the numerator is only defined at 0, away from the pole at 1
             final ComplexFunction numerator = new ComplexFunction("s", "x", List.of(
                     new CompositeFunction("a", List.of(new SquareRootFunction("r", "x", polynomial(1, 0)))),
-                    new CompositeFunction("b", List.of(new SquareRootFunction("r", "x", polynomial(-1, 0))))), false);
+                    new CompositeFunction("b", List.of(new SquareRootFunction("r", "x", polynomial(-1, 0))))));
 
             final List<Range> domain = ratio(numerator, polynomial(1, -1)).getDomain().getIntervals();
 

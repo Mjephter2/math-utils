@@ -57,7 +57,7 @@ class RootFindingTests {
                 .trigonometricFunctionType(TrigonometricFunctionType.COSINE).innerFunction(X).build();
         return new ComplexFunction("f", "x", List.of(
                 new CompositeFunction("a", List.of(cos)),
-                new CompositeFunction("b", List.of(polynomial(0, -1)))), false);
+                new CompositeFunction("b", List.of(polynomial(0, -1)))));
     }
 
     @Nested

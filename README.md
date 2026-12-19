@@ -312,6 +312,9 @@ MultivariateTaylorSeries.taylorPolynomial(f, xAndY, RealVector.of(0, 0), 2); // 
   its value at any x, so `constant.evaluate()` becomes `constant.evaluate(0)`.
 - `deepCopy(name)` is now `withName(name)`. Functions cannot be changed, so the renamed copy
   shares its parts. `PolynomialTerm.deepCopy()` is gone: a term can be used as it is.
+- Univariate functions no longer carry an indefinite-integral flag: `isIndefiniteIntegral()`, the
+  `boolean` constructor arguments and `PolynomialFunction.toString(boolean)` are gone. `integral()`
+  returns the antiderivative, printed without `+ C`.
 - `PolynomialFunction.divideBy` returns a `PolynomialDivision` with `quotient()` and
   `remainder()`, and `factor()` returns a `Map` that cannot be changed.
 

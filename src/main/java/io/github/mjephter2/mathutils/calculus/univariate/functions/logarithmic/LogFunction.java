@@ -28,7 +28,6 @@ public class LogFunction implements UnivariateFunction {
     private final String varName;
     private final UnivariateFunction body;
     private final double base;
-    private final boolean isIndefiniteIntegral;
 
     public static UnivariateFunction defaultFunction() {
         return LogFunction.builder()
@@ -158,7 +157,7 @@ public class LogFunction implements UnivariateFunction {
         if (slope == 0) {
             final List<PolynomialTerm> terms = new LinkedList<>();
             terms.add(new PolynomialTerm(this.evaluate(0.0), this.varName, 1));
-            return new PolynomialFunction(terms, name, this.varName, true);
+            return new PolynomialFunction(terms, name, this.varName);
         }
         final double scale = 1 / (slope * Math.log(this.base));
         final UnivariateFunction u = this.body;
