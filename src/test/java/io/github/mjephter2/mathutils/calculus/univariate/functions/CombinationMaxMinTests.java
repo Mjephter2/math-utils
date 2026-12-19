@@ -10,6 +10,8 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.Squa
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
+import io.github.mjephter2.mathutils.core.TestRanges;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -80,42 +82,42 @@ public class CombinationMaxMinTests {
 
         @Test
         void singleClosedRange() {
-            assertEquals(5.0, Range.supremum(List.of(Range.closed(2, 5))));
-            assertEquals(2.0, Range.infimum(List.of(Range.closed(2, 5))));
+            assertEquals(5.0, RealSet.of(List.of(Range.closed(2, 5))).supremum());
+            assertEquals(2.0, RealSet.of(List.of(Range.closed(2, 5))).infimum());
         }
 
         @Test
         void excludedBoundsStillCount() {
             // (2, 5): the bounds are not reached but are still the supremum and infimum
-            assertEquals(5.0, Range.supremum(List.of(Range.open(2, 5))));
-            assertEquals(2.0, Range.infimum(List.of(Range.open(2, 5))));
+            assertEquals(5.0, RealSet.of(List.of(Range.open(2, 5))).supremum());
+            assertEquals(2.0, RealSet.of(List.of(Range.open(2, 5))).infimum());
         }
 
         @Test
         void unionInAnyOrder() {
             // [2, 5] ∪ [-1, 0): order does not matter
             final List<Range> ranges = List.of(Range.closed(2, 5), Range.closedOpen(-1, 0));
-            assertEquals(5.0, Range.supremum(ranges));
-            assertEquals(-1.0, Range.infimum(ranges));
+            assertEquals(5.0, RealSet.of(ranges).supremum());
+            assertEquals(-1.0, RealSet.of(ranges).infimum());
         }
 
         @Test
         void unboundedRanges() {
             // (-∞, 0) ∪ (0, ∞)
-            assertEquals(INF, Range.supremum(Range.allExcept(0.0)));
-            assertEquals(-INF, Range.infimum(Range.allExcept(0.0)));
+            assertEquals(INF, RealSet.of(TestRanges.allExcept(0.0)).supremum());
+            assertEquals(-INF, RealSet.of(TestRanges.allExcept(0.0)).infimum());
         }
 
         @Test
         void singlePoint() {
-            assertEquals(3.0, Range.supremum(List.of(Range.closed(3, 3))));
-            assertEquals(3.0, Range.infimum(List.of(Range.closed(3, 3))));
+            assertEquals(3.0, RealSet.of(List.of(Range.closed(3, 3))).supremum());
+            assertEquals(3.0, RealSet.of(List.of(Range.closed(3, 3))).infimum());
         }
 
         @Test
         void noRangesThrow() {
-            assertThrows(ArithmeticException.class, () -> Range.supremum(List.of()));
-            assertThrows(ArithmeticException.class, () -> Range.infimum(List.of()));
+            assertThrows(ArithmeticException.class, () -> RealSet.empty().supremum());
+            assertThrows(ArithmeticException.class, () -> RealSet.empty().infimum());
         }
     }
 

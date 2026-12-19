@@ -234,7 +234,7 @@ public class PieceWiseFunction implements UnivariateFunction {
             final Range range = pieces.get(i).range();
             if (i > 0) {
                 final Range previous = pieces.get(i - 1).range();
-                final boolean boundsMeet = previous.getUpperBound().doubleValue() == range.getLowerBound().doubleValue();
+                final boolean boundsMeet = previous.getUpperBound() == range.getLowerBound();
                 if (!boundsMeet || !(previous.isIncludeUpperBound() || range.isIncludeLowerBound())) {
                     throw new ArithmeticException(String.format(
                             "The indefinite integral of %s is undefined: there is a gap between the pieces on %s and %s",

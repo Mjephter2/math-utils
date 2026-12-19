@@ -6,6 +6,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.Squa
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.TestRanges;
 import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -256,7 +257,7 @@ public class TrigonometricRangeTests {
         @Test
         void openPeriodMissesZero() {
             // (0, π): 0 is only reached at the excluded ends
-            assertRanges(Range.allExcept(0.0), rangeOf(TANGENT, Range.open(0, PI)));
+            assertRanges(TestRanges.allExcept(0.0), rangeOf(TANGENT, Range.open(0, PI)));
         }
 
         @Test

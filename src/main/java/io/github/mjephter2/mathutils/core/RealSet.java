@@ -283,7 +283,7 @@ public final class RealSet implements MathSet<Double, RealSet> {
     }
 
     private static String print(final Range interval) {
-        if (interval.getLowerBound().equals(interval.getUpperBound())) {
+        if (interval.getLowerBound() == interval.getUpperBound()) {
             return "{" + printBound(interval.getLowerBound()) + "}";
         }
         return (interval.isIncludeLowerBound() ? "[" : "(") + printBound(interval.getLowerBound()) + ", "

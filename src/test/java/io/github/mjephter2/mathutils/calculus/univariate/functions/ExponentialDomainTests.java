@@ -7,6 +7,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.TestRanges;
 import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -88,7 +89,7 @@ public class ExponentialDomainTests {
             final RationalFunction oneOverX = RationalFunction.builder().funcName("q").varName("x")
                     .numerator(ConstantFunction.builder().funcName("c").value(1).build())
                     .denominator(polynomial(1, 0)).build();
-            assertEquals(RealSet.of(Range.allExcept(0.0)), power(Math.E, oneOverX).getDomain());
+            assertEquals(RealSet.of(TestRanges.allExcept(0.0)), power(Math.E, oneOverX).getDomain());
         }
     }
 
