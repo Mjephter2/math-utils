@@ -6,20 +6,30 @@ import lombok.experimental.UtilityClass;
 import java.util.Arrays;
 
 /**
- * Arithmetic on whole numbers written as strings of decimal digits, of any length:
- * {@code NumberStrings.add("12", "7")} is {@code "19"}.
+ * Arithmetic on numbers written as strings of decimal digits, of any length:
+ * {@code NumberStrings.add("12", "7")} is {@code "19"} and {@code NumberStrings.add("0.1", "0.2")}
+ * is {@code "0.3"}, exactly.
  *
- * <p>An input is an optional sign ({@code +} or {@code -}) followed by one or more ASCII digits,
- * with nothing else: no spaces, decimal point, exponent or digit separators. Leading zeros are
- * allowed. Results are in canonical form: no leading zeros, no plus sign, and {@code "0"} for
- * zero (never {@code "-0"}).
+ * <p>A whole number string is an optional sign ({@code +} or {@code -}) followed by one or more
+ * ASCII digits. A decimal string may also have a decimal point with one or more digits on each
+ * side, such as {@code "-12.50"}. Nothing else is allowed: no spaces, exponent or digit
+ * separators. Leading zeros are allowed. Results are in canonical form: no leading zeros, no
+ * zeros at the end of the fraction, no point when the value is whole, no plus sign, and
+ * {@code "0"} for zero (never {@code "-0"}).
+ *
+ * <p>{@link #add}, {@link #subtract}, {@link #multiply}, {@link #pow}, {@link #abs},
+ * {@link #negate} and {@link #compare} take decimals and are exact.
+ * {@link #divide(String, String, int)} divides decimals to a chosen number of digits after the
+ * point. {@link #divide(String, String)}, {@link #remainder} and {@link #mod} take whole numbers
+ * only.
  *
  * <p>The arithmetic is done the way it is on paper, with carries, borrows and long division, but
  * nine digits at a time instead of one: a number is cut into pieces of nine digits from the right
  * ("1234567890123" becomes 1234 and 567890123), each held in an int, and every piece acts as one
  * digit in base 10⁹. Large products use Karatsuba multiplication, which needs three half-size
  * products instead of four, so multiplying two numbers of n digits takes about n^1.6 steps
- * instead of n².
+ * instead of n². A decimal is held as a whole number and the count of digits after its point:
+ * 12.50 is 1250 with two digits after the point.
  */
 @UtilityClass
 public class NumberStrings {
@@ -43,38 +53,40 @@ public class NumberStrings {
     private static final int[] ZERO = new int[0];
 
     /**
-     * The sum a + b.
-     * @param a -> a whole number string
-     * @param b -> a whole number string
+     * The sum a + b, exactly.
+     * @param a -> a decimal string
+     * @param b -> a decimal string
      * @return a + b
-     * @throws NumberFormatException when a or b is not a whole number string
+     * @throws NumberFormatException when a or b is not a decimal string
      */
     public static String add(@NonNull final String a, @NonNull final String b) {
-        return add(Whole.read(a), Whole.read(b)).toText();
+        return Decimal.add(Decimal.read(a), Decimal.read(b)).toText();
     }
 
     /**
-     * The difference a − b.
-     * @param a -> a whole number string
-     * @param b -> a whole number string
+     * The difference a − b, exactly.
+     * @param a -> a decimal string
+     * @param b -> a decimal string
      * @return a − b
-     * @throws NumberFormatException when a or b is not a whole number string
+     * @throws NumberFormatException when a or b is not a decimal string
      */
     public static String subtract(@NonNull final String a, @NonNull final String b) {
-        return add(Whole.read(a), Whole.read(b).negate()).toText();
+        return Decimal.add(Decimal.read(a), Decimal.read(b).negate()).toText();
     }
 
     /**
-     * The product a · b.
-     * @param a -> a whole number string
-     * @param b -> a whole number string
+     * The product a · b, exactly.
+     * @param a -> a decimal string
+     * @param b -> a decimal string
      * @return a · b
-     * @throws NumberFormatException when a or b is not a whole number string
+     * @throws NumberFormatException when a or b is not a decimal string
      */
     public static String multiply(@NonNull final String a, @NonNull final String b) {
-        final Whole x = Whole.read(a);
-        final Whole y = Whole.read(b);
-        return Whole.of(x.negative != y.negative, multiply(x.pieces, y.pieces)).toText();
+        final Decimal x = Decimal.read(a);
+        final Decimal y = Decimal.read(b);
+        final Whole product = Whole.of(x.value.negative != y.value.negative,
+                multiply(x.value.pieces, y.value.pieces));
+        return new Decimal(product, Math.addExact(x.scale, y.scale)).toText();
     }
 
     /**
@@ -90,6 +102,37 @@ public class NumberStrings {
         final Whole x = Whole.read(a);
         final Whole y = Whole.read(b);
         return Whole.of(x.negative != y.negative, divideAndRemainder(x.pieces, y.pieces)[0]).toText();
+    }
+
+    /**
+     * The quotient a / b, rounded to the given number of digits after the decimal point, with
+     * halves rounded away from zero: {@code divide("1", "3", 4)} is {@code "0.3333"},
+     * {@code divide("2", "3", 2)} is {@code "0.67"} and {@code divide("1", "8", 2)} is
+     * {@code "0.13"}. Zeros at the end are dropped, so {@code divide("1", "2", 5)} is {@code "0.5"}.
+     * @param a -> the dividend, a decimal string
+     * @param b -> the divisor, a decimal string other than zero
+     * @param decimalPlaces -> how many digits after the point to keep, at least 0
+     * @return a / b rounded to decimalPlaces digits after the point
+     * @throws NumberFormatException when a or b is not a decimal string
+     * @throws ArithmeticException when b is zero or decimalPlaces is negative
+     */
+    public static String divide(@NonNull final String a, @NonNull final String b, final int decimalPlaces) {
+        final Decimal x = Decimal.read(a);
+        final Decimal y = Decimal.read(b);
+        if (decimalPlaces < 0) {
+            throw new ArithmeticException("The number of decimal places must not be negative, but was "
+                    + decimalPlaces);
+        }
+        // a = A / 10^s and b = B / 10^t, so a / b · 10^p = A · 10^(t + p) / (B · 10^s).
+        final int[] numerator = timesPowerOfTen(x.value.pieces, Math.addExact(y.scale, decimalPlaces));
+        final int[] denominator = timesPowerOfTen(y.value.pieces, x.scale);
+        final int[][] division = divideAndRemainder(numerator, denominator);
+        int[] quotient = division[0];
+        // Round half away from zero: add one when twice the remainder is at least the divisor.
+        if (compareSizes(trim(addSizes(division[1], division[1])), denominator) >= 0) {
+            quotient = trim(addSizes(quotient, new int[]{1}));
+        }
+        return new Decimal(Whole.of(x.value.negative != y.value.negative, quotient), decimalPlaces).toText();
     }
 
     /**
@@ -124,18 +167,21 @@ public class NumberStrings {
     }
 
     /**
-     * base raised to the power exponent. Any base to the power 0 is 1, including 0.
-     * @param base -> a whole number string
+     * base raised to the power exponent, exactly: {@code pow("1.5", 2)} is {@code "2.25"}. Any
+     * base to the power 0 is 1, including 0.
+     * @param base -> a decimal string
      * @param exponent -> the power, at least 0
      * @return base^exponent
-     * @throws NumberFormatException when base is not a whole number string
+     * @throws NumberFormatException when base is not a decimal string
      * @throws ArithmeticException when exponent is negative
      */
     public static String pow(@NonNull final String base, final int exponent) {
-        final Whole x = Whole.read(base);
+        final Decimal d = Decimal.read(base);
+        final Whole x = d.value;
         if (exponent < 0) {
             throw new ArithmeticException("The exponent must not be negative, but was " + exponent);
         }
+        final int scale = Math.multiplyExact(d.scale, exponent);
         // Square and multiply: go through the bits of the exponent from the highest, squaring
         // the result at each bit and multiplying it by the base where the bit is 1.
         int[] result = {1};
@@ -145,41 +191,45 @@ public class NumberStrings {
                 result = multiply(result, x.pieces);
             }
         }
-        return Whole.of(x.negative && (exponent & 1) == 1, result).toText();
+        return new Decimal(Whole.of(x.negative && (exponent & 1) == 1, result), scale).toText();
     }
 
     /**
      * The absolute value |a|.
-     * @param a -> a whole number string
+     * @param a -> a decimal string
      * @return |a|
-     * @throws NumberFormatException when a is not a whole number string
+     * @throws NumberFormatException when a is not a decimal string
      */
     public static String abs(@NonNull final String a) {
-        return Whole.of(false, Whole.read(a).pieces).toText();
+        final Decimal d = Decimal.read(a);
+        return new Decimal(Whole.of(false, d.value.pieces), d.scale).toText();
     }
 
     /**
      * The negation −a.
-     * @param a -> a whole number string
+     * @param a -> a decimal string
      * @return −a
-     * @throws NumberFormatException when a is not a whole number string
+     * @throws NumberFormatException when a is not a decimal string
      */
     public static String negate(@NonNull final String a) {
-        return Whole.read(a).negate().toText();
+        return Decimal.read(a).negate().toText();
     }
 
     /**
-     * Compares two whole number strings by value, so {@code "007"} equals {@code "7"} and
-     * {@code "-0"} equals {@code "0"}.
-     * @param a -> a whole number string
-     * @param b -> a whole number string
+     * Compares two decimal strings by value, so {@code "007"} equals {@code "7"}, {@code "7.50"}
+     * equals {@code "7.5"} and {@code "-0"} equals {@code "0"}.
+     * @param a -> a decimal string
+     * @param b -> a decimal string
      * @return a negative number, zero or a positive number when a is less than, equal to or
      *     greater than b
-     * @throws NumberFormatException when a or b is not a whole number string
+     * @throws NumberFormatException when a or b is not a decimal string
      */
     public static int compare(@NonNull final String a, @NonNull final String b) {
-        final Whole x = Whole.read(a);
-        final Whole y = Whole.read(b);
+        final Decimal p = Decimal.read(a);
+        final Decimal q = Decimal.read(b);
+        final int scale = Math.max(p.scale, q.scale);
+        final Whole x = p.rescale(scale);
+        final Whole y = q.rescale(scale);
         if (x.negative != y.negative) {
             return x.negative ? -1 : 1;
         }
@@ -191,20 +241,111 @@ public class NumberStrings {
      * Whether a string is a whole number string: an optional sign followed by one or more ASCII
      * digits and nothing else.
      * @param a -> the string to check
-     * @return true when the string can be used with the other methods
+     * @return true when the string can be used with every method
      */
     public static boolean isWholeNumber(@NonNull final String a) {
-        final int start = a.startsWith("+") || a.startsWith("-") ? 1 : 0;
-        if (start == a.length()) {
+        return isDigits(a, signLength(a), a.length());
+    }
+
+    /**
+     * Whether a string is a decimal string: a whole number string, or one followed by a decimal
+     * point and one or more ASCII digits, such as {@code "-12.50"}.
+     * @param a -> the string to check
+     * @return true when the string can be used with the methods that take decimals
+     */
+    public static boolean isDecimal(@NonNull final String a) {
+        final int point = a.indexOf('.');
+        if (point < 0) {
+            return isWholeNumber(a);
+        }
+        return isDigits(a, signLength(a), point) && isDigits(a, point + 1, a.length());
+    }
+
+    private static int signLength(final String a) {
+        return a.startsWith("+") || a.startsWith("-") ? 1 : 0;
+    }
+
+    /**
+     * Whether [from, to) holds one or more ASCII digits and nothing else.
+     */
+    private static boolean isDigits(final String a, final int from, final int to) {
+        if (from >= to) {
             return false;
         }
-        for (int i = start; i < a.length(); i++) {
+        for (int i = from; i < to; i++) {
             final char c = a.charAt(i);
             if (c < '0' || c > '9') {
                 return false;
             }
         }
         return true;
+    }
+
+    /**
+     * A decimal: a whole number and how many of its last digits come after the point.
+     */
+    private static final class Decimal {
+
+        private final Whole value;
+        private final int scale;
+
+        private Decimal(final Whole value, final int scale) {
+            this.value = value;
+            this.scale = scale;
+        }
+
+        static Decimal read(final String text) {
+            if (!isDecimal(text)) {
+                throw new NumberFormatException("Not a decimal number: \"" + text + "\"");
+            }
+            final int point = text.indexOf('.');
+            if (point < 0) {
+                return new Decimal(Whole.read(text), 0);
+            }
+            return new Decimal(Whole.read(text.substring(0, point) + text.substring(point + 1)),
+                    text.length() - point - 1);
+        }
+
+        static Decimal add(final Decimal a, final Decimal b) {
+            final int scale = Math.max(a.scale, b.scale);
+            return new Decimal(NumberStrings.add(a.rescale(scale), b.rescale(scale)), scale);
+        }
+
+        Decimal negate() {
+            return new Decimal(value.negate(), scale);
+        }
+
+        /**
+         * The value as a whole number of units of 10^−newScale, for newScale at least scale.
+         */
+        Whole rescale(final int newScale) {
+            return Whole.of(value.negative, timesPowerOfTen(value.pieces, newScale - scale));
+        }
+
+        String toText() {
+            final String whole = value.toText();
+            if (scale == 0 || value.pieces.length == 0) {
+                return whole;
+            }
+            final String sign = value.negative ? "-" : "";
+            final String digits = whole.substring(sign.length());
+            // Zeros at the end of the fraction are dropped; if the whole fraction goes, so does the point.
+            int end = digits.length();
+            int fractionDigits = scale;
+            while (fractionDigits > 0 && digits.charAt(end - 1) == '0') {
+                end--;
+                fractionDigits--;
+            }
+            final String kept = digits.substring(0, end);
+            if (fractionDigits == 0) {
+                return sign + kept;
+            }
+            if (kept.length() > fractionDigits) {
+                final int point = kept.length() - fractionDigits;
+                return sign + kept.substring(0, point) + "." + kept.substring(point);
+            }
+            return sign + "0." + "0".repeat(fractionDigits - kept.length()) + kept;
+        }
     }
 
     /**
@@ -505,6 +646,25 @@ public class NumberStrings {
             product[a.length] = (int) carry;
         }
         return product;
+    }
+
+    /**
+     * a · 10^k, for k at least 0: a shift by k / 9 whole pieces, which only moves them up, and a
+     * multiplication by 10^(k mod 9), which is a single piece.
+     */
+    private static int[] timesPowerOfTen(final int[] a, final int k) {
+        if (k == 0 || a.length == 0) {
+            return a;
+        }
+        final int shift = k / DIGITS_PER_PIECE;
+        int factor = 1;
+        for (int i = 0; i < k % DIGITS_PER_PIECE; i++) {
+            factor *= 10;
+        }
+        final int[] scaled = multiplyByPiece(a, factor, a.length + 1);
+        final int[] shifted = new int[scaled.length + shift];
+        System.arraycopy(scaled, 0, shifted, shift, scaled.length);
+        return trim(shifted);
     }
 
     /**

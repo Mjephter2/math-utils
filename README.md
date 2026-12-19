@@ -90,7 +90,7 @@ NumberTheory.primeFactors(360);    // {2=3, 3=2, 5=1}
 
 ### Arithmetic on number strings
 
-Whole numbers of any length can be written as strings of digits:
+Numbers of any length can be written as strings of digits, with or without a decimal point:
 
 ```java
 import io.github.mjephter2.mathutils.core.NumberStrings;
@@ -99,6 +99,8 @@ NumberStrings.add("12", "7");                              // "19"
 NumberStrings.multiply("99999999999999999999", "3");       // "299999999999999999997"
 NumberStrings.pow("2", 100);                               // "1267650600228229401496703205376"
 NumberStrings.mod("-7", "3");                              // "2"
+NumberStrings.add("0.1", "0.2");                           // "0.3", exactly
+NumberStrings.divide("1", "3", 5);                         // "0.33333", 5 digits after the point
 ```
 
 ## Upgrading from 0.2
@@ -122,7 +124,7 @@ All code lives under `io.github.mjephter2.mathutils`:
 
 | Package | Contents |
 | --- | --- |
-| `core` | Shared building blocks: `Variable`, `Range` (an interval), `RealSet` (a set of real numbers), `Combinatorics` (factorials, n choose k, permutations) and `NumberTheory` (gcd, lcm, primes) and `NumberStrings` (arithmetic on whole numbers written as strings) |
+| `core` | Shared building blocks: `Variable`, `Range` (an interval), `RealSet` (a set of real numbers), `Combinatorics` (factorials, n choose k, permutations) and `NumberTheory` (gcd, lcm, primes) and `NumberStrings` (arithmetic on numbers written as strings) |
 | `sets` | Set theory: `FiniteSet`, `MathSet` (the operations every set shares), `OrderedPair` and `Tuple` |
 | `calculus` | `MultivariateFunction`, the common type of every function |
 | `calculus.univariate` | Single-variable functions, equations and inequalities |
