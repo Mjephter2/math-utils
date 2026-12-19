@@ -162,26 +162,24 @@ Vectors and matrices hold `double` entries and never change once built:
 
 ```java
 import io.github.mjephter2.mathutils.linalg.Matrix;
-import io.github.mjephter2.mathutils.linalg.Vector;
+import io.github.mjephter2.mathutils.linalg.RealVector;
 
-Vector u = Vector.of(1, 2, 3);
-Vector v = Vector.of(4, 5, 6);
+RealVector u = RealVector.of(1, 2, 3);
+RealVector v = RealVector.of(4, 5, 6);
 u.dot(v);                          // 32.0
 u.cross(v);                        // (-3.0, 6.0, -3.0)
-Vector.of(3, 4).norm();            // 5.0
+RealVector.of(3, 4).norm();        // 5.0
 
 Matrix a = Matrix.of(new double[] {2, 1}, new double[] {1, 3});
 a.determinant();                   // 5.0
 a.inverse();                       // [[0.6, -0.2], [-0.2, 0.4]]
-a.solve(Vector.of(3, 5));          // (0.8, 1.4): the x with a · x = (3, 5)
+a.solve(RealVector.of(3, 5));      // (0.8, 1.4): the x with a · x = (3, 5)
 a.rank();                          // 2
 a.lu();                            // P · A = L · U, to solve many right-hand sides at once
 ```
 
 Entries must be finite, and a result that would overflow throws `ArithmeticException`.
 Results of floating-point arithmetic can be compared with `equalsWithin(other, tolerance)`.
-Import `Vector` by name: `import java.util.*` together with `linalg.*` makes it ambiguous
-with `java.util.Vector`.
 
 `LinearSystem` solves equations written as polynomials (each equal to 0), and says whether
 there is one solution, none, or infinitely many:
@@ -204,7 +202,7 @@ LinearSystem system = LinearSystem.of(List.of(
 system.solve();                    // UNIQUE {x=1.6, y=0.6}
 
 // x + y = 2 and 2x + 2y = 4, from a matrix and a vector
-LinearSystem.of(Matrix.of(new double[] {1, 1}, new double[] {2, 2}), Vector.of(2, 4)).solve();
+LinearSystem.of(Matrix.of(new double[] {1, 1}, new double[] {2, 2}), RealVector.of(2, 4)).solve();
                                    // INFINITELY_MANY {x1=2.0, x2=0.0}, free: x2
 ```
 
@@ -240,7 +238,7 @@ Every combination has exact partial derivatives (product, quotient and chain rul
 `getDomain()` / `getRange()` where they can be worked out exactly; otherwise they throw
 `UnsupportedOperationException`.
 
-`MultivariateDerivatives` gives the gradient (a `Vector`), the Jacobian and the Hessian (each a
+`MultivariateDerivatives` gives the gradient (a `RealVector`), the Jacobian and the Hessian (each a
 `Matrix`) and the directional derivative. `MultivariateIntegrals` integrates numerically over a
 box, with iterated adaptive Simpson's rule:
 
@@ -249,9 +247,9 @@ import io.github.mjephter2.mathutils.calculus.multivariate.MultivariateDerivativ
 import io.github.mjephter2.mathutils.calculus.multivariate.MultivariateIntegrals;
 
 List<Variable> xAndY = List.of(x, y);
-MultivariateDerivatives.gradient(g, xAndY, Vector.of(1, 2));         // (4.0, 3.0)
-MultivariateDerivatives.hessian(f, xAndY, Vector.of(0, 0));          // [[0.0, 1.0], [1.0, 0.0]]
-MultivariateDerivatives.directionalDerivative(g, xAndY, Vector.of(1, 2), Vector.of(1, 1));
+MultivariateDerivatives.gradient(g, xAndY, RealVector.of(1, 2));     // (4.0, 3.0)
+MultivariateDerivatives.hessian(f, xAndY, RealVector.of(0, 0));      // [[0.0, 1.0], [1.0, 0.0]]
+MultivariateDerivatives.directionalDerivative(g, xAndY, RealVector.of(1, 2), RealVector.of(1, 1));
                                                                      // 4.9497… = 7 / √2
 MultivariateIntegrals.doubleIntegral(xy, x, 0, 1, y, 0, 2);          // 1.0
 ```
@@ -283,7 +281,7 @@ RootFinding.findRoot(p, 0, 2);     // 1.41421356237…, √2 within the default 
 RootFinding.newton(p, 1);          // 1.414213562373095
 
 TaylorSeries.taylorPolynomial(sinU, 0, 5);                   // 0.0083u⁵ - 0.1667u³ + u
-TaylorSeries.taylorPolynomial(f, xAndY, Vector.of(0, 0), 2); // x·y, for sin(x·y)
+TaylorSeries.taylorPolynomial(f, xAndY, RealVector.of(0, 0), 2); // x·y, for sin(x·y)
 ```
 
 ## Upgrading from 0.7
@@ -296,6 +294,7 @@ TaylorSeries.taylorPolynomial(f, xAndY, Vector.of(0, 0), 2); // x·y, for sin(x�
 - The univariate `Function` interface is now `UnivariateFunction`.
 - Multivariate classes have a `Multivariate` prefix: `MultivariatePolynomial`,
   `MultivariatePolynomialTerm` and `MultivariateConstant`. Their base class is `AbstractMultivariateFunction`.
+- `linalg.Vector` is now `RealVector`, so it no longer clashes with `java.util.Vector`.
 
 ## Upgrading from 0.2
 
@@ -320,7 +319,7 @@ All code lives under `io.github.mjephter2.mathutils`:
 | --- | --- |
 | `core` | Shared building blocks: `Variable`, `Range` (an interval), `RealSet` (a set of real numbers), `Combinatorics` (factorials, n choose k, permutations) and `NumberTheory` (gcd, lcm, primes) and `NumberStrings` (arithmetic on numbers written as strings) |
 | `sets` | Set theory: `FiniteSet`, `MathSet` (the operations every set shares), `OrderedPair` and `Tuple` |
-| `linalg` | Linear algebra: `Vector`, `Matrix`, `LUDecomposition` and `LinearSystem` |
+| `linalg` | Linear algebra: `RealVector`, `Matrix`, `LUDecomposition` and `LinearSystem` |
 | `calculus` | `MultivariateFunction`, the common type of every function, and `TaylorSeries` |
 | `calculus.univariate` | Single-variable functions (`UnivariateFunction`), equations and inequalities |
 | `calculus.univariate.roots` | `RootFinding`: bisection, Newton's method and Brent's method |

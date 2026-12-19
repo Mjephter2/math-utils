@@ -34,9 +34,9 @@ public final class LinearSystem {
 
     private final List<Variable> variables;
     private final Matrix coefficients;
-    private final Vector constants;
+    private final RealVector constants;
 
-    private LinearSystem(final List<Variable> variables, final Matrix coefficients, final Vector constants) {
+    private LinearSystem(final List<Variable> variables, final Matrix coefficients, final RealVector constants) {
         this.variables = variables;
         this.coefficients = coefficients;
         this.constants = constants;
@@ -85,14 +85,14 @@ public final class LinearSystem {
                 }
             }
         }
-        return new LinearSystem(variables, Matrix.of(a), Vector.of(b));
+        return new LinearSystem(variables, Matrix.of(a), RealVector.of(b));
     }
 
     /**
      * The system A · x = b, with unknowns named x1, x2, …, xn after the columns of A.
      * @throws IllegalArgumentException when b's dimension differs from A's row count
      */
-    public static LinearSystem of(final Matrix coefficients, final Vector constants) {
+    public static LinearSystem of(final Matrix coefficients, final RealVector constants) {
         if (constants.dimension() != coefficients.rows()) {
             throw new IllegalArgumentException("The right-hand side needs " + coefficients.rows()
                     + " entries, one per equation, got " + constants.dimension());
@@ -129,7 +129,7 @@ public final class LinearSystem {
     /**
      * The right-hand side b: entry i is the constant of equation i, moved to the other side.
      */
-    public Vector constants() {
+    public RealVector constants() {
         return this.constants;
     }
 

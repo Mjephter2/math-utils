@@ -66,7 +66,7 @@ class LinearSystemTests {
                     equation(term(1, X), term(-1, Y), constant(-1))));
             assertEquals(List.of(X, Y), system.variables());
             assertEquals(Matrix.of(row(2, 3), row(1, -1)), system.coefficients());
-            assertEquals(Vector.of(5, 1), system.constants());
+            assertEquals(RealVector.of(5, 1), system.constants());
             final Solution solution = system.solve();
             assertEquals(SolutionKind.UNIQUE, solution.kind());
             assertTrue(solution.exists());
@@ -208,47 +208,47 @@ class LinearSystemTests {
 
         @Test
         void unknownsAreNamedAfterTheColumns() {
-            final LinearSystem system = LinearSystem.of(Matrix.of(row(1, 2, 3)), Vector.of(6));
+            final LinearSystem system = LinearSystem.of(Matrix.of(row(1, 2, 3)), RealVector.of(6));
             assertEquals(List.of(new Variable("x1"), new Variable("x2"), new Variable("x3")), system.variables());
             assertEquals(Matrix.of(row(1, 2, 3)), system.coefficients());
-            assertEquals(Vector.of(6), system.constants());
+            assertEquals(RealVector.of(6), system.constants());
         }
 
         @Test
         void squareSystemWithAUniqueSolution() {
             final Matrix a = Matrix.of(row(2, 1, -1), row(-3, -1, 2), row(-2, 1, 2));
-            assertValues(LinearSystem.of(a, Vector.of(8, -11, -3)).solve(), 2, 3, -1);
+            assertValues(LinearSystem.of(a, RealVector.of(8, -11, -3)).solve(), 2, 3, -1);
         }
 
         @Test
         void singularSquareSystems() {
             final Matrix a = Matrix.of(row(1, 2, 3), row(4, 5, 6), row(7, 8, 9));
-            final Solution some = LinearSystem.of(a, Vector.of(6, 15, 24)).solve();
+            final Solution some = LinearSystem.of(a, RealVector.of(6, 15, 24)).solve();
             assertEquals(SolutionKind.INFINITELY_MANY, some.kind());
             assertEquals(List.of(new Variable("x3")), some.freeVariables());
-            final Vector x = Vector.of(some.values().values().stream().mapToDouble(Double::doubleValue).toArray());
-            assertTrue(a.multiply(x).equalsWithin(Vector.of(6, 15, 24), 1e-12));
-            assertEquals(SolutionKind.NONE, LinearSystem.of(a, Vector.of(6, 15, 25)).solve().kind());
+            final RealVector x = RealVector.of(some.values().values().stream().mapToDouble(Double::doubleValue).toArray());
+            assertTrue(a.multiply(x).equalsWithin(RealVector.of(6, 15, 24), 1e-12));
+            assertEquals(SolutionKind.NONE, LinearSystem.of(a, RealVector.of(6, 15, 25)).solve().kind());
         }
 
         @Test
         void zeroMatrix() {
-            final Solution any = LinearSystem.of(Matrix.zero(2, 2), Vector.zero(2)).solve();
+            final Solution any = LinearSystem.of(Matrix.zero(2, 2), RealVector.zero(2)).solve();
             assertEquals(SolutionKind.INFINITELY_MANY, any.kind());
             assertEquals(2, any.freeVariables().size());
             assertValues(any, 0, 0);
-            assertEquals(SolutionKind.NONE, LinearSystem.of(Matrix.zero(2, 2), Vector.of(0, 1)).solve().kind());
+            assertEquals(SolutionKind.NONE, LinearSystem.of(Matrix.zero(2, 2), RealVector.of(0, 1)).solve().kind());
         }
 
         @Test
         void rightHandSideMustHaveOneEntryPerEquation() {
-            assertThrows(IllegalArgumentException.class, () -> LinearSystem.of(Matrix.zero(2, 3), Vector.zero(3)));
+            assertThrows(IllegalArgumentException.class, () -> LinearSystem.of(Matrix.zero(2, 3), RealVector.zero(3)));
         }
 
         @Test
         void hugeRightHandSidesAreSolved() {
-            assertValues(LinearSystem.of(Matrix.of(row(1, 0), row(0, 2)), Vector.of(0, 0)).solve(), 0, 0);
-            final Solution solution = LinearSystem.of(Matrix.of(row(1, 1), row(1, -1)), Vector.of(3e20, 1e20)).solve();
+            assertValues(LinearSystem.of(Matrix.of(row(1, 0), row(0, 2)), RealVector.of(0, 0)).solve(), 0, 0);
+            final Solution solution = LinearSystem.of(Matrix.of(row(1, 1), row(1, -1)), RealVector.of(3e20, 1e20)).solve();
             assertEquals(SolutionKind.UNIQUE, solution.kind());
             assertEquals(2e20, solution.values().get(new Variable("x1")), 1e6);
             assertEquals(1e20, solution.values().get(new Variable("x2")), 1e6);
@@ -257,19 +257,19 @@ class LinearSystemTests {
         @Test
         void tinyRightHandSidesStillContradict() {
             final Matrix a = Matrix.of(row(1, 1), row(1, 1));
-            assertEquals(SolutionKind.NONE, LinearSystem.of(a, Vector.of(0, 1e-30)).solve().kind());
-            assertEquals(SolutionKind.INFINITELY_MANY, LinearSystem.of(a, Vector.of(1e-30, 1e-30)).solve().kind());
+            assertEquals(SolutionKind.NONE, LinearSystem.of(a, RealVector.of(0, 1e-30)).solve().kind());
+            assertEquals(SolutionKind.INFINITELY_MANY, LinearSystem.of(a, RealVector.of(1e-30, 1e-30)).solve().kind());
         }
 
         @Test
         void roundingNoiseDoesNotMakeASystemContradictory() {
             final Matrix a = Matrix.of(row(0.1, 0.2), row(0.3, 0.6));
-            assertEquals(SolutionKind.INFINITELY_MANY, LinearSystem.of(a, Vector.of(0.3, 0.9)).solve().kind());
+            assertEquals(SolutionKind.INFINITELY_MANY, LinearSystem.of(a, RealVector.of(0.3, 0.9)).solve().kind());
         }
 
         @Test
         void solutionThatOverflowsThrows() {
-            final LinearSystem system = LinearSystem.of(Matrix.of(row(1e-300)), Vector.of(1e300));
+            final LinearSystem system = LinearSystem.of(Matrix.of(row(1e-300)), RealVector.of(1e300));
             assertThrows(ArithmeticException.class, system::solve);
         }
     }
@@ -288,16 +288,16 @@ class LinearSystemTests {
 
         @Test
         void solutionAsText() {
-            final Solution unique = LinearSystem.of(Matrix.identity(2), Vector.of(1, 2)).solve();
+            final Solution unique = LinearSystem.of(Matrix.identity(2), RealVector.of(1, 2)).solve();
             assertEquals("UNIQUE {x1=1.0, x2=2.0}", unique.toString());
-            final Solution many = LinearSystem.of(Matrix.of(row(1, 1, 1)), Vector.of(3)).solve();
+            final Solution many = LinearSystem.of(Matrix.of(row(1, 1, 1)), RealVector.of(3)).solve();
             assertEquals("INFINITELY_MANY {x1=3.0, x2=0.0, x3=0.0}, free: x2, x3", many.toString());
-            assertEquals("NONE", LinearSystem.of(Matrix.zero(1, 1), Vector.of(1)).solve().toString());
+            assertEquals("NONE", LinearSystem.of(Matrix.zero(1, 1), RealVector.of(1)).solve().toString());
         }
 
         @Test
         void solutionValuesCannotBeChanged() {
-            final Solution solution = LinearSystem.of(Matrix.identity(1), Vector.of(1)).solve();
+            final Solution solution = LinearSystem.of(Matrix.identity(1), RealVector.of(1)).solve();
             assertThrows(UnsupportedOperationException.class, () -> solution.values().put(X, 2.0));
             assertThrows(UnsupportedOperationException.class, () -> solution.freeVariables().add(X));
         }
@@ -344,10 +344,10 @@ class LinearSystemTests {
                 }
             }
             final Matrix a = Matrix.of(entries);
-            final Solution solution = LinearSystem.of(a, a.multiply(Vector.of(expected))).solve();
+            final Solution solution = LinearSystem.of(a, a.multiply(RealVector.of(expected))).solve();
             assertEquals(SolutionKind.UNIQUE, solution.kind());
             final double[] values = solution.values().values().stream().mapToDouble(Double::doubleValue).toArray();
-            assertTrue(Vector.of(values).equalsWithin(Vector.of(expected), 1e-9));
+            assertTrue(RealVector.of(values).equalsWithin(RealVector.of(expected), 1e-9));
         }
 
         @Test
@@ -366,11 +366,11 @@ class LinearSystemTests {
                 constants[i] = i % 4;
             }
             final Matrix a = Matrix.of(entries);
-            final Solution solution = LinearSystem.of(a, Vector.of(constants)).solve();
+            final Solution solution = LinearSystem.of(a, RealVector.of(constants)).solve();
             assertEquals(SolutionKind.INFINITELY_MANY, solution.kind());
             assertEquals(unknowns - equations, solution.freeVariables().size());
             final double[] values = solution.values().values().stream().mapToDouble(Double::doubleValue).toArray();
-            assertTrue(a.multiply(Vector.of(values)).equalsWithin(Vector.of(constants), 1e-9));
+            assertTrue(a.multiply(RealVector.of(values)).equalsWithin(RealVector.of(constants), 1e-9));
         }
     }
 }

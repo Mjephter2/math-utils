@@ -38,14 +38,14 @@ class MatrixTests {
 
         @Test
         void rowsAndColumnsAsVectors() {
-            assertEquals(Vector.of(4, 5, 6), A.row(1));
-            assertEquals(Vector.of(2, 5), A.column(1));
+            assertEquals(RealVector.of(4, 5, 6), A.row(1));
+            assertEquals(RealVector.of(2, 5), A.column(1));
         }
 
         @Test
         void buildsFromRowVectorsAndColumnVectors() {
-            assertEquals(A, Matrix.ofRows(Vector.of(1, 2, 3), Vector.of(4, 5, 6)));
-            assertEquals(A, Matrix.ofColumns(Vector.of(1, 4), Vector.of(2, 5), Vector.of(3, 6)));
+            assertEquals(A, Matrix.ofRows(RealVector.of(1, 2, 3), RealVector.of(4, 5, 6)));
+            assertEquals(A, Matrix.ofColumns(RealVector.of(1, 4), RealVector.of(2, 5), RealVector.of(3, 6)));
         }
 
         @Test
@@ -63,8 +63,8 @@ class MatrixTests {
         @Test
         void rowsMustHaveTheSameLength() {
             assertThrows(IllegalArgumentException.class, () -> Matrix.of(row(1, 2), row(3)));
-            assertThrows(IllegalArgumentException.class, () -> Matrix.ofRows(Vector.of(1, 2), Vector.of(3)));
-            assertThrows(IllegalArgumentException.class, () -> Matrix.ofColumns(Vector.of(1, 2), Vector.of(3)));
+            assertThrows(IllegalArgumentException.class, () -> Matrix.ofRows(RealVector.of(1, 2), RealVector.of(3)));
+            assertThrows(IllegalArgumentException.class, () -> Matrix.ofColumns(RealVector.of(1, 2), RealVector.of(3)));
         }
 
         @Test
@@ -211,7 +211,7 @@ class MatrixTests {
         @Test
         void sizesMustFit() {
             assertThrows(IllegalArgumentException.class, () -> A.multiply(A));
-            assertThrows(IllegalArgumentException.class, () -> A.multiply(Vector.of(1, 2)));
+            assertThrows(IllegalArgumentException.class, () -> A.multiply(RealVector.of(1, 2)));
         }
 
         @Test
@@ -225,19 +225,19 @@ class MatrixTests {
         void productThatOverflowsThrows() {
             final Matrix big = Matrix.of(row(1e200, 1e200));
             assertThrows(ArithmeticException.class, () -> big.multiply(big.transpose()));
-            assertThrows(ArithmeticException.class, () -> big.multiply(Vector.of(1e200, 1e200)));
+            assertThrows(ArithmeticException.class, () -> big.multiply(RealVector.of(1e200, 1e200)));
         }
 
         @Test
         void matrixTimesVector() {
-            assertEquals(Vector.of(14, 32), A.multiply(Vector.of(1, 2, 3)));
-            assertEquals(Vector.of(0, 0), A.multiply(Vector.zero(3)));
-            assertEquals(Vector.of(5, -7), Matrix.identity(2).multiply(Vector.of(5, -7)));
+            assertEquals(RealVector.of(14, 32), A.multiply(RealVector.of(1, 2, 3)));
+            assertEquals(RealVector.of(0, 0), A.multiply(RealVector.zero(3)));
+            assertEquals(RealVector.of(5, -7), Matrix.identity(2).multiply(RealVector.of(5, -7)));
         }
 
         @Test
         void matrixTimesVectorMatchesMatrixTimesColumnMatrix() {
-            final Vector v = Vector.of(0.5, -2, 4);
+            final RealVector v = RealVector.of(0.5, -2, 4);
             assertEquals(A.multiply(Matrix.ofColumns(v)).column(0), A.multiply(v));
         }
     }
@@ -282,7 +282,7 @@ class MatrixTests {
 
         @Test
         void aMatrixIsNotEqualToOtherTypes() {
-            assertNotEquals(Matrix.of(row(1, 2)), Vector.of(1, 2));
+            assertNotEquals(Matrix.of(row(1, 2)), RealVector.of(1, 2));
             assertNotEquals(Matrix.of(row(1, 2)), null);
         }
 
@@ -328,8 +328,8 @@ class MatrixTests {
             assertEquals(Matrix.zero(SIZE, SIZE), p.add(p.negate()));
             assertEquals(p.scale(2), p.add(p));
             assertEquals(p, p.transpose().transpose());
-            assertEquals(Vector.of(p.multiply(Matrix.ofColumns(Vector.unit(SIZE, 5))).column(0).toArray()),
-                    p.multiply(Vector.unit(SIZE, 5)));
+            assertEquals(RealVector.of(p.multiply(Matrix.ofColumns(RealVector.unit(SIZE, 5))).column(0).toArray()),
+                    p.multiply(RealVector.unit(SIZE, 5)));
         }
 
         @Test

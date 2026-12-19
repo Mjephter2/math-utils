@@ -153,13 +153,13 @@ public final class LUDecomposition {
      * @throws ArithmeticException when A is singular (see {@link #isSingular()}), so there is no
      *         unique solution, or when the solution overflows a {@code double}
      */
-    public Vector solve(final Vector b) {
+    public RealVector solve(final RealVector b) {
         if (b.dimension() != this.size) {
             throw new IllegalArgumentException("The right-hand side needs " + this.size + " entries, got "
                     + b.dimension());
         }
         checkInvertible();
-        return Vector.of(checkFinite(substitute(b.toArray())));
+        return RealVector.of(checkFinite(substitute(b.toArray())));
     }
 
     /**

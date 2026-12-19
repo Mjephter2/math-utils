@@ -59,7 +59,7 @@ public final class Matrix {
      * The matrix whose rows are the given vectors.
      * @throws IllegalArgumentException when there are no vectors or their dimensions differ
      */
-    public static Matrix ofRows(final Vector... rows) {
+    public static Matrix ofRows(final RealVector... rows) {
         final double[][] arrays = new double[rows.length][];
         for (int i = 0; i < rows.length; i++) {
             arrays[i] = rows[i].toArray();
@@ -71,7 +71,7 @@ public final class Matrix {
      * The matrix whose columns are the given vectors.
      * @throws IllegalArgumentException when there are no vectors or their dimensions differ
      */
-    public static Matrix ofColumns(final Vector... columns) {
+    public static Matrix ofColumns(final RealVector... columns) {
         return ofRows(columns).transpose();
     }
 
@@ -102,7 +102,7 @@ public final class Matrix {
      * @throws IllegalArgumentException when there are no entries, or an entry is NaN or infinite
      */
     public static Matrix diagonal(final double... diagonal) {
-        final Vector checked = Vector.of(diagonal);
+        final RealVector checked = RealVector.of(diagonal);
         final int size = checked.dimension();
         final double[] entries = new double[size * size];
         for (int i = 0; i < size; i++) {
@@ -146,22 +146,22 @@ public final class Matrix {
      * A row as a vector.
      * @throws IndexOutOfBoundsException when the row is outside the matrix
      */
-    public Vector row(final int row) {
+    public RealVector row(final int row) {
         checkRow(row);
-        return Vector.of(Arrays.copyOfRange(this.entries, row * this.columns, (row + 1) * this.columns));
+        return RealVector.of(Arrays.copyOfRange(this.entries, row * this.columns, (row + 1) * this.columns));
     }
 
     /**
      * A column as a vector.
      * @throws IndexOutOfBoundsException when the column is outside the matrix
      */
-    public Vector column(final int column) {
+    public RealVector column(final int column) {
         checkColumn(column);
         final double[] values = new double[this.rows];
         for (int i = 0; i < this.rows; i++) {
             values[i] = this.entries[i * this.columns + column];
         }
-        return Vector.of(values);
+        return RealVector.of(values);
     }
 
     /**
@@ -269,7 +269,7 @@ public final class Matrix {
      * @throws IllegalArgumentException when the vector's dimension differs from the column count
      * @throws ArithmeticException when an entry of the product overflows
      */
-    public Vector multiply(final Vector vector) {
+    public RealVector multiply(final RealVector vector) {
         if (this.columns != vector.dimension()) {
             throw new IllegalArgumentException("Cannot multiply a " + size() + " matrix by a vector with "
                     + vector.dimension() + " entries");
@@ -278,7 +278,7 @@ public final class Matrix {
         for (int i = 0; i < this.rows; i++) {
             product[i] = row(i).dot(vector);
         }
-        return Vector.of(product);
+        return RealVector.of(product);
     }
 
     /**
@@ -344,13 +344,13 @@ public final class Matrix {
     /**
      * The vector x with A · x = b, for a square matrix A with a unique solution.
      * To solve for several right-hand sides, call {@link #lu()} once and then
-     * {@link LUDecomposition#solve(Vector)} for each.
+     * {@link LUDecomposition#solve(RealVector)} for each.
      * @throws IllegalArgumentException when the matrix is not square, or b's dimension differs
      *         from its size
      * @throws ArithmeticException when the matrix is singular, so there is no unique solution,
      *         or when the solution overflows a {@code double}
      */
-    public Vector solve(final Vector b) {
+    public RealVector solve(final RealVector b) {
         return lu().solve(b);
     }
 

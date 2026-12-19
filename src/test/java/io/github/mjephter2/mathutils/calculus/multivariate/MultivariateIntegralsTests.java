@@ -8,7 +8,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.core.Variable;
-import io.github.mjephter2.mathutils.linalg.Vector;
+import io.github.mjephter2.mathutils.linalg.RealVector;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -135,26 +135,26 @@ class MultivariateIntegralsTests {
         @Test
         void oneVariable() {
             assertEquals(1.0 / 3, MultivariateIntegrals.integrate(polynomial("s", List.of(X), term(1, X, 2)),
-                    List.of(X), Vector.of(0), Vector.of(1)), DELTA);
+                    List.of(X), RealVector.of(0), RealVector.of(1)), DELTA);
         }
 
         @Test
         void variableTheFunctionDoesNotHaveMultipliesByItsLength() {
             assertEquals(5.0, MultivariateIntegrals.integrate(XY, List.of(X, Y, Z),
-                    Vector.of(0, 0, -2), Vector.of(1, 2, 3)), DELTA);
+                    RealVector.of(0, 0, -2), RealVector.of(1, 2, 3)), DELTA);
         }
 
         @Test
         void constantOverABox() {
             assertEquals(2.0 * 3 * 4 * 7, MultivariateIntegrals.integrate(MultivariateFunctions.constant(7),
-                    List.of(X, Y, Z), Vector.of(0, 0, 0), Vector.of(2, 3, 4)), 1e-6);
+                    List.of(X, Y, Z), RealVector.of(0, 0, 0), RealVector.of(2, 3, 4)), 1e-6);
         }
 
         @Test
         void smallerToleranceIsMoreAccurate() {
             final MultivariateFunction sinXY = MultivariateFunctions.compose(sine("u"), Map.of(new Variable("u"), XY));
             final double exact = 0.239811742000565;
-            final double fine = MultivariateIntegrals.integrate(sinXY, List.of(X, Y), Vector.of(0, 0), Vector.of(1, 1), 1e-12);
+            final double fine = MultivariateIntegrals.integrate(sinXY, List.of(X, Y), RealVector.of(0, 0), RealVector.of(1, 1), 1e-12);
             assertEquals(exact, fine, 1e-11);
         }
     }
@@ -165,7 +165,7 @@ class MultivariateIntegralsTests {
         @Test
         void nullsAreRejected() {
             final List<Variable> variables = List.of(X, Y);
-            final Vector zero = Vector.of(0, 0);
+            final RealVector zero = RealVector.of(0, 0);
             assertThrows(NullPointerException.class, () -> MultivariateIntegrals.integrate(null, variables, zero, zero));
             assertThrows(NullPointerException.class, () -> MultivariateIntegrals.integrate(XY, null, zero, zero));
             assertThrows(NullPointerException.class, () -> MultivariateIntegrals.integrate(XY, variables, null, zero));
@@ -177,7 +177,7 @@ class MultivariateIntegralsTests {
         @Test
         void noVariablesIsRejected() {
             assertThrows(IllegalArgumentException.class,
-                    () -> MultivariateIntegrals.integrate(XY, List.of(), Vector.of(0), Vector.of(1)));
+                    () -> MultivariateIntegrals.integrate(XY, List.of(), RealVector.of(0), RealVector.of(1)));
         }
 
         @Test
@@ -189,15 +189,15 @@ class MultivariateIntegralsTests {
         @Test
         void functionVariableNotIntegratedOverIsRejected() {
             assertThrows(IllegalArgumentException.class,
-                    () -> MultivariateIntegrals.integrate(XY, List.of(X), Vector.of(0), Vector.of(1)));
+                    () -> MultivariateIntegrals.integrate(XY, List.of(X), RealVector.of(0), RealVector.of(1)));
         }
 
         @Test
         void boundsOfTheWrongSizeAreRejected() {
             assertThrows(IllegalArgumentException.class,
-                    () -> MultivariateIntegrals.integrate(XY, List.of(X, Y), Vector.of(0), Vector.of(1, 1)));
+                    () -> MultivariateIntegrals.integrate(XY, List.of(X, Y), RealVector.of(0), RealVector.of(1, 1)));
             assertThrows(IllegalArgumentException.class,
-                    () -> MultivariateIntegrals.integrate(XY, List.of(X, Y), Vector.of(0, 0), Vector.of(1, 1, 1)));
+                    () -> MultivariateIntegrals.integrate(XY, List.of(X, Y), RealVector.of(0, 0), RealVector.of(1, 1, 1)));
         }
 
         @Test
@@ -218,7 +218,7 @@ class MultivariateIntegralsTests {
         void invalidToleranceIsRejected() {
             for (final double tolerance : new double[] {0, -1e-8, Double.NaN, Double.POSITIVE_INFINITY}) {
                 assertThrows(IllegalArgumentException.class, () -> MultivariateIntegrals.integrate(XY, List.of(X, Y),
-                        Vector.of(0, 0), Vector.of(1, 1), tolerance));
+                        RealVector.of(0, 0), RealVector.of(1, 1), tolerance));
             }
         }
 
@@ -293,8 +293,8 @@ class MultivariateIntegralsTests {
                     .orElseThrow().getParameters();
             assertEquals("p", parameters[0]);
             assertEquals(List.of("x", "y"), parameters[1]);
-            assertEquals(Vector.of(0, 0), parameters[2]);
-            assertEquals(Vector.of(1, 2), parameters[3]);
+            assertEquals(RealVector.of(0, 0), parameters[2]);
+            assertEquals(RealVector.of(1, 2), parameters[3]);
         }
     }
 
