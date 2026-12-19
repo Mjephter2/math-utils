@@ -264,8 +264,9 @@ public final class CombinedFunction implements MultivariateFunction {
             combined.appendBody(text, true);
         } else {
             final String formula = MultivariateFunctions.formula(function);
-            final boolean severalTerms = formula.contains(" + ") || formula.contains(" - ");
-            text.append(severalTerms ? "(" + formula + ")" : formula);
+            final boolean severalParts = function instanceof ComposedFunction
+                    || formula.contains(" + ") || formula.contains(" - ");
+            text.append(severalParts ? "(" + formula + ")" : formula);
         }
     }
 
