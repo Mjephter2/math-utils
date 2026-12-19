@@ -491,13 +491,11 @@ public class PolynomialFunction implements UnivariateFunction {
     }
 
     /**
-     * Divide the current Polynomial by the given Polynomial.
-     * aka Polynomial long division
-     * @param divider
-     * @return
+     * Divides this polynomial by another one (polynomial long division).
+     * @param divider the divisor
+     * @return the quotient and the remainder
      */
-    public HashMap<PolynomialFunction, PolynomialFunction> divideBy(final PolynomialFunction divider) {
-        final HashMap<PolynomialFunction, PolynomialFunction> result = new HashMap<>();
+    public PolynomialDivision divideBy(final PolynomialFunction divider) {
         PolynomialFunction quotient = new PolynomialFunction(new LinkedList<>(), this.funcName, this.varName, false);
         PolynomialFunction remainder = new PolynomialFunction(this.terms, this.funcName, this.varName, false);
         while (!remainder.terms.isEmpty() && remainder.degree >= divider.degree) {
@@ -509,20 +507,18 @@ public class PolynomialFunction implements UnivariateFunction {
             quotient = quotient.addTerm(term);
             remainder = remainder.subtract(divider.multiplyByTerm(term));
         }
-        result.put(quotient, remainder);
-        return result;
+        return new PolynomialDivision(quotient, remainder);
     }
 
     /**
      * Factor the current Polynomial.
      * A product of the factors should be equal to the current Polynomial
-     * @return the factors of the current Polynomial, each with its multiplicity
+     * @return the factors of the current Polynomial, each with its multiplicity; the map cannot be
+     * changed
      */
-    public HashMap<PolynomialFunction, Integer> factor() {
+    public Map<PolynomialFunction, Integer> factor() {
         if (this.degree <= 1) {
-            final HashMap<PolynomialFunction, Integer> single = new HashMap<>();
-            single.put(deepCopy(funcName + "_factor_0"), 1);
-            return single;
+            return Map.of(deepCopy(funcName + "_factor_0"), 1);
         }
 
         final PolynomialFunction gcd = this.termsGcd();
@@ -567,10 +563,10 @@ public class PolynomialFunction implements UnivariateFunction {
                                 .exponent(0)
                                 .build());
                     }}, funcName + "_factor_" + result.size(), varName, false);
-                    funcCopy = (PolynomialFunction) funcCopy.divideBy(factor).keySet().toArray()[0];
+                    funcCopy = funcCopy.divideBy(factor).quotient();
 
                     while (funcCopy.evaluate(candidateSolution) == 0) {
-                        funcCopy = (PolynomialFunction) funcCopy.divideBy(factor).keySet().toArray()[0];
+                        funcCopy = funcCopy.divideBy(factor).quotient();
                         multiplicity++;
                     }
                     result.put(factor, multiplicity);
@@ -581,7 +577,7 @@ public class PolynomialFunction implements UnivariateFunction {
         if (funcCopy.degree > 0) {
             result.put(funcCopy.deepCopy(funcName + "_factor_" + (result.size())), 1);
         }
-        return result;
+        return Collections.unmodifiableMap(result);
     }
 
     /**

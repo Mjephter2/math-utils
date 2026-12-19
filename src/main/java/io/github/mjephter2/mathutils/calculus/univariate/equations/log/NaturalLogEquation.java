@@ -11,6 +11,6 @@ import lombok.Getter;
 public class NaturalLogEquation extends LogEquation {
 
     public NaturalLogEquation(final NaturalLogFunction leftSide, final UnivariateFunction rightSide) {
-        super(leftSide, rightSide, null);
+        super(leftSide, rightSide);
     }
 }

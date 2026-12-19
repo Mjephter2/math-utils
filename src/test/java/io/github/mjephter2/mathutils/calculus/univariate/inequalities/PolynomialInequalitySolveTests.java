@@ -42,8 +42,7 @@ public class PolynomialInequalitySolveTests {
 
     private static List<Range> solve(final InequalityType type, final PolynomialFunction left, final PolynomialFunction right) {
         final PolynomialInequality inequality = new PolynomialInequality(type, left, right);
-        inequality.solve();
-        return inequality.getSolution().getIntervals();
+        return inequality.solve().getIntervals();
     }
 
     private static List<Range> solve(final InequalityType type, final PolynomialFunction p) {

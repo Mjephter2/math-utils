@@ -1,0 +1,232 @@
+package io.github.mjephter2.mathutils.calculus.univariate.equations;
+
+import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.PolynomialEquation;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+import java.util.HashMap;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class EquationSolutionTests {
+
+    @Nested
+    class Creation {
+
+        @Test
+        void noneHasNoRootsAndNoIntervals() {
+            final EquationSolution none = EquationSolution.none();
+            assertTrue(none.roots().isEmpty());
+            assertEquals(RealSet.empty(), none.intervals());
+            assertTrue(none.isEmpty());
+            assertSame(none, EquationSolution.none());
+        }
+
+        @Test
+        void rootsAreSortedWithTheirMultiplicities() {
+            final EquationSolution solution = EquationSolution.ofRoots(Map.of(3.0, 1, -2.0, 2, 0.5, 1));
+            assertEquals(List.of(-2.0, 0.5, 3.0), List.copyOf(solution.roots().keySet()));
+            assertEquals(List.of(2, 1, 1), List.copyOf(solution.roots().values()));
+            assertEquals(RealSet.empty(), solution.intervals());
+            assertFalse(solution.isEmpty());
+        }
+
+        @Test
+        void noRootsIsTheEmptySolution() {
+            assertEquals(EquationSolution.none(), EquationSolution.ofRoots(Map.of()));
+            assertTrue(EquationSolution.ofRoots(Map.of()).isEmpty());
+        }
+
+        @Test
+        void negativeZeroIsStoredAsZero() {
+            final EquationSolution solution = EquationSolution.ofRoots(Map.of(-0.0, 1));
+            assertEquals(0, Double.compare(0.0, solution.roots().keySet().iterator().next()));
+            assertEquals(EquationSolution.ofRoots(Map.of(0.0, 1)), solution);
+        }
+
+        @Test
+        void zeroAndNegativeZeroAddTheirMultiplicities() {
+            final Map<Double, Integer> roots = new HashMap<>();
+            roots.put(0.0, 1);
+            roots.put(-0.0, 2);
+            assertEquals(Map.of(0.0, 3), EquationSolution.ofRoots(roots).roots());
+        }
+
+        @Test
+        void everywhereOnKeepsTheIntervals() {
+            final RealSet intervals = RealSet.of(Range.atLeast(1));
+            final EquationSolution solution = EquationSolution.everywhereOn(intervals);
+            assertTrue(solution.roots().isEmpty());
+            assertEquals(intervals, solution.intervals());
+            assertFalse(solution.isEmpty());
+        }
+
+        @Test
+        void everywhereOnTheEmptySetIsTheEmptySolution() {
+            assertEquals(EquationSolution.none(), EquationSolution.everywhereOn(RealSet.empty()));
+        }
+
+        @Test
+        void changingTheMapPassedInDoesNotChangeTheSolution() {
+            final Map<Double, Integer> roots = new HashMap<>(Map.of(1.0, 1));
+            final EquationSolution solution = EquationSolution.ofRoots(roots);
+            roots.put(2.0, 1);
+            assertEquals(Map.of(1.0, 1), solution.roots());
+        }
+
+        @Test
+        void rootsCannotBeChanged() {
+            final Map<Double, Integer> roots = EquationSolution.ofRoots(Map.of(1.0, 1)).roots();
+            assertThrows(UnsupportedOperationException.class, () -> roots.put(2.0, 1));
+            assertThrows(UnsupportedOperationException.class, roots::clear);
+        }
+    }
+
+    @Nested
+    class InvalidInput {
+
+        @Test
+        void nullRootsAreRejected() {
+            assertThrows(IllegalArgumentException.class, () -> EquationSolution.ofRoots(null));
+        }
+
+        @Test
+        void nullRootIsRejected() {
+            final Map<Double, Integer> roots = new HashMap<>();
+            roots.put(null, 1);
+            assertThrows(IllegalArgumentException.class, () -> EquationSolution.ofRoots(roots));
+        }
+
+        @Test
+        void rootsThatAreNotFiniteAreRejected() {
+            assertThrows(IllegalArgumentException.class, () -> EquationSolution.ofRoots(Map.of(Double.NaN, 1)));
+            assertThrows(IllegalArgumentException.class,
+                    () -> EquationSolution.ofRoots(Map.of(Double.POSITIVE_INFINITY, 1)));
+            assertThrows(IllegalArgumentException.class,
+                    () -> EquationSolution.ofRoots(Map.of(Double.NEGATIVE_INFINITY, 1)));
+        }
+
+        @Test
+        void nullMultiplicityIsRejected() {
+            final Map<Double, Integer> roots = new HashMap<>();
+            roots.put(1.0, null);
+            assertThrows(IllegalArgumentException.class, () -> EquationSolution.ofRoots(roots));
+        }
+
+        @Test
+        void multiplicityBelowOneIsRejected() {
+            assertThrows(IllegalArgumentException.class, () -> EquationSolution.ofRoots(Map.of(1.0, 0)));
+            assertThrows(IllegalArgumentException.class, () -> EquationSolution.ofRoots(Map.of(1.0, -1)));
+        }
+
+        @Test
+        void nullIntervalsAreRejected() {
+            assertThrows(IllegalArgumentException.class, () -> EquationSolution.everywhereOn(null));
+        }
+    }
+
+    @Nested
+    class SolutionSet {
+
+        @Test
+        void rootsBecomeSinglePoints() {
+            assertEquals(RealSet.ofValues(-2, 2), EquationSolution.ofRoots(Map.of(2.0, 1, -2.0, 1)).solutionSet());
+        }
+
+        @Test
+        void intervalsAreKept() {
+            assertEquals(RealSet.of(Range.greaterThan(0)),
+                    EquationSolution.everywhereOn(RealSet.of(Range.greaterThan(0))).solutionSet());
+        }
+
+        @Test
+        void noSolutionIsTheEmptySet() {
+            assertEquals(RealSet.empty(), EquationSolution.none().solutionSet());
+        }
+    }
+
+    @Nested
+    class EqualityAndPrinting {
+
+        @Test
+        void equalWhenRootsAndIntervalsMatch() {
+            final EquationSolution a = EquationSolution.ofRoots(Map.of(1.0, 1, 2.0, 2));
+            final EquationSolution b = EquationSolution.ofRoots(new HashMap<>(Map.of(2.0, 2, 1.0, 1)));
+            assertEquals(a, b);
+            assertEquals(a.hashCode(), b.hashCode());
+            assertEquals(a, a);
+        }
+
+        @Test
+        void differentMultiplicitiesAreNotEqual() {
+            assertNotEquals(EquationSolution.ofRoots(Map.of(1.0, 1)), EquationSolution.ofRoots(Map.of(1.0, 2)));
+        }
+
+        @Test
+        void differentIntervalsAreNotEqual() {
+            assertNotEquals(EquationSolution.everywhereOn(RealSet.all()),
+                    EquationSolution.everywhereOn(RealSet.of(Range.atLeast(0))));
+        }
+
+        @Test
+        void notEqualToOtherTypes() {
+            assertNotEquals(EquationSolution.none(), RealSet.empty());
+            assertNotEquals(null, EquationSolution.none());
+        }
+
+        @Test
+        void printsNothingAsTheEmptySet() {
+            assertEquals("∅", EquationSolution.none().toString());
+        }
+
+        @Test
+        void printsRootsWithMultiplicitiesAboveOne() {
+            assertEquals("{-2.0, 0.0 (×2)}", EquationSolution.ofRoots(Map.of(-2.0, 1, 0.0, 2)).toString());
+        }
+
+        @Test
+        void printsIntervals() {
+            assertEquals(RealSet.all().toString(), EquationSolution.everywhereOn(RealSet.all()).toString());
+        }
+    }
+
+    @Nested
+    class Solving {
+
+        @Test
+        void solvingTwiceGivesEqualAnswersAndLeavesTheEquationUnchanged() {
+            final PolynomialFunction p = new PolynomialFunction(
+                    new LinkedList<>(List.of(new PolynomialTerm(1, "x", 2), new PolynomialTerm(-4, "x", 0))), "p", "x");
+            final PolynomialEquation equation = new PolynomialEquation(p, PolynomialFunction.constant(0, "z", "x"));
+            final PolynomialFunction left = equation.getLeftSide();
+            final EquationSolution first = equation.solve();
+            assertEquals(first, equation.solve());
+            assertEquals(left, equation.getLeftSide());
+            assertEquals(EquationSolution.ofRoots(Map.of(-2.0, 1, 2.0, 1)), first);
+        }
+
+        @Test
+        void manyRootsStaySortedAndQuickToBuild() {
+            final Map<Double, Integer> roots = new HashMap<>();
+            for (int i = 0; i < 200_000; i++) {
+                roots.put((double) (i * 7919 % 200_000), 1 + i % 3);
+            }
+            final EquationSolution solution = EquationSolution.ofRoots(roots);
+            assertEquals(200_000, solution.roots().size());
+            assertEquals(0.0, solution.roots().keySet().iterator().next());
+            assertEquals(200_000, solution.solutionSet().getIntervals().size());
+        }
+    }
+}

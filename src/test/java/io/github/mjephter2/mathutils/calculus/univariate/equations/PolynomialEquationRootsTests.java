@@ -3,16 +3,16 @@ package io.github.mjephter2.mathutils.calculus.univariate.equations;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.PolynomialEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.Map;
 import java.util.TreeMap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests for {@link PolynomialEquation#solve()}: every real root with its multiplicity, for degree 3
@@ -37,13 +37,9 @@ public class PolynomialEquationRootsTests {
     /** The roots of left = right, sorted, each with its multiplicity. */
     private static TreeMap<Double, Integer> roots(final PolynomialFunction left, final PolynomialFunction right) {
         final PolynomialEquation equation = new PolynomialEquation(left, right);
-        equation.solve();
-        final TreeMap<Double, Integer> roots = new TreeMap<>();
-        for (final Map.Entry<Range, Integer> entry : equation.getSolutions().entrySet()) {
-            assertEquals(entry.getKey().getLowerBound(), entry.getKey().getUpperBound(), "a root is a single point");
-            roots.put(entry.getKey().getLowerBound(), entry.getValue());
-        }
-        return roots;
+        final EquationSolution solution = equation.solve();
+        assertTrue(solution.intervals().isEmpty(), "single roots only: " + solution);
+        return new TreeMap<>(solution.roots());
     }
 
     private static TreeMap<Double, Integer> roots(final PolynomialFunction p) {
@@ -162,12 +158,9 @@ public class PolynomialEquationRootsTests {
 
         @Test
         void equalSidesAreSolvedByEveryX() {
-            // x³ + 1 = x³ + 1 reduces to 0 = 0: every x, as Range.all() mapped to -1
+            // x³ + 1 = x³ + 1 reduces to 0 = 0: every x
             final PolynomialEquation equation = new PolynomialEquation(polynomial(1, 0, 0, 1), polynomial(1, 0, 0, 1));
-            equation.solve();
-            final HashMap<Range, Integer> expected = new HashMap<>();
-            expected.put(Range.all(), -1);
-            assertEquals(expected, equation.getSolutions());
+            assertEquals(EquationSolution.everywhereOn(RealSet.all()), equation.solve());
         }
     }
 }

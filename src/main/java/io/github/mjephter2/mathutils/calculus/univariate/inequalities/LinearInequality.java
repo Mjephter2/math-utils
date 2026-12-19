@@ -18,10 +18,9 @@ public class LinearInequality implements Inequality {
 
     private static final Logger LOGGER = Logger.getLogger(LinearInequality.class.getName());
 
-    private InequalityType type;
-    private PolynomialFunction leftSide;
-    private PolynomialFunction rightSide;
-    private RealSet solution;
+    private final InequalityType type;
+    private final PolynomialFunction leftSide;
+    private final PolynomialFunction rightSide;
 
     public LinearInequality(final InequalityType type, final PolynomialFunction leftSide, final PolynomialFunction rightSide) {
         if (leftSide == null || rightSide == null) {
@@ -52,7 +51,7 @@ public class LinearInequality implements Inequality {
      * </ul>
      */
     @Override
-    public void solve() {
+    public RealSet solve() {
         final double slope = coefficient(this.leftSide, 1) - coefficient(this.rightSide, 1);
         final double constant = coefficient(this.rightSide, 0) - coefficient(this.leftSide, 0);
 
@@ -69,8 +68,7 @@ public class LinearInequality implements Inequality {
                 case NOT_EQUAL_TO -> 0 != constant;
                 case EQUAL_TO -> 0 == constant;
             };
-            this.solution = holds ? RealSet.all() : RealSet.empty();
-            return;
+            return holds ? RealSet.all() : RealSet.empty();
         }
 
         final double bound = constant / slope + 0.0;
@@ -79,7 +77,7 @@ public class LinearInequality implements Inequality {
                 && this.type != InequalityType.NOT_EQUAL_TO && this.type != InequalityType.EQUAL_TO
                 ? InequalityType.reverse(this.type)
                 : this.type;
-        this.solution = switch (solvedType) {
+        return switch (solvedType) {
             case LESS_THAN -> RealSet.of(Range.lessThan(bound));
             case LESS_THAN_OR_EQUAL_TO -> RealSet.of(Range.atMost(bound));
             case GREATER_THAN -> RealSet.of(Range.greaterThan(bound));

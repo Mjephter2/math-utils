@@ -6,16 +6,14 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
-import io.github.mjephter2.mathutils.core.Range;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class SquareRootEquationTests {
 
@@ -50,14 +48,13 @@ public class SquareRootEquationTests {
                 .rightSide(rhs)
                 .build();
 
-        equation.solve();
-        final HashMap<Range, Integer> solutions = equation.getSolutions();
+        final EquationSolution solutions = equation.solve();
 
         assertEquals(lhs, equation.getLeftSide());
         assertEquals(rhs, equation.getRightSide());
 
         // Squaring gives x² = (x - 2)², so x = 1, but √(1²) = 1 while 1 - 2 = -1: no solution
-        assertEquals(0, solutions.size());
+        assertEquals(EquationSolution.none(), solutions);
     }
 
     /**
@@ -87,21 +84,12 @@ public class SquareRootEquationTests {
                 .rightSide(rhs)
                 .build();
 
-        equation.solve();
-        final HashMap<Range, Integer> solutions = equation.getSolutions();
+        final EquationSolution solutions = equation.solve();
 
         assertEquals(lhs, equation.getLeftSide());
         assertEquals(rhs, equation.getRightSide());
 
-        assertEquals(2, solutions.size());
-
-        final List<Double> expected = List.of(0.0, 1.0);
-
-        assertTrue(expected.contains(((Range) solutions.keySet().toArray()[0]).getLowerBound()));
-        assertTrue(expected.contains(((Range) solutions.keySet().toArray()[0]).getUpperBound()));
-
-        assertTrue(expected.contains(((Range) solutions.keySet().toArray()[1]).getLowerBound()));
-        assertTrue(expected.contains(((Range) solutions.keySet().toArray()[1]).getUpperBound()));
+        assertEquals(List.of(0.0, 1.0), List.copyOf(solutions.roots().keySet()));
     }
 
     @Test
@@ -131,15 +119,13 @@ public class SquareRootEquationTests {
                 .rightSide(rhs)
                 .build();
 
-        equation.solve();
-        final HashMap<Range, Integer> solutions = equation.getSolutions();
+        final EquationSolution solutions = equation.solve();
 
         assertEquals(lhs, equation.getLeftSide());
         assertEquals(rhs, equation.getRightSide());
 
         // Squaring gives 4 = (x - 2)², so x = 0 or 4, but at 0 the right side is -2: only 4
-        assertEquals(1, solutions.size());
-        assertEquals(Range.singleton(4.0), solutions.keySet().iterator().next());
+        assertEquals(EquationSolution.ofRoots(Map.of(4.0, 1)), solutions);
     }
 
     @Test

@@ -16,11 +16,10 @@ public class PolynomialInequality implements Inequality {
 
     private static final Logger LOGGER = Logger.getLogger(PolynomialInequality.class.getName());
 
-    private PolynomialFunction leftSide;
-    private PolynomialFunction rightSide;
-    private InequalityType type;
-    private int degree;
-    private RealSet solution;
+    private final PolynomialFunction leftSide;
+    private final PolynomialFunction rightSide;
+    private final InequalityType type;
+    private final int degree;
 
     public PolynomialInequality(final InequalityType type, final PolynomialFunction leftSide, final PolynomialFunction rightSide) {
         if (leftSide == null || rightSide == null) {
@@ -28,16 +27,9 @@ public class PolynomialInequality implements Inequality {
         }
 
         this.type = type;
-        this.leftSide = leftSide;
-        this.rightSide = rightSide;
-
-        this.reduce();
-    }
-
-    /** Moves everything to the left side: left - right (type) 0. The polynomials passed in are unchanged. */
-    protected void reduce() {
-        this.leftSide = this.leftSide.subtract(this.rightSide);
-        this.rightSide = this.rightSide.subtract(this.rightSide);
+        // Move everything to the left side: left - right (type) 0. The polynomials passed in are unchanged.
+        this.leftSide = leftSide.subtract(rightSide);
+        this.rightSide = rightSide.subtract(rightSide);
         this.degree = computeDegree();
     }
 
@@ -61,16 +53,10 @@ public class PolynomialInequality implements Inequality {
      * and a warning is logged.
      */
     @Override
-    public void solve() {
-        // Move everything to the left: left - right (type) 0
-        this.reduce();
-
+    public RealSet solve() {
         // A linear left side is solved as a linear inequality
         if (this.degree <= 1) {
-            final LinearInequality linearInequality = new LinearInequality(this.type, this.leftSide, this.rightSide);
-            linearInequality.solve();
-            this.solution = linearInequality.getSolution();
-            return;
+            return new LinearInequality(this.type, this.leftSide, this.rightSide).solve();
         }
 
         if (this.type == InequalityType.EQUAL_TO) {
@@ -100,7 +86,7 @@ public class PolynomialInequality implements Inequality {
                 result.add(pieces.get(i));
             }
         }
-        this.solution = RealSet.of(result);
+        return RealSet.of(result);
     }
 
     /** Whether a value of left - right with this sign (-1, 0 or 1) satisfies the inequality. */

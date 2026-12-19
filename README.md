@@ -69,7 +69,8 @@ p.derivative();                                           // 2x + 2
 Functions.parseUnivariate("x^2").integral(0, 3);         // 9.0
 
 GeneralEquation equation = Functions.parseEquation("x^2 - 4 = 0");
-equation.solve();                                         // x = -2 and x = 2
+equation.solve();                                         // {-2.0, 2.0}
+equation.solve().roots();                                 // {-2.0=1, 2.0=1}: each root and its multiplicity
 
 GeneralInequality inequality = Functions.parseInequality("2x + 1 < 5");
 inequality.solve();                                       // (-∞, 2)
@@ -302,6 +303,13 @@ MultivariateTaylorSeries.taylorPolynomial(f, xAndY, RealVector.of(0, 0), 2); // 
   (`union`, `intersection`, `allExcept`, `rangeExcept`, `fromBounds`, `supremum`, `infimum`) and
   `merge` and `toList` are gone: use `RealSet` (`RealSet.of(ranges)`, `union`, `intersection`,
   `complement`, `difference`, `supremum`, `infimum`).
+- `solve()` returns its answer and leaves the equation unchanged. For equations it returns an
+  `EquationSolution`: `roots()` maps each root to its multiplicity, `intervals()` is where every
+  x solves it (it was a `Range` mapped to -1), and `solutionSet()` is all of them as a `RealSet`.
+  For inequalities it returns the `RealSet`. `getSolutions()`, `getSolution()` and
+  `solutionRangeToDouble()` are gone.
+- `PolynomialFunction.divideBy` returns a `PolynomialDivision` with `quotient()` and
+  `remainder()`, and `factor()` returns a `Map` that cannot be changed.
 
 ## Upgrading from 0.2
 

@@ -1,6 +1,7 @@
 package io.github.mjephter2.mathutils.calculus.univariate.equations.log;
 
 import io.github.mjephter2.mathutils.calculus.univariate.equations.Equation;
+import io.github.mjephter2.mathutils.calculus.univariate.equations.EquationSolution;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.GeneralEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.PolynomialEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
@@ -10,7 +11,6 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.L
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.InequalityType;
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.PolynomialInequality;
-import io.github.mjephter2.mathutils.core.Range;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -28,10 +28,9 @@ import java.util.Optional;
  * there (each logarithm's body is positive) and equal: ln(x²) = ln(2 - x) gives -2 and 1, while
  * ln(x - 5) = ln(2x - 7) gives nothing, since its only candidate 2 makes x - 5 negative.
  * <p>
- * The bodies can be polynomials, constants or products of those. The solutions map each root, as
- * a single-point range, to its multiplicity. When p = q holds for every x, the solutions are the
- * ranges where p &gt; 0, each mapped to -1, as in
- * {@link GeneralEquation}.
+ * The bodies can be polynomials, constants or products of those. The solution lists each root
+ * with its multiplicity. When p = q holds for every x, the solution is the intervals where
+ * p &gt; 0, as in {@link GeneralEquation}.
  * </p>
  */
 @Getter
@@ -40,7 +39,6 @@ public class LogEquation implements Equation {
 
     private final LogFunction leftSide;
     private final UnivariateFunction rightSide;
-    private HashMap<Range, Integer> solutions;
 
     /**
      * @throws UnsupportedOperationException for a base that is not positive or is 1, logarithms
@@ -48,7 +46,7 @@ public class LogEquation implements Equation {
      * is not a polynomial, a constant or a product of those
      */
     @Override
-    public void solve() {
+    public EquationSolution solve() {
         final double base = this.leftSide.getBase();
         if (!(base > 0) || base == 1) {
             throw new UnsupportedOperationException("A logarithm needs a positive base other than 1, not " + base);
@@ -74,23 +72,20 @@ public class LogEquation implements Equation {
             other = PolynomialFunction.constant(Math.pow(base, right.evaluate(0.0)), "b^c", varName);
         }
 
-        this.solutions = new HashMap<>();
         final boolean holdsEverywhere = body.subtract(other).isZeroFunction();
         if (holdsEverywhere) {
             final PolynomialInequality positive = new PolynomialInequality(InequalityType.GREATER_THAN,
                     body, PolynomialFunction.constant(0, "zero", varName));
-            positive.solve();
-            positive.getSolution().getIntervals().forEach(range -> this.solutions.put(range, -1));
-            return;
+            return EquationSolution.everywhereOn(positive.solve());
         }
 
-        final PolynomialEquation equation = new PolynomialEquation(body, other);
-        equation.solve();
-        for (final Map.Entry<Range, Integer> solution : equation.getSolutions().entrySet()) {
-            if (this.holdsAt(solution.getKey().getLowerBound())) {
-                this.solutions.put(solution.getKey(), solution.getValue());
+        final Map<Double, Integer> roots = new HashMap<>();
+        new PolynomialEquation(body, other).solve().roots().forEach((root, multiplicity) -> {
+            if (this.holdsAt(root)) {
+                roots.put(root, multiplicity);
             }
-        }
+        });
+        return EquationSolution.ofRoots(roots);
     }
 
     /**

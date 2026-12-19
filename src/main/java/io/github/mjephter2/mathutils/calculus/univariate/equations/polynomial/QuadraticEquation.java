@@ -1,9 +1,10 @@
 package io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial;
 
+import io.github.mjephter2.mathutils.calculus.univariate.equations.EquationSolution;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.core.Range;
 
 import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Class representing a quadratic equation.
@@ -20,30 +21,28 @@ public class QuadraticEquation extends PolynomialEquation {
 
     /**
      * Solves a·x² + b·x + c = 0, the equation with every term moved to the left. Without an x²
-     * term it is solved as a {@link LinearEquation}. Two distinct real roots each map to 1, a
-     * double root maps to 2, and no real root leaves the solutions empty.
+     * term it is solved as a {@link LinearEquation}. Two distinct real roots each have multiplicity 1, a
+     * double root has multiplicity 2, and no real root gives no solution.
      */
     @Override
-    public void solve() {
+    public EquationSolution solve() {
         final double a = coefficient(this.getLeftSide(), 2);
         if (a == 0) {
-            final LinearEquation linearEquation = new LinearEquation(this.getLeftSide(), this.getRightSide());
-            linearEquation.solve();
-            this.solutions = linearEquation.getSolutions();
-            return;
+            return new LinearEquation(this.getLeftSide(), this.getRightSide()).solve();
         }
         final double b = coefficient(this.getLeftSide(), 1);
         final double c = coefficient(this.getLeftSide(), 0);
 
         final double discriminant = Math.pow(b, 2) - 4 * a * c;
 
-        this.solutions = new HashMap<>();
+        final Map<Double, Integer> roots = new HashMap<>();
         if (discriminant > 0) {
-            this.solutions.put(Range.singleton((-b + Math.sqrt(discriminant)) / (2 * a)), 1);
-            this.solutions.put(Range.singleton((-b - Math.sqrt(discriminant)) / (2 * a)), 1);
+            roots.put((-b + Math.sqrt(discriminant)) / (2 * a), 1);
+            roots.put((-b - Math.sqrt(discriminant)) / (2 * a), 1);
         } else if (discriminant == 0) {
-            this.solutions.put(Range.singleton(-b / (2 * a)), 2);
+            roots.put(-b / (2 * a), 2);
         }
+        return EquationSolution.ofRoots(roots);
     }
 
     public String toString() {

@@ -6,15 +6,13 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunct
 import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.NaturalLogFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.core.Range;
 import lombok.Getter;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Getter
 public class NaturalLogEquationTests {
@@ -40,14 +38,6 @@ public class NaturalLogEquationTests {
                     .build()
         );
 
-        equation.solve();
-
-        final HashMap<Range, Integer> solutions = equation.getSolutions();
-        final List<Double> expected = List.of(Math.E);
-
-        assertEquals(solutions.size(), 1);
-
-        assertTrue(expected.contains(((Range) solutions.keySet().toArray()[0]).getLowerBound()));
-        assertTrue(expected.contains(((Range) solutions.keySet().toArray()[0]).getUpperBound()));
+        assertEquals(EquationSolution.ofRoots(Map.of(Math.E, 1)), equation.solve());
     }
 }

@@ -136,8 +136,7 @@ public class RadicalFunction implements UnivariateFunction {
                 final PolynomialFunction polyBody = polynomialBody.get();
                 final PolynomialInequality equation = new PolynomialInequality(InequalityType.GREATER_THAN_OR_EQUAL_TO, polyBody, new PolynomialFunction(
                         new LinkedList<>(), "tempEquation", this.varName));
-                equation.solve();
-                return equation.getSolution();
+                return equation.solve();
             } else {
                 return nonPolynomialBodyDomain();
             }

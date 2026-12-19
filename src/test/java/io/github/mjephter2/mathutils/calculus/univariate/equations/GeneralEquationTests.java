@@ -12,17 +12,17 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.Squa
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests for {@link GeneralEquation#solve()}, which hands each kind of equation to its solver.
@@ -64,18 +64,14 @@ public class GeneralEquationTests {
                 .trigonometricFunctionType(TrigonometricFunctionType.SINE).innerFunction(polynomial(1, 0)).build();
     }
 
-    private static HashMap<Range, Integer> solve(final UnivariateFunction left, final UnivariateFunction right) {
+    private static EquationSolution solve(final UnivariateFunction left, final UnivariateFunction right) {
         final GeneralEquation equation = GeneralEquation.builder().leftSide(left).rightSide(right).build();
-        equation.solve();
-        return equation.getSolutions();
+        return equation.solve();
     }
 
-    private static void assertSolutions(final HashMap<Range, Integer> solutions, final double... expected) {
-        final TreeMap<Double, Integer> points = new TreeMap<>();
-        for (final Map.Entry<Range, Integer> entry : solutions.entrySet()) {
-            assertEquals(entry.getKey().getLowerBound(), entry.getKey().getUpperBound(), "a single point: " + solutions);
-            points.put(entry.getKey().getLowerBound(), entry.getValue());
-        }
+    private static void assertSolutions(final EquationSolution solutions, final double... expected) {
+        assertTrue(solutions.intervals().isEmpty(), "single points only: " + solutions);
+        final Map<Double, Integer> points = solutions.roots();
         assertEquals(expected.length, points.size(), "solutions: " + points);
         int i = 0;
         for (final double root : points.keySet()) {
@@ -119,7 +115,7 @@ public class GeneralEquationTests {
         @Test
         void multiplicityIsKept() {
             // x² - 2x + 1 = 0: 1 twice
-            assertEquals(Map.of(Range.singleton(1.0), 2), solve(polynomial(1, -2, 1), constant(0)));
+            assertEquals(EquationSolution.ofRoots(Map.of(1.0, 2)), solve(polynomial(1, -2, 1), constant(0)));
         }
     }
 
@@ -128,19 +124,19 @@ public class GeneralEquationTests {
 
         @Test
         void equalPolynomialsHoldEverywhere() {
-            assertEquals(Map.of(Range.all(), -1), solve(polynomial(1, 1), polynomial(1, 1)));
+            assertEquals(EquationSolution.everywhereOn(RealSet.of(Range.all())), solve(polynomial(1, 1), polynomial(1, 1)));
         }
 
         @Test
         void equalSquareRootsHoldOnTheirDomain() {
             // √x = √x holds for x ≥ 0 only
-            assertEquals(Map.of(Range.atLeast(0), -1), solve(sqrt(polynomial(1, 0)), sqrt(polynomial(1, 0))));
+            assertEquals(EquationSolution.everywhereOn(RealSet.of(Range.atLeast(0))), solve(sqrt(polynomial(1, 0)), sqrt(polynomial(1, 0))));
         }
 
         @Test
         void equalLogsHoldOnTheirDomain() {
             // ln x = ln x holds for x > 0 only
-            assertEquals(Map.of(Range.greaterThan(0), -1), solve(ln(polynomial(1, 0)), ln(polynomial(1, 0))));
+            assertEquals(EquationSolution.everywhereOn(RealSet.of(Range.greaterThan(0))), solve(ln(polynomial(1, 0)), ln(polynomial(1, 0))));
         }
     }
 

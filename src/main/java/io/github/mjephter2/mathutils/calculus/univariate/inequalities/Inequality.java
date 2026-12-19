@@ -16,15 +16,10 @@ public interface Inequality {
     InequalityType getType();
 
     /**
-     * The values of the variable that satisfy the inequality, once {@link #solve()} has run
-     * (null before).
+     * Solves the inequality. The inequality is not changed, so each call gives the same answer.
+     * @return the values of the variable that satisfy the inequality
      */
-    RealSet getSolution();
-
-    /**
-     * Solves the inequality, so that {@link #getSolution()} returns the values that satisfy it.
-     */
-    void solve();
+    RealSet solve();
 
     /**
      * Prints the inequality

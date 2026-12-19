@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.parser;
 
+import io.github.mjephter2.mathutils.calculus.univariate.equations.EquationSolution;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.GeneralEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
@@ -13,7 +14,7 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import java.util.Map;
+import java.util.List;
 import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -27,17 +28,14 @@ class EquationParsingTests {
 
     /** The single-value solutions of the parsed and solved equation, in order. */
     private static TreeSet<Double> roots(final String text) {
-        final GeneralEquation equation = Functions.parseEquation(text);
-        equation.solve();
-        final TreeSet<Double> roots = new TreeSet<>();
-        equation.getSolutions().keySet().forEach(range -> roots.add(range.getLowerBound()));
-        return roots;
+        final EquationSolution solution = Functions.parseEquation(text).solve();
+        assertTrue(solution.intervals().isEmpty(), "single roots only: " + solution);
+        return new TreeSet<>(solution.roots().keySet());
     }
 
     private static RealSet solution(final String text) {
         final GeneralInequality inequality = Functions.parseInequality(text);
-        inequality.solve();
-        return inequality.getSolution();
+        return inequality.solve();
     }
 
     @Nested
@@ -77,9 +75,7 @@ class EquationParsingTests {
 
         @Test
         void equalSidesHoldEverywhere() {
-            final GeneralEquation equation = Functions.parseEquation("x + 1 = 1 + x");
-            equation.solve();
-            assertEquals(Map.of(Range.all(), -1), equation.getSolutions());
+            assertEquals(EquationSolution.everywhereOn(RealSet.all()), Functions.parseEquation("x + 1 = 1 + x").solve());
         }
 
         @Test
