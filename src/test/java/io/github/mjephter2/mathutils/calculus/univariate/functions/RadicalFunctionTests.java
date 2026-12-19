@@ -14,7 +14,6 @@ import java.util.LinkedList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class RadicalFunctionTests {
@@ -43,7 +42,6 @@ public class RadicalFunctionTests {
         assertEquals(3, func.getRootIndex());
         assertEquals(innerFunc, func.getBody());
         assertEquals(FunctionType.RADICAL, func.getFuncType());
-        assertFalse(func.isIndefiniteIntegral());
 
         final UnivariateFunction copy = func.withName("copy");
         assertEquals("copy(x) = [3.0]√(2x²)", copy.printFunc());
@@ -126,7 +124,7 @@ public class RadicalFunctionTests {
 
     @Test
     public void simplifyTest() {
-        final ConstantFunction innerFunc1 = new ConstantFunction("innerFunc", 9.0, false);
+        final ConstantFunction innerFunc1 = new ConstantFunction("innerFunc", 9.0);
         final PolynomialFunction innerFunc2 = new PolynomialFunction(new LinkedList<>(){{
             add(PolynomialTerm.builder()
                     .coefficient(2)

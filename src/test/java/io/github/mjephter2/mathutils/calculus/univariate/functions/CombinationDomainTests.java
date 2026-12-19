@@ -84,7 +84,7 @@ public class CombinationDomainTests {
         @Test
         void constantsOnlyAreDefinedEverywhere() {
             assertEquals(RealSet.of(Range.all()),
-                    product(new ConstantFunction("c", 2.0, false), new ConstantFunction("d", 3.0, false)).getDomain());
+                    product(new ConstantFunction("c", 2.0), new ConstantFunction("d", 3.0)).getDomain());
         }
 
         @Test

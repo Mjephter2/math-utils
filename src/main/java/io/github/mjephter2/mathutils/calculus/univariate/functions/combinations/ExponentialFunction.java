@@ -28,7 +28,6 @@ public class ExponentialFunction implements UnivariateFunction {
     private final String funcName;
     private final String varName;
     private final UnivariateFunction exponent;
-    private final boolean isIndefiniteIntegral;
 
     public static UnivariateFunction defaultFunc() {
         return ExponentialFunction.builder()
@@ -149,7 +148,7 @@ public class ExponentialFunction implements UnivariateFunction {
         if (slope == 0 || this.base == 1) {
             final List<PolynomialTerm> terms = new LinkedList<>();
             terms.add(new PolynomialTerm(this.evaluate(0.0), this.varName, 1));
-            return new PolynomialFunction(terms, name, this.varName, true);
+            return new PolynomialFunction(terms, name, this.varName);
         }
         return new CompositeFunction(name, List.of(
                 PolynomialFunction.constant(1 / (slope * Math.log(this.base)), name, this.varName),

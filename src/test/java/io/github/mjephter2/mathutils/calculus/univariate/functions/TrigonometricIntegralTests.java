@@ -168,7 +168,6 @@ public class TrigonometricIntegralTests {
             final double k = f.evaluate(0.0);
             final UnivariateFunction antiderivative = f.integral();
             assertInstanceOf(PolynomialFunction.class, antiderivative);
-            assertTrue(((PolynomialFunction) antiderivative).isIndefiniteIntegral());
             assertValues(antiderivative, x -> k * x);
         }
 

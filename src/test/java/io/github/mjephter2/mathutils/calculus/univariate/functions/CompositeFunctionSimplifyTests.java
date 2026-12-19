@@ -41,7 +41,7 @@ public class CompositeFunctionSimplifyTests {
     }
 
     private static ConstantFunction constant(final double value) {
-        return new ConstantFunction("c", value, false);
+        return new ConstantFunction("c", value);
     }
 
     private static TrigonometricFunction trig(final TrigonometricFunctionType type, final UnivariateFunction inner) {

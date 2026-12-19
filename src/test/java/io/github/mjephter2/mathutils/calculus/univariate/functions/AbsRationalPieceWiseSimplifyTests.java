@@ -44,7 +44,7 @@ public class AbsRationalPieceWiseSimplifyTests {
     }
 
     private static ConstantFunction constant(final double value) {
-        return new ConstantFunction("c", value, false);
+        return new ConstantFunction("c", value);
     }
 
     /** log₁₀(100), a function whose simplified form is the constant 2. */
@@ -227,11 +227,6 @@ public class AbsRationalPieceWiseSimplifyTests {
             assertThrows(IllegalArgumentException.class, () -> simplified.evaluate(-1.0));
         }
 
-        @Test
-        void indefiniteIntegralFlagIsKept() {
-            final UnivariateFunction antiderivative = pieces(polynomial(1, 0), Range.lessThan(0), polynomial(2), Range.atLeast(0)).integral();
-            assertTrue(antiderivative.simplify().isIndefiniteIntegral());
-        }
 
         @Test
         void piecesThatSimplifyToEqualFunctionsStaySeparate() {

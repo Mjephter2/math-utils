@@ -33,7 +33,6 @@ public class RationalFunction implements UnivariateFunction {
     private final UnivariateFunction denominator;
     private final String funcName;
     private final String varName;
-    private final boolean isIndefiniteIntegral;
 
     public static UnivariateFunction defaultFunc() {
         return RationalFunction.builder()
@@ -451,7 +450,7 @@ public class RationalFunction implements UnivariateFunction {
             }
         }
         if (parts.isEmpty()) {
-            return new PolynomialFunction(new LinkedList<>(), name, this.varName, true);
+            return new PolynomialFunction(new LinkedList<>(), name, this.varName);
         }
         if (parts.size() == 1) {
             return parts.get(0);
@@ -831,7 +830,7 @@ public class RationalFunction implements UnivariateFunction {
                 terms.add(new PolynomialTerm(scale * coefficients[k] / (k + 1), this.varName, k + 1));
             }
         }
-        return new PolynomialFunction(terms, name, this.varName, true);
+        return new PolynomialFunction(terms, name, this.varName);
     }
 
 
@@ -850,8 +849,7 @@ public class RationalFunction implements UnivariateFunction {
                 this.numerator,
                 this.denominator,
                 newFuncName,
-                this.varName,
-                this.isIndefiniteIntegral);
+                this.varName);
     }
 
     @Override

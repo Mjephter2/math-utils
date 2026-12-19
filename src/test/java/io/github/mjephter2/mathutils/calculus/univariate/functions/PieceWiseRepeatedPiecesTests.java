@@ -2,8 +2,8 @@ package io.github.mjephter2.mathutils.calculus.univariate.functions;
 
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
-import io.github.mjephter2.mathutils.calculus.univariate.functions.specials.PieceWiseFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.specials.PieceWiseFunction.Piece;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.specials.PieceWiseFunction;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Nested;
@@ -17,7 +17,6 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Piecewise functions built from a list of pieces, where the same function can be used on several
@@ -36,7 +35,7 @@ public class PieceWiseRepeatedPiecesTests {
     }
 
     private static ConstantFunction constant(final double value) {
-        return new ConstantFunction("c", value, false);
+        return new ConstantFunction("c", value);
     }
 
     private static PieceWiseFunction pieces(final Object... functionsAndRanges) {
@@ -138,13 +137,6 @@ public class PieceWiseRepeatedPiecesTests {
             assertEquals("g", copy.getFuncName());
             assertEquals(List.of(Range.atMost(-1), Range.open(-1, 1), Range.atLeast(1)),
                     copy.getPieces().stream().map(Piece::range).toList());
-        }
-
-        @Test
-        void withNameKeepsTheIndefiniteIntegralFlag() {
-            final UnivariateFunction antiderivative = pieces(polynomial(1, 0), Range.lessThan(0), constant(2), Range.atLeast(0))
-                    .integral();
-            assertTrue(antiderivative.withName("g").isIndefiniteIntegral());
         }
 
         @Test

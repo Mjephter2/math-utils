@@ -167,19 +167,19 @@ public class PolynomialFunctionTests {
         assertEquals("P", func1.getFuncName());
         assertEquals("x", func1.getVarName());
         assertEquals(1, func1.getTerms().size());
-        assertEquals("P(x) = 1.1x", func1.toString(false));
+        assertEquals("P(x) = 1.1x", func1.toString());
         assertEquals(FunctionType.POLYNOMIAL, func1.getFuncType());
 
         assertEquals("Q", func2.getFuncName());
         assertEquals("x", func2.getVarName());
         assertEquals(2, func2.getTerms().size());
-        assertEquals("Q(x) = 2.3x² + 2.1", func2.toString(false));
+        assertEquals("Q(x) = 2.3x² + 2.1", func2.toString());
         assertEquals(FunctionType.POLYNOMIAL, func2.getFuncType());
 
         assertEquals("S", func3.getFuncName());
         assertEquals("x", func3.getVarName());
         assertEquals(3, func3.getTerms().size());
-        assertEquals("S(x) = 3.2x³ + 3.1x² + 3.3x", func3.toString(false));
+        assertEquals("S(x) = 3.2x³ + 3.1x² + 3.3x", func3.toString());
         assertEquals(FunctionType.POLYNOMIAL, func3.getFuncType());
     }
 
@@ -211,13 +211,13 @@ public class PolynomialFunctionTests {
         final PolynomialFunction func1 = functionSample1().get(1); // Q(x) = + 2.1 + 2.3x^2
 
         final PolynomialFunction func2 = func1.power(0);
-        assertEquals("Q(x) = 1", func2.toString(false));
+        assertEquals("Q(x) = 1", func2.toString());
 
         final PolynomialFunction func3 = func1.power(1);
-        assertEquals("Q(x) = 2.3x² + 2.1", func3.toString(false));
+        assertEquals("Q(x) = 2.3x² + 2.1", func3.toString());
 
         final PolynomialFunction func4 = func1.power(2);
-        assertEquals("Q(x) = 5.29x⁴ + 9.66x² + 4.41", func4.toString(false));
+        assertEquals("Q(x) = 5.29x⁴ + 9.66x² + 4.41", func4.toString());
 
         assertThrows(IllegalArgumentException.class, () -> func1.power(-1));
     }
@@ -254,13 +254,13 @@ public class PolynomialFunctionTests {
         // add func2 to func3
         func3 = func3.add(func2);
 
-        assertEquals("Q(x) = 2.3x² + 1.1x + 2.1", func2.toString(false));
-        assertEquals("S(x) = 3.2x³ + 5.4x² + 4.4x + 2.1", func3.toString(false));
+        assertEquals("Q(x) = 2.3x² + 1.1x + 2.1", func2.toString());
+        assertEquals("S(x) = 3.2x³ + 5.4x² + 4.4x + 2.1", func3.toString());
 
         // add func2 to func3
         func3 = func3.add(func2);
 
-        assertEquals("S(x) = 3.2x³ + 7.7x² + 5.5x + 4.2", func3.toString(false));
+        assertEquals("S(x) = 3.2x³ + 7.7x² + 5.5x + 4.2", func3.toString());
 
         PolynomialTerm yTerm = PolynomialTerm.builder()
                 .coefficient(1.0)
@@ -284,15 +284,15 @@ public class PolynomialFunctionTests {
         // subtract func2 from func3
         func3 = func3.subtract(func2);
 
-        assertEquals("Q(x) = 2.3x² - 1.1x + 2.1", func2.toString(false));
+        assertEquals("Q(x) = 2.3x² - 1.1x + 2.1", func2.toString());
 
         // 0.9x^2 should be 0.8x^2.
-        assertEquals("S(x) = 3.2x³ + 0.8x² + 4.4x - 2.1", func3.toString(false));
+        assertEquals("S(x) = 3.2x³ + 0.8x² + 4.4x - 2.1", func3.toString());
 
         // subtract func2 from func3
         func3 = func3.subtract(func2);
 
-        assertEquals("S(x) = 3.2x³ - 1.5x² + 5.5x - 4.2", func3.toString(false));
+        assertEquals("S(x) = 3.2x³ - 1.5x² + 5.5x - 4.2", func3.toString());
 
         PolynomialTerm yTerm = PolynomialTerm.builder()
                 .coefficient(1.0)
@@ -318,9 +318,9 @@ public class PolynomialFunctionTests {
         // multiply f2 by f3
         PolynomialFunction f2f3 = f2.multiplyBy(f3);
 
-        assertEquals("P(x) = x² + x", f1f2.toString(false));
-        assertEquals("P(x) = x² - x", f1f3.toString(false));
-        assertEquals("Q(x) = x² - 1", f2f3.toString(false));
+        assertEquals("P(x) = x² + x", f1f2.toString());
+        assertEquals("P(x) = x² - x", f1f3.toString());
+        assertEquals("Q(x) = x² - 1", f2f3.toString());
     }
 
     @Test
@@ -335,7 +335,7 @@ public class PolynomialFunctionTests {
 
         // Testing for equality when reconstructing the original function (dividend)
         final PolynomialFunction res = result.quotient().multiplyBy(f1).add(result.remainder());
-        assertEquals(f2.toString(false), res.toString(false));
+        assertEquals(f2.toString(), res.toString());
     }
 
     @Test
@@ -350,8 +350,8 @@ public class PolynomialFunctionTests {
             add(new PolynomialTerm(-1.0, "x", 0));
         }}, "g", "x");
 
-        assertEquals("f(x) = x² + 2", func1.composeWith(func2).toString(false));
-        assertEquals("g(x) = x² + 2x + 2", func2.composeWith(func1).toString(false));
+        assertEquals("f(x) = x² + 2", func1.composeWith(func2).toString());
+        assertEquals("g(x) = x² + 2x + 2", func2.composeWith(func1).toString());
     }
 
     @Test
@@ -377,7 +377,7 @@ public class PolynomialFunctionTests {
                     .varName("x")
                     .exponent(2)
                     .build());
-        }}, "f", "x", false); // f(x) = x⁵ + x⁴ - x³ - x²
+        }}, "f", "x"); // f(x) = x⁵ + x⁴ - x³ - x²
 
         final PolynomialFunction expectedFunc1 = new PolynomialFunction(new LinkedList<>(){{
             add(PolynomialTerm.builder()
@@ -385,7 +385,7 @@ public class PolynomialFunctionTests {
                     .varName("x")
                     .exponent(1)
                     .build());
-        }}, "f", "x", false); // f(x) = x
+        }}, "f", "x"); // f(x) = x
         final PolynomialFunction expectedFunc2 = new PolynomialFunction(new LinkedList<>(){{
             add(PolynomialTerm.builder()
                     .coefficient(1)
@@ -397,7 +397,7 @@ public class PolynomialFunctionTests {
                     .varName("x")
                     .exponent(0)
                     .build());
-        }}, "f", "x", false); // f(x) = x - 1
+        }}, "f", "x"); // f(x) = x - 1
         final PolynomialFunction expectedFunc3 = new PolynomialFunction(
                 new LinkedList<>(){{
                     add(PolynomialTerm.builder()
@@ -410,7 +410,7 @@ public class PolynomialFunctionTests {
                             .varName("x")
                             .exponent(0)
                             .build());
-                }}, "f", "x", false); // f(x) = x + 1
+                }}, "f", "x"); // f(x) = x + 1
 
         final Map<PolynomialFunction, Integer> factors = func.factor();
 
@@ -430,11 +430,11 @@ public class PolynomialFunctionTests {
                     .exponent(0)
                     .coefficient(1)
                     .build());
-        }}, "f", "x", false);
+        }}, "f", "x");
         for (PolynomialFunction factor : factors.keySet()) {
             reconstructedFunc = reconstructedFunc.multiplyBy(factor.power(factors.get(factor)));
         }
-        assertEquals("f(x) = x⁵ + x⁴ - x³ - x²", reconstructedFunc.toString(false));
+        assertEquals("f(x) = x⁵ + x⁴ - x³ - x²", reconstructedFunc.toString());
     }
 
     @Test
@@ -450,7 +450,7 @@ public class PolynomialFunctionTests {
                     .varName("x")
                     .exponent(0)
                     .build());
-        }}, "f", "x", false); // f(x) = x - 1
+        }}, "f", "x"); // f(x) = x - 1
 
         final Map<PolynomialFunction, Integer> factors = func.factor();
 
@@ -464,9 +464,9 @@ public class PolynomialFunctionTests {
         PolynomialFunction func2 = functionSample1().get(1); // Q(x) = + 2.1 + 2.3x^2
         PolynomialFunction func3 = functionSample1().get(2); // S(x) = + 3.1x^2 + 3.2x^3 + 3.3x
 
-        assertEquals("P'(x) = 1.1", ((PolynomialFunction) func1.derivative()).toString(false));
-        assertEquals("Q'(x) = 4.6x", ((PolynomialFunction) func2.derivative()).toString(false));
-        assertEquals("S'(x) = 9.6x² + 6.2x + 3.3", ((PolynomialFunction) func3.derivative()).toString(false));
+        assertEquals("P'(x) = 1.1", ((PolynomialFunction) func1.derivative()).toString());
+        assertEquals("Q'(x) = 4.6x", ((PolynomialFunction) func2.derivative()).toString());
+        assertEquals("S'(x) = 9.6x² + 6.2x + 3.3", ((PolynomialFunction) func3.derivative()).toString());
     }
 
     @Test
@@ -478,17 +478,11 @@ public class PolynomialFunctionTests {
         PolynomialFunction func3 = functionSample1().get(2); // S(x) = + 3.1x^2 + 3.2x^3 + 3.3x
         PolynomialFunction func3Integral = (PolynomialFunction) func3.integral();
 
-        assertFalse(func1.isIndefiniteIntegral());
-        assertFalse(func2.isIndefiniteIntegral());
-        assertFalse(func2.isIndefiniteIntegral());
 
-        assertTrue(func1Integral.isIndefiniteIntegral());
-        assertTrue(func2Integral.isIndefiniteIntegral());
-        assertTrue(func3Integral.isIndefiniteIntegral());
 
-        assertEquals("∫P(x)dx = 0.55x² + C", (func1Integral.toString(true)));
-        assertEquals("∫Q(x)dx = 0.7667x³ + 2.1x + C", (func2Integral.toString(true)));
-        assertEquals("∫S(x)dx = 0.8x⁴ + 1.0333x³ + 1.65x² + C", (func3Integral.toString(true)));
+        assertEquals("∫P(x) = 0.55x²", func1Integral.toString());
+        assertEquals("∫Q(x) = 0.7667x³ + 2.1x", func2Integral.toString());
+        assertEquals("∫S(x) = 0.8x⁴ + 1.0333x³ + 1.65x²", func3Integral.toString());
 
         // Exact values, no longer rounded to 2 decimals
         assertEquals(2.2, func1.integral(0, 2), 1e-12);                       // 0.55 * 2²
@@ -499,19 +493,19 @@ public class PolynomialFunctionTests {
     @Test
     public void toString_test() {
         PolynomialFunction func1 = functionSample1().get(0); // P(x) = (1.1)x
-        assertEquals("P(x) = 1.1x", func1.toString(false));
+        assertEquals("P(x) = 1.1x", func1.toString());
         assertEquals("P(x) = 1.1x", func1.toString());
 
         PolynomialFunction func2 = functionSample1().get(1); // Q(x) = 2.1 + (2.3)x^2
-        assertEquals("Q(x) = 2.3x² + 2.1", func2.toString(false));
+        assertEquals("Q(x) = 2.3x² + 2.1", func2.toString());
         assertEquals("Q(x) = 2.3x² + 2.1", func2.toString());
 
         PolynomialFunction func3 = functionSample1().get(2); // S(x) = (3.1)x^2 + (3.2)x^3 + (3.3)x
-        assertEquals("S(x) = 3.2x³ + 3.1x² + 3.3x", func3.toString(false));
+        assertEquals("S(x) = 3.2x³ + 3.1x² + 3.3x", func3.toString());
         assertEquals("S(x) = 3.2x³ + 3.1x² + 3.3x", func3.toString());
 
         PolynomialFunction zeroFunc = functionSample1().get(3);
-        assertEquals("S(x) = 0.0", zeroFunc.toString(false));
+        assertEquals("S(x) = 0.0", zeroFunc.toString());
         assertEquals("S(x) = 0.0", zeroFunc.toString());
     }
 
@@ -558,7 +552,7 @@ public class PolynomialFunctionTests {
         assertNotEquals(func1, func2);
         assertEquals(func1, func3);
 
-        assertNotEquals(func1, new ConstantFunction("h", 1.0, false));
+        assertNotEquals(func1, new ConstantFunction("h", 1.0));
     }
 
     private List<PolynomialFunction> functionSample1() {

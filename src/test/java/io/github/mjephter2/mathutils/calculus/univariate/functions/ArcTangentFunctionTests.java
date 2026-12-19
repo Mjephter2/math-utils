@@ -18,7 +18,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests for {@link ArcTangentFunction}: arctan(g(x)), the angle in (-π/2, π/2) whose tangent is g(x).
@@ -208,7 +207,6 @@ public class ArcTangentFunctionTests {
             // ∫arctan x = x·arctan x - ½·ln(1 + x²)
             final UnivariateFunction integral = arctan(x()).integral();
             assertValues(integral, POINTS, x -> x * Math.atan(x) - 0.5 * Math.log(1 + x * x));
-            assertTrue(integral.isIndefiniteIntegral());
         }
 
         @Test

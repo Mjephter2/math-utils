@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests for the indefinite and definite integrals of {@link PolynomialFunction}.
@@ -68,7 +67,7 @@ public class PolynomialIntegralTests {
         @Test
         void printsConstantTermsAntiderivative() {
             final PolynomialFunction integral = (PolynomialFunction) polynomial(3, -2, 5).integral();
-            assertEquals("∫p(x)dx = x³ - x² + 5x + C", integral.toString(true));
+            assertEquals("∫p(x) = x³ - x² + 5x", integral.toString());
         }
 
         @Test
@@ -78,11 +77,6 @@ public class PolynomialIntegralTests {
             assertEquals(6, ((PolynomialFunction) polynomial(1, 0, 0, 0, 0, 1).integral()).getDegree());
         }
 
-        @Test
-        void isMarkedAsIndefiniteIntegral() {
-            final PolynomialFunction p = polynomial(2, 1);
-            assertTrue(((PolynomialFunction) p.integral()).isIndefiniteIntegral());
-        }
 
         @Test
         void keepsVariableName() {

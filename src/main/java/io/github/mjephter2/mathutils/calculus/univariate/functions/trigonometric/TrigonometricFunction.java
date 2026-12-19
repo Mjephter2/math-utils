@@ -46,7 +46,6 @@ public class TrigonometricFunction implements UnivariateFunction {
     private final String varName;
     private final TrigonometricFunctionType trigonometricFunctionType;
     private final UnivariateFunction innerFunction;
-    private final boolean isIndefiniteIntegral;
 
     @Override
     public FunctionType getFuncType() {
@@ -354,7 +353,7 @@ public class TrigonometricFunction implements UnivariateFunction {
     /** A trigonometric function of the given type with a copy of this function's inner function. */
     private TrigonometricFunction withType(final TrigonometricFunctionType type) {
         return new TrigonometricFunction(this.funcName, this.varName, type,
-                innerFunction, false);
+                innerFunction);
     }
 
     /**
@@ -382,7 +381,7 @@ public class TrigonometricFunction implements UnivariateFunction {
         if (slope == 0) {
             final List<PolynomialTerm> terms = new LinkedList<>();
             terms.add(new PolynomialTerm(this.evaluate(0.0), this.varName, 1));
-            return new PolynomialFunction(terms, name, this.varName, true);
+            return new PolynomialFunction(terms, name, this.varName);
         }
         final PolynomialFunction oneOverSlope = PolynomialFunction.constant(1 / slope, name, this.varName);
         final PolynomialFunction minusOneOverSlope = PolynomialFunction.constant(-1 / slope, name, this.varName);

@@ -26,7 +26,7 @@ public class RationalFunctionTests {
                 .value(2.0)
                 .build();
 
-        final RationalFunction rationalFunction = new RationalFunction(numerator, denominator, "f", "x", false);
+        final RationalFunction rationalFunction = new RationalFunction(numerator, denominator, "f", "x");
         assertEquals(rationalFunction.getFuncName(), "f");
         assertEquals(rationalFunction.getVarName(), "x");
         assertEquals(rationalFunction.getNumerator(), numerator);

@@ -145,13 +145,6 @@ public class PolynomialEqualityTests {
         }
 
         @Test
-        void differentIndefiniteIntegralFlag() {
-            final PolynomialFunction integralForm = new PolynomialFunction(new LinkedList<>(List.of(
-                    new PolynomialTerm(1, "x", 2))), "p", "x", true);
-            assertNotEquals(polynomial(1, 0, 0), integralForm);
-        }
-
-        @Test
         void nullIsNotEqual() {
             assertFalse(polynomial(1, 0).equals(null));
         }

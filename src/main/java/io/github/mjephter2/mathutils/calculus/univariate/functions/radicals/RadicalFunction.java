@@ -36,21 +36,18 @@ public class RadicalFunction implements UnivariateFunction {
     private final String varName;
     private final double rootIndex;
     private final UnivariateFunction body;
-    private final boolean isIndefiniteIntegral;
 
     /**
      * @param rootIndex the n of the nth root: a whole number, at least 2
      * @throws IllegalArgumentException when rootIndex is not a whole number of at least 2
      */
     @Builder
-    RadicalFunction(final String funcName, final String varName, final double rootIndex, final UnivariateFunction body,
-                    final boolean isIndefiniteIntegral) {
+    RadicalFunction(final String funcName, final String varName, final double rootIndex, final UnivariateFunction body) {
         validateRootIndex(rootIndex);
         this.funcName = funcName;
         this.varName = varName;
         this.rootIndex = rootIndex;
         this.body = body;
-        this.isIndefiniteIntegral = isIndefiniteIntegral;
     }
 
     private static void validateRootIndex(final double rootIndex) {
@@ -274,7 +271,7 @@ public class RadicalFunction implements UnivariateFunction {
             }
             final List<PolynomialTerm> terms = new LinkedList<>();
             terms.add(new PolynomialTerm(value, this.varName, 1));
-            return new PolynomialFunction(terms, name, this.varName, true);
+            return new PolynomialFunction(terms, name, this.varName);
         }
         return new CompositeFunction(name, List.of(
                 PolynomialFunction.constant(rootIndex / ((rootIndex + 1) * slope), name, this.varName),

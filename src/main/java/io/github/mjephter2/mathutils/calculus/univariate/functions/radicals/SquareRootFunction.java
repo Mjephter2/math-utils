@@ -13,7 +13,7 @@ public class SquareRootFunction extends RadicalFunction {
     private static final String SQUARE_ROOT = "√";
 
     public SquareRootFunction(final String funcName, final String varName, final UnivariateFunction body) {
-        super(funcName, varName, 2, body, body.isIndefiniteIntegral());
+        super(funcName, varName, 2, body);
     }
 
     @Override

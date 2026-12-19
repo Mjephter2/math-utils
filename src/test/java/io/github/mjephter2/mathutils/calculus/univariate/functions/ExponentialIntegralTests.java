@@ -142,7 +142,6 @@ public class ExponentialIntegralTests {
             // 2^3 = 8, so ∫8 = 8x
             final UnivariateFunction antiderivative = exp(2, PolynomialFunction.constant(3, "c", "x")).integral();
             assertInstanceOf(PolynomialFunction.class, antiderivative);
-            assertTrue(((PolynomialFunction) antiderivative).isIndefiniteIntegral());
             assertValues(antiderivative, x -> 8 * x);
         }
 

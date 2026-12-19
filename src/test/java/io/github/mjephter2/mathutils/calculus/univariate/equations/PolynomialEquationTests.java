@@ -145,7 +145,7 @@ public class PolynomialEquationTests {
                     .varName("x")
                     .exponent(2)
                     .build());
-        }}, "f", "x", false); // f(x) = x⁵ + x⁴ - x³ - x²
+        }}, "f", "x"); // f(x) = x⁵ + x⁴ - x³ - x²
         final PolynomialFunction rhs = new PolynomialFunction(new LinkedList<>(), "g", "x");
 
         final PolynomialEquation eq = new PolynomialEquation(lhs, rhs);

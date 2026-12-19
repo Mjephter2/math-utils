@@ -91,7 +91,7 @@ public class RationalIntegralTests {
         @Test
         void constantFunctionNumerator() {
             // ∫5/(x + 4) = 5 ln|x + 4|
-            assertValues(ratio(new ConstantFunction("c", 5.0, false), polynomial(1, 4)).integral(), x -> 5 * ln(x + 4));
+            assertValues(ratio(new ConstantFunction("c", 5.0), polynomial(1, 4)).integral(), x -> 5 * ln(x + 4));
         }
 
         @Test
@@ -119,7 +119,6 @@ public class RationalIntegralTests {
             // (x² - 1)/(x - 1) = x + 1, so ∫ = x²/2 + x
             final UnivariateFunction antiderivative = ratio(polynomial(1, 0, -1), polynomial(1, -1)).integral();
             assertInstanceOf(PolynomialFunction.class, antiderivative);
-            assertTrue(antiderivative.isIndefiniteIntegral());
             assertValues(antiderivative, x -> x * x / 2 + x);
         }
 
@@ -206,7 +205,7 @@ public class RationalIntegralTests {
         @Test
         void constantOverAConstantFunction() {
             // 4 / -2 = -2, so ∫ = -2x
-            final UnivariateFunction antiderivative = ratio(new ConstantFunction("c", 4.0, false), new ConstantFunction("d", -2.0, false)).integral();
+            final UnivariateFunction antiderivative = ratio(new ConstantFunction("c", 4.0), new ConstantFunction("d", -2.0)).integral();
             assertValues(antiderivative, x -> -2 * x);
         }
 
@@ -220,7 +219,7 @@ public class RationalIntegralTests {
         void zeroDenominatorThrows() {
             assertThrows(ArithmeticException.class, () -> ratio(polynomial(1, 0), polynomial(0)).integral());
             assertThrows(ArithmeticException.class,
-                    () -> ratio(polynomial(1, 0), new ConstantFunction("d", 0.0, false)).integral());
+                    () -> ratio(polynomial(1, 0), new ConstantFunction("d", 0.0)).integral());
         }
     }
 

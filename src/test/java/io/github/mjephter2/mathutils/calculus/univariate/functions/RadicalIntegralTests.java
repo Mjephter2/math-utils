@@ -190,21 +190,20 @@ public class RadicalIntegralTests {
         void constantPolynomialBodyGivesALine(final double n, final double value, final double expectedSlope) {
             final UnivariateFunction antiderivative = root(n, polynomial(value)).integral();
             assertInstanceOf(PolynomialFunction.class, antiderivative);
-            assertTrue(antiderivative.isIndefiniteIntegral());
             assertEquals("∫f", antiderivative.getFuncName());
             assertValues(antiderivative, POINTS, x -> expectedSlope * x);
         }
 
         @Test
         void constantFunctionBody() {
-            final UnivariateFunction antiderivative = root(3, new ConstantFunction("c", -27.0, false)).integral();
+            final UnivariateFunction antiderivative = root(3, new ConstantFunction("c", -27.0)).integral();
             assertValues(antiderivative, POINTS, x -> -3 * x);
         }
 
         @Test
         void evenRootOfANegativeConstantIsUndefined() {
             assertThrows(ArithmeticException.class, () -> root(2, polynomial(-4)).integral());
-            assertThrows(ArithmeticException.class, () -> root(4, new ConstantFunction("c", -1.0, false)).integral());
+            assertThrows(ArithmeticException.class, () -> root(4, new ConstantFunction("c", -1.0)).integral());
         }
     }
 

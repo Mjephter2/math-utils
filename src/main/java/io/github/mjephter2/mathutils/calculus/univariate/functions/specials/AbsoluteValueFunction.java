@@ -26,7 +26,6 @@ public final class AbsoluteValueFunction implements UnivariateFunction {
     private final String varName;
     private final String funcName;
     private final UnivariateFunction innerFunction;
-    private final boolean isIndefiniteIntegral;
 
     public static UnivariateFunction defaultFunction() {
         return AbsoluteValueFunction.builder()
@@ -121,7 +120,7 @@ public final class AbsoluteValueFunction implements UnivariateFunction {
         if (slope == 0) {
             final List<PolynomialTerm> terms = new LinkedList<>();
             terms.add(new PolynomialTerm(this.evaluate(0.0), this.varName, 1));
-            return new PolynomialFunction(terms, name, this.varName, true);
+            return new PolynomialFunction(terms, name, this.varName);
         }
         return new CompositeFunction(name, List.of(
                 PolynomialFunction.constant(1 / (2 * slope), name, this.varName),

@@ -40,7 +40,6 @@ public class PieceWiseFunction implements UnivariateFunction {
     final private String varName;
     /** Each piece and where it applies, in the given order, in a list that cannot be changed. */
     final private List<Piece> pieces;
-    private final boolean isIndefiniteIntegral;
 
     @Override
     public String getFuncName() {
@@ -53,15 +52,6 @@ public class PieceWiseFunction implements UnivariateFunction {
     }
 
     /**
-     * Builds a piecewise function from pieces, in the given order. The list is copied, so changing
-     * it later leaves this function alone.
-     * @throws IllegalArgumentException when there are no pieces or two ranges overlap
-     */
-    public PieceWiseFunction(final String functionName, final String variableName, final List<Piece> pieces) {
-        this(functionName, variableName, pieces, false);
-    }
-
-    /**
      * Builds a piecewise function from a map of each function to the range where it applies, in
      * the map's order. A map holds each function once; to use the same function on several
      * ranges, pass a list of {@link Piece}s instead.
@@ -70,15 +60,18 @@ public class PieceWiseFunction implements UnivariateFunction {
     public PieceWiseFunction(final String functionName, final String variableName, final Map<UnivariateFunction, Range> funcToRangeMap) {
         this(functionName, variableName, funcToRangeMap.entrySet().stream()
                 .map(entry -> new Piece(entry.getKey(), entry.getValue()))
-                .toList(), false);
+                .toList());
     }
 
-    private PieceWiseFunction(final String functionName, final String variableName, final List<Piece> pieces,
-                              final boolean isIndefiniteIntegral) {
+    /**
+     * Builds a piecewise function from pieces, in the given order. The list is copied, so changing
+     * it later leaves this function alone.
+     * @throws IllegalArgumentException when there are no pieces or two ranges overlap
+     */
+    public PieceWiseFunction(final String functionName, final String variableName, final List<Piece> pieces) {
         this.funcName = functionName;
         this.varName = variableName;
         this.pieces = List.copyOf(pieces);
-        this.isIndefiniteIntegral = isIndefiniteIntegral;
         if (pieces.isEmpty()) {
             throw new IllegalArgumentException("A piecewise function needs at least one piece");
         }
@@ -197,7 +190,7 @@ public class PieceWiseFunction implements UnivariateFunction {
         if (simplifiedPieces.size() == 1 && simplifiedPieces.get(0).range().equals(Range.all())) {
             return simplifiedPieces.get(0).function();
         }
-        return new PieceWiseFunction(this.funcName, this.varName, simplifiedPieces, this.isIndefiniteIntegral);
+        return new PieceWiseFunction(this.funcName, this.varName, simplifiedPieces);
     }
 
     @Override
@@ -254,7 +247,7 @@ public class PieceWiseFunction implements UnivariateFunction {
             }
             antiderivatives.add(new Piece(antiderivative, range));
         }
-        return new PieceWiseFunction("∫" + this.funcName, this.varName, antiderivatives, true);
+        return new PieceWiseFunction("∫" + this.funcName, this.varName, antiderivatives);
     }
 
     /** The value of an antiderivative at a joining endpoint, which must be finite. */
@@ -300,8 +293,7 @@ public class PieceWiseFunction implements UnivariateFunction {
         return new PieceWiseFunction(
                 newFuncName,
                 this.varName,
-                this.pieces,
-                this.isIndefiniteIntegral);
+                this.pieces);
     }
 
     /**

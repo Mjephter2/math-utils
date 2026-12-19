@@ -8,7 +8,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests for {@link ConstantFunction#integral()}, {@link ConstantFunction#integral(String)} and
@@ -44,10 +43,9 @@ public class ConstantIntegralTests {
         }
 
         @Test
-        void isAnIndefiniteIntegralPolynomial() {
+        void isAPolynomial() {
             final UnivariateFunction integral = constant(4).integral();
             assertInstanceOf(PolynomialFunction.class, integral);
-            assertTrue(integral.isIndefiniteIntegral());
             assertEquals("∫c", integral.getFuncName());
         }
 
@@ -82,7 +80,6 @@ public class ConstantIntegralTests {
             final UnivariateFunction integral = constant(2).integral("t");
             assertEquals("t", integral.getVarName());
             assertEquals(6, integral.evaluate(3.0), DELTA);
-            assertTrue(integral.isIndefiniteIntegral());
         }
     }
 

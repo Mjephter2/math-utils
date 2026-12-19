@@ -68,15 +68,6 @@ public interface UnivariateFunction extends MultivariateFunction {
     FunctionType getFuncType();
 
     /**
-     * Returns whether the function is an indefinite integral
-     * @return true if the function is an indefinite integral
-     *        false otherwise
-     *        (default is false)
-     * Needed for the indefinite integral of a function
-     */
-    boolean isIndefiniteIntegral();
-
-    /**
      * The values of the variable where the function is defined, such as (-∞, 0) ∪ (0, ∞) for 1/x.
      */
     RealSet getDomain();

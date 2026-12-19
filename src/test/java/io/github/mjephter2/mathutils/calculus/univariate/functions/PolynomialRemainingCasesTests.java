@@ -43,19 +43,19 @@ public class PolynomialRemainingCasesTests {
         @Test
         void nullTermsThrow() {
             assertThrows(NullPointerException.class, () -> new PolynomialFunction(null, "p", "x"));
-            assertThrows(NullPointerException.class, () -> new PolynomialFunction(null, "p", "x", false));
+            assertThrows(NullPointerException.class, () -> new PolynomialFunction(null, "p", "x"));
         }
 
         @Test
         void nullNameThrows() {
             assertThrows(NullPointerException.class, () -> new PolynomialFunction(List.of(), null, "x"));
-            assertThrows(NullPointerException.class, () -> new PolynomialFunction(List.of(), null, "x", false));
+            assertThrows(NullPointerException.class, () -> new PolynomialFunction(List.of(), null, "x"));
         }
 
         @Test
         void nullVariableThrows() {
             assertThrows(NullPointerException.class, () -> new PolynomialFunction(List.of(), "p", null));
-            assertThrows(NullPointerException.class, () -> new PolynomialFunction(List.of(), "p", null, false));
+            assertThrows(NullPointerException.class, () -> new PolynomialFunction(List.of(), "p", null));
         }
     }
 

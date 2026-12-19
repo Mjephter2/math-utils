@@ -21,7 +21,6 @@ public class ConstantFunction implements UnivariateFunction {
 
     private final String funcName;
     private final double value;
-    private final boolean isIndefiniteIntegral;
 
 
     @Override
@@ -75,7 +74,6 @@ public class ConstantFunction implements UnivariateFunction {
         return ConstantFunction.builder()
                 .funcName("DefaultConstantFunction")
                 .value(1)
-                .isIndefiniteIntegral(false)
                 .build();
     }
 
@@ -83,7 +81,6 @@ public class ConstantFunction implements UnivariateFunction {
         return ConstantFunction.builder()
                 .funcName("ZeroFunction")
                 .value(0)
-                .isIndefiniteIntegral(false)
                 .build();
     }
 
@@ -111,8 +108,7 @@ public class ConstantFunction implements UnivariateFunction {
         return new PolynomialFunction(
                 new LinkedList<>() {{ add(new PolynomialTerm(value, integralVarName, 1)); }},
                 "∫" + this.funcName,
-                integralVarName,
-                true);
+                integralVarName);
     }
 
     @Override

@@ -35,7 +35,6 @@ public class CompositeFunction implements UnivariateFunction {
 
     private final String funcName;
     private final String varName;
-    private final boolean isIndefiniteIntegral;
 
     private final List<PolynomialFunction> polynomialFactors;
     private final List<RadicalFunction> radicalFactors;
@@ -54,7 +53,6 @@ public class CompositeFunction implements UnivariateFunction {
     public CompositeFunction(final String funcName, final List<UnivariateFunction> compositeFactors) {
         this.funcName = funcName;
         this.varName = compositeFactors.get(0).getVarName();
-        this.isIndefiniteIntegral = false;
 
         final List<ConstantFunction> constants = ofType(compositeFactors, ConstantFunction.class);
         this.polynomialFactors = ofType(compositeFactors, PolynomialFunction.class);
@@ -96,7 +94,6 @@ public class CompositeFunction implements UnivariateFunction {
     public CompositeFunction(
             final String funcName,
             final String varName,
-            final boolean isIndefiniteIntegral,
             final List<PolynomialFunction> polynomialFactors,
             final List<RadicalFunction> radicalFactors,
             final List<ExponentialFunction> exponentialFunctions,
@@ -106,7 +103,6 @@ public class CompositeFunction implements UnivariateFunction {
             final List<ConstantFunction> constantFunctions) {
         this.funcName = funcName;
         this.varName = varName;
-        this.isIndefiniteIntegral = isIndefiniteIntegral;
         this.polynomialFactors = copy(polynomialFactors);
         this.radicalFactors = copy(radicalFactors);
         this.exponentialFunctions = copy(exponentialFunctions);
@@ -124,7 +120,7 @@ public class CompositeFunction implements UnivariateFunction {
             final List<ExponentialFunction> exponentialFunctions,
             final List<RationalFunction> rationalFunctions,
             final List<TrigonometricFunction> trigonometricFunctions) {
-        this(funcName, null, false, polynomialFactors, radicalFactors, exponentialFunctions, rationalFunctions,
+        this(funcName, null, polynomialFactors, radicalFactors, exponentialFunctions, rationalFunctions,
                 trigonometricFunctions, null, null);
     }
 
@@ -393,7 +389,7 @@ public class CompositeFunction implements UnivariateFunction {
         if (others.isEmpty()) {
             final PolynomialFunction product = polynomial.multiplyBy(PolynomialFunction.constant(constant, name, variable));
             final PolynomialFunction antiderivative = new PolynomialFunction(
-                    ((PolynomialFunction) product.integral()).getTerms(), name, variable, true);
+                    ((PolynomialFunction) product.integral()).getTerms(), name, variable);
             return new CompositeFunction(name, List.of(antiderivative));
         }
         if (others.size() == 1 && polynomial.getDegree() <= 0) {
@@ -625,7 +621,6 @@ public class CompositeFunction implements UnivariateFunction {
         return CompositeFunction.builder()
                 .funcName(newFuncName)
                 .varName(this.varName)
-                .isIndefiniteIntegral(this.isIndefiniteIntegral)
                 .constantFunctions(this.constantFunctions)
                 .polynomialFactors(this.polynomialFactors)
                 .radicalFactors(this.radicalFactors)
