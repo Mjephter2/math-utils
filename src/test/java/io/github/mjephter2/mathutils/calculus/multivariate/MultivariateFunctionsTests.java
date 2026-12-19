@@ -3,6 +3,7 @@ package io.github.mjephter2.mathutils.calculus.multivariate;
 import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.combinations.CombinedFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.combinations.CombinedFunction.Operation;
+import io.github.mjephter2.mathutils.calculus.multivariate.combinations.ComposedFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
@@ -200,6 +201,80 @@ class MultivariateFunctionsTests {
             assertThrows(NullPointerException.class, () -> MultivariateFunctions.combine(null, XY, SIN_X));
             assertThrows(NullPointerException.class, () -> MultivariateFunctions.sum(null, SIN_X));
             assertThrows(NullPointerException.class, () -> MultivariateFunctions.sum(XY, null));
+        }
+    }
+
+    @Nested
+    class Variables {
+
+        @Test
+        void variableFunctionIsTheVariable() {
+            final MultivariateFunction x = MultivariateFunctions.variable(X);
+            assertEquals("x", x.getFuncName());
+            assertEquals(Set.of(X), x.getVariables());
+            assertEquals(2.5, x.evaluate(Map.of(X, 2.5)));
+            assertEquals(1.0, x.partialDerivative(X).evaluate(Map.of(X, 7.0)));
+        }
+
+        @Test
+        void nullVariableIsRejected() {
+            assertThrows(NullPointerException.class, () -> MultivariateFunctions.variable(null));
+        }
+    }
+
+    @Nested
+    class Composing {
+
+        private final Variable u = new Variable("u");
+        private final TrigonometricFunction sinU = TrigonometricFunction.builder().funcName("s").varName("u")
+                .trigonometricFunctionType(TrigonometricFunctionType.SINE)
+                .innerFunction(new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction(
+                        List.of(new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialTerm(1.0, "u", 1)),
+                        "i", "u"))
+                .build();
+
+        @Test
+        void replacingAVariableGivesAComposition() {
+            final ComposedFunction f = assertInstanceOf(ComposedFunction.class,
+                    MultivariateFunctions.compose(sinU, Map.of(u, XY)));
+            assertSame(sinU, f.getOuter());
+            assertEquals(Map.of(u, XY), f.getSubstitutions());
+            assertEquals(Math.sin(6), f.evaluate(Map.of(X, 2.0, Y, 3.0)), 1e-12);
+        }
+
+        @Test
+        void replacingNoVariableGivesTheOuterFunction() {
+            assertSame(sinU, MultivariateFunctions.compose(sinU, Map.of()));
+            assertSame(sinU, MultivariateFunctions.compose(sinU, Map.of(X, XY)));
+            assertSame(TWO, MultivariateFunctions.compose(TWO, Map.of(u, XY)));
+        }
+
+        @Test
+        void compositionWithAFunctionOfOneVariable() {
+            final ComposedFunction f = assertInstanceOf(ComposedFunction.class, MultivariateFunctions.compose(sinU, XY));
+            assertEquals(Map.of(u, XY), f.getSubstitutions());
+            assertSame(TWO, MultivariateFunctions.compose(TWO, XY));
+        }
+
+        @Test
+        void outerFunctionOfSeveralVariablesNeedsTheVariablesNamed() {
+            assertThrows(IllegalArgumentException.class, () -> MultivariateFunctions.compose(XY, SIN_X));
+        }
+
+        @Test
+        void nullArgumentsAreRejected() {
+            assertThrows(NullPointerException.class, () -> MultivariateFunctions.compose(null, Map.of(u, XY)));
+            assertThrows(NullPointerException.class,
+                    () -> MultivariateFunctions.compose(sinU, (Map<Variable, MultivariateFunction>) null));
+            final Map<Variable, MultivariateFunction> nullVariable = new java.util.HashMap<>();
+            nullVariable.put(null, XY);
+            assertThrows(NullPointerException.class, () -> MultivariateFunctions.compose(sinU, nullVariable));
+            final Map<Variable, MultivariateFunction> nullFunction = new java.util.HashMap<>();
+            nullFunction.put(X, null);
+            assertThrows(NullPointerException.class, () -> MultivariateFunctions.compose(sinU, nullFunction));
+            assertThrows(NullPointerException.class, () -> MultivariateFunctions.compose(null, XY));
+            assertThrows(NullPointerException.class,
+                    () -> MultivariateFunctions.compose(sinU, (MultivariateFunction) null));
         }
     }
 

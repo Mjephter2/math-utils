@@ -3,19 +3,22 @@ package io.github.mjephter2.mathutils.calculus.multivariate;
 import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.combinations.CombinedFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.combinations.CombinedFunction.Operation;
+import io.github.mjephter2.mathutils.calculus.multivariate.combinations.ComposedFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
 import io.github.mjephter2.mathutils.core.Variable;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
  * Builds functions of any number of variables from other functions: sums, differences, products
- * and quotients, such as x*y + sin x. The functions combined can be of any type, including
- * functions of one variable.
+ * and quotients, such as x*y + sin x, and compositions, such as sin(x*y). The functions combined
+ * can be of any type, including functions of one variable.
  *
  * <p>Constants are folded as the function is built, so the result stays small:
  * <ul>
@@ -24,7 +27,7 @@ import java.util.stream.Collectors;
  *   <li>0 * f and f * 0 give 0, and 1 * f, f * 1 and f / 1 give f.</li>
  * </ul>
  * Here 0 is a constant 0 or a polynomial whose every coefficient is 0. Every other combination is
- * a {@link CombinedFunction}.
+ * a {@link CombinedFunction}, and every composition a {@link ComposedFunction}.
  */
 public final class MultivariateFunctions {
 
@@ -43,6 +46,56 @@ public final class MultivariateFunctions {
                 .funcName(format(value))
                 .value(value + 0.0)
                 .build();
+    }
+
+    /**
+     * The function whose value is the given variable's, such as x: a polynomial named after the
+     * variable, with the single term x.
+     * @throws NullPointerException when the variable is null
+     */
+    public static MultivariateFunction variable(final Variable variable) {
+        Objects.requireNonNull(variable, "variable");
+        return new PolynomialFunction(variable.getName(), List.of(variable), false,
+                List.of(new PolynomialTerm(Map.of(variable, 1.0), 1.0)));
+    }
+
+    /**
+     * The outer function with each of the given variables replaced by its function, such as
+     * sin u with u = x*y, which is sin(x*y). Variables the outer function does not have are
+     * ignored. When the outer function is a constant, or none of its variables is replaced, the
+     * outer function itself is returned.
+     * @throws NullPointerException when an argument, a variable or a function is null
+     */
+    public static MultivariateFunction compose(final MultivariateFunction outer,
+                                               final Map<Variable, ? extends MultivariateFunction> substitutions) {
+        Objects.requireNonNull(outer, "outer");
+        Objects.requireNonNull(substitutions, "substitutions");
+        boolean replacesAVariable = false;
+        for (final Map.Entry<Variable, ? extends MultivariateFunction> entry : substitutions.entrySet()) {
+            Objects.requireNonNull(entry.getKey(), "variable");
+            Objects.requireNonNull(entry.getValue(), "function");
+            replacesAVariable |= outer.getVariables().contains(entry.getKey());
+        }
+        return replacesAVariable ? new ComposedFunction(outer, substitutions) : outer;
+    }
+
+    /**
+     * The outer function with its one variable replaced by the inner function, such as sin u
+     * with u = x*y, which is sin(x*y). A constant outer function is returned as it is.
+     * @throws NullPointerException when an argument is null
+     * @throws IllegalArgumentException when the outer function has more than one variable
+     */
+    public static MultivariateFunction compose(final MultivariateFunction outer, final MultivariateFunction inner) {
+        Objects.requireNonNull(outer, "outer");
+        Objects.requireNonNull(inner, "inner");
+        if (outer.getVariables().size() > 1) {
+            throw new IllegalArgumentException(outer.getFuncName() + " has more than one variable; "
+                    + "say which to replace with compose(outer, substitutions)");
+        }
+        if (outer.getVariables().isEmpty()) {
+            return outer;
+        }
+        return new ComposedFunction(outer, Map.of(outer.getVariables().iterator().next(), inner));
     }
 
     /** f + g, with constants folded (see the class description). */
@@ -127,8 +180,9 @@ public final class MultivariateFunctions {
 
     /**
      * The formula of a function without its name, such as "x * y + sin(x)": a constant's value,
-     * a polynomial's terms, the body of a function of one variable, or the name and variables
-     * ("g(x, y)") of any other function.
+     * a polynomial's terms, the body of a function of one variable, the outer formula and what
+     * replaces each variable for a composition ("sin(u) where u = x^1.0 * y^1.0"), or the name
+     * and variables ("g(x, y)") of any other function.
      */
     public static String formula(final MultivariateFunction function) {
         if (isConstant(function)) {
@@ -136,6 +190,9 @@ public final class MultivariateFunctions {
         }
         if (function instanceof CombinedFunction combined) {
             return combined.formula();
+        }
+        if (function instanceof ComposedFunction composed) {
+            return composed.formula();
         }
         if (function instanceof Function univariate) {
             return univariate.printBody();
