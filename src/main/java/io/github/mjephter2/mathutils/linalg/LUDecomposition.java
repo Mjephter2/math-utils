@@ -87,7 +87,7 @@ public final class LUDecomposition {
     }
 
     /**
-     * L: lower triangular, with 1 on its diagonal.
+     * {@return L: lower triangular, with 1 on its diagonal}
      */
     public Matrix lower() {
         final double[][] lower = new double[this.size][this.size];
@@ -99,7 +99,7 @@ public final class LUDecomposition {
     }
 
     /**
-     * U: upper triangular.
+     * {@return U: upper triangular}
      */
     public Matrix upper() {
         final double[][] upper = new double[this.size][this.size];
@@ -110,7 +110,7 @@ public final class LUDecomposition {
     }
 
     /**
-     * P: the identity matrix with its rows reordered so that P · A = L · U.
+     * {@return P: the identity matrix with its rows reordered so that P · A = L · U}
      */
     public Matrix permutation() {
         final double[][] permutation = new double[this.size][this.size];
@@ -121,7 +121,7 @@ public final class LUDecomposition {
     }
 
     /**
-     * The determinant of A: the product of U's diagonal, negated for an odd number of row swaps.
+     * {@return the determinant of A: the product of U's diagonal, negated for an odd number of row swaps}
      * A result too small for a {@code double} is 0.
      * @throws ArithmeticException when the determinant is too large for a {@code double}
      */
@@ -148,7 +148,8 @@ public final class LUDecomposition {
     }
 
     /**
-     * The vector x with A · x = b: the unique solution of the system of linear equations.
+     * {@return the vector x with A · x = b: the unique solution of the system of linear equations}
+     * @param b the right-hand side, one entry per row
      * @throws IllegalArgumentException when b's dimension differs from the size of A
      * @throws ArithmeticException when A is singular (see {@link #isSingular()}), so there is no
      *         unique solution, or when the solution overflows a {@code double}
@@ -163,7 +164,8 @@ public final class LUDecomposition {
     }
 
     /**
-     * The matrix X with A · X = B: each column of X solves A · x = the same column of B.
+     * {@return the matrix X with A · X = B: each column of X solves A · x = the same column of B}
+     * @param b the right-hand side, one entry per row
      * @throws IllegalArgumentException when B's row count differs from the size of A
      * @throws ArithmeticException when A is singular (see {@link #isSingular()}), or when the
      *         solution overflows a {@code double}
@@ -184,7 +186,7 @@ public final class LUDecomposition {
     }
 
     /**
-     * The inverse A⁻¹, with A · A⁻¹ = A⁻¹ · A = I.
+     * {@return the inverse A⁻¹, with A · A⁻¹ = A⁻¹ · A = I}
      * @throws ArithmeticException when A is singular (see {@link #isSingular()}), or when an entry
      *         of the inverse overflows a {@code double}
      */
@@ -229,8 +231,8 @@ public final class LUDecomposition {
     }
 
     /**
-     * Whether A is singular (has no inverse), up to rounding: some diagonal entry of U is at most
-     * n · ε · max|aᵢⱼ| in size, where ε is the gap between 1 and the next {@code double}.
+     * {@return whether A is singular (has no inverse), up to rounding: some diagonal entry of U is at most
+     * n · ε · max|aᵢⱼ| in size, where ε is the gap between 1 and the next {@code double}}
      */
     public boolean isSingular() {
         for (int k = 0; k < this.size; k++) {

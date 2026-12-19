@@ -14,12 +14,12 @@ import java.util.Deque;
  */
 abstract class TreeFold<T> {
 
-    /** A node whose operands have values waiting on the value stack. */
+    /** {@return a node whose operands have values waiting on the value stack} */
     private record Pending(Expression node) {
     }
 
     /**
-     * The value of the whole tree.
+     * {@return the value of the whole tree}
      */
     final T fold(final Expression root) {
         final Deque<Object> work = new ArrayDeque<>();
@@ -58,15 +58,15 @@ abstract class TreeFold<T> {
         return binary((BinaryOperation) node, left, right);
     }
 
-    /** The value of a number, constant or variable. */
+    /** {@return the value of a number, constant or variable} */
     abstract T leaf(Expression node);
 
-    /** The value of a negation, from its operand's. */
+    /** {@return the value of a negation, from its operand's} */
     abstract T negation(Negation node, T operand);
 
-    /** The value of a binary operation, from its operands'. */
+    /** {@return the value of a binary operation, from its operands'} */
     abstract T binary(BinaryOperation node, T left, T right);
 
-    /** The value of a function call, from its argument's. */
+    /** {@return the value of a function call, from its argument's} */
     abstract T call(FunctionCall node, T argument);
 }

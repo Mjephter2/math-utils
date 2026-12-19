@@ -10,6 +10,11 @@ public final class Triangle implements Polygon {
     private final double[] sides;
     private final double[] angles;
 
+    /**
+     * The triangle with the given side lengths. The array is copied.
+     * @param sides the three side lengths
+     * @throws IllegalArgumentException when a side is not positive or there are not exactly three
+     */
     public Triangle(final double[] sides) {
         if (Arrays.stream(sides).anyMatch(side -> side <= 0)) {
             throw new IllegalArgumentException("Triangle sides must be positive.");
@@ -30,7 +35,7 @@ public final class Triangle implements Polygon {
     }
 
     /**
-     * @return the perimeter of the triangle.
+     * {@return the perimeter of the triangle}
      */
     @Override
     public double perimeter() {
@@ -38,7 +43,7 @@ public final class Triangle implements Polygon {
     }
 
     /**
-     * @return a copy of the sides of the triangle.
+     * {@return a copy of the sides of the triangle}
      */
     @Override
     public double[] sides() {
@@ -57,7 +62,7 @@ public final class Triangle implements Polygon {
     }
 
     /**
-     * @return a copy of the angles of the triangle, in degrees.
+     * {@return a copy of the angles of the triangle, in degrees}
      */
     @Override
     public double[] angles() {

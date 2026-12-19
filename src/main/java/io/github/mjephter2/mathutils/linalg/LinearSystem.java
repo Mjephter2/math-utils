@@ -43,10 +43,11 @@ public final class LinearSystem {
     }
 
     /**
-     * The system whose equations are p = 0 for each polynomial p. Every term must be a constant
+     * {@return the system whose equations are p = 0 for each polynomial p} Every term must be a constant
      * or a number times a single variable to the power 1; terms with a coefficient of 0 are
      * ignored. The unknowns are every variable of the polynomials (including ones declared but
      * not used in any term), sorted by name.
+     * @param equations the equations, each a polynomial of degree at most 1
      * @throws IllegalArgumentException when there are no equations, a polynomial is not linear,
      *         or the equations have no unknowns at all
      */
@@ -89,7 +90,9 @@ public final class LinearSystem {
     }
 
     /**
-     * The system A · x = b, with unknowns named x1, x2, …, xn after the columns of A.
+     * {@return the system A · x = b, with unknowns named x1, x2, …, xn after the columns of A}
+     * @param coefficients the coefficient matrix, one row per equation
+     * @param constants the right-hand side, one value per equation
      * @throws IllegalArgumentException when b's dimension differs from A's row count
      */
     public static LinearSystem of(final Matrix coefficients, final RealVector constants) {
@@ -113,21 +116,21 @@ public final class LinearSystem {
     }
 
     /**
-     * The unknowns, in the order of the columns of {@link #coefficients()}.
+     * {@return the unknowns, in the order of the columns of {@link #coefficients()}}
      */
     public List<Variable> variables() {
         return this.variables;
     }
 
     /**
-     * The coefficient matrix A: row i holds the coefficients of equation i.
+     * {@return the coefficient matrix A: row i holds the coefficients of equation i}
      */
     public Matrix coefficients() {
         return this.coefficients;
     }
 
     /**
-     * The right-hand side b: entry i is the constant of equation i, moved to the other side.
+     * {@return the right-hand side b: entry i is the constant of equation i, moved to the other side}
      */
     public RealVector constants() {
         return this.constants;
@@ -138,6 +141,7 @@ public final class LinearSystem {
      * rounding leaves tiny count as zero, with the tolerance of
      * {@link Matrix#reducedRowEchelonForm()}; b is first scaled by a power of two to the size of A,
      * so its size does not change which equations count as contradictory.
+     * @return whether there is no solution, one or infinitely many, with a solution when there is one
      * @throws ArithmeticException when a value of the solution overflows a {@code double}
      */
     public Solution solve() {
@@ -178,7 +182,7 @@ public final class LinearSystem {
         return new Solution(kind, Collections.unmodifiableMap(solution), List.copyOf(free));
     }
 
-    /** The power of two that brings the largest entry of b to the size of the largest entry of A. */
+    /** {@return the power of two that brings the largest entry of b to the size of the largest entry of A} */
     private int scaleShift() {
         double largestCoefficient = 0.0;
         for (int i = 0; i < this.coefficients.rows(); i++) {
@@ -197,7 +201,7 @@ public final class LinearSystem {
     }
 
     /**
-     * The system as text, one equation per line, such as "2.0·x - 3.0·y = 5.0".
+     * {@return the system as text, one equation per line, such as "2.0·x - 3.0·y = 5.0"}
      */
     @Override
     public String toString() {
@@ -241,21 +245,21 @@ public final class LinearSystem {
         }
 
         /**
-         * Whether there is exactly one solution, none, or infinitely many.
+         * {@return whether there is exactly one solution, none, or infinitely many}
          */
         public SolutionKind kind() {
             return this.kind;
         }
 
         /**
-         * Whether the system has at least one solution.
+         * {@return whether the system has at least one solution}
          */
         public boolean exists() {
             return this.kind != SolutionKind.NONE;
         }
 
         /**
-         * A solution: the value of each unknown, in the order of {@link LinearSystem#variables()}.
+         * {@return a solution: the value of each unknown, in the order of {@link LinearSystem#variables()}}
          * With infinitely many solutions, this is the one where every free variable is 0. The map
          * cannot be changed.
          * @throws IllegalStateException when the system has no solution
@@ -268,15 +272,15 @@ public final class LinearSystem {
         }
 
         /**
-         * The unknowns that can take any value, with the others then fixed by them; empty unless
-         * there are infinitely many solutions.
+         * {@return the unknowns that can take any value, with the others then fixed by them; empty unless
+         * there are infinitely many solutions}
          */
         public List<Variable> freeVariables() {
             return this.freeVariables;
         }
 
         /**
-         * The kind of solution and the values, such as "UNIQUE {x=1.0, y=2.0}".
+         * {@return the kind of solution and the values, such as "UNIQUE {x=1.0, y=2.0}"}
          */
         @Override
         public String toString() {

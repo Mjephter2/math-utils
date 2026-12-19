@@ -21,22 +21,23 @@ public enum MathConstant {
     }
 
     /**
-     * The name the constant is written with, such as "pi".
+     * {@return the name the constant is written with, such as "pi"}
      */
     public String constantName() {
         return constantName;
     }
 
     /**
-     * The constant's value.
+     * {@return the constant's value}
      */
     public double value() {
         return value;
     }
 
     /**
-     * The constant written with the given name, such as {@link #PI} for "pi". Names are case
+     * {@return the constant written with the given name, such as {@link #PI} for "pi"} Names are case
      * sensitive.
+     * @param name the name, such as <code>pi</code>
      */
     public static Optional<MathConstant> fromName(final String name) {
         for (final MathConstant constant : values()) {

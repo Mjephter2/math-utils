@@ -71,7 +71,7 @@ public final class FiniteSet<T> implements MathSet<T, FiniteSet<T>>, Iterable<T>
     }
 
     /**
-     * The set with no elements, ∅.
+     * {@return the set with no elements, ∅}
      * @param <T> the type of the elements
      */
     @SuppressWarnings("unchecked")
@@ -113,14 +113,14 @@ public final class FiniteSet<T> implements MathSet<T, FiniteSet<T>>, Iterable<T>
     }
 
     /**
-     * The number of elements, |A|.
+     * {@return the number of elements, |A|}
      */
     public int cardinality() {
         return this.elements.size();
     }
 
     /**
-     * Whether this set has no elements.
+     * {@return whether this set has no elements}
      */
     @Override
     public boolean isEmpty() {
@@ -128,7 +128,7 @@ public final class FiniteSet<T> implements MathSet<T, FiniteSet<T>>, Iterable<T>
     }
 
     /**
-     * Whether the element is in this set. Null never is. Any object may be asked about; one of
+     * {@return whether the element is in this set} Null never is. Any object may be asked about; one of
      * another type is not in the set.
      */
     @Override
@@ -137,7 +137,7 @@ public final class FiniteSet<T> implements MathSet<T, FiniteSet<T>>, Iterable<T>
     }
 
     /**
-     * The elements in this set, the other set, or both: A ∪ B.
+     * {@return the elements in this set, the other set, or both: A ∪ B}
      */
     @Override
     public FiniteSet<T> union(final FiniteSet<T> other) {
@@ -147,7 +147,7 @@ public final class FiniteSet<T> implements MathSet<T, FiniteSet<T>>, Iterable<T>
     }
 
     /**
-     * The elements in both this set and the other set: A ∩ B.
+     * {@return the elements in both this set and the other set: A ∩ B}
      */
     @Override
     public FiniteSet<T> intersection(final FiniteSet<T> other) {
@@ -157,7 +157,7 @@ public final class FiniteSet<T> implements MathSet<T, FiniteSet<T>>, Iterable<T>
     }
 
     /**
-     * The elements in this set that are not in the other set: A \ B.
+     * {@return the elements in this set that are not in the other set: A \ B}
      */
     @Override
     public FiniteSet<T> difference(final FiniteSet<T> other) {
@@ -167,7 +167,7 @@ public final class FiniteSet<T> implements MathSet<T, FiniteSet<T>>, Iterable<T>
     }
 
     /**
-     * The elements in exactly one of this set and the other set: A △ B, which is (A \ B) ∪ (B \ A).
+     * {@return the elements in exactly one of this set and the other set: A △ B, which is (A \ B) ∪ (B \ A)}
      */
     @Override
     public FiniteSet<T> symmetricDifference(final FiniteSet<T> other) {
@@ -258,7 +258,7 @@ public final class FiniteSet<T> implements MathSet<T, FiniteSet<T>>, Iterable<T>
     }
 
     /**
-     * The number of subsets of this set, |𝒫(A)| = 2ⁿ, exact for a set of any size.
+     * {@return the number of subsets of this set, |𝒫(A)| = 2ⁿ, exact for a set of any size}
      */
     public BigInteger powerSetSize() {
         return BigInteger.ONE.shiftLeft(this.cardinality());
@@ -291,7 +291,7 @@ public final class FiniteSet<T> implements MathSet<T, FiniteSet<T>>, Iterable<T>
     }
 
     /**
-     * Whether n choose k is more than Integer.MAX_VALUE. The running value C(n − k + i, i) stays at
+     * {@return whether n choose k is more than Integer.MAX_VALUE} The running value C(n − k + i, i) stays at
      * most Integer.MAX_VALUE before each step, so its product with a number up to n fits in a long.
      */
     private static boolean binomialExceedsIntRange(final int n, final int k) {
@@ -468,7 +468,7 @@ public final class FiniteSet<T> implements MathSet<T, FiniteSet<T>>, Iterable<T>
     }
 
     /**
-     * Whether every element of this set is in the other set: A ⊆ B. The empty set is a subset of
+     * {@return whether every element of this set is in the other set: A ⊆ B} The empty set is a subset of
      * every set, and every set is a subset of itself.
      */
     @Override
@@ -477,7 +477,7 @@ public final class FiniteSet<T> implements MathSet<T, FiniteSet<T>>, Iterable<T>
     }
 
     /**
-     * Whether this set is a subset of the other set and not equal to it: A ⊂ B.
+     * {@return whether this set is a subset of the other set and not equal to it: A ⊂ B}
      */
     @Override
     public boolean isProperSubsetOf(final FiniteSet<T> other) {
@@ -485,7 +485,7 @@ public final class FiniteSet<T> implements MathSet<T, FiniteSet<T>>, Iterable<T>
     }
 
     /**
-     * Whether every element of the other set is in this set: A ⊇ B.
+     * {@return whether every element of the other set is in this set: A ⊇ B}
      */
     @Override
     public boolean isSupersetOf(final FiniteSet<T> other) {
@@ -493,7 +493,7 @@ public final class FiniteSet<T> implements MathSet<T, FiniteSet<T>>, Iterable<T>
     }
 
     /**
-     * Whether this set is a superset of the other set and not equal to it: A ⊃ B.
+     * {@return whether this set is a superset of the other set and not equal to it: A ⊃ B}
      */
     @Override
     public boolean isProperSupersetOf(final FiniteSet<T> other) {
@@ -501,7 +501,7 @@ public final class FiniteSet<T> implements MathSet<T, FiniteSet<T>>, Iterable<T>
     }
 
     /**
-     * Whether this set and the other set have no element in common: A ∩ B = ∅.
+     * {@return whether this set and the other set have no element in common: A ∩ B = ∅}
      */
     @Override
     public boolean isDisjointFrom(final FiniteSet<T> other) {
@@ -509,21 +509,21 @@ public final class FiniteSet<T> implements MathSet<T, FiniteSet<T>>, Iterable<T>
     }
 
     /**
-     * The elements as a {@link Set} that cannot be changed, in the order they were first given.
+     * {@return the elements as a {@link Set} that cannot be changed, in the order they were first given}
      */
     public Set<T> toSet() {
         return this.elements;
     }
 
     /**
-     * The elements as a stream, in the order they were first given.
+     * {@return the elements as a stream, in the order they were first given}
      */
     public Stream<T> stream() {
         return this.elements.stream();
     }
 
     /**
-     * The elements in the order they were first given. The iterator cannot remove elements.
+     * {@return the elements in the order they were first given} The iterator cannot remove elements.
      */
     @Override
     public Iterator<T> iterator() {
@@ -547,7 +547,7 @@ public final class FiniteSet<T> implements MathSet<T, FiniteSet<T>>, Iterable<T>
     }
 
     /**
-     * The set in roster notation, such as "{1, 2, 3}", or "∅" when it is empty.
+     * {@return the set in roster notation, such as "{1, 2, 3}", or "∅" when it is empty}
      */
     @Override
     public String toString() {

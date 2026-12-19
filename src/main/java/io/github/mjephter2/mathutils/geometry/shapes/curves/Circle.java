@@ -2,6 +2,9 @@ package io.github.mjephter2.mathutils.geometry.shapes.curves;
 
 import static java.lang.Math.PI;
 
+/**
+ * A circle, given by its radius.
+ */
 public final class Circle implements ClosedCurve {
 
     /**
@@ -9,6 +12,10 @@ public final class Circle implements ClosedCurve {
      */
     private final double radius;
 
+    /**
+     * A circle with the given radius.
+     * @param radius the radius of the circle
+     */
     public Circle(final double radius) {
         this.radius = radius;
     }

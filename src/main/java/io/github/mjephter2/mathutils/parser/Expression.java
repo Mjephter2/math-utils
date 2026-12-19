@@ -17,21 +17,27 @@ import java.util.Objects;
 public sealed interface Expression {
 
     /**
-     * The index in the text where the node starts, counting from 0.
+     * {@return the index in the text where the node starts, counting from 0}
      */
     int start();
 
     /**
-     * The index in the text just after the node ends.
+     * {@return the index in the text just after the node ends}
      */
     int end();
 
     /**
      * A number written with digits, such as 2 or 0.5.
      * @param value - the number, finite and not negative
+     * @param start the index of the first character of the node in the source text
+     * @param end the index just past the last character of the node in the source text
      */
     record NumberLiteral(double value, int start, int end) implements Expression {
         /**
+         * Checks the values given.
+         * @param value the number, finite and not negative
+         * @param start the index of the first character of the node in the source text
+         * @param end the index just past the last character of the node in the source text
          * @throws IllegalArgumentException when the value is negative, NaN (not a number) or
          * infinite, or the place in the text is not valid
          */
@@ -45,9 +51,16 @@ public sealed interface Expression {
 
     /**
      * A constant written by name, such as pi.
+     * @param constant the constant
+     * @param start the index of the first character of the node in the source text
+     * @param end the index just past the last character of the node in the source text
      */
     record Constant(MathConstant constant, int start, int end) implements Expression {
         /**
+         * Checks the values given.
+         * @param constant the constant
+         * @param start the index of the first character of the node in the source text
+         * @param end the index just past the last character of the node in the source text
          * @throws NullPointerException when the constant is null
          * @throws IllegalArgumentException when the place in the text is not valid
          */
@@ -59,9 +72,16 @@ public sealed interface Expression {
 
     /**
      * A variable, such as x.
+     * @param variable the variable
+     * @param start the index of the first character of the node in the source text
+     * @param end the index just past the last character of the node in the source text
      */
     record VariableReference(Variable variable, int start, int end) implements Expression {
         /**
+         * Checks the values given.
+         * @param variable the variable
+         * @param start the index of the first character of the node in the source text
+         * @param end the index just past the last character of the node in the source text
          * @throws NullPointerException when the variable is null
          * @throws IllegalArgumentException when the place in the text is not valid
          */
@@ -73,9 +93,16 @@ public sealed interface Expression {
 
     /**
      * The negative of an expression, such as -x.
+     * @param operand the expression that is negated
+     * @param start the index of the first character of the node in the source text
+     * @param end the index just past the last character of the node in the source text
      */
     record Negation(Expression operand, int start, int end) implements Expression {
         /**
+         * Checks the values given.
+         * @param operand the expression that is negated
+         * @param start the index of the first character of the node in the source text
+         * @param end the index just past the last character of the node in the source text
          * @throws NullPointerException when the operand is null
          * @throws IllegalArgumentException when the place in the text is not valid
          */
@@ -87,10 +114,21 @@ public sealed interface Expression {
 
     /**
      * Two expressions joined by an operator, such as x + 1.
+     * @param operator the operator
+     * @param left the left operand
+     * @param right the right operand
+     * @param start the index of the first character of the node in the source text
+     * @param end the index just past the last character of the node in the source text
      */
     record BinaryOperation(Operator operator, Expression left, Expression right, int start, int end)
             implements Expression {
         /**
+         * Checks the values given.
+         * @param operator the operator
+         * @param left the left operand
+         * @param right the right operand
+         * @param start the index of the first character of the node in the source text
+         * @param end the index just past the last character of the node in the source text
          * @throws NullPointerException when the operator or an operand is null
          * @throws IllegalArgumentException when the place in the text is not valid
          */
@@ -104,9 +142,18 @@ public sealed interface Expression {
 
     /**
      * A function applied to an argument, such as sin(x).
+     * @param function the function
+     * @param argument the expression the function is applied to
+     * @param start the index of the first character of the node in the source text
+     * @param end the index just past the last character of the node in the source text
      */
     record FunctionCall(MathFunction function, Expression argument, int start, int end) implements Expression {
         /**
+         * Checks the values given.
+         * @param function the function
+         * @param argument the expression the function is applied to
+         * @param start the index of the first character of the node in the source text
+         * @param end the index just past the last character of the node in the source text
          * @throws NullPointerException when the function or the argument is null
          * @throws IllegalArgumentException when the place in the text is not valid
          */

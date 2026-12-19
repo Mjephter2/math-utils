@@ -69,7 +69,8 @@ public final class Functions {
     }
 
     /**
-     * The function written in the given text.
+     * {@return the function written in the given text}
+     * @param text the text to parse
      * @throws NullPointerException when the text is null
      * @throws ParseException when the text is not a valid expression, or a part of it is a
      * constant that is not a finite real number
@@ -79,10 +80,10 @@ public final class Functions {
     }
 
     /**
-     * The function of one variable written in the given text, built from the one-variable types
+     * {@return the function of one variable written in the given text, built from the one-variable types
      * so that their exact derivatives, integrals, domains and ranges apply: a polynomial such as
      * (x + 1)^2 - 3x is a {@link PolynomialFunction},
-     * sin(x) a {@link TrigonometricFunction} and so on. Sums of other functions are
+     * sin(x) a {@link TrigonometricFunction} and so on} Sums of other functions are
      * {@link ComplexFunction}s,
      * products {@link CompositeFunction}s
      * and quotients {@link RationalFunction}s,
@@ -93,6 +94,7 @@ public final class Functions {
      * power 0.5 (a square root), of any function, where the power of a function that is not a
      * polynomial is at most {@value UnivariateBuilder#MAX_PRODUCT_POWER}, and a positive constant
      * raised to any function. {@link #parse} reads any power.
+     * @param text the text to parse
      * @throws NullPointerException when the text is null
      * @throws ParseException when the text is not a valid expression, has more than one variable,
      * has a power outside the limits above, or a part of it is a constant that is not a finite
@@ -104,9 +106,10 @@ public final class Functions {
     }
 
     /**
-     * The equation written in the given text, such as {@code "x^2 - 4 = 0"}, with each side
-     * built as {@link #parseUnivariate} builds a function, in the same variable. Call
+     * {@return the equation written in the given text, such as {@code "x^2 - 4 = 0"}, with each side
+     * built as {@link #parseUnivariate} builds a function, in the same variable} Call
      * {@link GeneralEquation#solve()} to solve it.
+     * @param text the text to parse
      * @throws NullPointerException when the text is null
      * @throws ParseException when the text is not two valid expressions joined by =, the sides
      * have more than one variable between them, or a side is not a function of one variable as
@@ -126,10 +129,11 @@ public final class Functions {
     }
 
     /**
-     * The inequality written in the given text, such as {@code "2x + 1 < 5"}, with a sign of
+     * {@return the inequality written in the given text, such as {@code "2x + 1 < 5"}, with a sign of
      * &lt;, &lt;=, &gt; or &gt;= and each side built as {@link #parseUnivariate} builds a
-     * function, in the same variable. A side that is a constant is the constant polynomial, so
+     * function, in the same variable} A side that is a constant is the constant polynomial, so
      * that {@link GeneralInequality#solve()} can solve inequalities between polynomials.
+     * @param text the text to parse
      * @throws NullPointerException when the text is null
      * @throws ParseException when the text is not two valid expressions joined by one of those
      * signs, the sides have more than one variable between them, or a side is not a function of
@@ -156,7 +160,7 @@ public final class Functions {
                 : side;
     }
 
-    /** The name of the one variable in the trees, or x when there is none. */
+    /** {@return the name of the one variable in the trees, or x when there is none} */
     private static String onlyVariable(final String text, final Expression... trees) {
         final String[] found = {null};
         final TreeFold<Boolean> finder = new TreeFold<>() {
@@ -361,7 +365,7 @@ public final class Functions {
                             .PolynomialTerm(1, U.getName(), 1)), U.getName(), U.getName());
         }
 
-        /** The function of one variable u that a function name stands for, such as sin u. */
+        /** {@return the function of one variable u that a function name stands for, such as sin u} */
         private static UnivariateFunction outer(final MathFunction function) {
             final String name = function.functionName();
             return switch (function) {

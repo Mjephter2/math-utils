@@ -12,6 +12,9 @@ package io.github.mjephter2.mathutils.sets;
 public record OrderedPair<A, B>(A first, B second) {
 
     /**
+     * Checks that both values are given.
+     * @param first the first value, a; never null
+     * @param second the second value, b; never null
      * @throws IllegalArgumentException when either value is null
      */
     public OrderedPair {
@@ -21,7 +24,7 @@ public record OrderedPair<A, B>(A first, B second) {
     }
 
     /**
-     * The pair as text, such as "(1, 2)".
+     * {@return the pair as text, such as "(1, 2)"}
      */
     @Override
     public String toString() {

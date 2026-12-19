@@ -15,64 +15,75 @@ import io.github.mjephter2.mathutils.core.RealSet;
 public interface MathSet<T, S extends MathSet<T, S>> {
 
     /**
-     * Whether this set has no elements.
+     * {@return whether this set has no elements}
      */
     boolean isEmpty();
 
     /**
-     * Whether the element is in this set. Null never is.
+     * {@return whether the element is in this set} Null never is.
+     * @param element the element to look for
      */
     boolean contains(T element);
 
     /**
-     * The elements in this set, the other set, or both: A ∪ B.
+     * {@return the elements in this set, the other set, or both: A ∪ B}
+     * @param other the other set
      */
     S union(S other);
 
     /**
-     * The elements in both this set and the other set: A ∩ B.
+     * {@return the elements in both this set and the other set: A ∩ B}
+     * @param other the other set
      */
     S intersection(S other);
 
     /**
-     * The elements in this set that are not in the other set: A \ B.
+     * {@return the elements in this set that are not in the other set: A \ B}
+     * @param other the other set
      */
     S difference(S other);
 
     /**
-     * The elements in exactly one of this set and the other set: A △ B, which is (A \ B) ∪ (B \ A).
+     * {@return the elements in exactly one of this set and the other set: A △ B, which is (A \ B) ∪ (B \ A)}
+     * @param other the other set
      */
     S symmetricDifference(S other);
 
     /**
-     * The elements of a universe that are not in this set: U \ A.
+     * {@return the elements of a universe that are not in this set: U \ A}
+     * @param universe the set to take the complement in
      * @throws IllegalArgumentException when this set has an element outside the universe
      */
     S complementIn(S universe);
 
     /**
-     * Whether every element of this set is in the other set: A ⊆ B. The empty set is a subset of
+     * {@return whether every element of this set is in the other set: A ⊆ B} The empty set is a subset of
      * every set, and every set is a subset of itself.
+     * @param other the other set
      */
     boolean isSubsetOf(S other);
 
     /**
-     * Whether this set is a subset of the other set and not equal to it: A ⊂ B.
+     * {@return whether this set is a subset of the other set and not equal to it: A ⊂ B}
+     * @param other the other set
      */
     boolean isProperSubsetOf(S other);
 
     /**
-     * Whether every element of the other set is in this set: A ⊇ B.
+     * {@return whether every element of the other set is in this set: A ⊇ B}
+     * @param other the other set
      */
     boolean isSupersetOf(S other);
 
     /**
-     * Whether this set is a superset of the other set and not equal to it: A ⊃ B.
+     * {@return whether this set is a superset of the other set and not equal to it: A ⊃ B}
+     * @param other the other set
      */
     boolean isProperSupersetOf(S other);
 
     /**
-     * Whether this set and the other set have no element in common: A ∩ B = ∅.
+     * {@return whether this set and the other set have no element in common: A ∩ B = ∅}
+     * @param other the other set
      */
     boolean isDisjointFrom(S other);
 }

@@ -95,7 +95,7 @@ public final class NumericExtremes {
     }
 
     /**
-     * The i-th of {@code intervals + 1} evenly spaced points of the piece. An excluded bound is
+     * {@return the i-th of {@code intervals + 1} evenly spaced points of the piece} An excluded bound is
      * replaced by a point a small fraction of a step inside it; NaN means skip the point (a
      * single-point piece whose bound is excluded cannot happen, since it would be empty).
      */

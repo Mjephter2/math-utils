@@ -23,7 +23,7 @@ public enum Operator {
     }
 
     /**
-     * The operator as it is written, such as "+".
+     * {@return the operator as it is written, such as "+"}
      */
     public String symbol() {
         return symbol;

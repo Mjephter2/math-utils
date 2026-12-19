@@ -20,7 +20,9 @@ public final class Tuple<T> {
     }
 
     /**
-     * The tuple of the given values, in order.
+     * {@return the tuple of the given values, in order}
+     * @param <T> the type of the entries
+     * @param values the entries, in order
      * @throws IllegalArgumentException when a value is null
      */
     @SafeVarargs
@@ -29,7 +31,9 @@ public final class Tuple<T> {
     }
 
     /**
-     * The tuple of the values of a list, in order.
+     * {@return the tuple of the values of a list, in order}
+     * @param <T> the type of the entries
+     * @param values the entries, in order
      * @throws IllegalArgumentException when a value is null
      */
     public static <T> Tuple<T> of(final List<? extends T> values) {
@@ -40,14 +44,15 @@ public final class Tuple<T> {
     }
 
     /**
-     * The number of values, n.
+     * {@return the number of values, n}
      */
     public int size() {
         return this.values.size();
     }
 
     /**
-     * The value at a position, counting from 0.
+     * {@return the value at a position, counting from 0}
+     * @param index the index, counted from 0
      * @throws IndexOutOfBoundsException when the position is negative or not below the size
      */
     public T get(final int index) {
@@ -55,7 +60,7 @@ public final class Tuple<T> {
     }
 
     /**
-     * The values as a list that cannot be changed.
+     * {@return the values as a list that cannot be changed}
      */
     public List<T> toList() {
         return this.values;
@@ -75,7 +80,7 @@ public final class Tuple<T> {
     }
 
     /**
-     * The tuple as text, such as "(1, 2, 3)", or "()" when it is empty.
+     * {@return the tuple as text, such as "(1, 2, 3)", or "()" when it is empty}
      */
     @Override
     public String toString() {

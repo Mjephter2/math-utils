@@ -136,7 +136,7 @@ public final class Range implements Comparable<Range> {
     }
 
     /**
-     * Returns a range of all real numbers
+     * {@return the range of all real numbers, (-∞, ∞)}
      */
     public static Range all() {
         return new Range(Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY, false, false);
@@ -483,30 +483,22 @@ public final class Range implements Comparable<Range> {
         return Objects.hash(this.lowerBound + 0.0, this.includeLowerBound, this.upperBound + 0.0, this.includeUpperBound);
     }
 
-    /**
-     * The lower bound of the range
-     */
+    /** {@return the lower bound of the range} */
     public double getLowerBound() {
         return this.lowerBound;
     }
 
-    /**
-     * Whether the lower bound is included in the range
-     */
+    /** {@return whether the lower bound is included in the range} */
     public boolean isIncludeLowerBound() {
         return this.includeLowerBound;
     }
 
-    /**
-     * The upper bound of the range
-     */
+    /** {@return the upper bound of the range} */
     public double getUpperBound() {
         return this.upperBound;
     }
 
-    /**
-     * Whether the upper bound is included in the range
-     */
+    /** {@return whether the upper bound is included in the range} */
     public boolean isIncludeUpperBound() {
         return this.includeUpperBound;
     }

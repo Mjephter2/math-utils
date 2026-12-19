@@ -10,10 +10,14 @@ public final class ParseException extends IllegalArgumentException {
 
     private static final long serialVersionUID = 1L;
 
+    /** The text that was read. */
     private final String input;
+    /** Where in the text the problem is, from 0 to the text's length. */
     private final int index;
 
     /**
+     * A problem at the given place in the text. The message names the problem, the place and the
+     * text, such as {@code Expected ')' at index 4 in "(x+1"}.
      * @param problem - what is wrong, such as "Expected ')'"
      * @param input - the text that was read
      * @param index - where in the text the problem is, from 0 to the text's length
@@ -34,15 +38,15 @@ public final class ParseException extends IllegalArgumentException {
     }
 
     /**
-     * The text that was read.
+     * {@return the text that was read}
      */
     public String getInput() {
         return input;
     }
 
     /**
-     * Where in the text the problem is, counting from 0; the text's length when the text ended
-     * too soon.
+     * {@return where in the text the problem is, counting from 0; the text's length when the text ended
+     * too soon}
      */
     public int getIndex() {
         return index;

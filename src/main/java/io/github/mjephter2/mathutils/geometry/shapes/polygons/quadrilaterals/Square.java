@@ -6,6 +6,10 @@ package io.github.mjephter2.mathutils.geometry.shapes.polygons.quadrilaterals;
  */
 public final class Square extends Rectangle {
 
+    /**
+     * A square with the given side length.
+     * @param sideLength the length of each side
+     */
     public Square(final double sideLength) {
         super(sideLength, sideLength);
     }

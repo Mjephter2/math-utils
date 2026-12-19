@@ -40,15 +40,16 @@ public enum MathFunction {
     }
 
     /**
-     * The name the function is written with, such as "sin".
+     * {@return the name the function is written with, such as "sin"}
      */
     public String functionName() {
         return functionName;
     }
 
     /**
-     * The function written with the given name, such as {@link #SIN} for "sin". Names are case
+     * {@return the function written with the given name, such as {@link #SIN} for "sin"} Names are case
      * sensitive.
+     * @param name the name, such as <code>sin</code>
      */
     public static Optional<MathFunction> fromName(final String name) {
         for (final MathFunction function : values()) {

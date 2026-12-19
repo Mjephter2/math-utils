@@ -69,7 +69,7 @@ public final class Combinatorics {
     }
 
     /**
-     * The product of the whole numbers from low to high, 1 when low is above high. Low must be at
+     * {@return the product of the whole numbers from low to high, 1 when low is above high} Low must be at
      * least 1. The range is split in halves and the halves multiplied, so the numbers multiplied
      * together stay close in size, which BigInteger multiplies much faster than a huge number by a
      * small one.

@@ -12,6 +12,8 @@ public record PolynomialDivision(PolynomialFunction quotient, PolynomialFunction
 
     /**
      * Checks that both parts are given.
+     * @param quotient the quotient
+     * @param remainder the remainder (the zero polynomial when the divisor divides exactly)
      * @throws IllegalArgumentException when the quotient or the remainder is null
      */
     public PolynomialDivision {

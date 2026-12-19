@@ -87,23 +87,23 @@ final class RowReduction {
         }
     }
 
-    /** The number of pivots: the rank of the matrix. */
+    /** {@return the number of pivots: the rank of the matrix} */
     int rank() {
         return this.rank;
     }
 
-    /** The column of the leading 1 in a row below the rank. */
+    /** {@return the column of the leading 1 in a row below the rank} */
     int pivotColumn(final int row) {
         return this.pivotColumns[row];
     }
 
-    /** An entry of the reduced row echelon form, before any check for overflow. */
+    /** {@return an entry of the reduced row echelon form, before any check for overflow} */
     double entry(final int row, final int column) {
         return this.entries[row * this.columns + column];
     }
 
     /**
-     * The reduced row echelon form as a matrix.
+     * {@return the reduced row echelon form as a matrix}
      * @throws ArithmeticException when an entry overflows a {@code double}
      */
     Matrix result() {

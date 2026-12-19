@@ -36,7 +36,8 @@ public final class ExpressionPrinter {
     }
 
     /**
-     * The tree written as text.
+     * {@return the tree written as text}
+     * @param expression the expression to print
      * @throws NullPointerException when the tree is null
      */
     public static String print(final Expression expression) {
@@ -57,8 +58,9 @@ public final class ExpressionPrinter {
     }
 
     /**
-     * The relation written as text, such as {@code "x^2 = 4"}: each side as {@link #print(Expression)}
-     * writes it, with the sign between them.
+     * {@return the relation written as text, such as {@code "x^2 = 4"}: each side as {@link #print(Expression)}
+     * writes it, with the sign between them}
+     * @param relation the relation to print
      * @throws NullPointerException when the relation is null
      */
     public static String print(final Relation relation) {

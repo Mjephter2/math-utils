@@ -15,7 +15,7 @@ import java.util.List;
 public final class DerivativeUtils {
 
     /**
-     * The variable of f and g together. A ConstantFunction has no variable (null), so it takes
+     * {@return the variable of f and g together} A ConstantFunction has no variable (null), so it takes
      * the other function's; two constants give null.
      * @throws IllegalArgumentException when both functions have a variable and they differ
      */

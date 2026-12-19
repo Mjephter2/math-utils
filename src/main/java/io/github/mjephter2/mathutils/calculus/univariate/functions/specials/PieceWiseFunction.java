@@ -34,6 +34,8 @@ public final class PieceWiseFunction implements UnivariateFunction {
     public record Piece(UnivariateFunction function, Range range) {
         /**
          * Checks that both values are given.
+         * @param function the function used on the range
+         * @param range where the function applies
          * @throws NullPointerException when the function or the range is null
          */
         public Piece {
