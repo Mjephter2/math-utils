@@ -649,19 +649,20 @@ public final class CompositeFunction implements UnivariateFunction {
      */
     @Override
     public boolean equals(final Object other) {
-        if (other.hashCode() == this.hashCode()) {
-            return true;
-        }
-        if (other instanceof CompositeFunction composite) {
-            return this.constantFunctions.equals(composite.constantFunctions)
-                    && this.polynomialFactors.equals(composite.polynomialFactors)
-                    && this.radicalFactors.equals(composite.radicalFactors)
-                    && this.exponentialFunctions.equals(composite.exponentialFunctions)
-                    && this.rationalFunctions.equals(composite.rationalFunctions)
-                    && this.trigonometricFunctions.equals(composite.trigonometricFunctions)
-                    && this.others.equals(composite.others);
-        }
-        return false;
+        return other instanceof CompositeFunction that
+                && this.constantFunctions.equals(that.constantFunctions)
+                && this.polynomialFactors.equals(that.polynomialFactors)
+                && this.radicalFactors.equals(that.radicalFactors)
+                && this.exponentialFunctions.equals(that.exponentialFunctions)
+                && this.rationalFunctions.equals(that.rationalFunctions)
+                && this.trigonometricFunctions.equals(that.trigonometricFunctions)
+                && this.others.equals(that.others);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(this.constantFunctions, this.polynomialFactors, this.radicalFactors,
+                this.exponentialFunctions, this.rationalFunctions, this.trigonometricFunctions, this.others);
     }
 
     /**

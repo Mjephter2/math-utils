@@ -12,6 +12,7 @@ import io.github.mjephter2.mathutils.internal.NumericExtremes;
 
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -198,14 +199,13 @@ public final class ExponentialFunction implements UnivariateFunction {
 
     @Override
     public boolean equals(final Object other) {
-        if (other.hashCode() == this.hashCode()) {
-            return true;
-        }
-        if (other instanceof ExponentialFunction) {
-            final ExponentialFunction otherExp = (ExponentialFunction) other;
-            return this.base == otherExp.base && this.exponent.formula().equals(otherExp.exponent.formula());
-        }
-        return false;
+        return other instanceof ExponentialFunction that
+                && this.base == that.base && this.exponent.formula().equals(that.exponent.formula());
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(this.base + 0.0, this.exponent.formula());
     }
 
     /**

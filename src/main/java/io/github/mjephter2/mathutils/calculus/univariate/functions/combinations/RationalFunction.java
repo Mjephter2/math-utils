@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Objects;
 import java.util.OptionalDouble;
 
 /**
@@ -838,11 +839,13 @@ public final class RationalFunction implements UnivariateFunction {
 
     @Override
     public boolean equals(final Object other) {
-        if (other instanceof RationalFunction) {
-            final RationalFunction otherRationalFunction = (RationalFunction) other;
-            return this.numerator.equals(otherRationalFunction.numerator) && this.denominator.equals(otherRationalFunction.denominator);
-        }
-        return false;
+        return other instanceof RationalFunction that
+                && this.numerator.equals(that.numerator) && this.denominator.equals(that.denominator);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(this.numerator, this.denominator);
     }
 
     /**
