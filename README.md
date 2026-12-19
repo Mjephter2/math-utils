@@ -101,6 +101,9 @@ NumberStrings.pow("2", 100);                               // "12676506002282294
 NumberStrings.mod("-7", "3");                              // "2"
 NumberStrings.add("0.1", "0.2");                           // "0.3", exactly
 NumberStrings.divide("1", "3", 5);                         // "0.33333", 5 digits after the point
+NumberStrings.gcd("123456789012345678901234567890", "987654321098765432109876543210"); // "9000000000900000000090"
+NumberStrings.lcm("9007199254740993", "2");                // "18014398509481986", past what a double holds
+NumberStrings.normalize("+007.50");                        // "7.5"
 ```
 
 ## Upgrading from 0.2

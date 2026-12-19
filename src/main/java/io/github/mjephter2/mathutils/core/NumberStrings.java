@@ -238,6 +238,68 @@ public class NumberStrings {
     }
 
     /**
+     * The greatest common divisor of whole numbers of any size, by Euclid's algorithm: replace
+     * (a, b) by (b, a mod b) until b is 0. Signs are ignored, the gcd of 0 and n is |n|, and the
+     * gcd of no numbers is 0. {@code gcd("48", "-18")} is {@code "6"}.
+     * @param numbers -> whole number strings
+     * @return their gcd
+     * @throws NumberFormatException when a number is not a whole number string
+     */
+    public static String gcd(@NonNull final String... numbers) {
+        int[] result = ZERO;
+        for (final String number : numbers) {
+            result = gcdOfSizes(result, Whole.read(number).pieces);
+        }
+        return Whole.of(false, result).toText();
+    }
+
+    /**
+     * The least common multiple of whole numbers of any size: the smallest number that each of
+     * them divides, built up as lcm(a, b) = a / gcd(a, b) · b. Signs are ignored, the lcm of any
+     * numbers including 0 is 0, and the lcm of no numbers is 1. {@code lcm("4", "-6")} is
+     * {@code "12"}.
+     * @param numbers -> whole number strings
+     * @return their lcm
+     * @throws NumberFormatException when a number is not a whole number string
+     */
+    public static String lcm(@NonNull final String... numbers) {
+        int[] result = {1};
+        for (final String number : numbers) {
+            final int[] value = Whole.read(number).pieces;
+            if (value.length == 0 || result.length == 0) {
+                result = ZERO;
+            } else {
+                result = multiply(divideAndRemainder(result, gcdOfSizes(result, value))[0], value);
+            }
+        }
+        return Whole.of(false, result).toText();
+    }
+
+    /**
+     * The canonical form of a decimal string: {@code normalize("+007.50")} is {@code "7.5"} and
+     * {@code normalize("-0")} is {@code "0"}. Strings with the same value have the same canonical
+     * form, so normalizing them first makes a set of number strings hold each value once.
+     * @param a -> a decimal string
+     * @return the same value with no sign for positives, no leading zeros, no zeros at the end of
+     *     the fraction and no point when the value is whole
+     * @throws NumberFormatException when a is not a decimal string
+     */
+    public static String normalize(@NonNull final String a) {
+        return Decimal.read(a).toText();
+    }
+
+    private static int[] gcdOfSizes(final int[] a, final int[] b) {
+        int[] x = a;
+        int[] y = b;
+        while (y.length > 0) {
+            final int[] remainder = divideAndRemainder(x, y)[1];
+            x = y;
+            y = remainder;
+        }
+        return x;
+    }
+
+    /**
      * Whether a string is a whole number string: an optional sign followed by one or more ASCII
      * digits and nothing else.
      * @param a -> the string to check
