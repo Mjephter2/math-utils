@@ -8,10 +8,14 @@ import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.poly
 import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
+import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.Variable;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.SortedMap;
+import java.util.TreeMap;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -205,6 +209,45 @@ public final class MultivariateFunctions {
                 .map(Variable::getName)
                 .sorted()
                 .collect(Collectors.joining(", ", "(", ")"));
+    }
+
+    /**
+     * The values each variable of the function can take, by variable in alphabetical order: the
+     * domain of a function of one variable under its variable's name, a multivariate polynomial's
+     * domain, the domain of a combination or composition, and nothing for a constant. The map
+     * cannot be changed.
+     * @throws UnsupportedOperationException when the domain is not known exactly, or the function
+     * is of a type whose domain is not known
+     */
+    public static Map<Variable, RealSet> domain(final MultivariateFunction function) {
+        Objects.requireNonNull(function, "function");
+        if (isConstant(function)) {
+            return Collections.emptySortedMap();
+        }
+        final Map<Variable, RealSet> domain;
+        if (function instanceof Function univariate) {
+            domain = Map.of(new Variable(univariate.getVarName()), univariate.getDomain());
+        } else if (function instanceof io.github.mjephter2.mathutils.calculus.multivariate.models.functions.Function multivariate) {
+            domain = multivariate.getDomain();
+        } else if (function instanceof CombinedFunction combined) {
+            domain = combined.getDomain();
+        } else if (function instanceof ComposedFunction composed) {
+            domain = composed.getDomain();
+        } else {
+            throw new UnsupportedOperationException("The domain of " + function.getFuncName() + " is not known");
+        }
+        return intersectDomains(Map.of(), domain);
+    }
+
+    /**
+     * The values each variable can take in both domains: for a variable in both, the values in
+     * both sets; for a variable in one, its values there. The map cannot be changed.
+     */
+    public static Map<Variable, RealSet> intersectDomains(final Map<Variable, RealSet> first,
+                                                          final Map<Variable, RealSet> second) {
+        final SortedMap<Variable, RealSet> domain = new TreeMap<>(first);
+        second.forEach((variable, values) -> domain.merge(variable, values, RealSet::intersection));
+        return Collections.unmodifiableSortedMap(domain);
     }
 
     private static boolean isConstant(final MultivariateFunction function) {

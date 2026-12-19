@@ -2,6 +2,9 @@ package io.github.mjephter2.mathutils.calculus.multivariate.combinations;
 
 import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.calculus.multivariate.MultivariateFunctions;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.Variable;
 
@@ -178,14 +181,64 @@ public final class ComposedFunction implements MultivariateFunction {
     }
 
     /**
-     * The single value of a composition without variables.
-     * @throws UnsupportedOperationException when the function has variables: the range of a
-     * composition is not known exactly yet
+     * Where the composition is defined, when every function put in only takes values where the
+     * outer function is defined (so sin x put into √u is not handled, while x² + 1 is): for each
+     * variable, the values it can take in every function put in, and in the outer function for
+     * the outer variables that are not replaced.
+     * @return the values each variable can take, by variable in alphabetical order; the map
+     * cannot be changed
+     * @throws UnsupportedOperationException when a function put in can take a value where the
+     * outer function is not defined, or a domain or range needed is not known exactly
+     */
+    public Map<Variable, RealSet> getDomain() {
+        final Map<Variable, RealSet> outerDomain = MultivariateFunctions.domain(this.outer);
+        Map<Variable, RealSet> domain = new TreeMap<>();
+        for (final Variable variable : this.outer.getVariables()) {
+            final RealSet allowed = outerDomain.getOrDefault(variable, RealSet.all());
+            final MultivariateFunction inner = this.substitutions.get(variable);
+            if (inner == null) {
+                domain = MultivariateFunctions.intersectDomains(domain, Map.of(variable, allowed));
+            } else if (allowed.containsAll(inner.getRange())) {
+                domain = MultivariateFunctions.intersectDomains(domain, MultivariateFunctions.domain(inner));
+            } else {
+                throw new UnsupportedOperationException("The domain of " + this + " is not known exactly: "
+                        + inner.getFuncName() + " can take values where " + this.outer.getFuncName()
+                        + " is not defined");
+            }
+        }
+        return domain;
+    }
+
+    /**
+     * The values the function takes, when they are simple to find exactly:
+     * <ul>
+     *   <li>a composition without variables: its single value;</li>
+     *   <li>a function of one variable with that variable replaced by g, when g takes every
+     *   value where the outer function is defined: the outer function's range, so sin(x + y)
+     *   gives [-1, 1];</li>
+     *   <li>a polynomial of one variable with that variable replaced by g: the polynomial's
+     *   values over the range of g, so (x + y)² gives [0, ∞).</li>
+     * </ul>
+     * @throws UnsupportedOperationException for any other composition, or when a domain or range
+     * needed is not known exactly
      */
     @Override
     public RealSet getRange() {
         if (this.variables.isEmpty()) {
             return RealSet.ofValues(this.evaluate(Map.of()));
+        }
+        if (this.outer instanceof Function univariate) {
+            final RealSet innerValues = this.substitutions.values().iterator().next().getRange();
+            if (innerValues.containsAll(univariate.getDomain())) {
+                return univariate.getRange();
+            }
+            if (univariate instanceof PolynomialFunction polynomial) {
+                RealSet values = RealSet.empty();
+                for (final Range interval : innerValues.getIntervals()) {
+                    values = values.union(polynomial.getRange(interval));
+                }
+                return values;
+            }
         }
         throw new UnsupportedOperationException("The range of " + this + " is not known exactly");
     }
