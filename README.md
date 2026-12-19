@@ -16,6 +16,13 @@ The jar is a Java module named `io.github.mjephter2.mathutils`. It also works on
 In a modular application, add `requires io.github.mjephter2.mathutils;` to your `module-info.java`.
 The `io.github.mjephter2.mathutils.internal` package is not exported and is not part of the API.
 
+## Versioning
+
+From 1.0.0 the library follows [Semantic Versioning](https://semver.org): a minor or patch
+release does not remove or change anything in the public API, and breaking changes wait for
+2.0. The public API is every public type in the exported packages, that is, every package
+except `internal`.
+
 ## Installation
 
 Add this to your `pom.xml`:
@@ -24,14 +31,14 @@ Add this to your `pom.xml`:
 <dependency>
     <groupId>io.github.mjephter2</groupId>
     <artifactId>math-utils</artifactId>
-    <version>0.7.0</version>
+    <version>1.0.0</version>
 </dependency>
 ```
 
 Gradle:
 
 ```groovy
-implementation 'io.github.mjephter2:math-utils:0.7.0'
+implementation 'io.github.mjephter2:math-utils:1.0.0'
 ```
 
 ## Quick example
@@ -337,6 +344,10 @@ MultivariateTaylorSeries.taylorPolynomial(f, xAndY, RealVector.of(0, 0), 2); // 
   and `MultivariatePolynomialTerm.evaluate` returns `double`.
 - `Triangle` copies the sides it is given, and `sides()` and `angles()` return copies.
 - `Equation.print()` and `Inequality.printInequality()` are replaced by `toString()`.
+- Univariate functions that compare by value (constants, logarithms, exponentials, rational,
+  absolute-value, product and sum functions) now have a matching `hashCode`, so equal functions
+  work as `HashSet` elements and `HashMap` keys. `equals(null)` returns `false` instead of
+  throwing.
 - Multivariate polynomials print like `x^2 + 2xy - 3` instead of `x^2.0 + (2.0 * x^1.0 * y^1.0)`,
   and `MultivariatePolynomial.formula()` gives that text without the name.
 
@@ -382,6 +393,8 @@ mvn verify
 This runs the tests and writes a JaCoCo (Java Code Coverage) report to
 `target/site/jacoco/index.html`. The build fails if line or branch coverage drops below
 the minimums set by `coverage.minimum.lines` and `coverage.minimum.branches` in `pom.xml`.
+It also fails if a public or protected class or member is missing its Javadoc, or if a Javadoc
+comment is broken.
 
 ## Releasing
 
