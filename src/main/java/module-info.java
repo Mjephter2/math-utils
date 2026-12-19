@@ -16,6 +16,7 @@ module io.github.mjephter2.mathutils {
     exports io.github.mjephter2.mathutils.calculus.multivariate;
     exports io.github.mjephter2.mathutils.calculus.multivariate.combinations;
     exports io.github.mjephter2.mathutils.calculus.multivariate.functions;
+    exports io.github.mjephter2.mathutils.calculus.univariate;
     exports io.github.mjephter2.mathutils.calculus.univariate.equations;
     exports io.github.mjephter2.mathutils.calculus.univariate.equations.log;
     exports io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial;
