@@ -11,13 +11,12 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests for the parts of the univariate {@link PolynomialFunction} and {@link PolynomialTerm}
- * not covered elsewhere: null arguments, terms written as "x" and "- x", {@code degExists}, factoring
+ * not covered elsewhere: null arguments, terms written as "x" and "- x", factoring
  * with a factor that has no rational root, a root counted once where the polynomial nearly
  * touches 0, and the range over an interval on either side of the only critical point.
  */
@@ -65,24 +64,6 @@ public class PolynomialRemainingCasesTests {
 
         assertEquals(-1, term.getCoefficient());
         assertEquals(1, term.getExponent());
-    }
-
-    @Nested
-    class DegExists {
-
-        @Test
-        void termWithTheSameExponentIsFound() {
-            // 3x² + 1 has an x² term, whatever the coefficient asked with
-            final PolynomialTerm found = polynomial(3, 0, 1).degExists(new PolynomialTerm(5, "x", 2));
-
-            assertEquals(3, found.getCoefficient());
-            assertEquals(2, found.getExponent());
-        }
-
-        @Test
-        void missingExponentGivesNull() {
-            assertNull(polynomial(3, 0, 1).degExists(new PolynomialTerm(5, "x", 1)));
-        }
     }
 
     @Test

@@ -2,7 +2,7 @@ package io.github.mjephter2.mathutils.geometry.shapes.curves;
 
 import static java.lang.Math.PI;
 
-public class Circle implements ClosedCurve {
+public final class Circle implements ClosedCurve {
 
     /**
      * The radius of the circle.

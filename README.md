@@ -330,6 +330,12 @@ MultivariateTaylorSeries.taylorPolynomial(f, xAndY, RealVector.of(0, 0), 2); // 
   the same type: a polynomial adds, subtracts and multiplies polynomials and divides by a
   polynomial or a `MultivariateConstant`; a constant works with constants. `getValue()` returns
   `double`. `MultivariatePolynomialTerm.defaultPolynomialTerm()` is gone.
+- Classes the library does not extend are `final`. `LogFunction`, `LogEquation`,
+  `RadicalFunction`, `PolynomialEquation` and `Rectangle` stay open.
+- `PolynomialFunction.runDescartesRuleOfSign()` is now `descartesSignChanges()`, and
+  `degExists` is gone. `MultivariatePolynomialTerm.verifyCompleteInputValues` is no longer public,
+  and `MultivariatePolynomialTerm.evaluate` returns `double`.
+- `Triangle` copies the sides it is given, and `sides()` and `angles()` return copies.
 
 ## Upgrading from 0.2
 

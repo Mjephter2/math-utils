@@ -6,7 +6,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.N
 /**
  * Represents an equation with a natural log function on the left side and a function on the right side
  */
-public class NaturalLogEquation extends LogEquation {
+public final class NaturalLogEquation extends LogEquation {
 
     public NaturalLogEquation(final NaturalLogFunction leftSide, final UnivariateFunction rightSide) {
         super(leftSide, rightSide);

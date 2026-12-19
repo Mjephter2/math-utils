@@ -6,7 +6,7 @@ import java.util.Objects;
  * Thrown when text is not a valid expression. It says what is wrong and the index in the text
  * where the problem is, counting from 0.
  */
-public class ParseException extends IllegalArgumentException {
+public final class ParseException extends IllegalArgumentException {
 
     private static final long serialVersionUID = 1L;
 

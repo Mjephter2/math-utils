@@ -23,7 +23,7 @@ import java.util.Optional;
  * The solution lists each root with its multiplicity, and the intervals where every x is a
  * solution.
  */
-public class GeneralEquation implements Equation {
+public final class GeneralEquation implements Equation {
 
     private final UnivariateFunction leftSide;
     private final UnivariateFunction rightSide;

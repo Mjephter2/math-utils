@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
  * it applies. The same function may appear in several pieces, on different ranges.
  * It never changes once built.
  */
-public class PieceWiseFunction implements UnivariateFunction {
+public final class PieceWiseFunction implements UnivariateFunction {
 
     /**
      * One piece of a piecewise function: a function and the range where it applies.

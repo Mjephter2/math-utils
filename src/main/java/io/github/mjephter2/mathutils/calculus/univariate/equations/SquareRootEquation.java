@@ -28,7 +28,7 @@ import java.util.Optional;
  * equation holds, as in {@link GeneralEquation}.
  * </p>
  */
-public class SquareRootEquation implements Equation {
+public final class SquareRootEquation implements Equation {
 
     private static final double TOLERANCE = 1e-9;
 

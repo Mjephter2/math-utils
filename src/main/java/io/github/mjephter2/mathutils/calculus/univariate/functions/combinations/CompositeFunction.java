@@ -28,7 +28,7 @@ import java.util.stream.Stream;
  * A composite function is a function that is made up of two or more functions as factors.
  * It never changes once built: every list of factors is a copy that cannot be changed.
  */
-public class CompositeFunction implements UnivariateFunction {
+public final class CompositeFunction implements UnivariateFunction {
 
     private final String funcName;
     private final String varName;

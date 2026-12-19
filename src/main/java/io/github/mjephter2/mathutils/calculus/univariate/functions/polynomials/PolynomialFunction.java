@@ -29,7 +29,7 @@ import static io.github.mjephter2.mathutils.internal.StringUtils.trimTrailingLea
  * A PolynomialFunction never changes once built: operations such as add, subtract and
  * multiplyBy return a new polynomial.
  */
-public class PolynomialFunction implements UnivariateFunction {
+public final class PolynomialFunction implements UnivariateFunction {
 
     /**
      * The Terms of the polynomial expression: one per exponent, none with a zero coefficient,
@@ -427,22 +427,6 @@ public class PolynomialFunction implements UnivariateFunction {
     public PolynomialFunction negate() {
         return new PolynomialFunction(this.terms.stream().map(PolynomialTerm::negate).collect(Collectors.toList()),
                 this.funcName, this.varName);
-    }
-
-    /**
-     * Checks if a Term with given exponent exists in current Polynomial.
-     * if there is such a Term, return a copy of it
-     * else return null
-     * @param t : Term whose degree we are looking for in current Polynomial
-     * @return a copy of the Term with the given exponent if it exists, null otherwise
-     */
-    public PolynomialTerm degExists(final PolynomialTerm t) {
-        for (PolynomialTerm term : this.terms) {
-            if (term.getExponent() == t.getExponent()) {
-                return term;
-            }
-        }
-        return null;
     }
 
     /**
@@ -866,7 +850,7 @@ public class PolynomialFunction implements UnivariateFunction {
      * Apply Descartes's rule of signs to the current Polynomial.
      * @return the maximum number of positive and negative roots
      */
-    public int[] runDescartesRuleOfSign() {
+    public int[] descartesSignChanges() {
         int numberOfPositiveRoots = 0;
         int numberOfNegativeRoots = 0;
 

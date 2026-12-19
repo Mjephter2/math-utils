@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
  * By Complex function we mean a function that is the sum of several functions.
  * It never changes once built.
  */
-public class ComplexFunction implements UnivariateFunction {
+public final class ComplexFunction implements UnivariateFunction {
 
     private final String funcName;
     private final String varName;

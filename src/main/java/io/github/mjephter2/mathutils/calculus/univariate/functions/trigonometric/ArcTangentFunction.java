@@ -23,7 +23,7 @@ import java.util.OptionalDouble;
  * is g(x). It is defined wherever g is, and increasing in g, so its values run from -π/2 to π/2
  * without reaching either. Instances never change once built.
  */
-public class ArcTangentFunction implements UnivariateFunction {
+public final class ArcTangentFunction implements UnivariateFunction {
 
     private final String funcName;
     private final String varName;

@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
 
-public class PolynomialInequality implements Inequality {
+public final class PolynomialInequality implements Inequality {
 
     private static final Logger LOGGER = Logger.getLogger(PolynomialInequality.class.getName());
 

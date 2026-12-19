@@ -35,12 +35,7 @@ public class TrigonometricRemainingCasesTests {
 
     /** x, reporting a narrower range, so a test can pick the angles directly. */
     private static UnivariateFunction angles(final Range range) {
-        return new PolynomialFunction(new LinkedList<>(List.of(new PolynomialTerm(1, "x", 1))), "g", "x") {
-            @Override
-            public RealSet getRange() {
-                return RealSet.of(range);
-            }
-        };
+        return new AngleFunction(range);
     }
 
     private static TrigonometricFunction trig(final TrigonometricFunctionType type, final UnivariateFunction inner) {

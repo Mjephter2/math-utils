@@ -4,7 +4,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFun
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.core.RealSet;
 
-public class GeneralInequality implements Inequality {
+public final class GeneralInequality implements Inequality {
 
     private final UnivariateFunction leftSide;
     private final UnivariateFunction rightSide;
