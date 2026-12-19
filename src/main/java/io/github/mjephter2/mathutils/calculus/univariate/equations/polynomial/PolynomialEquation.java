@@ -72,7 +72,7 @@ public class PolynomialEquation implements Equation {
     }
 
     /**
-     * How many times a root repeats: the number of derivatives p, p', p'', ... that are 0 at it,
+     * {@return how many times a root repeats: the number of derivatives p, p', p'', ..} that are 0 at it,
      * each within a tolerance relative to the size of its terms there.
      */
     private static int multiplicity(final PolynomialFunction polynomial, final double root) {
@@ -102,7 +102,7 @@ public class PolynomialEquation implements Equation {
         return Math.max(count, 1);
     }
 
-    /** The sum of the coefficients of the polynomial's terms with the given exponent. */
+    /** {@return the sum of the coefficients of the polynomial's terms with the given exponent} */
     static double coefficient(final PolynomialFunction polynomial, final int exponent) {
         return polynomial.getTerms().stream()
                 .filter(term -> term.getExponent() == exponent)
@@ -110,14 +110,23 @@ public class PolynomialEquation implements Equation {
                 .sum();
     }
 
+    /**
+     * {@return the left side}
+     */
     public PolynomialFunction getLeftSide() {
         return this.leftSide;
     }
 
+    /**
+     * {@return the right side}
+     */
     public PolynomialFunction getRightSide() {
         return this.rightSide;
     }
 
+    /**
+     * {@return the degree}
+     */
     public int getDegree() {
         return this.degree;
     }

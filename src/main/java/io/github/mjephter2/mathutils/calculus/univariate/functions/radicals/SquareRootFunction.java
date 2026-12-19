@@ -10,6 +10,12 @@ public final class SquareRootFunction extends RadicalFunction {
 
     private static final String SQUARE_ROOT = "√";
 
+    /**
+     * √(g(x)) for the given body g.
+     * @param funcName the name of the function
+     * @param varName the name of the variable
+     * @param body the function g under the root
+     */
     public SquareRootFunction(final String funcName, final String varName, final UnivariateFunction body) {
         super(funcName, varName, 2, body);
     }

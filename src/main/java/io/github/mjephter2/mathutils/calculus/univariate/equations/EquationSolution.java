@@ -34,13 +34,14 @@ public final class EquationSolution {
     }
 
     /**
-     * @return the solution of an equation that no x solves
+     * {@return the solution of an equation that no x solves}
      */
     public static EquationSolution none() {
         return NONE;
     }
 
     /**
+     * The solution made of the given roots, each with its multiplicity.
      * @param roots each root mapped to its multiplicity
      * @return the solution made of these roots alone
      * @throws IllegalArgumentException when the map is null, a root is null or not finite, or a
@@ -66,6 +67,7 @@ public final class EquationSolution {
     }
 
     /**
+     * The solution where every x in the given set solves the equation.
      * @param intervals the values where every x solves the equation
      * @return the solution made of these intervals alone
      * @throws IllegalArgumentException when the set is null
@@ -78,6 +80,7 @@ public final class EquationSolution {
     }
 
     /**
+     * The roots of the equation.
      * @return the roots in increasing order, each mapped to its multiplicity; the map cannot be
      * changed
      */
@@ -86,14 +89,14 @@ public final class EquationSolution {
     }
 
     /**
-     * @return the values where every x solves the equation (empty when there are none)
+     * {@return the values where every x solves the equation (empty when there are none)}
      */
     public RealSet intervals() {
         return this.intervals;
     }
 
     /**
-     * @return every value that solves the equation: the roots together with the intervals
+     * {@return every value that solves the equation: the roots together with the intervals}
      */
     public RealSet solutionSet() {
         return RealSet.ofValues(this.roots.keySet().stream().mapToDouble(Double::doubleValue).toArray())
@@ -101,7 +104,7 @@ public final class EquationSolution {
     }
 
     /**
-     * @return whether no x solves the equation
+     * {@return whether no x solves the equation}
      */
     public boolean isEmpty() {
         return this.roots.isEmpty() && this.intervals.isEmpty();

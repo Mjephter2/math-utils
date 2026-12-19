@@ -33,7 +33,10 @@ public final class RootFinding {
     }
 
     /**
-     * A root in [a, b], where f changes sign, found by Brent's method to the default tolerance.
+     * {@return a root in [a, b], where f changes sign, found by Brent's method to the default tolerance}
+     * @param function the function to find a root of
+     * @param a one end of the interval
+     * @param b the other end of the interval
      * @see #brent(UnivariateFunction, double, double, double)
      */
     public static double findRoot(final UnivariateFunction function, final double a, final double b) {
@@ -41,7 +44,10 @@ public final class RootFinding {
     }
 
     /**
-     * A root in [a, b] by bisection, to the default tolerance.
+     * {@return a root in [a, b] by bisection, to the default tolerance}
+     * @param function the function to find a root of
+     * @param a one end of the interval
+     * @param b the other end of the interval
      * @see #bisection(UnivariateFunction, double, double, double)
      */
     public static double bisection(final UnivariateFunction function, final double a, final double b) {
@@ -49,10 +55,14 @@ public final class RootFinding {
     }
 
     /**
-     * A root in [a, b] by bisection: the interval is halved, keeping the half where f changes
+     * {@return a root in [a, b] by bisection: the interval is halved, keeping the half where f changes
      * sign, until it is no wider than twice the tolerance (or cannot be split further), and its
-     * midpoint is returned. A bound where f is 0 is returned as it is. The bounds may be given
+     * midpoint is returned} A bound where f is 0 is returned as it is. The bounds may be given
      * in either order.
+     * @param function the function to find a root of
+     * @param a one end of the interval
+     * @param b the other end of the interval
+     * @param tolerance the absolute tolerance on the root, greater than 0
      * @throws NullPointerException when the function is null
      * @throws IllegalArgumentException when a bound is not finite, the tolerance is not a finite
      * number above 0, or f has the same sign at both bounds
@@ -91,7 +101,9 @@ public final class RootFinding {
     }
 
     /**
-     * A root near the guess by Newton's method, to the default tolerance.
+     * {@return a root near the guess by Newton's method, to the default tolerance}
+     * @param function the function to find a root of
+     * @param guess the starting point
      * @see #newton(UnivariateFunction, double, double)
      */
     public static double newton(final UnivariateFunction function, final double guess) {
@@ -99,9 +111,12 @@ public final class RootFinding {
     }
 
     /**
-     * A root near the guess by Newton's method: x is replaced by x - f(x) / f'(x), with the
+     * {@return a root near the guess by Newton's method: x is replaced by x - f(x) / f'(x), with the
      * function's exact derivative, until a step is no larger than the tolerance (plus a few
-     * units of rounding for large x) or f(x) is 0. Which root is found depends on the guess.
+     * units of rounding for large x) or f(x) is 0} Which root is found depends on the guess.
+     * @param function the function to find a root of
+     * @param guess the starting point
+     * @param tolerance the absolute tolerance on the root, greater than 0
      * @throws NullPointerException when the function is null
      * @throws IllegalArgumentException when the guess is not finite or the tolerance is not a
      * finite number above 0
@@ -136,7 +151,10 @@ public final class RootFinding {
     }
 
     /**
-     * A root in [a, b] by Brent's method, to the default tolerance.
+     * {@return a root in [a, b] by Brent's method, to the default tolerance}
+     * @param function the function to find a root of
+     * @param a one end of the interval
+     * @param b the other end of the interval
      * @see #brent(UnivariateFunction, double, double, double)
      */
     public static double brent(final UnivariateFunction function, final double a, final double b) {
@@ -144,10 +162,14 @@ public final class RootFinding {
     }
 
     /**
-     * A root in [a, b], where f changes sign, by Brent's method: each step tries inverse
+     * {@return a root in [a, b], where f changes sign, by Brent's method: each step tries inverse
      * quadratic interpolation or the secant line, and falls back to bisection when those would
-     * not shrink the interval fast enough, so it never does worse than bisection by much. A
+     * not shrink the interval fast enough, so it never does worse than bisection by much} A
      * bound where f is 0 is returned as it is. The bounds may be given in either order.
+     * @param function the function to find a root of
+     * @param a one end of the interval
+     * @param b the other end of the interval
+     * @param tolerance the absolute tolerance on the root, greater than 0
      * @throws NullPointerException when the function is null
      * @throws IllegalArgumentException when a bound is not finite, the tolerance is not a finite
      * number above 0, or f has the same sign at both bounds

@@ -5,11 +5,17 @@ package io.github.mjephter2.mathutils.calculus.univariate.inequalities;
  */
 public enum InequalityType {
 
+    /** {@code <} */
     LESS_THAN("<"),
+    /** {@code <=} */
     LESS_THAN_OR_EQUAL_TO("<="),
+    /** {@code >} */
     GREATER_THAN(">"),
+    /** {@code >=} */
     GREATER_THAN_OR_EQUAL_TO(">="),
+    /** {@code =} */
     EQUAL_TO("="),
+    /** {@code !=} */
     NOT_EQUAL_TO("!=");
 
     private final String symbol;
@@ -18,10 +24,18 @@ public enum InequalityType {
         this.symbol = symbol;
     }
 
+    /**
+     * {@return the symbol}
+     */
     public String getSymbol() {
         return symbol;
     }
 
+    /**
+     * The type written with the given symbol, such as {@code <=}.
+     * @param symbol the symbol
+     * @return the type with that symbol, or null when no type has it
+     */
     public static InequalityType fromSymbol(String symbol) {
         for (InequalityType type : InequalityType.values()) {
             if (type.getSymbol().equals(symbol)) {
@@ -31,6 +45,13 @@ public enum InequalityType {
         return null;
     }
 
+    /**
+     * The type that holds after multiplying both sides by a negative number: {@code <} becomes
+     * {@code >}, {@code <=} becomes {@code >=} and the other way round. {@code =} becomes {@code !=}
+     * and {@code !=} becomes {@code =}.
+     * @param type the type to reverse
+     * @return the reversed type
+     */
     public static InequalityType reverse(InequalityType type) {
         switch (type) {
             case LESS_THAN:

@@ -9,7 +9,7 @@ import io.github.mjephter2.mathutils.core.RealSet;
 import java.util.logging.Logger;
 
 /**
- * Class representing an inequality
+ * An inequality between two polynomials of degree 1 or less, such as 2x + 1 {@code <} x + 4.
  */
 public final class LinearInequality implements Inequality {
 
@@ -19,6 +19,13 @@ public final class LinearInequality implements Inequality {
     private final PolynomialFunction leftSide;
     private final PolynomialFunction rightSide;
 
+    /**
+     * The inequality left (type) right between two polynomials of degree 1 or less.
+     * @param type the comparison between the sides
+     * @param leftSide the left side
+     * @param rightSide the right side
+     * @throws IllegalArgumentException when a side is null or has a degree above 1
+     */
     public LinearInequality(final InequalityType type, final PolynomialFunction leftSide, final PolynomialFunction rightSide) {
         if (leftSide == null || rightSide == null) {
             throw new IllegalArgumentException("Null argument(s) passed.");
@@ -84,7 +91,7 @@ public final class LinearInequality implements Inequality {
         };
     }
 
-    /** The sum of a side's coefficients for the given exponent (0 when it has none). */
+    /** {@return the sum of a side's coefficients for the given exponent (0 when it has none)} */
     private static double coefficient(final PolynomialFunction side, final int exponent) {
         return side.getTerms().stream()
                 .filter(term -> term.getExponent() == exponent)
@@ -97,14 +104,23 @@ public final class LinearInequality implements Inequality {
         return this.leftSide.formula() + " " +  this.type.getSymbol() + " " + this.rightSide.formula();
     }
 
+    /**
+     * {@return the type}
+     */
     public InequalityType getType() {
         return this.type;
     }
 
+    /**
+     * {@return the left side}
+     */
     public PolynomialFunction getLeftSide() {
         return this.leftSide;
     }
 
+    /**
+     * {@return the right side}
+     */
     public PolynomialFunction getRightSide() {
         return this.rightSide;
     }

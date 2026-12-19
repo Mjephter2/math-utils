@@ -93,7 +93,7 @@ public class RadicalFunction implements UnivariateFunction {
     }
 
     /**
-     * Where the root is defined. An odd root is defined wherever the body is. An even root needs
+     * {@return where the root is defined} An odd root is defined wherever the body is. An even root needs
      * the body to be 0 or more:
      * <ul>
      *   <li>a linear or polynomial body, or a product of polynomials and constants: solved exactly,
@@ -131,8 +131,8 @@ public class RadicalFunction implements UnivariateFunction {
     }
 
     /**
-     * The domain of an even root of a body that is not a polynomial, from the body's range: all of
-     * the body's domain when the body is never negative, nothing when it is always negative.
+     * {@return the domain of an even root of a body that is not a polynomial, from the body's range: all of
+     * the body's domain when the body is never negative, nothing when it is always negative}
      */
     private RealSet nonPolynomialBodyDomain() {
         final RealSet bodyRange;
@@ -155,8 +155,8 @@ public class RadicalFunction implements UnivariateFunction {
     }
 
     /**
-     * Where a linear body ax + b is non-negative: x ≥ -b/a for a > 0, x ≤ -b/a for a < 0,
-     * and everywhere or nowhere for a constant body.
+     * {@return where a linear body ax + b is non-negative: x ≥ -b/a for a > 0, x ≤ -b/a for a < 0,
+     * and everywhere or nowhere for a constant body}
      */
     private static RealSet linearBodyDomain(final double slope, final double intercept) {
         if (slope == 0) {
@@ -167,8 +167,8 @@ public class RadicalFunction implements UnivariateFunction {
     }
 
     /**
-     * The body's range mapped through the nth root, which is increasing, so each range of the
-     * body maps to one range with its bounds kept. An even root only sees the part of the
+     * {@return the body's range mapped through the nth root, which is increasing, so each range of the
+     * body maps to one range with its bounds kept} An even root only sees the part of the
      * body's range that is 0 or more: √(x² + 4) gives [2, ∞), and √(-x² - 1) gives nothing.
      */
     @Override
@@ -298,7 +298,7 @@ public class RadicalFunction implements UnivariateFunction {
     }
 
     /**
-     * The largest value over the whole domain. See {@link #getMaxValue(Range)}.
+     * {@return the largest value over the whole domain} See {@link #getMaxValue(Range)}.
      */
     @Override
     public double getMaxValue() {
@@ -306,7 +306,7 @@ public class RadicalFunction implements UnivariateFunction {
     }
 
     /**
-     * The largest value over a range. The nth root is increasing, so this is the nth root of the
+     * {@return the largest value over a range} The nth root is increasing, so this is the nth root of the
      * body's largest value there: max of ∛(x³) on [-2, -1] is ∛(-1) = -1.
      * @throws ArithmeticException when the root is even and the body is negative everywhere on the
      * range, so the function is not defined there
@@ -322,7 +322,7 @@ public class RadicalFunction implements UnivariateFunction {
     }
 
     /**
-     * The smallest value over the whole domain. See {@link #getMinValue(Range)}.
+     * {@return the smallest value over the whole domain} See {@link #getMinValue(Range)}.
      */
     @Override
     public double getMinValue() {
@@ -330,7 +330,7 @@ public class RadicalFunction implements UnivariateFunction {
     }
 
     /**
-     * The smallest value over a range. The nth root is increasing, so this is the nth root of the
+     * {@return the smallest value over a range} The nth root is increasing, so this is the nth root of the
      * body's smallest value there: min of ∛(x³) on [-2, -1] is -2. For an even root, only the part
      * of the range where the body is 0 or more counts: when the body dips below 0 on the range but
      * is also 0 or more somewhere, a polynomial body (which is continuous) passes through 0, so the
@@ -355,6 +355,9 @@ public class RadicalFunction implements UnivariateFunction {
                 + "when the body is negative somewhere on the range: " + this.toString());
     }
 
+    /**
+     * Builds a {@link RadicalFunction} one value at a time; see {@link RadicalFunction#builder()}.
+     */
     public static class RadicalFunctionBuilder {
         private String funcName;
         private String varName;
@@ -365,7 +368,9 @@ public class RadicalFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the name of the function.
+         * @param funcName the name of the function
+         * @return this builder
          */
         public RadicalFunctionBuilder funcName(final String funcName) {
             this.funcName = funcName;
@@ -373,7 +378,9 @@ public class RadicalFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the name of the variable.
+         * @param varName the name of the variable
+         * @return this builder
          */
         public RadicalFunctionBuilder varName(final String varName) {
             this.varName = varName;
@@ -381,8 +388,9 @@ public class RadicalFunction implements UnivariateFunction {
         }
 
         /**
-         * @param rootIndex the n of the nth root: a whole number, at least 2
-         * @return {@code this}.
+         * Sets the root index, the n of the nth root.
+         * @param rootIndex the root index, the n of the nth root
+         * @return this builder
          */
         public RadicalFunctionBuilder rootIndex(final double rootIndex) {
             this.rootIndex = rootIndex;
@@ -390,34 +398,54 @@ public class RadicalFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the body.
+         * @param body the body
+         * @return this builder
          */
         public RadicalFunctionBuilder body(final UnivariateFunction body) {
             this.body = body;
             return this;
         }
 
+        /**
+         * {@return a new {@link RadicalFunction} with the values set on this builder}
+         */
         public RadicalFunction build() {
             return new RadicalFunction(this.funcName, this.varName, this.rootIndex, this.body);
         }
     }
 
+    /**
+     * {@return a new builder, with every value unset}
+     */
     public static RadicalFunctionBuilder builder() {
         return new RadicalFunctionBuilder();
     }
 
+    /**
+     * {@return the name of the function}
+     */
     public String getFuncName() {
         return this.funcName;
     }
 
+    /**
+     * {@return the name of the variable}
+     */
     public String getVarName() {
         return this.varName;
     }
 
+    /**
+     * {@return the root index, the n of the nth root}
+     */
     public double getRootIndex() {
         return this.rootIndex;
     }
 
+    /**
+     * {@return the body}
+     */
     public UnivariateFunction getBody() {
         return this.body;
     }

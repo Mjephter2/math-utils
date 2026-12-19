@@ -18,18 +18,18 @@ import java.util.Set;
 public interface UnivariateFunction extends MultivariateFunction {
 
     /**
-     * The name of the function, such as "f".
+     * {@return the name of the function, such as "f"}
      */
     @Override
     String getFuncName();
 
     /**
-     * The name of the variable, such as "x", or null for a constant, which has none.
+     * {@return the name of the variable, such as "x", or null for a constant, which has none}
      */
     String getVarName();
 
     /**
-     * The function's single variable, or no variables for a constant.
+     * {@return the function's single variable, or no variables for a constant}
      */
     @Override
     default Set<Variable> getVariables() {
@@ -37,8 +37,8 @@ public interface UnivariateFunction extends MultivariateFunction {
     }
 
     /**
-     * The value at the given value of the function's variable; values for other variables are
-     * ignored. A constant needs no value.
+     * {@return the value at the given value of the function's variable; values for other variables are
+     * ignored} A constant needs no value.
      * @throws IllegalArgumentException when the function's variable has no value
      */
     @Override
@@ -54,8 +54,8 @@ public interface UnivariateFunction extends MultivariateFunction {
     }
 
     /**
-     * The derivative when the variable is the function's own, and 0 otherwise; see
-     * {@link #derivative(String)}.
+     * {@return the derivative when the variable is the function's own, and 0 otherwise; see
+     * {@link #derivative(String)}}
      */
     @Override
     default UnivariateFunction partialDerivative(final Variable variable) {
@@ -63,17 +63,17 @@ public interface UnivariateFunction extends MultivariateFunction {
     }
 
     /**
-     * Returns the type of the function
+     * {@return the kind of function, such as polynomial or trigonometric}
      */
     FunctionType getFuncType();
 
     /**
-     * The values of the variable where the function is defined, such as (-∞, 0) ∪ (0, ∞) for 1/x.
+     * {@return the values of the variable where the function is defined, such as (-∞, 0) ∪ (0, ∞) for 1/x}
      */
     RealSet getDomain();
 
     /**
-     * The values the function takes over its domain, such as [-1, 1] for sin x.
+     * {@return the values the function takes over its domain, such as [-1, 1] for sin x}
      */
     @Override
     RealSet getRange();
@@ -94,12 +94,13 @@ public interface UnivariateFunction extends MultivariateFunction {
     UnivariateFunction simplify();
 
     /**
-     * Returns the derivative of the function with respect to its independent variable
+     * {@return the derivative of the function with respect to its variable}
      */
     UnivariateFunction derivative();
 
     /**
-     * Returns the derivative of the function with respect to a given variable
+     * {@return the derivative of the function with respect to the given variable}
+     * @param variable the variable to differentiate by
      */
     default UnivariateFunction derivative(final String variable) {
         if (variable.equals(this.getVarName())) {
@@ -109,7 +110,8 @@ public interface UnivariateFunction extends MultivariateFunction {
     }
 
     /**
-     * Returns the indefinite integral of the function with respect to its independent variable
+     * {@return an antiderivative of the function with respect to its variable; the constant of
+     * integration (+ C) is left out}
      */
     UnivariateFunction integral();
 
@@ -182,22 +184,24 @@ public interface UnivariateFunction extends MultivariateFunction {
     boolean equals(Object other);
 
     /**
-     * Return the maximum value of this function
+     * {@return the largest value of the function over its domain}
      */
     double getMaxValue();
 
     /**
-     * Return the maximum valus of this function within the given range
+     * {@return the largest value of the function over the given range}
+     * @param range the range to search
      */
     double getMaxValue(final Range range);
 
     /**
-     * Return the minimum value of this function
+     * {@return the smallest value of the function over its domain}
      */
     double getMinValue();
 
     /**
-     * Return the minimum value of this function within the given range
+     * {@return the smallest value of the function over the given range}
+     * @param range the range to search
      */
     double getMinValue(final Range range);
 }

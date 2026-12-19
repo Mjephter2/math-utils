@@ -12,6 +12,9 @@ import java.util.Map;
 public final class LinearEquation extends PolynomialEquation {
 
     /**
+     * The equation left = right, where left - right has a degree of at most 1.
+     * @param leftSide the left side
+     * @param rightSide the right side
      * @throws IllegalArgumentException if a side is null, or if left - right has a degree above 1
      */
     public LinearEquation(final PolynomialFunction leftSide, final PolynomialFunction rightSide) {

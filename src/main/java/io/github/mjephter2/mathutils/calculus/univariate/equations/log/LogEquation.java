@@ -85,14 +85,14 @@ public class LogEquation implements Equation {
     }
 
     /**
-     * Whether the equation holds at a candidate x. The candidate solves p = q (or p = b^c), so the
+     * {@return whether the equation holds at a candidate x} The candidate solves p = q (or p = b^c), so the
      * two sides agree wherever the left logarithm is defined, that is where p(x) &gt; 0.
      */
     private boolean holdsAt(final double x) {
         return Double.isFinite(this.leftSide.evaluate(x));
     }
 
-    /** The function as a polynomial: a polynomial, a constant, or a product of those. */
+    /** {@return the function as a polynomial: a polynomial, a constant, or a product of those} */
     private static PolynomialFunction asPolynomial(final UnivariateFunction function, final String varName) {
         if (function instanceof PolynomialFunction polynomial) {
             return polynomial;
@@ -113,6 +113,9 @@ public class LogEquation implements Equation {
         this.rightSide = rightSide;
     }
 
+    /**
+     * Builds a {@link LogEquation} one value at a time; see {@link LogEquation#builder()}.
+     */
     public static class LogEquationBuilder {
         private LogFunction leftSide;
         private UnivariateFunction rightSide;
@@ -121,7 +124,9 @@ public class LogEquation implements Equation {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the left side.
+         * @param leftSide the left side
+         * @return this builder
          */
         public LogEquationBuilder leftSide(final LogFunction leftSide) {
             this.leftSide = leftSide;
@@ -129,26 +134,40 @@ public class LogEquation implements Equation {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the right side.
+         * @param rightSide the right side
+         * @return this builder
          */
         public LogEquationBuilder rightSide(final UnivariateFunction rightSide) {
             this.rightSide = rightSide;
             return this;
         }
 
+        /**
+         * {@return a new {@link LogEquation} with the values set on this builder}
+         */
         public LogEquation build() {
             return new LogEquation(this.leftSide, this.rightSide);
         }
     }
 
+    /**
+     * {@return a new builder, with every value unset}
+     */
     public static LogEquationBuilder builder() {
         return new LogEquationBuilder();
     }
 
+    /**
+     * {@return the left side}
+     */
     public LogFunction getLeftSide() {
         return this.leftSide;
     }
 
+    /**
+     * {@return the right side}
+     */
     public UnivariateFunction getRightSide() {
         return this.rightSide;
     }

@@ -44,9 +44,9 @@ public final class ExponentialFunction implements UnivariateFunction {
     }
 
     /**
-     * The exponent's range mapped through t ↦ base^t, which is increasing for a base above 1
+     * {@return the exponent's range mapped through t ↦ base^t, which is increasing for a base above 1
      * and decreasing for a base below 1, so each range of the exponent maps to one range with
-     * its bounds kept (an infinite bound becomes 0 or ∞, never reached). Base 1 gives {1}.
+     * its bounds kept (an infinite bound becomes 0 or ∞, never reached)} Base 1 gives {1}.
      * @throws UnsupportedOperationException for a base of 0 or less, as getDomain does
      */
     @Override
@@ -144,8 +144,8 @@ public final class ExponentialFunction implements UnivariateFunction {
     }
 
     /**
-     * The limit of base^(exponent) as x approaches a value: base raised to the exponent's limit,
-     * since b^y is continuous in y. The special cases:
+     * {@return the limit of base^(exponent) as x approaches a value: base raised to the exponent's limit,
+     * since b^y is continuous in y} The special cases:
      * <ul>
      *   <li>an exponent going to ±∞ gives ∞ or 0: 2^(1/x²) gives ∞ at 0, 2^(-1/x²) gives 0,
      *   and a base between 0 and 1 swaps them;</li>
@@ -209,8 +209,8 @@ public final class ExponentialFunction implements UnivariateFunction {
     }
 
     /**
-     * The largest value over the whole domain: the top of {@link #getRange()}, so 2^x gives +∞ and
-     * (1/2)^(x²) gives 1.
+     * {@return the largest value over the whole domain: the top of {@link #getRange()}, so 2^x gives +∞ and
+     * (1/2)^(x²) gives 1}
      * @throws UnsupportedOperationException for a base of 0 or less, as getRange does
      */
     @Override
@@ -219,8 +219,8 @@ public final class ExponentialFunction implements UnivariateFunction {
     }
 
     /**
-     * The highest value over a range, found numerically by
-     * {@link NumericExtremes#max(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled.
+     * {@return the highest value over a range, found numerically by
+     * {@link NumericExtremes#max(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled}
      * @throws ArithmeticException if the range and the domain share no value
      * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
      */
@@ -230,8 +230,8 @@ public final class ExponentialFunction implements UnivariateFunction {
     }
 
     /**
-     * The smallest value over the whole domain: the bottom of {@link #getRange()}, so 2^x gives 0
-     * (approached, never reached) and (1/2)^(x²) gives 0 too.
+     * {@return the smallest value over the whole domain: the bottom of {@link #getRange()}, so 2^x gives 0
+     * (approached, never reached) and (1/2)^(x²) gives 0 too}
      * @throws UnsupportedOperationException for a base of 0 or less, as getRange does
      */
     @Override
@@ -240,8 +240,8 @@ public final class ExponentialFunction implements UnivariateFunction {
     }
 
     /**
-     * The lowest value over a range, found numerically by
-     * {@link NumericExtremes#min(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled.
+     * {@return the lowest value over a range, found numerically by
+     * {@link NumericExtremes#min(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled}
      * @throws ArithmeticException if the range and the domain share no value
      * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
      */
@@ -257,6 +257,9 @@ public final class ExponentialFunction implements UnivariateFunction {
         this.exponent = exponent;
     }
 
+    /**
+     * Builds a {@link ExponentialFunction} one value at a time; see {@link ExponentialFunction#builder()}.
+     */
     public static class ExponentialFunctionBuilder {
         private double base;
         private String funcName;
@@ -267,7 +270,9 @@ public final class ExponentialFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the base.
+         * @param base the base
+         * @return this builder
          */
         public ExponentialFunctionBuilder base(final double base) {
             this.base = base;
@@ -275,7 +280,9 @@ public final class ExponentialFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the name of the function.
+         * @param funcName the name of the function
+         * @return this builder
          */
         public ExponentialFunctionBuilder funcName(final String funcName) {
             this.funcName = funcName;
@@ -283,7 +290,9 @@ public final class ExponentialFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the name of the variable.
+         * @param varName the name of the variable
+         * @return this builder
          */
         public ExponentialFunctionBuilder varName(final String varName) {
             this.varName = varName;
@@ -291,34 +300,54 @@ public final class ExponentialFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the exponent.
+         * @param exponent the exponent
+         * @return this builder
          */
         public ExponentialFunctionBuilder exponent(final UnivariateFunction exponent) {
             this.exponent = exponent;
             return this;
         }
 
+        /**
+         * {@return a new {@link ExponentialFunction} with the values set on this builder}
+         */
         public ExponentialFunction build() {
             return new ExponentialFunction(this.base, this.funcName, this.varName, this.exponent);
         }
     }
 
+    /**
+     * {@return a new builder, with every value unset}
+     */
     public static ExponentialFunctionBuilder builder() {
         return new ExponentialFunctionBuilder();
     }
 
+    /**
+     * {@return the base}
+     */
     public double getBase() {
         return this.base;
     }
 
+    /**
+     * {@return the name of the function}
+     */
     public String getFuncName() {
         return this.funcName;
     }
 
+    /**
+     * {@return the name of the variable}
+     */
     public String getVarName() {
         return this.varName;
     }
 
+    /**
+     * {@return the exponent}
+     */
     public UnivariateFunction getExponent() {
         return this.exponent;
     }

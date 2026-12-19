@@ -148,8 +148,8 @@ public final class AbsoluteValueFunction implements UnivariateFunction {
     }
 
     /**
-     * The largest value over the whole domain: the top of {@link #getRange()}, so |x² - 4| gives +∞
-     * and |sin x| gives 1.
+     * {@return the largest value over the whole domain: the top of {@link #getRange()}, so |x² - 4| gives +∞
+     * and |sin x| gives 1}
      */
     @Override
     public double getMaxValue() {
@@ -157,8 +157,8 @@ public final class AbsoluteValueFunction implements UnivariateFunction {
     }
 
     /**
-     * The highest value of the absolute value over a range, found numerically by
-     * {@link NumericExtremes#max(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled.
+     * {@return the highest value of the absolute value over a range, found numerically by
+     * {@link NumericExtremes#max(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled}
      * @throws ArithmeticException if the range and the domain share no value
      * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
      */
@@ -168,8 +168,8 @@ public final class AbsoluteValueFunction implements UnivariateFunction {
     }
 
     /**
-     * The smallest value over the whole domain: the bottom of {@link #getRange()}, so |x| and
-     * |x² - 4| give 0 and |x² + 1| gives 1.
+     * {@return the smallest value over the whole domain: the bottom of {@link #getRange()}, so |x| and
+     * |x² - 4| give 0 and |x² + 1| gives 1}
      */
     @Override
     public double getMinValue() {
@@ -177,8 +177,8 @@ public final class AbsoluteValueFunction implements UnivariateFunction {
     }
 
     /**
-     * The lowest value of the absolute value over a range, found numerically by
-     * {@link NumericExtremes#min(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled.
+     * {@return the lowest value of the absolute value over a range, found numerically by
+     * {@link NumericExtremes#min(UnivariateFunction, Range)}: every piece of the range inside the domain is sampled}
      * @throws ArithmeticException if the range and the domain share no value
      * @throws UnsupportedOperationException if the part of the range in the domain is unbounded
      */
@@ -193,6 +193,9 @@ public final class AbsoluteValueFunction implements UnivariateFunction {
         this.innerFunction = innerFunction;
     }
 
+    /**
+     * Builds a {@link AbsoluteValueFunction} one value at a time; see {@link AbsoluteValueFunction#builder()}.
+     */
     public static class AbsoluteValueFunctionBuilder {
         private String varName;
         private String funcName;
@@ -202,7 +205,9 @@ public final class AbsoluteValueFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the name of the variable.
+         * @param varName the name of the variable
+         * @return this builder
          */
         public AbsoluteValueFunctionBuilder varName(final String varName) {
             this.varName = varName;
@@ -210,7 +215,9 @@ public final class AbsoluteValueFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the name of the function.
+         * @param funcName the name of the function
+         * @return this builder
          */
         public AbsoluteValueFunctionBuilder funcName(final String funcName) {
             this.funcName = funcName;
@@ -218,26 +225,40 @@ public final class AbsoluteValueFunction implements UnivariateFunction {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the inner function.
+         * @param innerFunction the inner function
+         * @return this builder
          */
         public AbsoluteValueFunctionBuilder innerFunction(final UnivariateFunction innerFunction) {
             this.innerFunction = innerFunction;
             return this;
         }
 
+        /**
+         * {@return a new {@link AbsoluteValueFunction} with the values set on this builder}
+         */
         public AbsoluteValueFunction build() {
             return new AbsoluteValueFunction(this.varName, this.funcName, this.innerFunction);
         }
     }
 
+    /**
+     * {@return a new builder, with every value unset}
+     */
     public static AbsoluteValueFunctionBuilder builder() {
         return new AbsoluteValueFunctionBuilder();
     }
 
+    /**
+     * {@return the name of the variable}
+     */
     public String getVarName() {
         return this.varName;
     }
 
+    /**
+     * {@return the inner function}
+     */
     public UnivariateFunction getInnerFunction() {
         return this.innerFunction;
     }

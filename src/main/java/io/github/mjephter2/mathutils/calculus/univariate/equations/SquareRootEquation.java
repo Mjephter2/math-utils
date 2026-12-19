@@ -77,7 +77,7 @@ public final class SquareRootEquation implements Equation {
         return EquationSolution.ofRoots(roots);
     }
 
-    /** Whether both sides are defined and equal at x. */
+    /** {@return whether both sides are defined and equal at x} */
     private boolean holdsAt(final double x) {
         final double left = this.leftSide.evaluate(x);
         final double right = this.rightSide.evaluate(x);
@@ -85,7 +85,7 @@ public final class SquareRootEquation implements Equation {
         return Math.abs(left - right) <= TOLERANCE * Math.max(1, Math.abs(left));
     }
 
-    /** The function as a polynomial: a polynomial, a constant, or a product of those. */
+    /** {@return the function as a polynomial: a polynomial, a constant, or a product of those} */
     private static PolynomialFunction asPolynomial(final UnivariateFunction function, final String varName) {
         if (function instanceof PolynomialFunction polynomial) {
             return polynomial;
@@ -106,6 +106,9 @@ public final class SquareRootEquation implements Equation {
         this.rightSide = rightSide;
     }
 
+    /**
+     * Builds a {@link SquareRootEquation} one value at a time; see {@link SquareRootEquation#builder()}.
+     */
     public static class SquareRootEquationBuilder {
         private SquareRootFunction leftSide;
         private UnivariateFunction rightSide;
@@ -114,7 +117,9 @@ public final class SquareRootEquation implements Equation {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the left side.
+         * @param leftSide the left side
+         * @return this builder
          */
         public SquareRootEquationBuilder leftSide(final SquareRootFunction leftSide) {
             this.leftSide = leftSide;
@@ -122,26 +127,40 @@ public final class SquareRootEquation implements Equation {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the right side.
+         * @param rightSide the right side
+         * @return this builder
          */
         public SquareRootEquationBuilder rightSide(final UnivariateFunction rightSide) {
             this.rightSide = rightSide;
             return this;
         }
 
+        /**
+         * {@return a new {@link SquareRootEquation} with the values set on this builder}
+         */
         public SquareRootEquation build() {
             return new SquareRootEquation(this.leftSide, this.rightSide);
         }
     }
 
+    /**
+     * {@return a new builder, with every value unset}
+     */
     public static SquareRootEquationBuilder builder() {
         return new SquareRootEquationBuilder();
     }
 
+    /**
+     * {@return the left side}
+     */
     public SquareRootFunction getLeftSide() {
         return this.leftSide;
     }
 
+    /**
+     * {@return the right side}
+     */
     public UnivariateFunction getRightSide() {
         return this.rightSide;
     }

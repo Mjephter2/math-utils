@@ -23,10 +23,11 @@ public final class TaylorSeries {
     }
 
     /**
-     * The Taylor polynomial of a function of one variable around a point, as a polynomial in the
-     * function's variable (x for a constant).
+     * {@return the Taylor polynomial of a function of one variable around a point, as a polynomial in the
+     * function's variable (x for a constant)}
      * @param center the point a the polynomial is built around
      * @param degree the highest power, 0 or more
+     * @param function the function to expand
      * @throws NullPointerException when the function is null
      * @throws IllegalArgumentException when the center is not finite or the degree is below 0
      * @throws ArithmeticException when the function or one of its derivatives is not a finite

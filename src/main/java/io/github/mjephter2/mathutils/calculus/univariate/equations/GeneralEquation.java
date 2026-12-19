@@ -60,7 +60,7 @@ public final class GeneralEquation implements Equation {
         }
     }
 
-    /** The function as a polynomial when it is a polynomial, a constant, or a product of those. */
+    /** {@return the function as a polynomial when it is a polynomial, a constant, or a product of those} */
     private static Optional<PolynomialFunction> asPolynomial(final UnivariateFunction function, final String varName) {
         if (function instanceof PolynomialFunction polynomial) {
             return Optional.of(polynomial);
@@ -77,6 +77,9 @@ public final class GeneralEquation implements Equation {
         this.rightSide = rightSide;
     }
 
+    /**
+     * Builds a {@link GeneralEquation} one value at a time; see {@link GeneralEquation#builder()}.
+     */
     public static class GeneralEquationBuilder {
         private UnivariateFunction leftSide;
         private UnivariateFunction rightSide;
@@ -85,7 +88,9 @@ public final class GeneralEquation implements Equation {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the left side.
+         * @param leftSide the left side
+         * @return this builder
          */
         public GeneralEquationBuilder leftSide(final UnivariateFunction leftSide) {
             this.leftSide = leftSide;
@@ -93,26 +98,40 @@ public final class GeneralEquation implements Equation {
         }
 
         /**
-         * @return {@code this}.
+         * Sets the right side.
+         * @param rightSide the right side
+         * @return this builder
          */
         public GeneralEquationBuilder rightSide(final UnivariateFunction rightSide) {
             this.rightSide = rightSide;
             return this;
         }
 
+        /**
+         * {@return a new {@link GeneralEquation} with the values set on this builder}
+         */
         public GeneralEquation build() {
             return new GeneralEquation(this.leftSide, this.rightSide);
         }
     }
 
+    /**
+     * {@return a new builder, with every value unset}
+     */
     public static GeneralEquationBuilder builder() {
         return new GeneralEquationBuilder();
     }
 
+    /**
+     * {@return the left side}
+     */
     public UnivariateFunction getLeftSide() {
         return this.leftSide;
     }
 
+    /**
+     * {@return the right side}
+     */
     public UnivariateFunction getRightSide() {
         return this.rightSide;
     }

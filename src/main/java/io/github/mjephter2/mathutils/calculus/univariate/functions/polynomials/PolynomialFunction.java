@@ -112,7 +112,7 @@ public final class PolynomialFunction implements UnivariateFunction {
     }
 
     /**
-     * @return the terms, in a list that cannot be changed; the terms cannot be changed either
+     * {@return the terms, in a list that cannot be changed; the terms cannot be changed either}
      */
     public List<PolynomialTerm> getTerms() {
         return this.terms;
@@ -181,8 +181,8 @@ public final class PolynomialFunction implements UnivariateFunction {
     }
 
     /**
-     * The coefficients indexed by exponent, with terms of the same exponent added and no zero
-     * leading coefficient. The zero polynomial gives an empty array.
+     * {@return the coefficients indexed by exponent, with terms of the same exponent added and no zero
+     * leading coefficient} The zero polynomial gives an empty array.
      */
     private double[] coefficientArray() {
         final double[] coefficients = new double[this.terms.stream()
@@ -198,8 +198,8 @@ public final class PolynomialFunction implements UnivariateFunction {
     }
 
     /**
-     * The largest (or smallest) value of the polynomial on a range: the values at the bounds and
-     * at the roots of the derivative inside the range. At an open bound that is the value the
+     * {@return the largest (or smallest) value of the polynomial on a range: the values at the bounds and
+     * at the roots of the derivative inside the range} At an open bound that is the value the
      * polynomial approaches there; at an infinite bound it is ±∞, by the sign of the leading
      * coefficient and the parity of the degree.
      */
@@ -309,7 +309,7 @@ public final class PolynomialFunction implements UnivariateFunction {
         return roots;
     }
 
-    /** Whether p(x) is 0 up to rounding: within 1e-9 of the size of the terms at x. */
+    /** {@return whether p(x) is 0 up to rounding: within 1e-9 of the size of the terms at x} */
     private static boolean isRoot(final double[] c, final double x) {
         double scale = 0;
         for (int i = 0; i < c.length; i++) {
@@ -621,9 +621,9 @@ public final class PolynomialFunction implements UnivariateFunction {
     }
 
     /**
-     * The exact set of values: a single value for a constant, every real number for an odd
+     * {@return the exact set of values: a single value for a constant, every real number for an odd
      * degree, and for an even degree everything from the lowest value up (positive leading
-     * coefficient) or up to the highest value (negative leading coefficient).
+     * coefficient) or up to the highest value (negative leading coefficient)}
      */
     @Override
     public RealSet getRange() {
@@ -804,25 +804,25 @@ public final class PolynomialFunction implements UnivariateFunction {
                 && this.coefficientsByExponent().equals(otherPolynomial.coefficientsByExponent());
     }
 
-    /** The largest value over all real numbers: +∞ unless the degree is even and the leading coefficient negative. */
+    /** {@return the largest value over all real numbers: +∞ unless the degree is even and the leading coefficient negative} */
     @Override
     public double getMaxValue() {
         return this.maxValue;
     }
 
-    /** The largest value on the range (at an open or infinite bound, the value approached there). */
+    /** {@return the largest value on the range (at an open or infinite bound, the value approached there)} */
     @Override
     public double getMaxValue(final Range range) {
         return this.extremeValue(true, range);
     }
 
-    /** The smallest value over all real numbers: -∞ unless the degree is even and the leading coefficient positive. */
+    /** {@return the smallest value over all real numbers: -∞ unless the degree is even and the leading coefficient positive} */
     @Override
     public double getMinValue() {
         return this.minValue;
     }
 
-    /** The smallest value on the range (at an open or infinite bound, the value approached there). */
+    /** {@return the smallest value on the range (at an open or infinite bound, the value approached there)} */
     @Override
     public double getMinValue(final Range range) {
         return this.extremeValue(false, range);
@@ -835,7 +835,7 @@ public final class PolynomialFunction implements UnivariateFunction {
     }
 
     /**
-     * The coefficient of each exponent. The terms already have one exponent each and no zero
+     * {@return the coefficient of each exponent} The terms already have one exponent each and no zero
      * coefficient (see the constructor), so equal polynomials give equal maps.
      */
     private Map<Integer, Double> coefficientsByExponent() {
@@ -885,21 +885,21 @@ public final class PolynomialFunction implements UnivariateFunction {
     }
 
     /**
-     * independent variable name.
+     * {@return the independent variable name}
      */
     public String getVarName() {
         return this.varName;
     }
 
     /**
-     * degree of the polynomial expression.
+     * {@return the degree of the polynomial expression}
      */
     public int getDegree() {
         return this.degree;
     }
 
     /**
-     * type of the polynomial function
+     * {@return the type of the polynomial function}
      */
     public PolynomialFunctionType getType() {
         return this.type;
