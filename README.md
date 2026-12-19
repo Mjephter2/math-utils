@@ -298,6 +298,10 @@ MultivariateTaylorSeries.taylorPolynomial(f, xAndY, RealVector.of(0, 0), 2); // 
 - `linalg.Vector` is now `RealVector`, so it no longer clashes with `java.util.Vector`.
 - `calculus.TaylorSeries` is split: `calculus.univariate.TaylorSeries` for one variable and
   `calculus.multivariate.MultivariateTaylorSeries` for several.
+- `Range` is a plain interval with `double` bounds. Its helpers that worked on `List<Range>`
+  (`union`, `intersection`, `allExcept`, `rangeExcept`, `fromBounds`, `supremum`, `infimum`) and
+  `merge` and `toList` are gone: use `RealSet` (`RealSet.of(ranges)`, `union`, `intersection`,
+  `complement`, `difference`, `supremum`, `infimum`).
 
 ## Upgrading from 0.2
 

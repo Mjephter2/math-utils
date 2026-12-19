@@ -17,7 +17,7 @@ public final class Range implements Comparable<Range> {
     /**
      * The lower bound of the range
      */
-    private final Double lowerBound;
+    private final double lowerBound;
     /**
      * Whether the lower bound is included in the range
      */
@@ -26,7 +26,7 @@ public final class Range implements Comparable<Range> {
     /**
      * The upper bound of the range
      */
-    private final Double upperBound;
+    private final double upperBound;
     /**
      * Whether the upper bound is included in the range
      */
@@ -39,7 +39,7 @@ public final class Range implements Comparable<Range> {
      * @param includeLowerBound - whether the lower bound is included in the range
      * @param includeUpperBound - whether the upper bound is included in the range
      */
-    public Range(final Double lowerBound, final Double upperBound, final boolean includeLowerBound, final boolean includeUpperBound) {
+    public Range(final double lowerBound, final double upperBound, final boolean includeLowerBound, final boolean includeUpperBound) {
         if (validatedBounds(lowerBound, upperBound, includeLowerBound, includeUpperBound)) {
             this.lowerBound = lowerBound;
             this.upperBound = upperBound;
@@ -50,11 +50,11 @@ public final class Range implements Comparable<Range> {
         }
     }
 
-    private static boolean validatedBounds(final Double lowerBound, final Double upperBound, final boolean includeLowerBound, final boolean includeUpperBound) {
-        if (lowerBound == null || upperBound == null || lowerBound.isNaN() || upperBound.isNaN()) {
+    private static boolean validatedBounds(final double lowerBound, final double upperBound, final boolean includeLowerBound, final boolean includeUpperBound) {
+        if (Double.isNaN(lowerBound) || Double.isNaN(upperBound)) {
             return false;
         }
-        if ((includeLowerBound && lowerBound.isInfinite()) || (includeUpperBound && upperBound.isInfinite())) {
+        if ((includeLowerBound && Double.isInfinite(lowerBound)) || (includeUpperBound && Double.isInfinite(upperBound))) {
             return false;
         }
         final int comparison = Double.compare(lowerBound + 0.0, upperBound + 0.0);
@@ -138,66 +138,10 @@ public final class Range implements Comparable<Range> {
     }
 
     /**
-     * Returns a range of all Double values
+     * Returns a range of all real numbers
      */
     public static Range all() {
         return new Range(Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY, false, false);
-    }
-
-    /**
-     * Excludes a single value from a range.
-     * @param exceptedValue - the value to exclude
-     * @param range - the range to exclude the value from
-     * @return the parts of the range below and above the value, leaving out a part that would
-     *       hold no value (so [0, 1] except 0 is (0, 1], and [1, 1] except 1 is empty), or the
-     *       range itself when it does not include the value
-     */
-    public static List<Range> rangeExcept(final Double exceptedValue, final Range range) {
-        if (exceptedValue.isInfinite() || exceptedValue.isNaN()) {
-            throw new IllegalArgumentException("Value to except cannot be infinite or invalid");
-        } else if (range.includes(exceptedValue)) {
-            final List<Range> parts = new ArrayList<>(2);
-            if (compareBounds(range.getLowerBound(), exceptedValue) < 0) {
-                parts.add(new Range(range.getLowerBound(), exceptedValue, range.isIncludeLowerBound(), false));
-            }
-            if (compareBounds(exceptedValue, range.getUpperBound()) < 0) {
-                parts.add(new Range(exceptedValue, range.getUpperBound(), false, range.isIncludeUpperBound()));
-            }
-            return List.copyOf(parts);
-        } else {
-            return List.of(range);
-        }
-    }
-
-    /**
-     * Returns a range that excludes a single value
-     * @param exceptedValue - the value to exclude
-     * @return a list of two ranges that excludes the value
-     */
-    public static List<Range> allExcept(final Double exceptedValue) {
-        return List.of(
-                new Range(Double.NEGATIVE_INFINITY, exceptedValue, false, false),
-                new Range(exceptedValue, Double.POSITIVE_INFINITY, false, false)
-        );
-    }
-
-    /**
-     * Returns every number outside a range: the part below it and the part above it. A side
-     * where the excepted range is unbounded has no part.
-     * @param exceptedRange - the range to exclude
-     * @return the ranges below and above the excepted range, lowest first
-     */
-    public static List<Range> allExcept(final Range exceptedRange) {
-        final List<Range> ranges = new ArrayList<>();
-        if (!exceptedRange.getLowerBound().isInfinite()) {
-            ranges.add(new Range(Double.NEGATIVE_INFINITY, exceptedRange.getLowerBound(),
-                    false, !exceptedRange.isIncludeLowerBound()));
-        }
-        if (!exceptedRange.getUpperBound().isInfinite()) {
-            ranges.add(new Range(exceptedRange.getUpperBound(), Double.POSITIVE_INFINITY,
-                    !exceptedRange.isIncludeUpperBound(), false));
-        }
-        return List.copyOf(ranges);
     }
 
     /**
@@ -205,8 +149,8 @@ public final class Range implements Comparable<Range> {
      * @param value - the value to include
      * @return a range that includes the value
      */
-    public static Range singleton(final Double value) {
-        if (value.isInfinite() || value.isNaN()) {
+    public static Range singleton(final double value) {
+        if (!Double.isFinite(value)) {
             throw new IllegalArgumentException("Value to except cannot be infinite or invalid");
         }
         return new Range(value, value, true, true);
@@ -292,65 +236,16 @@ public final class Range implements Comparable<Range> {
     }
 
     /**
-     * Returns a range that includes all numbers between the provided bounds
-     * @param sortedBounds - the bounds of the range
-     * @return a list of ranges that includes all numbers between the bounds
-     */
-    public static List<Range> fromBounds(final List<Double> sortedBounds) {
-        // Check if sortedBounds is sorted
-        for (int i = 0; i < sortedBounds.size() - 1; i += 1) {
-            if (sortedBounds.get(i) >= sortedBounds.get(i + 1)) {
-                throw new IllegalArgumentException("Bounds must be sorted and unique!");
-            }
-        }
-
-        final List<Range> ranges = new ArrayList<>();
-        for (int i = 0; i < sortedBounds.size() - 1; i += 1) {
-            ranges.add(new Range(sortedBounds.get(i), sortedBounds.get(i + 1), !sortedBounds.get(i).isInfinite(),
-                    !sortedBounds.get(i + 1).isInfinite() && (i == sortedBounds.size() - 2)));
-        }
-        return ranges;
-    }
-
-    /**
-     * @return a shortened list of all the values in this range
-     * @param precision - difference between two consecutive values
-     * @throws IllegalArgumentException if precision is not a positive finite number or the range is unbounded
-     */
-    public List<Double> toList(final double precision) {
-        if (!(precision > 0) || Double.isInfinite(precision)) {
-            throw new IllegalArgumentException("Precision must be a positive finite number, got " + precision);
-        }
-        if (lowerBound.isInfinite() || upperBound.isInfinite()) {
-            throw new IllegalArgumentException("Cannot list the values of the unbounded range " + this);
-        }
-        final List<Double> list = new ArrayList<>();
-        if (includeLowerBound) {
-            list.add(lowerBound);
-        }
-
-        for (double i = lowerBound + precision; i < upperBound; i += precision) {
-            list.add(i);
-        }
-
-        if (includeUpperBound) {
-            list.add(upperBound);
-        }
-
-        return list;
-    }
-
-    /**
      * Returns whether this range includes a value
      * @param value - the value to check
      * @return true when the value is included in this range
      *       false otherwise
      */
-    public boolean includes(final Double value) {
-        if (value.equals(Double.POSITIVE_INFINITY)) {
-            return this.upperBound.equals(Double.POSITIVE_INFINITY);
-        } else if (value.equals(Double.NEGATIVE_INFINITY)) {
-            return this.lowerBound.equals(Double.NEGATIVE_INFINITY);
+    public boolean includes(final double value) {
+        if (value == Double.POSITIVE_INFINITY) {
+            return this.upperBound == Double.POSITIVE_INFINITY;
+        } else if (value == Double.NEGATIVE_INFINITY) {
+            return this.lowerBound == Double.NEGATIVE_INFINITY;
         }
 
         return (this.includeLowerBound ? (value >= this.lowerBound) : (value > this.lowerBound)) &&
@@ -394,7 +289,7 @@ public final class Range implements Comparable<Range> {
      * @param second - the other set of values, as a list of ranges
      * @return the common values, as sorted ranges that neither overlap nor touch
      */
-    public static List<Range> intersection(final List<Range> first, final List<Range> second) {
+    static List<Range> intersection(final List<Range> first, final List<Range> second) {
         final List<Range> a = union(first);
         final List<Range> b = union(second);
         final List<Range> overlaps = new ArrayList<>();
@@ -427,7 +322,7 @@ public final class Range implements Comparable<Range> {
      * @param ranges - the ranges to merge
      * @return the merged ranges, sorted by lower bound
      */
-    public static List<Range> union(final List<Range> ranges) {
+    static List<Range> union(final List<Range> ranges) {
         final List<Range> sorted = new ArrayList<>(ranges);
         sorted.sort((a, b) -> {
             final int byLower = compareBounds(a.lowerBound, b.lowerBound);
@@ -469,13 +364,13 @@ public final class Range implements Comparable<Range> {
      */
     public Range intersection(final Range other) {
         final int lowerComparison = compareBounds(this.lowerBound, other.lowerBound);
-        final Double lower = lowerComparison >= 0 ? this.lowerBound : other.lowerBound;
+        final double lower = lowerComparison >= 0 ? this.lowerBound : other.lowerBound;
         final boolean includeLower = lowerComparison > 0 ? this.includeLowerBound
                 : lowerComparison < 0 ? other.includeLowerBound
                 : this.includeLowerBound && other.includeLowerBound;
 
         final int upperComparison = compareBounds(this.upperBound, other.upperBound);
-        final Double upper = upperComparison <= 0 ? this.upperBound : other.upperBound;
+        final double upper = upperComparison <= 0 ? this.upperBound : other.upperBound;
         final boolean includeUpper = upperComparison < 0 ? this.includeUpperBound
                 : upperComparison > 0 ? other.includeUpperBound
                 : this.includeUpperBound && other.includeUpperBound;
@@ -511,14 +406,14 @@ public final class Range implements Comparable<Range> {
                 (this.includeUpperBound ? "]" : ")");
     }
 
-    private String printBound(final Double value) {
-        if (value.equals(Double.POSITIVE_INFINITY)) {
+    private String printBound(final double value) {
+        if (value == Double.POSITIVE_INFINITY) {
             return "∞";
-        } else if (value.equals(Double.NEGATIVE_INFINITY)) {
+        } else if (value == Double.NEGATIVE_INFINITY) {
             return "-∞";
         }
 
-        return value.toString();
+        return Double.toString(value);
     }
 
     /**
@@ -552,7 +447,7 @@ public final class Range implements Comparable<Range> {
      * @return the supremum of the union
      * @throws ArithmeticException when there are no ranges
      */
-    public static double supremum(final List<Range> ranges) {
+    static double supremum(final List<Range> ranges) {
         return ranges.stream()
                 .mapToDouble(Range::getUpperBound)
                 .max()
@@ -566,7 +461,7 @@ public final class Range implements Comparable<Range> {
      * @return the infimum of the union
      * @throws ArithmeticException when there are no ranges
      */
-    public static double infimum(final List<Range> ranges) {
+    static double infimum(final List<Range> ranges) {
         return ranges.stream()
                 .mapToDouble(Range::getLowerBound)
                 .min()
@@ -588,20 +483,5 @@ public final class Range implements Comparable<Range> {
     @Override
     public int hashCode() {
         return Objects.hash(this.lowerBound + 0.0, this.includeLowerBound, this.upperBound + 0.0, this.includeUpperBound);
-    }
-
-    /**
-     * Merge two ranges
-     * If the ranges overlap (see {@link #overlaps(Range)}), then merge them into one range
-     * If the ranges do not overlap, then return a list of the two ranges, this range first
-     * @param other - the other range to merge with this range
-     * @return a list of the merged ranges
-     **/
-    public List<Range> merge(final Range other) {
-        final List<Range> merged = union(List.of(this, other));
-        if (merged.size() == 1) {
-            return merged;
-        }
-        return List.of(this, other);
     }
 }

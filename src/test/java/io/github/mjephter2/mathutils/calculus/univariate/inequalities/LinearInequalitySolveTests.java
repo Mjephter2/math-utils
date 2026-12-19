@@ -5,6 +5,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.TestRanges;
 import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -120,8 +121,8 @@ public class LinearInequalitySolveTests {
         @Test
         void notEqualExcludesOnePoint() {
             // 2x ≠ 4 means x ≠ 2, also with a negative slope
-            assertEquals(Range.allExcept(2.0), solve(InequalityType.NOT_EQUAL_TO, polynomial(2, 0), polynomial(0, 4)));
-            assertEquals(Range.allExcept(2.0), solve(InequalityType.NOT_EQUAL_TO, polynomial(-2, 0), polynomial(0, -4)));
+            assertEquals(TestRanges.allExcept(2.0), solve(InequalityType.NOT_EQUAL_TO, polynomial(2, 0), polynomial(0, 4)));
+            assertEquals(TestRanges.allExcept(2.0), solve(InequalityType.NOT_EQUAL_TO, polynomial(-2, 0), polynomial(0, -4)));
         }
 
         @Test

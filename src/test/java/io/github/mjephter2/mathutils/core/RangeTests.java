@@ -2,8 +2,6 @@ package io.github.mjephter2.mathutils.core;
 
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -155,44 +153,6 @@ public class RangeTests {
     }
 
     @Test
-    public void exceptTests() {
-        final Range exceptedRange = new Range(1.0, 10.0, true, true);
-        final List<Range> rangeConcat = Range.allExcept(exceptedRange);
-
-        final Range range1 = rangeConcat.get(0);
-        final Range range2 = rangeConcat.get(1);
-
-        assertEquals(new Range(Double.NEGATIVE_INFINITY, 1.0, false, false), range1);
-        assertEquals(new Range(10.0, Double.POSITIVE_INFINITY, false, false), range2);
-    }
-
-    @Test
-    public void exceptTestsSingleValue() {
-        final double exceptedValue = 10.0;
-        final List<Range> rangeConcat = Range.allExcept(exceptedValue);
-
-        final Range range1 = rangeConcat.get(0);
-        final Range range2 = rangeConcat.get(1);
-
-        assertEquals(new Range(Double.NEGATIVE_INFINITY, 10.0, false, false), range1);
-        assertEquals(new Range(10.0, Double.POSITIVE_INFINITY, false, false), range2);
-
-        final Range allPositive = Range.allPositive(true);
-        final List<Range> rangeConcat2 = Range.rangeExcept(exceptedValue, allPositive);
-        final List<Range> rangeConcat3 = Range.rangeExcept(-1.0, allPositive);
-
-        final Range range3 = rangeConcat2.get(0);
-        final Range range4 = rangeConcat2.get(1);
-
-        assertEquals(new Range(0.0, 10.0, true, false), range3);
-        assertEquals(new Range(10.0, Double.POSITIVE_INFINITY, false, false), range4);
-
-        assertEquals(new Range(0.0, Double.POSITIVE_INFINITY, true, false), rangeConcat3.get(0));
-
-        assertThrows(IllegalArgumentException.class, () -> Range.rangeExcept(Double.POSITIVE_INFINITY, allPositive));
-    }
-
-    @Test
     public void singletonTests() {
         final Range range1 = Range.singleton(10.0);
 
@@ -223,41 +183,6 @@ public class RangeTests {
 
         final Range allNegativeNoZero = Range.allNegative(false);
         assertEquals(new Range(Double.NEGATIVE_INFINITY, 0.0, false, false), allNegativeNoZero);
-    }
-
-    @Test
-    public void fromBoundsTests() {
-        final List<Double> doubleList1 = new ArrayList<>(){{add(0.0); add(1.0);}};
-        final List<Range> rangeList1 = Range.fromBounds(doubleList1);
-
-        assertEquals(1, rangeList1.size());
-        assertEquals(0.0, rangeList1.get(0).getLowerBound());
-        assertEquals(1.0, rangeList1.get(0).getUpperBound());
-
-        final List<Double> doubleList2 = new ArrayList<>(){{add(Double.NEGATIVE_INFINITY); add(1.0); add(2.0);}};
-        final List<Range> rangeList2 = Range.fromBounds(doubleList2);
-
-        assertEquals(2, rangeList2.size());
-
-        assertEquals(Double.NEGATIVE_INFINITY, rangeList2.get(0).getLowerBound());
-        assertEquals(1.0, rangeList1.get(0).getUpperBound());
-        assertFalse(rangeList2.get(0).isIncludeLowerBound());
-        assertFalse(rangeList2.get(0).isIncludeUpperBound());
-
-        assertEquals(1.0, rangeList2.get(1).getLowerBound());
-        assertEquals(2.0, rangeList2.get(1).getUpperBound());
-        assertTrue(rangeList2.get(1).isIncludeLowerBound());
-        assertTrue(rangeList2.get(1).isIncludeUpperBound());
-    }
-
-    @Test
-    public void fromBoundsExceptionTests() {
-        final List<Double> doubleList1 = new ArrayList<>(){{add(2.0); add(1.0);}};
-        final List<Double> doubleList2 = new ArrayList<>(){{add(2.0); add(Double.POSITIVE_INFINITY); add(10.0);}};
-        final List<Double> doubleList3 = new ArrayList<>(){{add(Double.POSITIVE_INFINITY); add(Double.NEGATIVE_INFINITY);}};
-        assertThrows(IllegalArgumentException.class, () -> Range.fromBounds(doubleList1));
-        assertThrows(IllegalArgumentException.class, () -> Range.fromBounds(doubleList2));
-        assertThrows(IllegalArgumentException.class, () -> Range.fromBounds(doubleList3));
     }
 
     @Test
@@ -308,42 +233,6 @@ public class RangeTests {
         final Range range18 = Range.open(20, 30);
         assertNull(range17.intersection(range18));
         assertNull(range18.intersection(range17));
-    }
-
-    @Test
-    public void mergeTests() {
-        final Range range1 = Range.allPositive(true); // [0, +inf)
-        final Range range2 = Range.allNegative(true); // (-inf, 0]
-        Range expectedMerge = new Range(Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY, false, false); // (-inf, +inf)
-        List<Range> mergedRanges = range1.merge(range2); // Expectation: (-inf, 0] U [0, +inf) = (-inf, +inf)
-        assertEquals(1, mergedRanges.size());
-        assertEquals(expectedMerge, range1.merge(range2).get(0));
-
-        final Range range3 = Range.allPositive(false);
-        final Range range4 = Range.allNegative(true);
-        mergedRanges = range3.merge(range4);
-        assertEquals(1, mergedRanges.size());
-        assertEquals(expectedMerge, mergedRanges.get(0));
-
-        final Range range5 = Range.allPositive(true);
-        final Range range6 = Range.allNegative(false);
-        mergedRanges = range5.merge(range6);
-        assertEquals(1, mergedRanges.size());
-        assertEquals(expectedMerge, mergedRanges.get(0));
-
-        final Range range7 = Range.allPositive(false);
-        final Range range8 = Range.allNegative(false);
-        mergedRanges = range7.merge(range8);
-        assertEquals(2, mergedRanges.size());
-        assertEquals(range7, mergedRanges.get(0));
-        assertEquals(range8, mergedRanges.get(1));
-
-        final Range range9 = Range.atLeast(10.0);
-        final Range range10 = Range.atMost(5.0);
-        mergedRanges = range9.merge(range10);
-        assertEquals(2, mergedRanges.size());
-        assertEquals(range9, mergedRanges.get(0));
-        assertEquals(range10, mergedRanges.get(1));
     }
 
     @Test

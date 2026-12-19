@@ -3,7 +3,6 @@ package io.github.mjephter2.mathutils.core;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -97,53 +96,6 @@ public class RangeOverlapMergeEqualityTests {
         void negativeZeroBound() {
             assertOverlap(Range.closed(-1, -0.0), Range.closed(0, 1));
             assertNoOverlap(new Range(-1.0, -0.0, false, false), Range.open(0, 1));
-        }
-    }
-
-    @Nested
-    class Merge {
-
-        @Test
-        void rangeInsideAnotherGivesTheOuterRange() {
-            assertEquals(List.of(Range.closed(0, 10)), Range.closed(2, 3).merge(Range.closed(0, 10)));
-            assertEquals(List.of(Range.closed(0, 10)), Range.closed(0, 10).merge(Range.closed(2, 3)));
-        }
-
-        @Test
-        void partialOverlapJoins() {
-            assertEquals(List.of(Range.closedOpen(0, 3)), Range.closed(0, 2).merge(Range.open(1, 3)));
-        }
-
-        @Test
-        void sameLowerBoundKeepsTheIncludedOne() {
-            // [0, 1) ∪ (0, 2) = [0, 2)
-            assertEquals(List.of(Range.closedOpen(0, 2)), Range.open(0, 2).merge(Range.closedOpen(0, 1)));
-        }
-
-        @Test
-        void sameUpperBoundKeepsTheIncludedOne() {
-            // (0, 2] ∪ (1, 2) = (0, 2]
-            assertEquals(List.of(Range.openClosed(0, 2)), Range.open(1, 2).merge(Range.openClosed(0, 2)));
-        }
-
-        @Test
-        void touchAtAnIncludedBoundJoins() {
-            assertEquals(List.of(Range.open(0, 2)), Range.openClosed(0, 1).merge(Range.open(1, 2)));
-        }
-
-        @Test
-        void touchAtAnExcludedBoundStaysApartInOrder() {
-            assertEquals(List.of(Range.open(1, 2), Range.open(0, 1)), Range.open(1, 2).merge(Range.open(0, 1)));
-        }
-
-        @Test
-        void apartStaysApartInOrder() {
-            assertEquals(List.of(Range.closed(5, 6), Range.closed(0, 1)), Range.closed(5, 6).merge(Range.closed(0, 1)));
-        }
-
-        @Test
-        void negativeZeroBoundJoins() {
-            assertEquals(List.of(Range.closed(-1, 1)), Range.closed(-1, -0.0).merge(Range.openClosed(0, 1)));
         }
     }
 

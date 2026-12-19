@@ -8,6 +8,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.Squa
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.TestRanges;
 import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -50,15 +51,15 @@ public class RationalDomainTests {
 
         @Test
         void oneOverX() {
-            assertEquals(RealSet.of(Range.allExcept(0.0)), quotient(constant(1), polynomial(1, 0)).getDomain());
+            assertEquals(RealSet.of(TestRanges.allExcept(0.0)), quotient(constant(1), polynomial(1, 0)).getDomain());
         }
 
         @Test
         void linearDenominatorExcludesItsZero() {
             // 1 / (x - 2)
-            assertEquals(RealSet.of(Range.allExcept(2.0)), quotient(constant(1), polynomial(1, -2)).getDomain());
+            assertEquals(RealSet.of(TestRanges.allExcept(2.0)), quotient(constant(1), polynomial(1, -2)).getDomain());
             // x / (2x + 3)
-            assertEquals(RealSet.of(Range.allExcept(-1.5)), quotient(polynomial(1, 0), polynomial(2, 3)).getDomain());
+            assertEquals(RealSet.of(TestRanges.allExcept(-1.5)), quotient(polynomial(1, 0), polynomial(2, 3)).getDomain());
         }
 
         @Test
@@ -71,7 +72,7 @@ public class RationalDomainTests {
         @Test
         void doubleRootIsExcludedOnce() {
             // 1 / (x - 3)² = 1 / (x² - 6x + 9)
-            assertEquals(RealSet.of(Range.allExcept(3.0)), quotient(constant(1), polynomial(1, -6, 9)).getDomain());
+            assertEquals(RealSet.of(TestRanges.allExcept(3.0)), quotient(constant(1), polynomial(1, -6, 9)).getDomain());
         }
 
         @Test
@@ -93,7 +94,7 @@ public class RationalDomainTests {
         @Test
         void commonFactorIsStillExcluded() {
             // (x - 1) / (x - 1) is undefined at 1, since simplify never cancels factors
-            assertEquals(RealSet.of(Range.allExcept(1.0)), quotient(polynomial(1, -1), polynomial(1, -1)).getDomain());
+            assertEquals(RealSet.of(TestRanges.allExcept(1.0)), quotient(polynomial(1, -1), polynomial(1, -1)).getDomain());
         }
 
         @Test

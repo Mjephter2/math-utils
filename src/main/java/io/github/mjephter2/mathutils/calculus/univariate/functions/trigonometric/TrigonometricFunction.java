@@ -505,20 +505,20 @@ public class TrigonometricFunction implements UnivariateFunction {
         for (final Range angleRange : angles) {
             values.addAll(this.valuesOver(angleRange));
         }
-        return Range.union(values);
+        return RealSet.of(values).getIntervals();
     }
 
     private double highest(final List<Range> values) {
         if (values.isEmpty()) {
             throw new ArithmeticException(this.printFunc() + " takes no value there");
         }
-        return Range.supremum(values);
+        return RealSet.of(values).supremum();
     }
 
     private double lowest(final List<Range> values) {
         if (values.isEmpty()) {
             throw new ArithmeticException(this.printFunc() + " takes no value there");
         }
-        return Range.infimum(values);
+        return RealSet.of(values).infimum();
     }
 }

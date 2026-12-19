@@ -9,7 +9,6 @@ import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -20,16 +19,6 @@ class RangeValidationTests {
 
     @Nested
     class RejectedBounds {
-
-        @Test
-        void nullLowerBoundThrows() {
-            assertThrows(IllegalArgumentException.class, () -> new Range(null, 1.0, false, false));
-        }
-
-        @Test
-        void nullUpperBoundThrows() {
-            assertThrows(IllegalArgumentException.class, () -> new Range(0.0, null, false, false));
-        }
 
         @Test
         void nanLowerBoundThrows() {
@@ -102,41 +91,6 @@ class RangeValidationTests {
             assertEquals(4, instanceFields.size());
             instanceFields.forEach(field ->
                     assertTrue(Modifier.isFinal(field.getModifiers()), field.getName() + " is not final"));
-        }
-
-        @Test
-        void separateRangesMergeIntoTheSameInstances() {
-            final Range first = Range.closed(0, 1);
-            final Range second = Range.closed(2, 3);
-            final List<Range> merged = first.merge(second);
-            assertEquals(2, merged.size());
-            assertSame(first, merged.get(0));
-            assertSame(second, merged.get(1));
-        }
-    }
-
-    @Nested
-    class RangeExceptAtABound {
-
-        @Test
-        void exceptingTheIncludedLowerBoundKeepsOnlyTheUpperPart() {
-            assertEquals(List.of(Range.openClosed(0, 1)), Range.rangeExcept(0.0, Range.closed(0, 1)));
-        }
-
-        @Test
-        void exceptingTheIncludedUpperBoundKeepsOnlyTheLowerPart() {
-            assertEquals(List.of(Range.closedOpen(0, 1)), Range.rangeExcept(1.0, Range.closed(0, 1)));
-        }
-
-        @Test
-        void exceptingTheOnlyValueLeavesNothing() {
-            assertEquals(List.of(), Range.rangeExcept(1.0, Range.singleton(1.0)));
-        }
-
-        @Test
-        void exceptingAnInnerValueKeepsBothParts() {
-            assertEquals(List.of(Range.closedOpen(0, 0.5), Range.openClosed(0.5, 1)),
-                    Range.rangeExcept(0.5, Range.closed(0, 1)));
         }
     }
 

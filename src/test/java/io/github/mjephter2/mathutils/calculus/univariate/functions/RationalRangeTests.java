@@ -5,6 +5,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.N
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.TestRanges;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -60,7 +61,7 @@ public class RationalRangeTests {
         @Test
         void oneOverX() {
             // 1/x takes every value except 0
-            assertRanges(Range.allExcept(0.0), quotient(constant(1), polynomial(1, 0)));
+            assertRanges(TestRanges.allExcept(0.0), quotient(constant(1), polynomial(1, 0)));
         }
 
         @Test
@@ -72,7 +73,7 @@ public class RationalRangeTests {
         @Test
         void oneOverXCubedShifted() {
             // 1/(x - 1)³ = 1/(x³ - 3x² + 3x - 1): -∞ left of 1, +∞ right of it, never 0
-            assertRanges(Range.allExcept(0.0), quotient(constant(1), polynomial(1, -3, 3, -1)));
+            assertRanges(TestRanges.allExcept(0.0), quotient(constant(1), polynomial(1, -3, 3, -1)));
         }
 
         @Test
@@ -84,7 +85,7 @@ public class RationalRangeTests {
         @Test
         void mobiusTransformation() {
             // (x - 1)/(x + 1) tends to 1 at ±∞ and never reaches it
-            assertRanges(Range.allExcept(1.0), quotient(polynomial(1, -1), polynomial(1, 1)));
+            assertRanges(TestRanges.allExcept(1.0), quotient(polynomial(1, -1), polynomial(1, 1)));
         }
 
         @Test
@@ -157,13 +158,13 @@ public class RationalRangeTests {
         @Test
         void holeLeavesItsValueOut() {
             // (x² - 1)/(x - 1) = x + 1 for x ≠ 1, so 2 is never reached
-            assertRanges(Range.allExcept(2.0), quotient(polynomial(1, 0, -1), polynomial(1, -1)));
+            assertRanges(TestRanges.allExcept(2.0), quotient(polynomial(1, 0, -1), polynomial(1, -1)));
         }
 
         @Test
         void holeAtAZeroOfTheReducedFraction() {
             // x²/x = x for x ≠ 0, so 0 is never reached
-            assertRanges(Range.allExcept(0.0), quotient(polynomial(1, 0, 0), polynomial(1, 0)));
+            assertRanges(TestRanges.allExcept(0.0), quotient(polynomial(1, 0, 0), polynomial(1, 0)));
         }
 
         @Test
