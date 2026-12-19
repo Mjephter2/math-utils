@@ -3,7 +3,7 @@ package io.github.mjephter2.mathutils.calculus.multivariate;
 import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.linalg.Matrix;
-import io.github.mjephter2.mathutils.linalg.Vector;
+import io.github.mjephter2.mathutils.linalg.RealVector;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -19,10 +19,10 @@ import java.util.Objects;
  * <ul>
  *   <li>as functions, built from {@link MultivariateFunction#partialDerivative}, such as the
  *   gradient of x²·y as the list (2x·y, x²);</li>
- *   <li>at a point, as a {@link Vector} or {@link Matrix} of numbers.</li>
+ *   <li>at a point, as a {@link RealVector} or {@link Matrix} of numbers.</li>
  * </ul>
  * The variables are given as a list, which fixes the order of the entries: the gradient with
- * respect to (x, y) lists ∂f/∂x first. A point is a {@link Vector} with one entry per variable,
+ * respect to (x, y) lists ∂f/∂x first. A point is a {@link RealVector} with one entry per variable,
  * in the same order. A variable the function does not have is allowed; its derivative is 0.
  */
 public final class MultivariateDerivatives {
@@ -55,15 +55,15 @@ public final class MultivariateDerivatives {
      * or the point has a different number of entries than there are variables
      * @throws ArithmeticException when a partial derivative is not a finite number at the point
      */
-    public static Vector gradient(final MultivariateFunction function, final List<Variable> variables,
-                                  final Vector point) {
+    public static RealVector gradient(final MultivariateFunction function, final List<Variable> variables,
+                                  final RealVector point) {
         final List<MultivariateFunction> gradient = gradient(function, variables);
         final Map<Variable, Double> values = values(variables, point);
         final double[] entries = new double[gradient.size()];
         for (int i = 0; i < entries.length; i++) {
             entries[i] = finite(gradient.get(i).evaluate(values), "∂/∂" + variables.get(i).getName());
         }
-        return Vector.of(entries);
+        return RealVector.of(entries);
     }
 
     /**
@@ -98,7 +98,7 @@ public final class MultivariateDerivatives {
      * @throws ArithmeticException when a partial derivative is not a finite number at the point
      */
     public static Matrix jacobian(final List<? extends MultivariateFunction> functions,
-                                  final List<Variable> variables, final Vector point) {
+                                  final List<Variable> variables, final RealVector point) {
         return evaluate(jacobian(functions, variables), variables, point);
     }
 
@@ -139,7 +139,7 @@ public final class MultivariateDerivatives {
      * point
      */
     public static Matrix hessian(final MultivariateFunction function, final List<Variable> variables,
-                                 final Vector point) {
+                                 final RealVector point) {
         return evaluate(hessian(function, variables), variables, point);
     }
 
@@ -156,19 +156,19 @@ public final class MultivariateDerivatives {
      * not a finite number at the point, or the result overflows
      */
     public static double directionalDerivative(final MultivariateFunction function, final List<Variable> variables,
-                                               final Vector point, final Vector direction) {
+                                               final RealVector point, final RealVector direction) {
         Objects.requireNonNull(direction, "direction");
         checkVariables(variables);
         if (direction.dimension() != variables.size()) {
             throw new IllegalArgumentException("The direction has " + direction.dimension()
                     + " entries but there are " + variables.size() + " variables");
         }
-        final Vector unit = direction.normalize();
+        final RealVector unit = direction.normalize();
         return gradient(function, variables, point).dot(unit);
     }
 
     private static Matrix evaluate(final List<List<MultivariateFunction>> functions, final List<Variable> variables,
-                                   final Vector point) {
+                                   final RealVector point) {
         final Map<Variable, Double> values = values(variables, point);
         final Map<MultivariateFunction, Double> known = new IdentityHashMap<>();
         final double[][] entries = new double[functions.size()][];
@@ -202,7 +202,7 @@ public final class MultivariateDerivatives {
         }
     }
 
-    private static Map<Variable, Double> values(final List<Variable> variables, final Vector point) {
+    private static Map<Variable, Double> values(final List<Variable> variables, final RealVector point) {
         Objects.requireNonNull(point, "point");
         if (point.dimension() != variables.size()) {
             throw new IllegalArgumentException("The point has " + point.dimension()

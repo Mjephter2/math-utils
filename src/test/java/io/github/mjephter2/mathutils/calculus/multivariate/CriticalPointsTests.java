@@ -7,7 +7,7 @@ import io.github.mjephter2.mathutils.calculus.multivariate.functions.Multivariat
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
 import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.linalg.Matrix;
-import io.github.mjephter2.mathutils.linalg.Vector;
+import io.github.mjephter2.mathutils.linalg.RealVector;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -49,7 +49,7 @@ class CriticalPointsTests {
 
     private static void assertPoint(final CriticalPoint actual, final double x, final double y, final double value,
                                     final Type type) {
-        assertTrue(actual.point().equalsWithin(Vector.of(x, y), DELTA), () -> "point was " + actual.point());
+        assertTrue(actual.point().equalsWithin(RealVector.of(x, y), DELTA), () -> "point was " + actual.point());
         assertEquals(value, actual.value(), DELTA);
         assertEquals(type, actual.type());
     }
@@ -279,7 +279,7 @@ class CriticalPointsTests {
             final List<CriticalPoint> points = find(f, -0.5, 0.5);
             assertEquals(1, points.size());
             assertEquals(Type.LOCAL_MINIMUM, points.get(0).type());
-            final Vector gradient = MultivariateDerivatives.gradient(f, List.of(X, Y), points.get(0).point());
+            final RealVector gradient = MultivariateDerivatives.gradient(f, List.of(X, Y), points.get(0).point());
             assertTrue(gradient.norm() < 1e-12, () -> "gradient was " + gradient);
         }
     }

@@ -3,7 +3,7 @@ package io.github.mjephter2.mathutils.calculus.multivariate;
 import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.internal.NumericIntegration;
-import io.github.mjephter2.mathutils.linalg.Vector;
+import io.github.mjephter2.mathutils.linalg.RealVector;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -65,7 +65,7 @@ public final class MultivariateIntegrals {
     public static double doubleIntegral(final MultivariateFunction function,
                                         final Variable x, final double x0, final double x1,
                                         final Variable y, final double y0, final double y1) {
-        return integrate(function, List.of(x, y), Vector.of(x0, y0), Vector.of(x1, y1));
+        return integrate(function, List.of(x, y), RealVector.of(x0, y0), RealVector.of(x1, y1));
     }
 
     /**
@@ -80,16 +80,16 @@ public final class MultivariateIntegrals {
                                         final Variable x, final double x0, final double x1,
                                         final Variable y, final double y0, final double y1,
                                         final Variable z, final double z0, final double z1) {
-        return integrate(function, List.of(x, y, z), Vector.of(x0, y0, z0), Vector.of(x1, y1, z1));
+        return integrate(function, List.of(x, y, z), RealVector.of(x0, y0, z0), RealVector.of(x1, y1, z1));
     }
 
     /**
      * The integral of the function over the box where each variable runs from its lower bound to
      * its upper bound, to the default tolerance.
-     * @see #integrate(MultivariateFunction, List, Vector, Vector, double)
+     * @see #integrate(MultivariateFunction, List, RealVector, RealVector, double)
      */
     public static double integrate(final MultivariateFunction function, final List<Variable> variables,
-                                   final Vector lower, final Vector upper) {
+                                   final RealVector lower, final RealVector upper) {
         return integrate(function, variables, lower, upper, DEFAULT_TOLERANCE);
     }
 
@@ -109,7 +109,7 @@ public final class MultivariateIntegrals {
      * @throws ArithmeticException when the function is not finite at a sample point
      */
     public static double integrate(final MultivariateFunction function, final List<Variable> variables,
-                                   final Vector lower, final Vector upper, final double tolerance) {
+                                   final RealVector lower, final RealVector upper, final double tolerance) {
         Objects.requireNonNull(function, "function");
         Objects.requireNonNull(variables, "variables");
         Objects.requireNonNull(lower, "lower");
@@ -141,7 +141,7 @@ public final class MultivariateIntegrals {
     }
 
     private static double integrate(final MultivariateFunction function, final List<Variable> variables,
-                                    final Vector lower, final Vector upper, final double tolerance,
+                                    final RealVector lower, final RealVector upper, final double tolerance,
                                     final int level, final Map<Variable, Double> values) {
         if (level == variables.size()) {
             return function.evaluate(values);
@@ -154,7 +154,7 @@ public final class MultivariateIntegrals {
     }
 
     private static void log(final MultivariateFunction function, final List<Variable> variables,
-                            final Vector lower, final Vector upper) {
+                            final RealVector lower, final RealVector upper) {
         final Class<?> type = function.getClass();
         if (ANNOUNCED.add(type.getName())) {
             LOGGER.log(Level.INFO,

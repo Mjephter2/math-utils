@@ -9,7 +9,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.linalg.Matrix;
-import io.github.mjephter2.mathutils.linalg.Vector;
+import io.github.mjephter2.mathutils.linalg.RealVector;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -82,29 +82,29 @@ class MultivariateDerivativesTests {
 
         @Test
         void atAPoint() {
-            assertEquals(Vector.of(12, 4), MultivariateDerivatives.gradient(X2Y, XY_ORDER, Vector.of(2, 3)));
+            assertEquals(RealVector.of(12, 4), MultivariateDerivatives.gradient(X2Y, XY_ORDER, RealVector.of(2, 3)));
         }
 
         @Test
         void orderOfTheVariablesIsTheOrderOfTheEntries() {
-            assertEquals(Vector.of(4, 12), MultivariateDerivatives.gradient(X2Y, List.of(Y, X), Vector.of(3, 2)));
+            assertEquals(RealVector.of(4, 12), MultivariateDerivatives.gradient(X2Y, List.of(Y, X), RealVector.of(3, 2)));
         }
 
         @Test
         void variableTheFunctionDoesNotHaveGivesZero() {
-            assertEquals(Vector.of(12, 4, 0), MultivariateDerivatives.gradient(X2Y, List.of(X, Y, Z), Vector.of(2, 3, 9)));
+            assertEquals(RealVector.of(12, 4, 0), MultivariateDerivatives.gradient(X2Y, List.of(X, Y, Z), RealVector.of(2, 3, 9)));
         }
 
         @Test
         void gradientOfAComposition() {
             // ∇ sin(x·y) = (y·cos(x·y), x·cos(x·y))
-            final Vector gradient = MultivariateDerivatives.gradient(SIN_XY, XY_ORDER, Vector.of(0.5, 2));
-            assertTrue(Vector.of(2 * Math.cos(1), 0.5 * Math.cos(1)).equalsWithin(gradient, DELTA));
+            final RealVector gradient = MultivariateDerivatives.gradient(SIN_XY, XY_ORDER, RealVector.of(0.5, 2));
+            assertTrue(RealVector.of(2 * Math.cos(1), 0.5 * Math.cos(1)).equalsWithin(gradient, DELTA));
         }
 
         @Test
         void derivativeThatIsNotFiniteThrows() {
-            assertThrows(ArithmeticException.class, () -> MultivariateDerivatives.gradient(ROOT_X, List.of(X), Vector.of(0)));
+            assertThrows(ArithmeticException.class, () -> MultivariateDerivatives.gradient(ROOT_X, List.of(X), RealVector.of(0)));
         }
     }
 
@@ -127,13 +127,13 @@ class MultivariateDerivativesTests {
         @Test
         void atAPointHasARowPerFunctionAndAColumnPerVariable() {
             // (x·y, x + y, sin(x·y)) at (1, 2)
-            final Matrix jacobian = MultivariateDerivatives.jacobian(List.of(XY, X_PLUS_Y, SIN_XY), XY_ORDER, Vector.of(1, 2));
+            final Matrix jacobian = MultivariateDerivatives.jacobian(List.of(XY, X_PLUS_Y, SIN_XY), XY_ORDER, RealVector.of(1, 2));
             assertMatrix(new double[][] {{2, 1}, {1, 1}, {2 * Math.cos(2), Math.cos(2)}}, jacobian);
         }
 
         @Test
         void singleFunctionGivesTheGradientAsARow() {
-            assertMatrix(new double[][] {{12, 4}}, MultivariateDerivatives.jacobian(List.of(X2Y), XY_ORDER, Vector.of(2, 3)));
+            assertMatrix(new double[][] {{12, 4}}, MultivariateDerivatives.jacobian(List.of(X2Y), XY_ORDER, RealVector.of(2, 3)));
         }
 
         @Test
@@ -144,7 +144,7 @@ class MultivariateDerivativesTests {
         @Test
         void derivativeThatIsNotFiniteThrows() {
             assertThrows(ArithmeticException.class,
-                    () -> MultivariateDerivatives.jacobian(List.of(XY, ROOT_X), XY_ORDER, Vector.of(0, 1)));
+                    () -> MultivariateDerivatives.jacobian(List.of(XY, ROOT_X), XY_ORDER, RealVector.of(0, 1)));
         }
     }
 
@@ -170,7 +170,7 @@ class MultivariateDerivativesTests {
 
         @Test
         void atAPoint() {
-            assertMatrix(new double[][] {{6, 4}, {4, 0}}, MultivariateDerivatives.hessian(X2Y, XY_ORDER, Vector.of(2, 3)));
+            assertMatrix(new double[][] {{6, 4}, {4, 0}}, MultivariateDerivatives.hessian(X2Y, XY_ORDER, RealVector.of(2, 3)));
         }
 
         @Test
@@ -181,7 +181,7 @@ class MultivariateDerivativesTests {
             final double s = Math.sin(x * y);
             final double c = Math.cos(x * y);
             assertMatrix(new double[][] {{-y * y * s, c - x * y * s}, {c - x * y * s, -x * x * s}},
-                    MultivariateDerivatives.hessian(SIN_XY, XY_ORDER, Vector.of(x, y)));
+                    MultivariateDerivatives.hessian(SIN_XY, XY_ORDER, RealVector.of(x, y)));
         }
 
         @Test
@@ -189,12 +189,12 @@ class MultivariateDerivativesTests {
             // x·y·z²: ((0, z², 2yz), (z², 0, 2xz), (2yz, 2xz, 2xy)) at (1, 2, 3)
             final MultivariatePolynomial f = polynomial("g", List.of(X, Y, Z), new MultivariatePolynomialTerm(Map.of(X, 1.0, Y, 1.0, Z, 2.0), 1.0));
             assertMatrix(new double[][] {{0, 9, 12}, {9, 0, 6}, {12, 6, 4}},
-                    MultivariateDerivatives.hessian(f, List.of(X, Y, Z), Vector.of(1, 2, 3)));
+                    MultivariateDerivatives.hessian(f, List.of(X, Y, Z), RealVector.of(1, 2, 3)));
         }
 
         @Test
         void secondDerivativeThatIsNotFiniteThrows() {
-            assertThrows(ArithmeticException.class, () -> MultivariateDerivatives.hessian(ROOT_X, List.of(X), Vector.of(0)));
+            assertThrows(ArithmeticException.class, () -> MultivariateDerivatives.hessian(ROOT_X, List.of(X), RealVector.of(0)));
         }
     }
 
@@ -204,32 +204,32 @@ class MultivariateDerivativesTests {
         @Test
         void gradientDottedWithTheUnitDirection() {
             // ∇(x²·y) at (2, 3) is (12, 4); the unit direction of (3, 4) is (0.6, 0.8)
-            assertEquals(10.4, MultivariateDerivatives.directionalDerivative(X2Y, XY_ORDER, Vector.of(2, 3), Vector.of(3, 4)), DELTA);
+            assertEquals(10.4, MultivariateDerivatives.directionalDerivative(X2Y, XY_ORDER, RealVector.of(2, 3), RealVector.of(3, 4)), DELTA);
         }
 
         @Test
         void lengthOfTheDirectionDoesNotMatter() {
-            final double short_ = MultivariateDerivatives.directionalDerivative(X2Y, XY_ORDER, Vector.of(2, 3), Vector.of(1, 1));
-            final double long_ = MultivariateDerivatives.directionalDerivative(X2Y, XY_ORDER, Vector.of(2, 3), Vector.of(50, 50));
+            final double short_ = MultivariateDerivatives.directionalDerivative(X2Y, XY_ORDER, RealVector.of(2, 3), RealVector.of(1, 1));
+            final double long_ = MultivariateDerivatives.directionalDerivative(X2Y, XY_ORDER, RealVector.of(2, 3), RealVector.of(50, 50));
             assertEquals(16 / Math.sqrt(2), short_, DELTA);
             assertEquals(short_, long_, DELTA);
         }
 
         @Test
         void alongAnAxisItIsThatPartialDerivative() {
-            assertEquals(4.0, MultivariateDerivatives.directionalDerivative(X2Y, XY_ORDER, Vector.of(2, 3), Vector.of(0, 2)), DELTA);
+            assertEquals(4.0, MultivariateDerivatives.directionalDerivative(X2Y, XY_ORDER, RealVector.of(2, 3), RealVector.of(0, 2)), DELTA);
         }
 
         @Test
         void zeroDirectionThrows() {
             assertThrows(ArithmeticException.class,
-                    () -> MultivariateDerivatives.directionalDerivative(X2Y, XY_ORDER, Vector.of(2, 3), Vector.zero(2)));
+                    () -> MultivariateDerivatives.directionalDerivative(X2Y, XY_ORDER, RealVector.of(2, 3), RealVector.zero(2)));
         }
 
         @Test
         void directionOfTheWrongSizeIsRejected() {
             assertThrows(IllegalArgumentException.class,
-                    () -> MultivariateDerivatives.directionalDerivative(X2Y, XY_ORDER, Vector.of(2, 3), Vector.of(1, 2, 3)));
+                    () -> MultivariateDerivatives.directionalDerivative(X2Y, XY_ORDER, RealVector.of(2, 3), RealVector.of(1, 2, 3)));
         }
 
         @Test
@@ -238,13 +238,13 @@ class MultivariateDerivativesTests {
             final MultivariatePolynomial huge = polynomial("h", List.of(X, Y),
                     new MultivariatePolynomialTerm(Map.of(X, 1.0), max), new MultivariatePolynomialTerm(Map.of(Y, 1.0), max));
             assertThrows(ArithmeticException.class,
-                    () -> MultivariateDerivatives.directionalDerivative(huge, XY_ORDER, Vector.of(0, 0), Vector.of(1, 1)));
+                    () -> MultivariateDerivatives.directionalDerivative(huge, XY_ORDER, RealVector.of(0, 0), RealVector.of(1, 1)));
         }
 
         @Test
         void nullDirectionIsRejected() {
             assertThrows(NullPointerException.class,
-                    () -> MultivariateDerivatives.directionalDerivative(X2Y, XY_ORDER, Vector.of(2, 3), null));
+                    () -> MultivariateDerivatives.directionalDerivative(X2Y, XY_ORDER, RealVector.of(2, 3), null));
         }
     }
 
@@ -275,10 +275,10 @@ class MultivariateDerivativesTests {
 
         @Test
         void pointOfTheWrongSizeIsRejected() {
-            assertThrows(IllegalArgumentException.class, () -> MultivariateDerivatives.gradient(X2Y, XY_ORDER, Vector.of(1)));
-            assertThrows(IllegalArgumentException.class, () -> MultivariateDerivatives.hessian(X2Y, XY_ORDER, Vector.of(1, 2, 3)));
+            assertThrows(IllegalArgumentException.class, () -> MultivariateDerivatives.gradient(X2Y, XY_ORDER, RealVector.of(1)));
+            assertThrows(IllegalArgumentException.class, () -> MultivariateDerivatives.hessian(X2Y, XY_ORDER, RealVector.of(1, 2, 3)));
             assertThrows(IllegalArgumentException.class,
-                    () -> MultivariateDerivatives.jacobian(List.of(XY), XY_ORDER, Vector.of(1, 2, 3)));
+                    () -> MultivariateDerivatives.jacobian(List.of(XY), XY_ORDER, RealVector.of(1, 2, 3)));
         }
     }
 
@@ -315,8 +315,8 @@ class MultivariateDerivativesTests {
             Arrays.fill(ones, 1.0);
             final MultivariatePolynomial f = bigPolynomial(variables);
             // at (1, ..., 1): ∂f/∂vi = 2 + 1, ∂²f/∂vi² = 2, ∂²f/∂vi∂vj = 1
-            final Vector gradient = MultivariateDerivatives.gradient(f, variables, Vector.of(ones));
-            final Matrix hessian = MultivariateDerivatives.hessian(f, variables, Vector.of(ones));
+            final RealVector gradient = MultivariateDerivatives.gradient(f, variables, RealVector.of(ones));
+            final Matrix hessian = MultivariateDerivatives.hessian(f, variables, RealVector.of(ones));
             for (int i = 0; i < SIZE; i++) {
                 assertEquals(3.0, gradient.get(i), DELTA);
                 for (int j = 0; j < SIZE; j++) {
@@ -338,7 +338,7 @@ class MultivariateDerivativesTests {
             for (int i = 0; i < SIZE; i++) {
                 point[i] = i;
             }
-            final Matrix jacobian = MultivariateDerivatives.jacobian(functions, variables, Vector.of(point));
+            final Matrix jacobian = MultivariateDerivatives.jacobian(functions, variables, RealVector.of(point));
             for (int i = 0; i < SIZE; i++) {
                 final int next = (i + 1) % SIZE;
                 for (int j = 0; j < SIZE; j++) {

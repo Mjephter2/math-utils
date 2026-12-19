@@ -10,12 +10,12 @@ import java.util.StringJoiner;
  * operation whose result would overflow throws {@link ArithmeticException}. The entry -0.0 is
  * stored as 0.0, so {@code equals} treats them as the same number.</p>
  */
-public final class Vector {
+public final class RealVector {
 
     private final double[] entries;
 
     /** Takes ownership of an array whose entries are finite and free of -0.0. */
-    private Vector(final double[] entries) {
+    private RealVector(final double[] entries) {
         this.entries = entries;
     }
 
@@ -23,7 +23,7 @@ public final class Vector {
      * The vector of the given entries, in order.
      * @throws IllegalArgumentException when there are no entries, or an entry is NaN or infinite
      */
-    public static Vector of(final double... entries) {
+    public static RealVector of(final double... entries) {
         if (entries.length == 0) {
             throw new IllegalArgumentException("A vector needs at least one entry");
         }
@@ -34,16 +34,16 @@ public final class Vector {
             }
             copy[i] = entries[i] + 0.0;
         }
-        return new Vector(copy);
+        return new RealVector(copy);
     }
 
     /**
      * The zero vector (0, 0, …, 0) with the given number of entries.
      * @throws IllegalArgumentException when the dimension is below 1
      */
-    public static Vector zero(final int dimension) {
+    public static RealVector zero(final int dimension) {
         checkDimension(dimension);
-        return new Vector(new double[dimension]);
+        return new RealVector(new double[dimension]);
     }
 
     /**
@@ -51,11 +51,11 @@ public final class Vector {
      * @throws IllegalArgumentException when the dimension is below 1
      * @throws IndexOutOfBoundsException when the position is negative or not below the dimension
      */
-    public static Vector unit(final int dimension, final int index) {
+    public static RealVector unit(final int dimension, final int index) {
         checkDimension(dimension);
         final double[] entries = new double[dimension];
         entries[index] = 1.0;
-        return new Vector(entries);
+        return new RealVector(entries);
     }
 
     /**
@@ -85,7 +85,7 @@ public final class Vector {
      * @throws IllegalArgumentException when the dimensions differ
      * @throws ArithmeticException when an entry of the sum overflows
      */
-    public Vector add(final Vector other) {
+    public RealVector add(final RealVector other) {
         checkSameDimension(other);
         final double[] sum = new double[dimension()];
         for (int i = 0; i < sum.length; i++) {
@@ -99,7 +99,7 @@ public final class Vector {
      * @throws IllegalArgumentException when the dimensions differ
      * @throws ArithmeticException when an entry of the difference overflows
      */
-    public Vector subtract(final Vector other) {
+    public RealVector subtract(final RealVector other) {
         checkSameDimension(other);
         final double[] difference = new double[dimension()];
         for (int i = 0; i < difference.length; i++) {
@@ -113,7 +113,7 @@ public final class Vector {
      * @throws IllegalArgumentException when the factor is NaN or infinite
      * @throws ArithmeticException when an entry of the product overflows
      */
-    public Vector scale(final double factor) {
+    public RealVector scale(final double factor) {
         if (!Double.isFinite(factor)) {
             throw new IllegalArgumentException("The factor must be finite, got " + factor);
         }
@@ -127,12 +127,12 @@ public final class Vector {
     /**
      * The opposite vector, -v.
      */
-    public Vector negate() {
+    public RealVector negate() {
         final double[] opposite = new double[dimension()];
         for (int i = 0; i < opposite.length; i++) {
             opposite[i] = -this.entries[i] + 0.0;
         }
-        return new Vector(opposite);
+        return new RealVector(opposite);
     }
 
     /**
@@ -140,7 +140,7 @@ public final class Vector {
      * @throws IllegalArgumentException when the dimensions differ
      * @throws ArithmeticException when the dot product overflows
      */
-    public double dot(final Vector other) {
+    public double dot(final RealVector other) {
         checkSameDimension(other);
         double sum = 0.0;
         for (int i = 0; i < this.entries.length; i++) {
@@ -185,7 +185,7 @@ public final class Vector {
      * including ones whose norm is too large or too small for a {@code double}.
      * @throws ArithmeticException when this is the zero vector, which has no direction
      */
-    public Vector normalize() {
+    public RealVector normalize() {
         if (isZero()) {
             throw new ArithmeticException("The zero vector cannot be normalized");
         }
@@ -195,7 +195,7 @@ public final class Vector {
         for (int i = 0; i < unit.length; i++) {
             unit[i] = Math.scalb(this.entries[i], -exponent) / scaledNorm + 0.0;
         }
-        return new Vector(unit);
+        return new RealVector(unit);
     }
 
     /**
@@ -203,7 +203,7 @@ public final class Vector {
      * @throws IllegalArgumentException when either vector does not have exactly 3 entries
      * @throws ArithmeticException when an entry of the product overflows
      */
-    public Vector cross(final Vector other) {
+    public RealVector cross(final RealVector other) {
         if (dimension() != 3 || other.dimension() != 3) {
             throw new IllegalArgumentException("The cross product needs two vectors with 3 entries, got "
                     + dimension() + " and " + other.dimension());
@@ -222,7 +222,7 @@ public final class Vector {
      * @throws IllegalArgumentException when the dimensions differ
      * @throws ArithmeticException when the distance is too large for a {@code double}
      */
-    public double distanceTo(final Vector other) {
+    public double distanceTo(final RealVector other) {
         return subtract(other).norm();
     }
 
@@ -243,7 +243,7 @@ public final class Vector {
      * most the tolerance.
      * @throws IllegalArgumentException when the tolerance is negative or NaN
      */
-    public boolean equalsWithin(final Vector other, final double tolerance) {
+    public boolean equalsWithin(final RealVector other, final double tolerance) {
         if (!(tolerance >= 0.0)) {
             throw new IllegalArgumentException("The tolerance must be 0 or more, got " + tolerance);
         }
@@ -263,7 +263,7 @@ public final class Vector {
      */
     @Override
     public boolean equals(final Object other) {
-        return other instanceof Vector && Arrays.equals(this.entries, ((Vector) other).entries);
+        return other instanceof RealVector && Arrays.equals(this.entries, ((RealVector) other).entries);
     }
 
     @Override
@@ -301,7 +301,7 @@ public final class Vector {
         return max;
     }
 
-    private void checkSameDimension(final Vector other) {
+    private void checkSameDimension(final RealVector other) {
         if (dimension() != other.dimension()) {
             throw new IllegalArgumentException("Vectors have different dimensions: "
                     + dimension() + " and " + other.dimension());
@@ -322,10 +322,10 @@ public final class Vector {
     }
 
     /** Wraps computed entries, rejecting overflow and storing -0.0 as 0.0. */
-    private static Vector result(final double[] entries, final String what) {
+    private static RealVector result(final double[] entries, final String what) {
         for (int i = 0; i < entries.length; i++) {
             entries[i] = finite(entries[i], what) + 0.0;
         }
-        return new Vector(entries);
+        return new RealVector(entries);
     }
 }

@@ -3,7 +3,7 @@ package io.github.mjephter2.mathutils.calculus.multivariate;
 import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.linalg.Matrix;
-import io.github.mjephter2.mathutils.linalg.Vector;
+import io.github.mjephter2.mathutils.linalg.RealVector;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -56,7 +56,7 @@ public final class CriticalPoints {
      * @param type what the second derivative test says
      * @param hessian the Hessian at the point
      */
-    public record CriticalPoint(Vector point, double value, Type type, Matrix hessian) {
+    public record CriticalPoint(RealVector point, double value, Type type, Matrix hessian) {
     }
 
     private CriticalPoints() {
@@ -87,11 +87,11 @@ public final class CriticalPoints {
         final double xSlack = BOX_SLACK * (xMax - xMin);
         final double ySlack = BOX_SLACK * (yMax - yMin);
 
-        final List<Vector> found = new ArrayList<>();
+        final List<RealVector> found = new ArrayList<>();
         for (int i = 0; i < GRID_SIZE; i++) {
             for (int j = 0; j < GRID_SIZE; j++) {
-                final Vector start = Vector.of(gridPoint(xMin, xMax, i), gridPoint(yMin, yMax, j));
-                final Vector point = newton(gradient, hessian, x, y, start);
+                final RealVector start = RealVector.of(gridPoint(xMin, xMax, i), gridPoint(yMin, yMax, j));
+                final RealVector point = newton(gradient, hessian, x, y, start);
                 if (point != null
                         && point.get(0) >= xMin - xSlack && point.get(0) <= xMax + xSlack
                         && point.get(1) >= yMin - ySlack && point.get(1) <= yMax + ySlack
@@ -102,7 +102,7 @@ public final class CriticalPoints {
         }
 
         final List<CriticalPoint> result = new ArrayList<>();
-        for (final Vector point : found) {
+        for (final RealVector point : found) {
             final Matrix h = matrix(hessian, x, y, point);
             final double value = function.evaluate(Map.of(x, point.get(0), y, point.get(1)));
             result.add(new CriticalPoint(point, value, classify(h), h));
@@ -134,17 +134,17 @@ public final class CriticalPoints {
     }
 
     /** Newton's method on the gradient from the start; null when it does not converge. */
-    private static Vector newton(final List<MultivariateFunction> gradient, final List<List<MultivariateFunction>> hessian,
-                                 final Variable x, final Variable y, final Vector start) {
-        Vector point = start;
+    private static RealVector newton(final List<MultivariateFunction> gradient, final List<List<MultivariateFunction>> hessian,
+                                 final Variable x, final Variable y, final RealVector start) {
+        RealVector point = start;
         try {
             for (int iteration = 0; iteration < MAX_ITERATIONS; iteration++) {
                 final Map<Variable, Double> values = Map.of(x, point.get(0), y, point.get(1));
-                final Vector g = Vector.of(gradient.get(0).evaluate(values), gradient.get(1).evaluate(values));
+                final RealVector g = RealVector.of(gradient.get(0).evaluate(values), gradient.get(1).evaluate(values));
                 if (g.isZero()) {
                     return point;
                 }
-                final Vector step = matrix(hessian, x, y, point).solve(g);
+                final RealVector step = matrix(hessian, x, y, point).solve(g);
                 point = point.subtract(step);
                 if (step.norm() <= STEP_TOLERANCE * (1 + point.norm())) {
                     return point;
@@ -158,7 +158,7 @@ public final class CriticalPoints {
     }
 
     private static Matrix matrix(final List<List<MultivariateFunction>> functions, final Variable x, final Variable y,
-                                 final Vector point) {
+                                 final RealVector point) {
         final Map<Variable, Double> values = Map.of(x, point.get(0), y, point.get(1));
         final double[][] entries = new double[2][2];
         for (int i = 0; i < 2; i++) {
@@ -169,7 +169,7 @@ public final class CriticalPoints {
         return Matrix.of(entries);
     }
 
-    private static boolean close(final Vector a, final Vector b) {
+    private static boolean close(final RealVector a, final RealVector b) {
         return a.distanceTo(b) <= MERGE_TOLERANCE * (1 + Math.max(a.norm(), b.norm()));
     }
 

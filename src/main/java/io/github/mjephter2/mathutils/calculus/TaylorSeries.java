@@ -6,7 +6,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFun
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.Variable;
-import io.github.mjephter2.mathutils.linalg.Vector;
+import io.github.mjephter2.mathutils.linalg.RealVector;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -92,7 +92,7 @@ public final class TaylorSeries {
      * finite number at the center
      */
     public static MultivariatePolynomial
-            taylorPolynomial(final MultivariateFunction function, final List<Variable> variables, final Vector center,
+            taylorPolynomial(final MultivariateFunction function, final List<Variable> variables, final RealVector center,
                              final int degree) {
         Objects.requireNonNull(function, "function");
         Objects.requireNonNull(variables, "variables");
@@ -202,7 +202,7 @@ public final class TaylorSeries {
     }
 
     /** Adds coefficient · Π (xᵢ - aᵢ)^αᵢ, written out in powers of the xᵢ, to the coefficients. */
-    private static void expand(final double coefficient, final int[] alpha, final Vector center,
+    private static void expand(final double coefficient, final int[] alpha, final RealVector center,
                                final Map<List<Integer>, Double> coefficients) {
         Map<List<Integer>, Double> product = new HashMap<>();
         product.put(List.of(), coefficient);

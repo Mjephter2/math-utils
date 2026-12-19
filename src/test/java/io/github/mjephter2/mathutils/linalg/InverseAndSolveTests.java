@@ -22,47 +22,47 @@ class InverseAndSolveTests {
 
         @Test
         void solvesASystemWithAUniqueSolution() {
-            final Vector x = A.solve(Vector.of(8, -11, -3));
-            assertTrue(x.equalsWithin(Vector.of(2, 3, -1), 1e-14));
+            final RealVector x = A.solve(RealVector.of(8, -11, -3));
+            assertTrue(x.equalsWithin(RealVector.of(2, 3, -1), 1e-14));
         }
 
         @Test
         void solutionSatisfiesTheSystem() {
             final Matrix m = Matrix.of(row(4, -2, 1, 0), row(3, 6, -4, 2), row(2, 1, 8, -5), row(0, 1, 1, 3));
-            final Vector b = Vector.of(1, -2, 3, 4);
+            final RealVector b = RealVector.of(1, -2, 3, 4);
             assertTrue(m.multiply(m.solve(b)).equalsWithin(b, 1e-13));
         }
 
         @Test
         void solvesSystemsThatNeedRowSwaps() {
             final Matrix swap = Matrix.of(row(0, 1), row(1, 0));
-            assertEquals(Vector.of(7, 5), swap.solve(Vector.of(5, 7)));
+            assertEquals(RealVector.of(7, 5), swap.solve(RealVector.of(5, 7)));
             final Matrix m = Matrix.of(row(0, 2, 1), row(0, 1, 3), row(5, 0, 0));
-            assertTrue(m.solve(Vector.of(4, 7, 10)).equalsWithin(Vector.of(2, 1, 2), 1e-15));
+            assertTrue(m.solve(RealVector.of(4, 7, 10)).equalsWithin(RealVector.of(2, 1, 2), 1e-15));
         }
 
         @Test
         void oneByOneSystem() {
-            assertEquals(Vector.of(-2.5), Matrix.of(row(4)).solve(Vector.of(-10)));
+            assertEquals(RealVector.of(-2.5), Matrix.of(row(4)).solve(RealVector.of(-10)));
         }
 
         @Test
         void zeroRightHandSideHasTheZeroSolution() {
-            final Vector x = A.solve(Vector.zero(3));
-            assertEquals(Vector.zero(3), x);
+            final RealVector x = A.solve(RealVector.zero(3));
+            assertEquals(RealVector.zero(3), x);
             assertEquals(Double.doubleToLongBits(0.0), Double.doubleToLongBits(x.get(0)));
         }
 
         @Test
         void identityGivesBackTheRightHandSide() {
-            assertEquals(Vector.of(1, -2, 3), Matrix.identity(3).solve(Vector.of(1, -2, 3)));
+            assertEquals(RealVector.of(1, -2, 3), Matrix.identity(3).solve(RealVector.of(1, -2, 3)));
         }
 
         @Test
         void solvesForSeveralRightHandSidesAtOnce() {
-            final Matrix b = Matrix.ofColumns(Vector.of(8, -11, -3), Vector.of(1, 0, 0));
+            final Matrix b = Matrix.ofColumns(RealVector.of(8, -11, -3), RealVector.of(1, 0, 0));
             final Matrix x = A.lu().solve(b);
-            assertTrue(x.column(0).equalsWithin(Vector.of(2, 3, -1), 1e-14));
+            assertTrue(x.column(0).equalsWithin(RealVector.of(2, 3, -1), 1e-14));
             assertTrue(A.multiply(x).equalsWithin(b, 1e-14));
         }
 
@@ -70,52 +70,52 @@ class InverseAndSolveTests {
         void reusesOneDecompositionForManyRightHandSides() {
             final LUDecomposition lu = A.lu();
             for (int k = 0; k < 3; k++) {
-                final Vector e = Vector.unit(3, k);
+                final RealVector e = RealVector.unit(3, k);
                 assertTrue(A.multiply(lu.solve(e)).equalsWithin(e, 1e-14));
             }
         }
 
         @Test
         void rightHandSideMustFit() {
-            assertThrows(IllegalArgumentException.class, () -> A.solve(Vector.of(1, 2)));
+            assertThrows(IllegalArgumentException.class, () -> A.solve(RealVector.of(1, 2)));
             assertThrows(IllegalArgumentException.class, () -> A.lu().solve(Matrix.zero(2, 1)));
-            assertThrows(IllegalArgumentException.class, () -> Matrix.zero(2, 3).solve(Vector.of(1, 2)));
+            assertThrows(IllegalArgumentException.class, () -> Matrix.zero(2, 3).solve(RealVector.of(1, 2)));
         }
 
         @Test
         void singularSystemsThrow() {
             final Matrix singular = Matrix.of(row(1, 2), row(2, 4));
-            assertThrows(ArithmeticException.class, () -> singular.solve(Vector.of(3, 6)));
-            assertThrows(ArithmeticException.class, () -> singular.solve(Vector.of(3, 7)));
+            assertThrows(ArithmeticException.class, () -> singular.solve(RealVector.of(3, 6)));
+            assertThrows(ArithmeticException.class, () -> singular.solve(RealVector.of(3, 7)));
             assertThrows(ArithmeticException.class, () -> singular.lu().solve(Matrix.identity(2)));
             assertThrows(ArithmeticException.class, () -> Matrix.of(row(1, 2, 3), row(4, 5, 6), row(7, 8, 9))
-                    .solve(Vector.of(1, 1, 1)));
+                    .solve(RealVector.of(1, 1, 1)));
         }
 
         @Test
         void nearlySingularButInvertibleSystemsAreSolved() {
             final Matrix m = Matrix.of(row(1, 1), row(1, 1 + 1e-10));
-            final Vector x = m.solve(Vector.of(2, 2 + 1e-10));
-            assertTrue(x.equalsWithin(Vector.of(1, 1), 1e-5));
+            final RealVector x = m.solve(RealVector.of(2, 2 + 1e-10));
+            assertTrue(x.equalsWithin(RealVector.of(1, 1), 1e-5));
         }
 
         @Test
         void solutionThatOverflowsThrows() {
             final Matrix tiny = Matrix.diagonal(1e-10, 1);
-            assertThrows(ArithmeticException.class, () -> tiny.solve(Vector.of(1e300, 1)));
+            assertThrows(ArithmeticException.class, () -> tiny.solve(RealVector.of(1e300, 1)));
             assertThrows(ArithmeticException.class, () -> tiny.lu().solve(Matrix.of(row(1e300), row(1))));
         }
 
         @Test
         void tinyEntriesAreSolved() {
-            final Vector x = Matrix.diagonal(1e-300, 2e-300).solve(Vector.of(1, 1));
+            final RealVector x = Matrix.diagonal(1e-300, 2e-300).solve(RealVector.of(1, 1));
             assertEquals(1e300, x.get(0), 1e285);
             assertEquals(5e299, x.get(1), 1e285);
         }
 
         @Test
         void pivotsTinyNextToTheLargestEntryCountAsZero() {
-            assertThrows(ArithmeticException.class, () -> Matrix.diagonal(1e-20, 1).solve(Vector.of(1, 1)));
+            assertThrows(ArithmeticException.class, () -> Matrix.diagonal(1e-20, 1).solve(RealVector.of(1, 1)));
         }
     }
 
@@ -200,8 +200,8 @@ class InverseAndSolveTests {
             for (int i = 0; i < size; i++) {
                 expected[i] = i % 5 - 2;
             }
-            final Vector x = Vector.of(expected);
-            final Vector b = m.multiply(x);
+            final RealVector x = RealVector.of(expected);
+            final RealVector b = m.multiply(x);
             assertTrue(m.solve(b).equalsWithin(x, 1e-10));
         }
 
