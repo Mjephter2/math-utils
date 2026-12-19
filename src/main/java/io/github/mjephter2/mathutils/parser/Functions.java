@@ -1,0 +1,280 @@
+package io.github.mjephter2.mathutils.parser;
+
+import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
+import io.github.mjephter2.mathutils.calculus.multivariate.MultivariateFunctions;
+import io.github.mjephter2.mathutils.calculus.multivariate.combinations.CombinedFunction.Operation;
+import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.multivariate.models.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.Function;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.combinations.ExponentialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.logarithmic.LogFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.logarithmic.NaturalLogFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.radicals.SquareRootFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.specials.AbsoluteValueFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.ArcTangentFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.models.functions.trigonometric.TrigonometricFunctionType;
+import io.github.mjephter2.mathutils.core.Variable;
+import io.github.mjephter2.mathutils.parser.Expression.BinaryOperation;
+import io.github.mjephter2.mathutils.parser.Expression.Constant;
+import io.github.mjephter2.mathutils.parser.Expression.FunctionCall;
+import io.github.mjephter2.mathutils.parser.Expression.Negation;
+import io.github.mjephter2.mathutils.parser.Expression.NumberLiteral;
+import io.github.mjephter2.mathutils.parser.Expression.VariableReference;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * Functions written as text, such as {@code Functions.parse("x^2 + sin(x*y)")}.
+ *
+ * <p>The text is read by {@link ExpressionParser}, whose description lists what it may contain,
+ * and the tree is built with {@link MultivariateFunctions}:
+ * <ul>
+ *   <li>a number or constant is a constant function, and a variable is a polynomial with the
+ *   single term of that variable;</li>
+ *   <li>+ - * / are sums, differences, products and quotients, with constants folded as
+ *   {@link MultivariateFunctions#combine} does, so 2 * 3 is the constant 6;</li>
+ *   <li>a function such as sin is the function of one variable composed with its argument,
+ *   such as sin u with u = x*y. A function of a constant is the constant it evaluates to, so
+ *   sin(pi) is 0;</li>
+ *   <li>a power with a constant exponent n is: the constant 1 when n is 0; for a whole number
+ *   n &gt; 0, a polynomial term when the base is a variable (x^2) and u^n composed with the base
+ *   otherwise; 1 / (base^-n) for a whole number n &lt; 0; the square root of the base when n is
+ *   0.5; and e^(n ln(base)) for any other n, which is defined only where the base is
+ *   positive;</li>
+ *   <li>a power with a positive constant base b and an exponent g is the exponential b^u
+ *   composed with g, and any other power f^g is e^(g ln(f)), defined only where f is
+ *   positive.</li>
+ * </ul>
+ * A part of the text whose value is a constant that is not a finite real number, such as 1/0,
+ * ln(0) or sqrt(-1), throws a {@link ParseException} at that part.
+ */
+public final class Functions {
+
+    /** The variable of the functions of one variable that are composed with an argument. */
+    private static final Variable U = new Variable("u");
+
+    private Functions() {
+    }
+
+    /**
+     * The function written in the given text.
+     * @throws NullPointerException when the text is null
+     * @throws ParseException when the text is not a valid expression, or a part of it is a
+     * constant that is not a finite real number
+     */
+    public static MultivariateFunction parse(final String text) {
+        return new Builder(text).build(ExpressionParser.parse(text));
+    }
+
+    /** Builds the function of a tree, keeping the text for error messages. */
+    private static final class Builder extends TreeFold<MultivariateFunction> {
+
+        private final String input;
+
+        Builder(final String input) {
+            this.input = Objects.requireNonNull(input, "input");
+        }
+
+        MultivariateFunction build(final Expression root) {
+            return fold(root);
+        }
+
+        @Override
+        MultivariateFunction leaf(final Expression node) {
+            if (node instanceof NumberLiteral number) {
+                return MultivariateFunctions.constant(number.value());
+            }
+            if (node instanceof Constant constant) {
+                return MultivariateFunctions.constant(constant.constant().value());
+            }
+            return MultivariateFunctions.variable(((VariableReference) node).variable());
+        }
+
+        @Override
+        MultivariateFunction negation(final Negation node, final MultivariateFunction operand) {
+            return negate(node, operand);
+        }
+
+        @Override
+        MultivariateFunction call(final FunctionCall node, final MultivariateFunction argument) {
+            return apply(node, argument);
+        }
+
+        @Override
+        MultivariateFunction binary(final BinaryOperation node, final MultivariateFunction left,
+                                    final MultivariateFunction right) {
+            return switch (node.operator()) {
+                case ADD -> combine(node, Operation.ADD, left, right);
+                case SUBTRACT -> combine(node, Operation.SUBTRACT, left, right);
+                case MULTIPLY -> combine(node, Operation.MULTIPLY, left, right);
+                case DIVIDE -> divide(node, left, right);
+                case POWER -> power(node, left, right);
+            };
+        }
+
+        private MultivariateFunction negate(final Expression node, final MultivariateFunction operand) {
+            if (isConstant(operand)) {
+                return constant(node, -value(operand));
+            }
+            return MultivariateFunctions.product(MultivariateFunctions.constant(-1), operand);
+        }
+
+        private MultivariateFunction divide(final BinaryOperation node, final MultivariateFunction left,
+                                            final MultivariateFunction right) {
+            if (isConstant(right) && value(right) == 0) {
+                throw new ParseException("Division by zero", input, node.right().start());
+            }
+            return combine(node, Operation.DIVIDE, left, right);
+        }
+
+        private MultivariateFunction combine(final Expression node, final Operation operation,
+                                             final MultivariateFunction left, final MultivariateFunction right) {
+            if (isConstant(left) && isConstant(right)) {
+                final double l = value(left);
+                final double r = value(right);
+                return constant(node, switch (operation) {
+                    case ADD -> l + r;
+                    case SUBTRACT -> l - r;
+                    case MULTIPLY -> l * r;
+                    case DIVIDE -> l / r;
+                });
+            }
+            return MultivariateFunctions.combine(operation, left, right);
+        }
+
+        private MultivariateFunction power(final Expression node, final MultivariateFunction base,
+                                           final MultivariateFunction exponent) {
+            if (isConstant(exponent)) {
+                final double n = value(exponent);
+                if (isConstant(base)) {
+                    return constant(node, Math.pow(value(base), n));
+                }
+                return constantPower(node, base, n);
+            }
+            if (isConstant(base)) {
+                final double b = value(base);
+                if (!(b > 0)) {
+                    throw new ParseException("A power with a variable exponent needs a positive base, not "
+                            + MultivariateFunctions.formula(base), input, node.start());
+                }
+                return MultivariateFunctions.compose(exponential(b), exponent);
+            }
+            // f^g = e^(g ln f)
+            return MultivariateFunctions.compose(exponential(Math.E),
+                    MultivariateFunctions.product(exponent, MultivariateFunctions.compose(naturalLog(), base)));
+        }
+
+        private MultivariateFunction constantPower(final Expression node, final MultivariateFunction base,
+                                                   final double n) {
+            if (n == 0) {
+                return MultivariateFunctions.constant(1);
+            }
+            if (n == Math.rint(n) && Math.abs(n) <= Integer.MAX_VALUE) {
+                final MultivariateFunction positivePower = wholePower(node, base, (int) Math.abs(n));
+                return n > 0 ? positivePower
+                        : MultivariateFunctions.quotient(MultivariateFunctions.constant(1), positivePower);
+            }
+            if (n == 0.5) {
+                return MultivariateFunctions.compose(squareRoot(), base);
+            }
+            // base^n = e^(n ln base)
+            return MultivariateFunctions.compose(exponential(Math.E), MultivariateFunctions.product(
+                    MultivariateFunctions.constant(n), MultivariateFunctions.compose(naturalLog(), base)));
+        }
+
+        /** base^n for a whole number n of at least 1 */
+        private static MultivariateFunction wholePower(final Expression node, final MultivariateFunction base,
+                                                       final int n) {
+            if (n == 1) {
+                return base;
+            }
+            if (((BinaryOperation) node).left() instanceof VariableReference reference) {
+                final Variable variable = reference.variable();
+                return new PolynomialFunction(variable.getName() + "^" + n, List.of(variable), false,
+                        List.of(new PolynomialTerm(Map.of(variable, (double) n), 1.0)));
+            }
+            return MultivariateFunctions.compose(new io.github.mjephter2.mathutils.calculus.univariate.models
+                    .functions.polynomials.PolynomialFunction(List.of(new io.github.mjephter2.mathutils.calculus
+                    .univariate.models.functions.polynomials.PolynomialTerm(1, U.getName(), n)), "u^" + n,
+                    U.getName()), base);
+        }
+
+        private MultivariateFunction apply(final FunctionCall call, final MultivariateFunction argument) {
+            final Function outer = outer(call.function());
+            if (!isConstant(argument)) {
+                return MultivariateFunctions.compose(outer, argument);
+            }
+            return constant(call, outer.evaluate(value(argument)));
+        }
+
+        private MultivariateFunction constant(final Expression node, final double value) {
+            if (!Double.isFinite(value)) {
+                throw notFinite(node);
+            }
+            return MultivariateFunctions.constant(value);
+        }
+
+        private ParseException notFinite(final Expression node) {
+            return new ParseException(input.substring(node.start(), node.end()) + " is not a finite real number",
+                    input, node.start());
+        }
+
+        private static boolean isConstant(final MultivariateFunction function) {
+            return function.getVariables().isEmpty();
+        }
+
+        private static double value(final MultivariateFunction constant) {
+            return constant.evaluate(Map.of());
+        }
+
+        /** u, the inner function of the functions of one variable */
+        private static Function identity() {
+            return new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials.PolynomialFunction(
+                    List.of(new io.github.mjephter2.mathutils.calculus.univariate.models.functions.polynomials
+                            .PolynomialTerm(1, U.getName(), 1)), U.getName(), U.getName());
+        }
+
+        /** The function of one variable u that a function name stands for, such as sin u. */
+        private static Function outer(final MathFunction function) {
+            final String name = function.functionName();
+            return switch (function) {
+                case SIN -> trigonometric(name, TrigonometricFunctionType.SINE);
+                case COS -> trigonometric(name, TrigonometricFunctionType.COSINE);
+                case TAN -> trigonometric(name, TrigonometricFunctionType.TANGENT);
+                case SEC -> trigonometric(name, TrigonometricFunctionType.SECANT);
+                case CSC -> trigonometric(name, TrigonometricFunctionType.COSECANT);
+                case COT -> trigonometric(name, TrigonometricFunctionType.COTANGENT);
+                case ARCTAN -> ArcTangentFunction.builder().funcName(name).varName(U.getName())
+                        .innerFunction(identity()).build();
+                case EXP -> exponential(Math.E);
+                case LN -> naturalLog();
+                case LOG -> LogFunction.builder().funcName(name).varName(U.getName()).body(identity())
+                        .base(10).build();
+                case SQRT -> squareRoot();
+                case ABS -> AbsoluteValueFunction.builder().funcName(name).varName(U.getName())
+                        .innerFunction(identity()).build();
+            };
+        }
+
+        private static Function trigonometric(final String name, final TrigonometricFunctionType type) {
+            return TrigonometricFunction.builder().funcName(name).varName(U.getName())
+                    .trigonometricFunctionType(type).innerFunction(identity()).build();
+        }
+
+        private static Function exponential(final double base) {
+            return ExponentialFunction.builder().funcName(base == Math.E ? "exp" : "pow").varName(U.getName())
+                    .base(base).exponent(identity()).build();
+        }
+
+        private static Function naturalLog() {
+            return new NaturalLogFunction("ln", U.getName(), identity());
+        }
+
+        private static Function squareRoot() {
+            return new SquareRootFunction("sqrt", U.getName(), identity());
+        }
+    }
+}

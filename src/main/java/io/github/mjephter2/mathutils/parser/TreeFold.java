@@ -1,0 +1,72 @@
+package io.github.mjephter2.mathutils.parser;
+
+import io.github.mjephter2.mathutils.parser.Expression.BinaryOperation;
+import io.github.mjephter2.mathutils.parser.Expression.FunctionCall;
+import io.github.mjephter2.mathutils.parser.Expression.Negation;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+/**
+ * Computes a value for a syntax tree from the values of its nodes, operands first, without
+ * recursion: long sums and products are deeper along one side than the call stack allows.
+ * @param <T> the type of the values
+ */
+abstract class TreeFold<T> {
+
+    /** A node whose operands have values waiting on the value stack. */
+    private record Pending(Expression node) {
+    }
+
+    /**
+     * The value of the whole tree.
+     */
+    final T fold(final Expression root) {
+        final Deque<Object> work = new ArrayDeque<>();
+        final Deque<T> values = new ArrayDeque<>();
+        work.push(root);
+        while (!work.isEmpty()) {
+            final Object item = work.pop();
+            if (item instanceof Pending pending) {
+                values.push(combine(pending.node(), values));
+            } else if (item instanceof Negation negation) {
+                work.push(new Pending(negation));
+                work.push(negation.operand());
+            } else if (item instanceof BinaryOperation operation) {
+                work.push(new Pending(operation));
+                work.push(operation.right());
+                work.push(operation.left());
+            } else if (item instanceof FunctionCall call) {
+                work.push(new Pending(call));
+                work.push(call.argument());
+            } else {
+                values.push(leaf((Expression) item));
+            }
+        }
+        return values.pop();
+    }
+
+    private T combine(final Expression node, final Deque<T> values) {
+        if (node instanceof Negation negation) {
+            return negation(negation, values.pop());
+        }
+        if (node instanceof FunctionCall call) {
+            return call(call, values.pop());
+        }
+        final T right = values.pop();
+        final T left = values.pop();
+        return binary((BinaryOperation) node, left, right);
+    }
+
+    /** The value of a number, constant or variable. */
+    abstract T leaf(Expression node);
+
+    /** The value of a negation, from its operand's. */
+    abstract T negation(Negation node, T operand);
+
+    /** The value of a binary operation, from its operands'. */
+    abstract T binary(BinaryOperation node, T left, T right);
+
+    /** The value of a function call, from its argument's. */
+    abstract T call(FunctionCall node, T argument);
+}
