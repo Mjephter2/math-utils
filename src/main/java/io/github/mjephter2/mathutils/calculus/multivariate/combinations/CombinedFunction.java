@@ -5,7 +5,9 @@ import io.github.mjephter2.mathutils.calculus.multivariate.MultivariateFunctions
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.Variable;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -112,12 +114,37 @@ public final class CombinedFunction implements MultivariateFunction {
         return name.toString();
     }
 
+    /**
+     * Appends "(left op right)". Long chains such as ((f + g) + h) + ... nest on the left, so the
+     * left side is walked in a loop rather than by recursion, which keeps deep chains from
+     * overflowing the stack.
+     */
     private void appendName(final StringBuilder name) {
-        name.append('(');
-        appendNameOf(this.left, name);
-        name.append(' ').append(this.operation.getSymbol()).append(' ');
-        appendNameOf(this.right, name);
-        name.append(')');
+        final List<CombinedFunction> spine = this.leftSpine(true);
+        name.append("(".repeat(spine.size()));
+        appendNameOf(spine.get(spine.size() - 1).left, name);
+        for (int i = spine.size() - 1; i >= 0; i--) {
+            final CombinedFunction combined = spine.get(i);
+            name.append(' ').append(combined.operation.getSymbol()).append(' ');
+            appendNameOf(combined.right, name);
+            name.append(')');
+        }
+    }
+
+    /**
+     * This function and the combinations down its left side, outermost first: f, then its left
+     * side when that is a combination, and so on.
+     * @param unnamedOnly whether to stop at a combination that has a name of its own
+     */
+    private List<CombinedFunction> leftSpine(final boolean unnamedOnly) {
+        final List<CombinedFunction> spine = new ArrayList<>();
+        CombinedFunction current = this;
+        spine.add(current);
+        while (current.left instanceof CombinedFunction next && !(unnamedOnly && next.funcName != null)) {
+            current = next;
+            spine.add(current);
+        }
+        return spine;
     }
 
     private static void appendNameOf(final MultivariateFunction function, final StringBuilder name) {
@@ -141,8 +168,20 @@ public final class CombinedFunction implements MultivariateFunction {
      */
     @Override
     public double evaluate(final Map<Variable, Double> values) {
-        final double l = this.left.evaluate(values);
-        final double r = this.right.evaluate(values);
+        if (!(this.left instanceof CombinedFunction)) {
+            return this.apply(this.left.evaluate(values), this.right.evaluate(values));
+        }
+        // a chain nested on the left is evaluated in a loop, so deep chains do not overflow the stack
+        final List<CombinedFunction> spine = this.leftSpine(false);
+        double value = spine.get(spine.size() - 1).left.evaluate(values);
+        for (int i = spine.size() - 1; i >= 0; i--) {
+            final CombinedFunction combined = spine.get(i);
+            value = combined.apply(value, combined.right.evaluate(values));
+        }
+        return value;
+    }
+
+    private double apply(final double l, final double r) {
         return switch (this.operation) {
             case ADD -> l + r;
             case SUBTRACT -> l - r;
@@ -247,15 +286,18 @@ public final class CombinedFunction implements MultivariateFunction {
         return text.toString();
     }
 
+    /** Appends "left op right", in parentheses when asked; the left side is walked in a loop. */
     private void appendBody(final StringBuilder text, final boolean parenthesize) {
-        if (parenthesize) {
-            text.append('(');
-        }
-        appendBodyOf(this.left, text);
-        text.append(' ').append(this.operation.getSymbol()).append(' ');
-        appendBodyOf(this.right, text);
-        if (parenthesize) {
-            text.append(')');
+        final List<CombinedFunction> spine = this.leftSpine(false);
+        text.append("(".repeat(spine.size() - (parenthesize ? 0 : 1)));
+        appendBodyOf(spine.get(spine.size() - 1).left, text);
+        for (int i = spine.size() - 1; i >= 0; i--) {
+            final CombinedFunction combined = spine.get(i);
+            text.append(' ').append(combined.operation.getSymbol()).append(' ');
+            appendBodyOf(combined.right, text);
+            if (i > 0 || parenthesize) {
+                text.append(')');
+            }
         }
     }
 

@@ -346,6 +346,14 @@ class CombinedFunctionTests {
         }
 
         @Test
+        void combinationOnTheRightIsParenthesized() {
+            final CombinedFunction f = new CombinedFunction(Operation.SUBTRACT, SIN_X,
+                    new CombinedFunction(Operation.MULTIPLY, XY, Z_SQUARED));
+            assertEquals("(s - (p * r))", f.getFuncName());
+            assertEquals("sin(x) - (x^1.0 * y^1.0 * z^2.0)", f.formula());
+        }
+
+        @Test
         void functionWithoutVariables() {
             final CombinedFunction f = new CombinedFunction("c", Operation.DIVIDE,
                     MultivariateFunctions.constant(1), MultivariateFunctions.constant(4));
@@ -357,18 +365,32 @@ class CombinedFunctionTests {
     @Timeout(10)
     class LargeCombinations {
 
-        @Test
-        void sumOfManyFunctions() {
-            final int count = 2_000;
+        private MultivariateFunction alternatingSum(final int count) {
             MultivariateFunction sum = XY;
             for (int i = 1; i < count; i++) {
                 sum = new CombinedFunction(Operation.ADD, sum, i % 2 == 0 ? XY : SIN_X);
             }
+            return sum;
+        }
+
+        @Test
+        void longChainIsEvaluatedNamedAndPrinted() {
+            // x·y + sin x + x·y + ... with 20,000 terms nested on the left
+            final int count = 20_000;
+            final MultivariateFunction sum = alternatingSum(count);
             final Map<Variable, Double> point = Map.of(X, 0.5, Y, 2.0);
-            assertEquals(1000 * 1.0 + 1000 * Math.sin(0.5), sum.evaluate(point), 1e-9);
-            // d/dx of the sum: 1000·y + 1000·cos x
-            assertEquals(2000 + 1000 * Math.cos(0.5), sum.partialDerivative(X).evaluate(point), 1e-9);
+            assertEquals(count / 2 * 1.0 + count / 2 * Math.sin(0.5), sum.evaluate(point), 1e-7);
+            assertTrue(sum.getFuncName().startsWith("(".repeat(count - 1) + "p + s) + p) + s)"));
+            assertTrue(sum.getFuncName().endsWith(") + s)"));
             assertEquals(count / 2, sum.toString().split("sin\\(x\\)", -1).length - 1);
+        }
+
+        @Test
+        void derivativeOfALongSum() {
+            final int count = 2_000;
+            final Map<Variable, Double> point = Map.of(X, 0.5, Y, 2.0);
+            // d/dx of the sum: 1000·y + 1000·cos x
+            assertEquals(2000 + 1000 * Math.cos(0.5), alternatingSum(count).partialDerivative(X).evaluate(point), 1e-9);
         }
 
         @Test
