@@ -246,8 +246,8 @@ public class TrigonometricFunction implements UnivariateFunction {
     }
 
     @Override
-    public double evaluate(Double... values) {
-        final double angle = this.innerFunction.evaluate(values);
+    public double evaluate(final double x) {
+        final double angle = this.innerFunction.evaluate(x);
         final int quarterTurn = quarterTurn(angle);
         if (quarterTurn >= 0) {
             return evaluateAtQuarterTurn(quarterTurn);
@@ -309,7 +309,7 @@ public class TrigonometricFunction implements UnivariateFunction {
         if (this.innerFunction.getFuncType() == FunctionType.CONSTANT) {
             return ConstantFunction.builder()
                     .funcName(this.funcName)
-                    .value(this.evaluate())
+                    .value(this.evaluate(0.0))
                     .build();
         }
         return TrigonometricFunction.builder()
@@ -494,7 +494,7 @@ public class TrigonometricFunction implements UnivariateFunction {
     private List<Range> valuesFor(final Range range) {
         final List<Range> angles;
         if (this.innerFunction instanceof ConstantFunction) {
-            angles = List.of(Range.singleton(this.innerFunction.evaluate()));
+            angles = List.of(Range.singleton(this.innerFunction.evaluate(0.0)));
         } else if (this.innerFunction instanceof PolynomialFunction polynomial) {
             angles = polynomial.getRange(range).getIntervals();
         } else {

@@ -297,8 +297,8 @@ public class RationalFunction implements UnivariateFunction {
     }
 
     @Override
-    public double evaluate(Double... values) {
-        return numerator.evaluate(values) / denominator.evaluate(values);
+    public double evaluate(final double x) {
+        return numerator.evaluate(x) / denominator.evaluate(x);
     }
 
     @Override
@@ -313,11 +313,11 @@ public class RationalFunction implements UnivariateFunction {
         final UnivariateFunction simplifiedNumerator = this.numerator.simplify();
         final UnivariateFunction simplifiedDenominator = this.denominator.simplify();
         if (simplifiedDenominator instanceof ConstantFunction) {
-            final double denominatorValue = simplifiedDenominator.evaluate();
+            final double denominatorValue = simplifiedDenominator.evaluate(0.0);
             if (simplifiedNumerator instanceof ConstantFunction) {
                 return ConstantFunction.builder()
                         .funcName(this.funcName)
-                        .value(simplifiedNumerator.evaluate() / denominatorValue)
+                        .value(simplifiedNumerator.evaluate(0.0) / denominatorValue)
                         .build();
             }
             if (denominatorValue == 1) {
@@ -810,7 +810,7 @@ public class RationalFunction implements UnivariateFunction {
      */
     private static double[] polynomialCoefficients(final UnivariateFunction function) {
         if (function instanceof ConstantFunction) {
-            return trimmed(new double[]{function.evaluate()});
+            return trimmed(new double[]{function.evaluate(0.0)});
         }
         if (!(function instanceof PolynomialFunction polynomial)) {
             return null;

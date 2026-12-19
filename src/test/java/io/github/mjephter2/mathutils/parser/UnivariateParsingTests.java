@@ -56,9 +56,9 @@ class UnivariateParsingTests {
         void textWithoutAVariableIsAConstant() {
             final UnivariateFunction f = parse("2pi");
             assertInstanceOf(ConstantFunction.class, f);
-            assertEquals(2 * Math.PI, f.evaluate());
+            assertEquals(2 * Math.PI, f.evaluate(0.0));
             assertEquals("f", f.getFuncName());
-            assertEquals(4.0, parse("2 * (1 + 1)").evaluate());
+            assertEquals(4.0, parse("2 * (1 + 1)").evaluate(0.0));
         }
 
         @Test
@@ -103,8 +103,8 @@ class UnivariateParsingTests {
 
         @Test
         void zerothPowerIsOne() {
-            assertEquals(1.0, assertInstanceOf(ConstantFunction.class, parse("(x + 1)^0")).evaluate());
-            assertEquals(1.0, assertInstanceOf(ConstantFunction.class, parse("sin(x)^0")).evaluate());
+            assertEquals(1.0, assertInstanceOf(ConstantFunction.class, parse("(x + 1)^0")).evaluate(0.0));
+            assertEquals(1.0, assertInstanceOf(ConstantFunction.class, parse("sin(x)^0")).evaluate(0.0));
         }
 
         @Test
@@ -158,7 +158,7 @@ class UnivariateParsingTests {
 
         @Test
         void functionsOfConstantsAreFolded() {
-            assertEquals(0.0, assertInstanceOf(ConstantFunction.class, parse("sin(pi)")).evaluate());
+            assertEquals(0.0, assertInstanceOf(ConstantFunction.class, parse("sin(pi)")).evaluate(0.0));
             assertEquals(1.0, parse("ln(e) * x").evaluate(1.0));
         }
 
@@ -207,8 +207,8 @@ class UnivariateParsingTests {
 
         @Test
         void productsWithZeroOrOne() {
-            assertEquals(0.0, assertInstanceOf(ConstantFunction.class, parse("0 sin(x)")).evaluate());
-            assertEquals(0.0, assertInstanceOf(ConstantFunction.class, parse("sin(x) * (x - x)")).evaluate());
+            assertEquals(0.0, assertInstanceOf(ConstantFunction.class, parse("0 sin(x)")).evaluate(0.0));
+            assertEquals(0.0, assertInstanceOf(ConstantFunction.class, parse("sin(x) * (x - x)")).evaluate(0.0));
             assertInstanceOf(TrigonometricFunction.class, parse("1 * sin(x)"));
             assertInstanceOf(TrigonometricFunction.class, parse("sin(x) * 1"));
         }
@@ -277,7 +277,7 @@ class UnivariateParsingTests {
 
         @Test
         void constantPowers() {
-            assertEquals(8.0, parse("2^3").evaluate());
+            assertEquals(8.0, parse("2^3").evaluate(0.0));
             assertEquals(4, error("x + 0^-1").getIndex());
         }
 

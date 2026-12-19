@@ -45,7 +45,7 @@ public class ConstantFunction implements UnivariateFunction {
     }
 
     @Override
-    public double evaluate(Double... values) {
+    public double evaluate(final double x) {
         return this.value;
     }
 

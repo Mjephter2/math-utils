@@ -95,8 +95,8 @@ public class ArcTangentFunction implements UnivariateFunction {
     }
 
     @Override
-    public double evaluate(final Double... values) {
-        return Math.atan(this.innerFunction.evaluate(values));
+    public double evaluate(final double x) {
+        return Math.atan(this.innerFunction.evaluate(x));
     }
 
     /** arctan of a constant becomes that constant; otherwise the inner function is simplified. */
@@ -104,7 +104,7 @@ public class ArcTangentFunction implements UnivariateFunction {
     public UnivariateFunction simplify() {
         final UnivariateFunction inner = this.innerFunction.simplify();
         if (inner instanceof ConstantFunction) {
-            return ConstantFunction.builder().funcName(this.funcName).value(Math.atan(inner.evaluate())).build();
+            return ConstantFunction.builder().funcName(this.funcName).value(Math.atan(inner.evaluate(0.0))).build();
         }
         return new ArcTangentFunction(this.funcName, this.varName, inner, this.isIndefiniteIntegral);
     }

@@ -172,14 +172,14 @@ public class PieceWiseFunction implements UnivariateFunction {
     }
 
     @Override
-    public double evaluate(Double... values) {
+    public double evaluate(final double x) {
         final Optional<UnivariateFunction> funcToEval = this.pieces.stream()
-                .filter(piece -> piece.range().includes(values[0]))
+                .filter(piece -> piece.range().includes(x))
                 .map(Piece::function)
                 .findFirst();
 
         if (funcToEval.isPresent()) {
-            return funcToEval.get().evaluate(values);
+            return funcToEval.get().evaluate(x);
         }
 
         throw new IllegalArgumentException("This function is not defined for the provided value!");

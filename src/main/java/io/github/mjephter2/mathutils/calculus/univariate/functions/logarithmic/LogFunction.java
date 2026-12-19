@@ -91,15 +91,15 @@ public class LogFunction implements UnivariateFunction {
     }
 
     @Override
-    public double evaluate(Double... values) {
-        return Math.log(body.evaluate(values)) / Math.log(base);
+    public double evaluate(final double x) {
+        return Math.log(body.evaluate(x)) / Math.log(base);
     }
 
     @Override
     public UnivariateFunction simplify() {
         if (body instanceof ConstantFunction) {
             return ConstantFunction.builder()
-                    .value(Math.log(body.evaluate()) / Math.log(base))
+                    .value(Math.log(body.evaluate(0.0)) / Math.log(base))
                     .funcName(this.getFuncName())
                     .build();
         }

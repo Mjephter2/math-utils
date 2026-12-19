@@ -57,8 +57,8 @@ public final class AbsoluteValueFunction implements UnivariateFunction {
     }
 
     @Override
-    public double evaluate(Double... values) {
-        return Math.abs(this.innerFunction.evaluate(values));
+    public double evaluate(final double x) {
+        return Math.abs(this.innerFunction.evaluate(x));
     }
 
     @Override
@@ -71,7 +71,7 @@ public final class AbsoluteValueFunction implements UnivariateFunction {
         if (inner instanceof ConstantFunction) {
             return ConstantFunction.builder()
                     .funcName(this.funcName)
-                    .value(Math.abs(inner.evaluate()))
+                    .value(Math.abs(inner.evaluate(0.0)))
                     .build();
         }
         return AbsoluteValueFunction.builder()

@@ -204,8 +204,8 @@ public class RadicalFunction implements UnivariateFunction {
     }
 
     @Override
-    public double evaluate(Double... values) {
-        return nthRoot(body.evaluate(values), rootIndex);
+    public double evaluate(final double x) {
+        return nthRoot(body.evaluate(x), rootIndex);
     }
 
     @Override
@@ -213,7 +213,7 @@ public class RadicalFunction implements UnivariateFunction {
         if (this.body instanceof ConstantFunction) {
             return ConstantFunction.builder()
                     .funcName(this.funcName)
-                    .value(nthRoot(this.body.evaluate(), rootIndex))
+                    .value(nthRoot(this.body.evaluate(0.0), rootIndex))
                     .build();
         } else {
             return RadicalFunction.builder()
