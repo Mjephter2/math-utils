@@ -4,7 +4,8 @@
 ![branch coverage](https://raw.githubusercontent.com/Mjephter2/math-utils/badges/branches.svg)
 
 Java library for mathematical computation: evaluating functions, solving equations and
-inequalities, derivatives and integrals, set theory, counting and primes, and linear algebra.
+inequalities, derivatives and integrals (of one or several variables), root finding, Taylor
+polynomials, set theory, counting and primes, and linear algebra.
 
 ## Requirements
 
@@ -18,14 +19,14 @@ Add this to your `pom.xml`:
 <dependency>
     <groupId>io.github.mjephter2</groupId>
     <artifactId>math-utils</artifactId>
-    <version>0.5.0</version>
+    <version>0.6.0</version>
 </dependency>
 ```
 
 Gradle:
 
 ```groovy
-implementation 'io.github.mjephter2:math-utils:0.5.0'
+implementation 'io.github.mjephter2:math-utils:0.6.0'
 ```
 
 ## Quick example
@@ -159,6 +160,83 @@ LinearSystem.of(Matrix.of(new double[] {1, 1}, new double[] {2, 2}), Vector.of(2
                                    // INFINITELY_MANY {x1=2.0, x2=0.0}, free: x2
 ```
 
+### Multivariate calculus
+
+`MultivariateFunctions` builds functions of several variables out of others: sums,
+differences, products, quotients and compositions, including a function of one variable
+applied to one of several, such as sin(x·y):
+
+```java
+import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
+import io.github.mjephter2.mathutils.calculus.multivariate.MultivariateFunctions;
+
+Variable x = new Variable("x");
+Variable y = new Variable("y");
+Variable u = new Variable("u");
+PolynomialFunction xy = new PolynomialFunction("p", List.of(x, y), false, List.of(
+        new PolynomialTerm(Map.of(x, 1.0, y, 1.0), 1.0)));           // x·y
+PolynomialFunction xPlusY = new PolynomialFunction("q", List.of(x, y), false, List.of(
+        new PolynomialTerm(Map.of(x, 1.0), 1.0),
+        new PolynomialTerm(Map.of(y, 1.0), 1.0)));                   // x + y
+
+MultivariateFunction f = MultivariateFunctions.compose(sinU, Map.of(u, xy));
+                                   // sin(u) where u = x·y, with sinU a TrigonometricFunction of u
+f.evaluate(Map.of(x, 1.0, y, Math.PI / 2));                          // 1.0
+
+MultivariateFunction g = MultivariateFunctions.sum(xy,
+        MultivariateFunctions.product(MultivariateFunctions.constant(2), xPlusY));
+MultivariateFunctions.formula(g);  // "x^1.0 * y^1.0 + (2 * (x^1.0 + y^1.0))"
+```
+
+Every combination has exact partial derivatives (product, quotient and chain rules), and
+`getDomain()` / `getRange()` where they can be worked out exactly; otherwise they throw
+`UnsupportedOperationException`.
+
+`MultivariateDerivatives` gives the gradient (a `Vector`), the Jacobian and the Hessian (each a
+`Matrix`) and the directional derivative. `MultivariateIntegrals` integrates numerically over a
+box, with iterated adaptive Simpson's rule:
+
+```java
+import io.github.mjephter2.mathutils.calculus.multivariate.MultivariateDerivatives;
+import io.github.mjephter2.mathutils.calculus.multivariate.MultivariateIntegrals;
+
+List<Variable> xAndY = List.of(x, y);
+MultivariateDerivatives.gradient(g, xAndY, Vector.of(1, 2));         // (4.0, 3.0)
+MultivariateDerivatives.hessian(f, xAndY, Vector.of(0, 0));          // [[0.0, 1.0], [1.0, 0.0]]
+MultivariateDerivatives.directionalDerivative(g, xAndY, Vector.of(1, 2), Vector.of(1, 1));
+                                                                     // 4.9497… = 7 / √2
+MultivariateIntegrals.doubleIntegral(xy, x, 0, 1, y, 0, 2);          // 1.0
+```
+
+`CriticalPoints` finds where the gradient of a function of two variables is zero inside a box,
+and classifies each point with the second derivative test:
+
+```java
+import io.github.mjephter2.mathutils.calculus.multivariate.CriticalPoints;
+
+// c(x, y) = x³ - 3x + y³ - 3y
+CriticalPoints.find(c, x, y, -2, 2, -2, 2);
+// (-1, -1) LOCAL_MAXIMUM, (-1, 1) SADDLE_POINT, (1, -1) SADDLE_POINT, (1, 1) LOCAL_MINIMUM
+```
+
+### Roots and Taylor polynomials
+
+`RootFinding` solves f(x) = 0 for a function of one variable with bisection, Newton's method
+or Brent's method (`findRoot` uses Brent's method). `TaylorSeries` gives the Taylor polynomial
+of a function of one or several variables as a `PolynomialFunction`:
+
+```java
+import io.github.mjephter2.mathutils.calculus.TaylorSeries;
+import io.github.mjephter2.mathutils.calculus.univariate.roots.RootFinding;
+
+// P(x) = x² - 2
+RootFinding.findRoot(p, 0, 2);     // 1.41421356237…, √2 within the default tolerance 1e-12
+RootFinding.newton(p, 1);          // 1.414213562373095
+
+TaylorSeries.taylorPolynomial(sinU, 0, 5);                   // 0.0083u⁵ - 0.1667u³ + u
+TaylorSeries.taylorPolynomial(f, xAndY, Vector.of(0, 0), 2); // x·y, for sin(x·y)
+```
+
 ## Upgrading from 0.2
 
 0.3.0 cleans up the API before 1.0, so some code needs changes:
@@ -183,9 +261,11 @@ All code lives under `io.github.mjephter2.mathutils`:
 | `core` | Shared building blocks: `Variable`, `Range` (an interval), `RealSet` (a set of real numbers), `Combinatorics` (factorials, n choose k, permutations) and `NumberTheory` (gcd, lcm, primes) and `NumberStrings` (arithmetic on numbers written as strings) |
 | `sets` | Set theory: `FiniteSet`, `MathSet` (the operations every set shares), `OrderedPair` and `Tuple` |
 | `linalg` | Linear algebra: `Vector`, `Matrix`, `LUDecomposition` and `LinearSystem` |
-| `calculus` | `MultivariateFunction`, the common type of every function |
+| `calculus` | `MultivariateFunction`, the common type of every function, and `TaylorSeries` |
 | `calculus.univariate` | Single-variable functions, equations and inequalities |
-| `calculus.multivariate` | Multi-variable functions (early stage) |
+| `calculus.univariate.roots` | `RootFinding`: bisection, Newton's method and Brent's method |
+| `calculus.multivariate` | Functions of several variables: polynomials, `MultivariateFunctions` (building and combining functions), `MultivariateDerivatives`, `MultivariateIntegrals` and `CriticalPoints` |
+| `calculus.multivariate.combinations` | `CombinedFunction` (sums, differences, products, quotients) and `ComposedFunction` |
 | `geometry` | Shapes such as circles, triangles and rectangles |
 | `internal` | Helpers used by the library itself; not part of the public API and may change in any release |
 
