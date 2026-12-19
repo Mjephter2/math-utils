@@ -355,6 +355,28 @@ public final class Matrix {
     }
 
     /**
+     * The reduced row echelon form (RREF) from Gauss–Jordan elimination: each nonzero row starts
+     * with a leading 1, each leading 1 is to the right of the one above and is the only nonzero
+     * entry in its column, and zero rows come last.
+     *
+     * <p>Entries that rounding leaves tiny count as zero: at most max(m, n) · ε · ‖A‖∞ for the
+     * matrix scaled so its largest entry is between 1 and 2, where ε is the gap between 1 and the
+     * next {@code double} and ‖A‖∞ is the largest sum of absolute values in a row.</p>
+     * @throws ArithmeticException when an entry of the result overflows a {@code double}
+     */
+    public Matrix reducedRowEchelonForm() {
+        return new RowReduction(this).result();
+    }
+
+    /**
+     * The rank: the number of linearly independent rows (equally, columns), found by row
+     * reduction with the tolerance described in {@link #reducedRowEchelonForm()}.
+     */
+    public int rank() {
+        return new RowReduction(this).rank();
+    }
+
+    /**
      * Whether the two matrices have the same size and each pair of entries differs by at most
      * the tolerance.
      * @throws IllegalArgumentException when the tolerance is negative or NaN
@@ -444,7 +466,7 @@ public final class Matrix {
     }
 
     /** Wraps computed entries, rejecting overflow and storing -0.0 as 0.0. */
-    private static Matrix result(final int rows, final int columns, final double[] entries, final String what) {
+    static Matrix result(final int rows, final int columns, final double[] entries, final String what) {
         for (int k = 0; k < entries.length; k++) {
             if (!Double.isFinite(entries[k])) {
                 throw new ArithmeticException(what + " overflows a double");
