@@ -4,7 +4,7 @@
 ![branch coverage](https://raw.githubusercontent.com/Mjephter2/math-utils/badges/branches.svg)
 
 Java library for mathematical computation: evaluating functions, solving equations and
-inequalities, derivatives and integrals, set theory, and counting and primes.
+inequalities, derivatives and integrals, set theory, counting and primes, and linear algebra.
 
 ## Requirements
 
@@ -18,14 +18,14 @@ Add this to your `pom.xml`:
 <dependency>
     <groupId>io.github.mjephter2</groupId>
     <artifactId>math-utils</artifactId>
-    <version>0.4.0</version>
+    <version>0.5.0</version>
 </dependency>
 ```
 
 Gradle:
 
 ```groovy
-implementation 'io.github.mjephter2:math-utils:0.4.0'
+implementation 'io.github.mjephter2:math-utils:0.5.0'
 ```
 
 ## Quick example
@@ -107,6 +107,58 @@ NumberStrings.normalize("+007.50");                        // "7.5"
 NumberStrings.isPrime("170141183460469231731687303715884105727"); // true, 2^127 - 1
 ```
 
+### Linear algebra
+
+Vectors and matrices hold `double` entries and never change once built:
+
+```java
+import io.github.mjephter2.mathutils.linalg.Matrix;
+import io.github.mjephter2.mathutils.linalg.Vector;
+
+Vector u = Vector.of(1, 2, 3);
+Vector v = Vector.of(4, 5, 6);
+u.dot(v);                          // 32.0
+u.cross(v);                        // (-3.0, 6.0, -3.0)
+Vector.of(3, 4).norm();            // 5.0
+
+Matrix a = Matrix.of(new double[] {2, 1}, new double[] {1, 3});
+a.determinant();                   // 5.0
+a.inverse();                       // [[0.6, -0.2], [-0.2, 0.4]]
+a.solve(Vector.of(3, 5));          // (0.8, 1.4): the x with a · x = (3, 5)
+a.rank();                          // 2
+a.lu();                            // P · A = L · U, to solve many right-hand sides at once
+```
+
+Entries must be finite, and a result that would overflow throws `ArithmeticException`.
+Results of floating-point arithmetic can be compared with `equalsWithin(other, tolerance)`.
+Import `Vector` by name: `import java.util.*` together with `linalg.*` makes it ambiguous
+with `java.util.Vector`.
+
+`LinearSystem` solves equations written as polynomials (each equal to 0), and says whether
+there is one solution, none, or infinitely many:
+
+```java
+import io.github.mjephter2.mathutils.linalg.LinearSystem;
+
+Variable x = new Variable("x");
+Variable y = new Variable("y");
+// 2x + 3y - 5 = 0 and x - y - 1 = 0
+LinearSystem system = LinearSystem.of(List.of(
+        new PolynomialFunction("E1", List.of(x, y), false, List.of(
+                new PolynomialTerm(Map.of(x, 1.0), 2.0),
+                new PolynomialTerm(Map.of(y, 1.0), 3.0),
+                new PolynomialTerm(Map.of(), -5.0))),
+        new PolynomialFunction("E2", List.of(x, y), false, List.of(
+                new PolynomialTerm(Map.of(x, 1.0), 1.0),
+                new PolynomialTerm(Map.of(y, 1.0), -1.0),
+                new PolynomialTerm(Map.of(), -1.0)))));
+system.solve();                    // UNIQUE {x=1.6, y=0.6}
+
+// x + y = 2 and 2x + 2y = 4, from a matrix and a vector
+LinearSystem.of(Matrix.of(new double[] {1, 1}, new double[] {2, 2}), Vector.of(2, 4)).solve();
+                                   // INFINITELY_MANY {x1=2.0, x2=0.0}, free: x2
+```
+
 ## Upgrading from 0.2
 
 0.3.0 cleans up the API before 1.0, so some code needs changes:
@@ -130,6 +182,7 @@ All code lives under `io.github.mjephter2.mathutils`:
 | --- | --- |
 | `core` | Shared building blocks: `Variable`, `Range` (an interval), `RealSet` (a set of real numbers), `Combinatorics` (factorials, n choose k, permutations) and `NumberTheory` (gcd, lcm, primes) and `NumberStrings` (arithmetic on numbers written as strings) |
 | `sets` | Set theory: `FiniteSet`, `MathSet` (the operations every set shares), `OrderedPair` and `Tuple` |
+| `linalg` | Linear algebra: `Vector`, `Matrix`, `LUDecomposition` and `LinearSystem` |
 | `calculus` | `MultivariateFunction`, the common type of every function |
 | `calculus.univariate` | Single-variable functions, equations and inequalities |
 | `calculus.multivariate` | Multi-variable functions (early stage) |
