@@ -16,7 +16,7 @@ public final class GeneralInequality implements Inequality {
         if (leftSide instanceof PolynomialFunction left && rightSide instanceof PolynomialFunction right) {
             return new PolynomialInequality(type, left, right).solve();
         }
-        throw new UnsupportedOperationException("Unimplemented solver for provided inputs: " + this.printInequality());
+        throw new UnsupportedOperationException("Unimplemented solver for provided inputs: " + this);
     }
 
     GeneralInequality(final UnivariateFunction leftSide, final UnivariateFunction rightSide, final InequalityType type) {
@@ -76,5 +76,10 @@ public final class GeneralInequality implements Inequality {
 
     public InequalityType getType() {
         return this.type;
+    }
+
+    @Override
+    public String toString() {
+        return this.getLeftSide().formula() + " " + this.getType().getSymbol() + " " + this.getRightSide().formula();
     }
 }

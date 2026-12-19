@@ -322,8 +322,8 @@ class CombinedFunctionTests {
         @Test
         void showsNameVariablesAndFormula() {
             final CombinedFunction f = new CombinedFunction("h", Operation.ADD, XY, SIN_X);
-            assertEquals("h(x, y) = x^1.0 * y^1.0 + sin(x)", f.toString());
-            assertEquals("x^1.0 * y^1.0 + sin(x)", f.formula());
+            assertEquals("h(x, y) = xy + sin(x)", f.toString());
+            assertEquals("xy + sin(x)", f.formula());
         }
 
         @Test
@@ -331,7 +331,7 @@ class CombinedFunctionTests {
             final CombinedFunction f = new CombinedFunction(Operation.MULTIPLY,
                     new CombinedFunction(Operation.SUBTRACT, SIN_X, MultivariateFunctions.constant(2)), X_PLUS_Y);
             assertEquals("((s - 2) * q)", f.getFuncName());
-            assertEquals("((s - 2) * q)(x, y) = (sin(x) - 2) * (x^1.0 + y^1.0)", f.toString());
+            assertEquals("((s - 2) * q)(x, y) = (sin(x) - 2) * (x + y)", f.toString());
         }
 
         @Test
@@ -344,7 +344,7 @@ class CombinedFunctionTests {
                             "u", "x");
             final String body = xMinusOne.formula();
             assertTrue(body.contains(" - ") && !body.contains(" + "));
-            assertEquals("(" + body + ") * x^1.0 * y^1.0", new CombinedFunction(Operation.MULTIPLY, xMinusOne, XY).formula());
+            assertEquals("(" + body + ") * xy", new CombinedFunction(Operation.MULTIPLY, xMinusOne, XY).formula());
         }
 
         @Test
@@ -352,7 +352,7 @@ class CombinedFunctionTests {
             final CombinedFunction f = new CombinedFunction(Operation.SUBTRACT, SIN_X,
                     new CombinedFunction(Operation.MULTIPLY, XY, Z_SQUARED));
             assertEquals("(s - (p * r))", f.getFuncName());
-            assertEquals("sin(x) - (x^1.0 * y^1.0 * z^2.0)", f.formula());
+            assertEquals("sin(x) - (xy * z^2)", f.formula());
         }
 
         @Test

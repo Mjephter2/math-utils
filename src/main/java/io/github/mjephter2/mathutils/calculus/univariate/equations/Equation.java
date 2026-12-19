@@ -23,7 +23,9 @@ public interface Equation {
      */
     EquationSolution solve();
 
-    default String print() {
-        return this.getLeftSide().formula() + " = " + this.getRightSide().formula();
-    }
+    /**
+     * The equation as text: each side's formula on either side of "=", such as "x² - 1 = 0.0".
+     */
+    @Override
+    String toString();
 }

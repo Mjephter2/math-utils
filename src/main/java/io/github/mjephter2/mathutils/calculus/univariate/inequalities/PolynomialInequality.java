@@ -126,4 +126,9 @@ public final class PolynomialInequality implements Inequality {
     public int getDegree() {
         return this.degree;
     }
+
+    @Override
+    public String toString() {
+        return this.getLeftSide().formula() + " " + this.getType().getSymbol() + " " + this.getRightSide().formula();
+    }
 }

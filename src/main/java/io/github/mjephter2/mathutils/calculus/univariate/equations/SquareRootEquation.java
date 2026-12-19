@@ -145,4 +145,9 @@ public final class SquareRootEquation implements Equation {
     public UnivariateFunction getRightSide() {
         return this.rightSide;
     }
+
+    @Override
+    public String toString() {
+        return this.getLeftSide().formula() + " = " + this.getRightSide().formula();
+    }
 }

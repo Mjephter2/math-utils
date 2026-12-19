@@ -35,8 +35,4 @@ public final class LinearEquation extends PolynomialEquation {
         }
         return c == 0 ? EquationSolution.everywhereOn(RealSet.all()) : EquationSolution.none();
     }
-
-    public String toString() {
-        return this.getLeftSide().formula() + " = " + this.getRightSide().formula();
-    }
 }

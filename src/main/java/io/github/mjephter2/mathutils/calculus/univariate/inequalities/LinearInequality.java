@@ -92,6 +92,7 @@ public final class LinearInequality implements Inequality {
                 .sum();
     }
 
+    @Override
     public String toString() {
         return this.leftSide.formula() + " " +  this.type.getSymbol() + " " + this.rightSide.formula();
     }

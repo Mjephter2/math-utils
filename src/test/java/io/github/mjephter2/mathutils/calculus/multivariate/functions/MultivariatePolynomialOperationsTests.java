@@ -115,7 +115,26 @@ public class MultivariatePolynomialOperationsTests {
     void toStringListsVariablesInAlphabeticalOrder() {
         final MultivariatePolynomial p = poly("P", List.of(Z, X, Y), term(2, Map.of(X, 1.0)));
 
-        assertEquals("P(x, y, z) = 2.0 * x^1.0", p.toString());
+        assertEquals("P(x, y, z) = 2x", p.toString());
+    }
+
+    @Test
+    void formulaJoinsNegativeTermsWithAMinusAndSkipsZeroTerms() {
+        final MultivariatePolynomial p = poly("P", List.of(X, Y),
+                term(1, Map.of(X, 2.0)), term(0, Map.of(Y, 1.0)), term(-2, Map.of(X, 1.0)), term(-3, Map.of()));
+
+        assertEquals("x^2 - 2x - 3", p.formula());
+    }
+
+    @Test
+    void formulaOfANegativeFirstTermKeepsItsSign() {
+        assertEquals("-x + y", poly("P", List.of(X, Y), term(-1, Map.of(X, 1.0)), term(1, Map.of(Y, 1.0))).formula());
+    }
+
+    @Test
+    void formulaWithOnlyZeroTermsIsZero() {
+        assertEquals("0", poly("P", List.of(X), term(0, Map.of(X, 1.0))).formula());
+        assertEquals("P(x) = 0", poly("P", List.of(X)).toString());
     }
 
     @Test
@@ -125,7 +144,7 @@ public class MultivariatePolynomialOperationsTests {
 
         final MultivariateFunction result = p.partialEvaluate(Map.of(X, 2.0));
 
-        assertEquals("P(y) = 6.0 * y^1.0", result.toString());
+        assertEquals("P(y) = 6y", result.toString());
     }
 
     @Test

@@ -111,6 +111,7 @@ public class EquationRemainingCasesTests {
                     .leftSide(new NaturalLogFunction("l", "x", notAPolynomial()))
                     .rightSide(new ConstantFunction("c", 1)).build();
             assertThrows(UnsupportedOperationException.class, equation::solve);
+            assertEquals(equation.getLeftSide().formula() + " = 1", equation.toString());
         }
 
         @Test
@@ -119,6 +120,7 @@ public class EquationRemainingCasesTests {
                     .leftSide(new SquareRootFunction("r", "x", notAPolynomial()))
                     .rightSide(new ConstantFunction("c", 1)).build();
             assertThrows(UnsupportedOperationException.class, equation::solve);
+            assertEquals(equation.getLeftSide().formula() + " = 1", equation.toString());
         }
     }
 
@@ -132,7 +134,7 @@ public class EquationRemainingCasesTests {
             final GeneralEquation equation = GeneralEquation.builder().leftSide(left).rightSide(right).build();
             assertSame(left, equation.getLeftSide());
             assertSame(right, equation.getRightSide());
-            assertEquals(left.formula() + " = " + right.formula(), equation.print());
+            assertEquals(left.formula() + " = " + right.formula(), equation.toString());
         }
     }
 }

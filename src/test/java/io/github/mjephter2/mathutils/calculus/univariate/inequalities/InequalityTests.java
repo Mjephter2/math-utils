@@ -50,7 +50,7 @@ public class InequalityTests {
         }}, "g", "x");
         final Inequality inequality = new LinearInequality(InequalityType.LESS_THAN, leftSide, rightSide);
 
-        assertEquals("6x + 2 < x + 12", inequality.printInequality());
+        assertEquals("6x + 2 < x + 12", inequality.toString());
         assertEquals(InequalityType.LESS_THAN, inequality.getType());
         assertEquals(inequality.getLeftSide(), leftSide);
         assertEquals(inequality.getRightSide(), rightSide);
@@ -93,7 +93,7 @@ public class InequalityTests {
         }}, "g", "x");
         final Inequality inequality = new LinearInequality(InequalityType.LESS_THAN_OR_EQUAL_TO, leftSide, rightSide);
 
-        assertEquals("6x + 2 <= x + 12", inequality.printInequality());
+        assertEquals("6x + 2 <= x + 12", inequality.toString());
         assertEquals(InequalityType.LESS_THAN_OR_EQUAL_TO, inequality.getType());
         assertEquals(inequality.getLeftSide(), leftSide);
         assertEquals(inequality.getRightSide(), rightSide);
