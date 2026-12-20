@@ -1,5 +1,7 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.combinations;
 
+import io.github.mjephter2.mathutils.internal.ExactArithmetic;
+import io.github.mjephter2.mathutils.core.ExactValue;
 import java.util.ArrayList;
 import java.util.Map;
 import io.github.mjephter2.mathutils.internal.ExactBounds;
@@ -276,6 +278,21 @@ public final class CompositeFunction implements UnivariateFunction {
             }
         }
         return new Factors(polynomial, others);
+    }
+
+    /** {@return the product of every factor's exact value, when each has one and they can be multiplied exactly} */
+    @Override
+    public Optional<ExactValue> exactValueAt(final ExactNumber x) {
+        ExactArithmetic.checked(x);
+        Optional<ExactValue> product = Optional.of(ExactNumber.ONE);
+        for (final UnivariateFunction factor : (Iterable<UnivariateFunction>) allFactors()::iterator) {
+            final Optional<ExactValue> value = factor.exactValueAt(x);
+            if (value.isEmpty()) {
+                return Optional.empty();
+            }
+            product = product.flatMap(so -> ExactArithmetic.multiply(so, value.get()));
+        }
+        return product;
     }
 
     /**

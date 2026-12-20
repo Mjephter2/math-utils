@@ -1,5 +1,8 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.specials;
 
+import io.github.mjephter2.mathutils.internal.ExactArithmetic;
+import io.github.mjephter2.mathutils.core.ExactValue;
+import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
@@ -165,6 +168,14 @@ public final class PieceWiseFunction implements UnivariateFunction {
             }
         });
         return RealSet.of(values);
+    }
+
+    /** {@return the exact value of the piece whose range holds x, or nothing when no piece does} */
+    @Override
+    public Optional<ExactValue> exactValueAt(final ExactNumber x) {
+        ExactArithmetic.checked(x);
+        return this.pieces.stream().filter(piece -> piece.range().includes(x.doubleValue())).findFirst()
+                .flatMap(piece -> piece.function().exactValueAt(x));
     }
 
     @Override

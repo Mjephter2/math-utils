@@ -2,6 +2,7 @@ package io.github.mjephter2.mathutils.calculus.univariate.functions;
 
 import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.Variable;
@@ -11,6 +12,7 @@ import io.github.mjephter2.mathutils.internal.NumericLimit;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -102,6 +104,24 @@ public interface UnivariateFunction extends MultivariateFunction {
      */
     default Map<Double, ExactNumber> exactRangeValues() {
         return ExactBounds.of(getRange(), List.of());
+    }
+
+    /**
+     * {@return the value of the function at an exact x, worked out exactly, such as √2 for √x at 2,
+     * e² for eˣ at 2, or 7/12 for x² + 1/3 at 1/2; nothing where the function is not defined at x,
+     * or where its value has no exact form that {@link ExactNumber} or
+     * {@link io.github.mjephter2.mathutils.core.ExactPower} can hold (ln(2), √2 + √3, or the sine
+     * of any x but 0)} The coefficients and constants in the function must be known exactly
+     * ({@link ExactNumber#recognize(double)}); a function with π in it gives nothing. By default
+     * nothing is known exactly.
+     * @param x the value of the variable; never null
+     * @throws IllegalArgumentException when x is null
+     */
+    default Optional<ExactValue> exactValueAt(final ExactNumber x) {
+        if (x == null) {
+            throw new IllegalArgumentException("An exact number is needed");
+        }
+        return Optional.empty();
     }
 
     /**

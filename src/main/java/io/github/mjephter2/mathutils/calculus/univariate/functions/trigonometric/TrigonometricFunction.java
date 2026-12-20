@@ -1,5 +1,9 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric;
 
+import io.github.mjephter2.mathutils.internal.ExactArithmetic;
+import java.util.Optional;
+import io.github.mjephter2.mathutils.core.ExactValue;
+import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
@@ -238,6 +242,21 @@ public final class TrigonometricFunction implements UnivariateFunction {
             return 0;
         }
         return (tangent ? Math.tan(angle) : 1 / Math.tan(angle)) + 0.0;
+    }
+
+    /**
+     * {@return the exact value where the angle is exactly 0: 0 for sine and tangent, 1 for cosine
+     * and secant; nothing elsewhere, since an angle known exactly here is a fraction or a power,
+     * and those are never multiples of π/2 other than 0}
+     */
+    @Override
+    public Optional<ExactValue> exactValueAt(final ExactNumber x) {
+        ExactArithmetic.checked(x);
+        final Optional<ExactValue> angle = this.innerFunction.exactValueAt(x);
+        if (angle.isEmpty() || angle.get().signum() != 0) {
+            return Optional.empty();
+        }
+        return ExactNumber.recognize(evaluateAtQuarterTurn(0)).map(ExactValue.class::cast);
     }
 
     @Override

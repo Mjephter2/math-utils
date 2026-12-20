@@ -1,5 +1,8 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.specials;
 
+import io.github.mjephter2.mathutils.internal.ExactArithmetic;
+import java.util.Optional;
+import io.github.mjephter2.mathutils.core.ExactValue;
 import java.util.ArrayList;
 import java.util.Map;
 import io.github.mjephter2.mathutils.internal.ExactBounds;
@@ -60,6 +63,14 @@ public final class AbsoluteValueFunction implements UnivariateFunction {
         final RealSet range = getRange();
         return ExactBounds.of(range, this.innerFunction.exactRangeValues().values().stream()
                 .map(value -> value.signum() < 0 ? value.negate() : value).toList());
+    }
+
+    /** {@return the size of the inner function's exact value} */
+    @Override
+    public Optional<ExactValue> exactValueAt(final ExactNumber x) {
+        ExactArithmetic.checked(x);
+        return this.innerFunction.exactValueAt(x)
+                .map(value -> value.signum() < 0 ? ExactArithmetic.negate(value) : value);
     }
 
     @Override

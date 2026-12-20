@@ -1,5 +1,7 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.radicals;
 
+import io.github.mjephter2.mathutils.internal.ExactArithmetic;
+import io.github.mjephter2.mathutils.core.ExactValue;
 import java.util.Map;
 import io.github.mjephter2.mathutils.internal.ExactBounds;
 import io.github.mjephter2.mathutils.core.ExactNumber;
@@ -215,6 +217,16 @@ public class RadicalFunction implements UnivariateFunction {
                     .forEach(value -> value.sqrt().ifPresent(known::add));
         }
         return ExactBounds.of(range, known);
+    }
+
+    /**
+     * {@return the root of the body's exact value, when the root is a fraction, a square root or a power such as 2^(1/3) (see
+     * {@link ExactArithmetic#root(ExactValue, int)})}
+     */
+    @Override
+    public Optional<ExactValue> exactValueAt(final ExactNumber x) {
+        ExactArithmetic.checked(x);
+        return this.body.exactValueAt(x).flatMap(value -> ExactArithmetic.root(value, (int) this.rootIndex));
     }
 
     @Override

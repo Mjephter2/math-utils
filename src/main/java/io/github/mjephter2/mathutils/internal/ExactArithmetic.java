@@ -1,0 +1,128 @@
+package io.github.mjephter2.mathutils.internal;
+
+import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.core.ExactPower;
+import io.github.mjephter2.mathutils.core.ExactValue;
+
+import java.util.Optional;
+
+/**
+ * Sums, products, quotients and roots of exact values, for working out a function's value
+ * exactly. Each gives nothing when the result has no exact form these values can hold, such as
+ * √2 + √3 (two different square roots) or e² · √2 (a power times a square root).
+ */
+public final class ExactArithmetic {
+
+    private ExactArithmetic() {
+    }
+
+    /**
+     * {@return x itself, checked}
+     * @param x the exact number a function is asked for its value at
+     * @throws IllegalArgumentException when x is null
+     */
+    public static ExactNumber checked(final ExactNumber x) {
+        if (x == null) {
+            throw new IllegalArgumentException("An exact number is needed");
+        }
+        return x;
+    }
+
+    /**
+     * {@return a + b, when it can be held exactly}
+     * @param a an exact value
+     * @param b an exact value
+     */
+    public static Optional<ExactValue> add(final ExactValue a, final ExactValue b) {
+        final ExactValue first = b instanceof ExactPower ? b : a;
+        final ExactValue second = first == b ? a : b;
+        if (first instanceof ExactPower power) {
+            return second.isRational() ? Optional.of(power.add((ExactNumber) second)) : Optional.empty();
+        }
+        final ExactNumber x = (ExactNumber) first;
+        final ExactNumber y = (ExactNumber) second;
+        return combinable(x, y) ? Optional.of(x.add(y)) : Optional.empty();
+    }
+
+    /**
+     * {@return a · b, when it can be held exactly}
+     * @param a an exact value
+     * @param b an exact value
+     */
+    public static Optional<ExactValue> multiply(final ExactValue a, final ExactValue b) {
+        final ExactValue first = b instanceof ExactPower ? b : a;
+        final ExactValue second = first == b ? a : b;
+        if (first instanceof ExactPower power) {
+            return second.isRational() ? Optional.of(power.multiply((ExactNumber) second)) : Optional.empty();
+        }
+        final ExactNumber x = (ExactNumber) first;
+        final ExactNumber y = (ExactNumber) second;
+        return combinable(x, y) ? Optional.of(x.multiply(y)) : Optional.empty();
+    }
+
+    /**
+     * {@return a / b, when b is not 0 and the quotient can be held exactly}
+     * @param a an exact value
+     * @param b an exact value
+     */
+    public static Optional<ExactValue> divide(final ExactValue a, final ExactValue b) {
+        if (b.signum() == 0 || !(b instanceof ExactNumber y)) {
+            return Optional.empty();
+        }
+        if (a instanceof ExactPower power) {
+            return y.isRational() ? Optional.of(power.divide(y)) : Optional.empty();
+        }
+        final ExactNumber x = (ExactNumber) a;
+        return combinable(x, y) ? Optional.of(x.divide(y)) : Optional.empty();
+    }
+
+    /**
+     * {@return -a}
+     * @param a an exact value
+     */
+    public static ExactValue negate(final ExactValue a) {
+        return a instanceof ExactNumber number ? number.negate() : ((ExactPower) a).multiply(ExactNumber.of(-1));
+    }
+
+    /**
+     * {@return the n-th root of a value, when it is a fraction (as a negative fraction is for an odd
+     * n) or a square root is asked of a positive fraction: square roots are taken first while they
+     * are fractions, so that the 4th root of 9 is √3 and the cube root of -8 is -2; nothing for an
+     * even root of a negative number, or a root of a value that is not a fraction}
+     * @param value the value
+     * @param n the root's index, 1 or more
+     */
+    public static Optional<ExactValue> root(final ExactValue value, final int n) {
+        if (!value.isRational() || (n % 2 == 0 && value.signum() < 0)) {
+            return Optional.empty();
+        }
+        final ExactNumber number = (ExactNumber) value;
+        if (number.signum() < 0) {
+            return root(number.negate(), n).map(ExactArithmetic::negate);
+        }
+        ExactNumber base = number;
+        int index = n;
+        while (index % 2 == 0) {
+            final ExactNumber squareRoot = base.sqrt().orElseThrow();
+            if (!squareRoot.isRational()) {
+                break;
+            }
+            base = squareRoot;
+            index /= 2;
+        }
+        return Optional.of(base.signum() == 0 ? ExactNumber.ZERO : ExactPower.power(base, ExactNumber.fraction(1, index)));
+    }
+
+    /** {@return whether two exact numbers hold at most one square root between them, so they can be combined} */
+    private static boolean combinable(final ExactNumber x, final ExactNumber y) {
+        if (x.isRational() || y.isRational()) {
+            return true;
+        }
+        try {
+            x.add(y);
+            return true;
+        } catch (ArithmeticException e) {
+            return false;
+        }
+    }
+}

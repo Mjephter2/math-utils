@@ -1,5 +1,7 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.combinations;
 
+import io.github.mjephter2.mathutils.internal.ExactArithmetic;
+import io.github.mjephter2.mathutils.core.ExactValue;
 import java.util.ArrayList;
 import java.util.Map;
 import io.github.mjephter2.mathutils.internal.ExactBounds;
@@ -131,6 +133,21 @@ public final class ComplexFunction implements UnivariateFunction {
             shift.ifPresent(value -> others.get(0).exactRangeValues().values().forEach(bound -> known.add(bound.add(value))));
         }
         return ExactBounds.of(range, known);
+    }
+
+    /** {@return the sum of every part's exact value, when each has one and they can be added exactly} */
+    @Override
+    public Optional<ExactValue> exactValueAt(final ExactNumber x) {
+        ExactArithmetic.checked(x);
+        Optional<ExactValue> sum = Optional.of(ExactNumber.ZERO);
+        for (final CompositeFunction part : this.functions) {
+            final Optional<ExactValue> value = part.exactValueAt(x);
+            if (value.isEmpty()) {
+                return Optional.empty();
+            }
+            sum = sum.flatMap(so -> ExactArithmetic.add(so, value.get()));
+        }
+        return sum;
     }
 
     @Override

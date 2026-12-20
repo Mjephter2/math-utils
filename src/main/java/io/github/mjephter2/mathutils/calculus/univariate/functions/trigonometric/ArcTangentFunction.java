@@ -1,5 +1,9 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric;
 
+import io.github.mjephter2.mathutils.internal.ExactArithmetic;
+import java.util.Optional;
+import io.github.mjephter2.mathutils.core.ExactValue;
+import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
@@ -71,6 +75,14 @@ public final class ArcTangentFunction implements UnivariateFunction {
     private static Range map(final Range range) {
         return new Range(Math.atan(range.getLowerBound()), Math.atan(range.getUpperBound()),
                 range.isIncludeLowerBound(), range.isIncludeUpperBound());
+    }
+
+    /** {@return 0 where the inner function is exactly 0; nothing elsewhere, as arctan of any other fraction has no exact form here} */
+    @Override
+    public Optional<ExactValue> exactValueAt(final ExactNumber x) {
+        ExactArithmetic.checked(x);
+        return this.innerFunction.exactValueAt(x).filter(value -> value.signum() == 0)
+                .map(value -> ExactNumber.ZERO);
     }
 
     @Override
