@@ -77,6 +77,12 @@ public final class ComplexFunction implements UnivariateFunction {
         return Domains.within(this, window, this.functions);
     }
 
+    /** {@inheritDoc} The exact values of its parts' gaps in the window are kept too. */
+    @Override
+    public Map<Double, ExactValue> exactDomainValues(final Range window) {
+        return Domains.exactWithin(this, window, this.functions);
+    }
+
     /**
      * {@return the exact values of the sum when it is a polynomial (every term a product of polynomials
      * and constants), using {@link PolynomialFunction#getRange()}, or a constant plus one other

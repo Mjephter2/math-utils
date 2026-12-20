@@ -199,6 +199,12 @@ public final class CompositeFunction implements UnivariateFunction {
         return Domains.within(this, window, allFactors().toList());
     }
 
+    /** {@inheritDoc} The exact values of its parts' gaps in the window are kept too. */
+    @Override
+    public Map<Double, ExactValue> exactDomainValues(final Range window) {
+        return Domains.exactWithin(this, window, allFactors().toList());
+    }
+
     /**
      * {@return the exact values of the product when it is a polynomial (every factor a polynomial or a
      * constant), using {@link PolynomialFunction#getRange()}, or a constant c times one other

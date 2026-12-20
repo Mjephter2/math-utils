@@ -142,6 +142,12 @@ public class RadicalFunction implements UnivariateFunction {
         return Domains.within(this, window, List.of(this.body));
     }
 
+    /** {@inheritDoc} The exact values of its parts' gaps in the window are kept too. */
+    @Override
+    public Map<Double, ExactValue> exactDomainValues(final Range window) {
+        return Domains.exactWithin(this, window, List.of(this.body));
+    }
+
     /**
      * {@return the domain of an even root of a body that is not a polynomial, from the body's range: all of
      * the body's domain when the body is never negative, nothing when it is always negative}
