@@ -228,4 +228,12 @@ public class SquareRootEquationCasesTests {
                     () -> solve(sqrt(polynomial(1, 0)), sqrt(new NaturalLogFunction("l", "x", polynomial(1, 0)))));
         }
     }
+
+    @Test
+    void aRootAtZeroOfAHighDegreeBodyIsZeroExactly() {
+        // √(x^301) = x squares to x^301 = x^2
+        final LinkedList<PolynomialTerm> terms = new LinkedList<>(List.of(new PolynomialTerm(1, "x", 301)));
+        final EquationSolution solution = solve(sqrt(new PolynomialFunction(terms, "p", "x")), polynomial(1, 0));
+        assertEquals(Map.of(0.0, 2, 1.0, 1), solution.roots());
+    }
 }

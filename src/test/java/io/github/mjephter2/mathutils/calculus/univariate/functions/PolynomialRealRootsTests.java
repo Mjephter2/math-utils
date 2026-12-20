@@ -259,4 +259,51 @@ public class PolynomialRealRootsTests {
             assertEquals(List.of(), PolynomialFunction.realRoots(power(500, 1)));
         }
     }
+
+    @Nested
+    class RootAtZero {
+
+        @Test
+        void aPolynomialWithoutAConstantTermHasTheRootZeroExactly() {
+            assertEquals(List.of(-1.0, 0.0, 1.0), PolynomialFunction.realRoots(polynomial(1, 0, -1, 0)));
+        }
+
+        @Test
+        void aPowerOfXHasOnlyTheRootZero() {
+            assertEquals(List.of(0.0), PolynomialFunction.realRoots(polynomial(1, 0, 0, 0, 0, 0)));
+            assertEquals(List.of(0.0), PolynomialFunction.realRoots(polynomial(1, 0, 0)));
+        }
+
+        @Test
+        void aQuadraticWithoutAConstantTermHasTheRootZero() {
+            assertEquals(List.of(0.0, 3.0), PolynomialFunction.realRoots(polynomial(1, -3, 0)));
+        }
+
+        @Test
+        void aRootAtZeroRepeatedManyTimesIsZeroExactly() {
+            // x^301 - x^2 = x^2 (x^299 - 1)
+            final double[] coefficients = new double[302];
+            coefficients[0] = 1;
+            coefficients[299] = -1;
+            assertEquals(List.of(0.0, 1.0), PolynomialFunction.realRoots(polynomial(coefficients)));
+        }
+
+        @Test
+        void aHighDegreeWithAThousandfoldRootAtZero() {
+            // x^3000 - x^1000 = x^1000 (x^2000 - 1)
+            final PolynomialFunction p = new PolynomialFunction(
+                    List.of(new PolynomialTerm(1, "x", 3000), new PolynomialTerm(-1, "x", 1000)), "p", "x");
+            final List<Double> roots = PolynomialFunction.realRoots(p);
+            assertEquals(3, roots.size(), "roots: " + roots);
+            assertEquals(-1.0, roots.get(0), DELTA);
+            assertEquals(0.0, roots.get(1));
+            assertEquals(1.0, roots.get(2), DELTA);
+        }
+
+        @Test
+        void aRootAtZeroIsNotNegativeZero() {
+            assertEquals(List.of(0.0, 2.0), PolynomialFunction.realRoots(polynomial(-1, 2, 0)));
+            assertEquals(1.0 / 0.0, 1.0 / PolynomialFunction.realRoots(polynomial(-1, 2, 0)).get(0));
+        }
+    }
 }
