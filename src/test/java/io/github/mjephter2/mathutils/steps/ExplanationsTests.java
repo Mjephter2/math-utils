@@ -91,6 +91,7 @@ class ExplanationsTests {
         steps.addAll(Functions.solveEquationWithSteps("1/x - 2 = 0").steps());
         steps.addAll(Functions.solveEquationWithSteps("(x^2 - 1)/(x - 1) = 2").steps());
         steps.addAll(Functions.solveEquationWithSteps("(x - 2)*sqrt(x) = 0").steps());
+        steps.addAll(Functions.solveEquationWithSteps("2^x = 8").steps());
         steps.addAll(Functions.solveEquationWithSteps("exp(-x) - x*exp(-x) = 0").steps());
         steps.addAll(Functions.solveEquationWithSteps("sqrt(x) + (x - 1)*(1/(x - 1)) = 2").steps());
         // Taking a root is a substep of solving the logarithm's body

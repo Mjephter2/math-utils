@@ -178,9 +178,34 @@ public final class GeneralEquation implements Equation {
         } else if (this.leftSide instanceof SquareRootFunction root) {
             return SquareRootEquation.builder().leftSide(root).rightSide(this.rightSide).build().solveWithSteps();
         }
-        // solve() has already turned away every other pair, so a square root is on the right
-        final SquareRootFunction root = (SquareRootFunction) this.rightSide;
-        return SquareRootEquation.builder().leftSide(root).rightSide(this.leftSide).build().solveWithSteps();
+        if (this.rightSide instanceof SquareRootFunction root) {
+            return SquareRootEquation.builder().leftSide(root).rightSide(this.leftSide).build().solveWithSteps();
+        }
+        // solve() has already turned away every other pair, so a power equals a number
+        return powerSteps(answer, varName);
+    }
+
+    /**
+     * {@return the steps of b^g(x) = c, a power equal to a number: none when c is not above 0
+     * ({@code equation.neverTrue}); otherwise {@code power.takeLog} (value {@code base}), giving
+     * g(x) = log_b(c), and {@code power.solveExponent}, giving the solutions}
+     */
+    private Solution<EquationSolution> powerSteps(final EquationSolution answer, final String varName) {
+        final boolean powerOnLeft = this.leftSide instanceof ExponentialFunction;
+        final ExponentialFunction power = (ExponentialFunction) (powerOnLeft ? this.leftSide : this.rightSide);
+        final double number = (powerOnLeft ? this.rightSide : this.leftSide).evaluate(0.0);
+        final String base = power.getBase() == Math.E ? "e" : Latex.number(power.getBase());
+        final String exponent = exponentLatex(power, varName);
+        final List<Step> steps = new ArrayList<>();
+        if (number <= 0) {
+            steps.add(Step.of("equation.neverTrue", powerLatex(power, varName) + " = " + Latex.number(number)));
+            return new Solution<>(answer, steps);
+        }
+        final String logarithm = power.getBase() == Math.E ? "\\ln" : "\\log_{" + base + "}";
+        steps.add(Step.of("power.takeLog", exponent + " = " + logarithm + "\\left(" + Latex.number(number) + "\\right)",
+                Map.of("base", power.getBase() == Math.E ? "e" : Latex.plainNumber(power.getBase()))));
+        steps.add(Step.of("power.solveExponent", Latex.variable(varName) + " \\in " + pointsLatex(answer)));
+        return new Solution<>(answer, steps);
     }
 
     /**
@@ -478,8 +503,20 @@ public final class GeneralEquation implements Equation {
         return "\\{" + String.join(", ", points) + "\\}";
     }
 
+    /** {@return a power b^g(x) as LaTeX, such as e^{2x + 1}} */
+    private static String powerLatex(final ExponentialFunction power, final String varName) {
+        final String base = power.getBase() == Math.E ? "e" : Latex.number(power.getBase());
+        return base + "^{" + exponentLatex(power, varName) + "}";
+    }
+
+    /** {@return the exponent of a power as LaTeX: a polynomial written out, anything else as its text} */
+    private static String exponentLatex(final ExponentialFunction power, final String varName) {
+        return asPolynomial(power.getExponent(), varName).map(PolynomialFunction::toLatex)
+                .orElseGet(() -> power.getExponent().toString());
+    }
+
     /**
-     * {@return a logarithm, square root or fraction whose parts are polynomials, written as LaTeX}
+     * {@return a logarithm, square root, power or fraction whose parts are polynomials, written as LaTeX}
      * @param side the function, which {@link #solve()} has already accepted
      * @param varName the variable of the equation
      */
@@ -491,6 +528,8 @@ public final class GeneralEquation implements Equation {
             return name + "\\left(" + body + "\\right)";
         } else if (side instanceof SquareRootFunction root) {
             return "\\sqrt{" + asPolynomial(root.getBody(), varName).orElseThrow().toLatex() + "}";
+        } else if (side instanceof ExponentialFunction power) {
+            return powerLatex(power, varName);
         }
         final RationalFunction fraction = (RationalFunction) side;
         return "\\frac{" + asPolynomial(fraction.getNumerator(), varName).orElseThrow().toLatex() + "}{"

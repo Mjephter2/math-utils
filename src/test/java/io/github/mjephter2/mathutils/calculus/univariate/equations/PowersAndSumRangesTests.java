@@ -9,6 +9,7 @@ import io.github.mjephter2.mathutils.core.ExactLogarithm;
 import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.parser.Functions;
+import io.github.mjephter2.mathutils.steps.Solution;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -137,6 +138,74 @@ class PowersAndSumRangesTests {
         @Test
         void productOfTwoFunctionsIsNotIsolated() {
             assertThrows(UnsupportedOperationException.class, () -> solve("x ln(x)", 2));
+        }
+    }
+
+    @Nested
+    class PowerEqualsANumberSteps {
+
+        /** {@return each step of solving the equation as "rule | LaTeX"} */
+        private List<String> steps(final String equation) {
+            return Functions.solveEquationWithSteps(equation).steps().stream()
+                    .map(step -> step.rule() + " | " + step.latex()).toList();
+        }
+
+        @Test
+        void takesTheNaturalLogarithmOfAPowerOfE() {
+            assertEquals(List.of("power.takeLog | x = \\ln\\left(5\\right)", "power.solveExponent | x \\in \\{\\ln 5\\}"),
+                    steps("exp(x) = 5"));
+        }
+
+        @Test
+        void takesTheLogarithmToTheBaseOfThePower() {
+            assertEquals(List.of("power.takeLog | x = \\log_{2}\\left(8\\right)", "power.solveExponent | x \\in \\{3\\}"),
+                    steps("2^x = 8"));
+            assertEquals("2", Functions.solveEquationWithSteps("2^x = 8").steps().get(0).values().get("base"));
+        }
+
+        @Test
+        void readsAPowerOnTheRightSide() {
+            assertEquals(List.of("power.takeLog | x - 1 = \\ln\\left(5\\right)", "power.solveExponent | x \\in \\{\\ln 5 + 1\\}"),
+                    steps("5 = e^(x - 1)"));
+        }
+
+        @Test
+        void isolatesAPowerTimesANumberFirst() {
+            assertEquals(List.of("equation.isolate | e^{2x} = 2", "power.takeLog | 2x = \\ln\\left(2\\right)",
+                    "power.solveExponent | x \\in \\{\\frac{\\ln 2}{2}\\}"), steps("3e^(2x) = 6"));
+        }
+
+        @Test
+        void solvesAPolynomialExponent() {
+            assertEquals(List.of("power.takeLog | x^{2} = \\log_{10}\\left(100\\right)",
+                    "power.solveExponent | x \\in \\{-\\sqrt{2}, \\sqrt{2}\\}"), steps("10^(x^2) = 100"));
+        }
+
+        @Test
+        void saysAPowerNeverEqualsANegativeNumber() {
+            assertEquals(List.of("equation.neverTrue | 2^{x} = -4"), steps("2^x = -4"));
+            assertEquals(List.of("equation.neverTrue | e^{x} = -1"), steps("e^x = -1"));
+        }
+
+        @Test
+        void writesAnExponentThatIsNotAPolynomialAsText() {
+            final ExponentialFunction power = ExponentialFunction.builder().funcName("p").varName("x").base(Math.E)
+                    .exponent(Functions.parseUnivariate("sqrt(x)")).build();
+            final Solution<EquationSolution> solution = GeneralEquation.builder().leftSide(power)
+                    .rightSide(new ConstantFunction("c", -1)).build().solveWithSteps();
+            assertEquals("equation.neverTrue", solution.steps().get(0).rule());
+            assertEquals("e^{" + power.getExponent() + "} = -1", solution.steps().get(0).latex());
+        }
+
+        @Test
+        void solvesAPowerOfALongPolynomialQuickly() {
+            final StringBuilder exponent = new StringBuilder("x");
+            for (int i = 2; i <= 40; i++) {
+                exponent.append(" + x^").append(i);
+            }
+            final String equation = "e^(" + exponent + ") = 1";
+            assertTimeoutPreemptively(Duration.ofSeconds(10), () -> assertEquals("power.solveExponent",
+                    Functions.solveEquationWithSteps(equation).steps().get(1).rule()));
         }
     }
 
