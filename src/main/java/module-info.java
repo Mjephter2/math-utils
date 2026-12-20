@@ -35,4 +35,5 @@ module io.github.mjephter2.mathutils {
     exports io.github.mjephter2.mathutils.linalg;
     exports io.github.mjephter2.mathutils.parser;
     exports io.github.mjephter2.mathutils.sets;
+    exports io.github.mjephter2.mathutils.steps;
 }
