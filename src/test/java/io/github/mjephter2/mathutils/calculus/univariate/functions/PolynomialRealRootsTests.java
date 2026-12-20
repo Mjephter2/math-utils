@@ -4,11 +4,14 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 import java.util.LinkedList;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -224,5 +227,36 @@ public class PolynomialRealRootsTests {
         final String before = p.toString();
         PolynomialFunction.realRoots(p);
         assertEquals(before, p.toString());
+    }
+    @Nested
+    class HighDegree {
+
+        /** xⁿ + a·x⁰ as a polynomial. */
+        private PolynomialFunction power(final int n, final double constant) {
+            return new PolynomialFunction(List.of(new PolynomialTerm(1, "x", n), new PolynomialTerm(constant, "x", 0)),
+                    "p", "x");
+        }
+
+        @Test
+        @Timeout(30)
+        void aDegreeOfThreeThousandIsSolvedWithoutOverflowingTheStack() {
+            final Thread worker = new Thread(null, () -> assertRoots(List.of(-1.0, 1.0), power(3000, -1)),
+                    "small stack", 256 * 1024);
+            final Throwable[] failure = new Throwable[1];
+            worker.setUncaughtExceptionHandler((thread, error) -> failure[0] = error);
+            worker.start();
+            assertDoesNotThrow(() -> worker.join());
+            assertNull(failure[0]);
+        }
+
+        @Test
+        void anOddHighDegreeHasOneRealRoot() {
+            assertRoots(List.of(-1.0), power(1001, 1));
+        }
+
+        @Test
+        void anEvenHighDegreeAboveZeroHasNoRealRoot() {
+            assertEquals(List.of(), PolynomialFunction.realRoots(power(500, 1)));
+        }
     }
 }
