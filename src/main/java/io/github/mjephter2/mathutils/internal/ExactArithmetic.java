@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.internal;
 
+import io.github.mjephter2.mathutils.core.ExactLogarithm;
 import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.ExactPower;
 import io.github.mjephter2.mathutils.core.ExactValue;
@@ -73,6 +74,9 @@ public final class ExactArithmetic {
      * @param b an exact value
      */
     public static Optional<ExactValue> add(final ExactValue a, final ExactValue b) {
+        if (a instanceof ExactLogarithm || b instanceof ExactLogarithm) {
+            return addLogarithm(a, b);
+        }
         final ExactValue first = b instanceof ExactPower ? b : a;
         final ExactValue second = first == b ? a : b;
         if (first instanceof ExactPower power) {
@@ -92,6 +96,11 @@ public final class ExactArithmetic {
      * @param b an exact value
      */
     public static Optional<ExactValue> multiply(final ExactValue a, final ExactValue b) {
+        if (a instanceof ExactLogarithm || b instanceof ExactLogarithm) {
+            final ExactLogarithm logarithm = a instanceof ExactLogarithm first ? first : (ExactLogarithm) b;
+            final ExactValue other = logarithm == a ? b : a;
+            return other.isRational() ? Optional.of(logarithm.multiply((ExactNumber) other)) : Optional.empty();
+        }
         final ExactValue first = b instanceof ExactPower ? b : a;
         final ExactValue second = first == b ? a : b;
         if (first instanceof ExactPower power) {
@@ -112,12 +121,18 @@ public final class ExactArithmetic {
      * @param b an exact value
      */
     public static Optional<ExactValue> divide(final ExactValue a, final ExactValue b) {
+        if (b instanceof ExactLogarithm) {
+            return Optional.empty();
+        }
         if (b instanceof ExactPower power) {
             return power.reciprocal().flatMap(inverse -> multiply(a, inverse));
         }
         final ExactNumber y = (ExactNumber) b;
         if (y.signum() == 0) {
             return Optional.empty();
+        }
+        if (a instanceof ExactLogarithm logarithm) {
+            return y.isRational() ? Optional.of(logarithm.divide(y)) : Optional.empty();
         }
         if (a instanceof ExactPower power) {
             return y.isRational() ? Optional.of(power.divide(y)) : Optional.empty();
@@ -131,6 +146,9 @@ public final class ExactArithmetic {
      * @param a an exact value
      */
     public static ExactValue negate(final ExactValue a) {
+        if (a instanceof ExactLogarithm logarithm) {
+            return logarithm.multiply(ExactNumber.of(-1));
+        }
         return a instanceof ExactNumber number ? number.negate() : ((ExactPower) a).multiply(ExactNumber.of(-1));
     }
 
@@ -161,6 +179,16 @@ public final class ExactArithmetic {
             index /= 2;
         }
         return Optional.of(base.signum() == 0 ? ExactNumber.ZERO : ExactPower.power(base, ExactNumber.fraction(1, index)));
+    }
+
+    /** {@return a + b where one of them is a logarithm: with a fraction, or with a logarithm of the same number} */
+    private static Optional<ExactValue> addLogarithm(final ExactValue a, final ExactValue b) {
+        final ExactLogarithm logarithm = a instanceof ExactLogarithm first ? first : (ExactLogarithm) b;
+        final ExactValue other = logarithm == a ? b : a;
+        if (other instanceof ExactLogarithm second) {
+            return logarithm.addLogarithm(second);
+        }
+        return other.isRational() ? Optional.of(logarithm.add((ExactNumber) other)) : Optional.empty();
     }
 
     /** {@return whether two exact numbers hold at most one square root between them, so they can be combined} */

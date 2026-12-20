@@ -60,7 +60,7 @@ class ExactLimitTests {
             "abs(x)/x; 0; none",
             "(x + 1)/(x - 1)^2; 1; none",
             // the value has no exact form here
-            "ln(x); 2; none",
+            "ln(x); 2; ln(2)",
             "cos(x); 1; none",
             "sin(2x)/sin(x); 1; none",
             // a decimal coefficient (√2 read as 1.4142...)

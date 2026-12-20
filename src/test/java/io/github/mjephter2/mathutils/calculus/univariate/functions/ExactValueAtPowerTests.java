@@ -63,11 +63,14 @@ class ExactValueAtPowerTests {
             "ln(x) / x; 1; e^(-1)",
             "1 / (x - 1); 1; none",
             "ln(x)^2; 3; 9",
+            "abs(x); 1; e",
+            "abs(-x); 2; e^2",
+            "abs(ln(x)); -2; 2",
             // functions with no exact value at a power
             "sqrt(x); 1; none",
             "sin(x); 1; none",
             "exp(x); 1; none",
-            "abs(x); 1; none"})
+            "abs(sin(x)); 1; none"})
     void valuesAtPowersOfEAreExactWherePossible(final String function, final String exponent, final String expected) {
         assertEquals(expected, valueAt(Functions.parseUnivariate(function), ExactPower.exp(number(exponent))));
     }
