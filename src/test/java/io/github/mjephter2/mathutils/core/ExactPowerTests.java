@@ -2,6 +2,8 @@ package io.github.mjephter2.mathutils.core;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Optional;
+
 import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -191,5 +193,36 @@ class ExactPowerTests {
     void approximationsOfPowersAreRounded() {
         assertEquals("e^2 ≈ 7.3891", Latex.approximate(ePower(2)));
         assertEquals("e^{2} \\approx 7.3891", Latex.approximateLatex(ePower(2)));
+    }
+
+    @Test
+    void powersOfTheSameBaseAndExponentAddUp() {
+        final ExactPower e = (ExactPower) ExactPower.exp(ExactNumber.ONE);
+        assertEquals("2e", e.addPower(e).orElseThrow().toString());
+        assertEquals(Optional.of(ExactNumber.ZERO), e.addPower((ExactPower) e.multiply(ExactNumber.of(-1))));
+        // (e + 1)/2 + (e - 3)/2 = e - 1
+        final ExactPower first = e.add(ExactNumber.ONE).divide(ExactNumber.of(2));
+        final ExactPower second = e.add(ExactNumber.of(-3)).divide(ExactNumber.of(2));
+        assertEquals("e - 1", first.addPower(second).orElseThrow().toString());
+        // e - (e - 1) = 1
+        assertEquals(Optional.of(ExactNumber.ONE), e.addPower((ExactPower) e.add(ExactNumber.of(-1)).multiply(ExactNumber.of(-1))));
+        assertEquals(Optional.empty(), e.addPower((ExactPower) ExactPower.exp(ExactNumber.of(2))));
+        assertEquals(Optional.empty(), e.addPower((ExactPower) ExactPower.power(ExactNumber.of(2), ExactNumber.fraction(1, 3))));
+    }
+
+    @Test
+    void barePowersOfTheSameBaseMultiply() {
+        final ExactPower e = (ExactPower) ExactPower.exp(ExactNumber.ONE);
+        assertEquals("e^2", e.multiplyPower(e).orElseThrow().toString());
+        assertEquals(Optional.of(ExactNumber.ONE), e.multiplyPower((ExactPower) ExactPower.exp(ExactNumber.of(-1))));
+        // (e/2)(3e^(1/2)) = 3e^(3/2)/2
+        assertEquals("3e^(3/2)/2", e.divide(ExactNumber.of(2))
+                .multiplyPower((ExactPower) ((ExactPower) ExactPower.exp(ExactNumber.fraction(1, 2))).multiply(ExactNumber.of(3))).orElseThrow().toString());
+        final ExactPower cubeRoot = (ExactPower) ExactPower.power(ExactNumber.of(2), ExactNumber.fraction(1, 3));
+        assertEquals("2", cubeRoot.multiplyPower((ExactPower) ExactPower.power(ExactNumber.of(2), ExactNumber.fraction(2, 3)))
+                .orElseThrow().toString());
+        assertEquals(Optional.empty(), e.multiplyPower(cubeRoot));
+        assertEquals(Optional.empty(), e.add(ExactNumber.ONE).multiplyPower(e));
+        assertEquals(Optional.empty(), e.multiplyPower(e.add(ExactNumber.ONE)));
     }
 }
