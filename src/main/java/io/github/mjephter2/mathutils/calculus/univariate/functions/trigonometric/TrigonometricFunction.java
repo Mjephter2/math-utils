@@ -34,6 +34,9 @@ public final class TrigonometricFunction implements UnivariateFunction {
     /** π/2, the spacing of the angles where sin and cos are 0 or ±1. */
     private static final double HALF_PI = Math.PI / 2;
 
+    /** The most asymptotes {@link #getDomain(Range)} takes out of one window. */
+    private static final int MAX_ASYMPTOTES = 100_000;
+
     /** Angles at least this large are never treated as exact multiples of π/2. */
     private static final double LARGEST_SNAPPED_ANGLE = 1e9;
 
@@ -61,6 +64,44 @@ public final class TrigonometricFunction implements UnivariateFunction {
     @Override
     public RealSet getDomain() {
         return this.innerFunction.getDomain();
+    }
+
+    /**
+     * {@return the x in the window where this function is defined: where the inner function is, less
+     * the x where tan or sec meets an asymptote (the angle is π/2 plus a whole number of π) or cot
+     * or csc does (the angle is a whole number of π)} So tan x over [0, 4] gives
+     * [0, π/2) ∪ (π/2, 4], and cot(2x) over [-1, 1] gives [-1, 0) ∪ (0, 1]. The asymptotes are found
+     * for an inner function that is a polynomial; any other inner function only gives its own gaps.
+     * @throws IllegalArgumentException when the window holds more than 100,000 asymptotes
+     */
+    @Override
+    public RealSet getDomain(final Range window) {
+        final RealSet defined = this.innerFunction.getDomain(window);
+        if (this.trigonometricFunctionType == SINE || this.trigonometricFunctionType == COSINE
+                || !(this.innerFunction instanceof PolynomialFunction polynomial) || polynomial.getDegree() < 1) {
+            return defined;
+        }
+        // tan and sec are undefined where cos is 0, at π/2 + kπ; cot and csc where sin is 0, at kπ.
+        final double offset = this.trigonometricFunctionType == TANGENT || this.trigonometricFunctionType == SECANT
+                ? HALF_PI : 0;
+        final RealSet angles = polynomial.getRange(window);
+        final double first = Math.ceil((angles.infimum() - offset) / Math.PI);
+        final double last = Math.floor((angles.supremum() - offset) / Math.PI);
+        if (last - first + 1 > MAX_ASYMPTOTES) {
+            throw new IllegalArgumentException(this + " has more than " + MAX_ASYMPTOTES
+                    + " asymptotes in " + window);
+        }
+        final List<Double> asymptotes = new ArrayList<>();
+        for (double k = first; k <= last; k++) {
+            final PolynomialFunction shifted = polynomial.subtract(
+                    PolynomialFunction.constant(offset + k * Math.PI, this.funcName, polynomial.getVarName()));
+            for (final double x : PolynomialFunction.realRoots(shifted)) {
+                if (defined.contains(x)) {
+                    asymptotes.add(x);
+                }
+            }
+        }
+        return defined.difference(RealSet.ofValues(asymptotes.stream().mapToDouble(Double::doubleValue).toArray()));
     }
 
     /**

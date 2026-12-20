@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.combinations;
 
+import io.github.mjephter2.mathutils.internal.Domains;
 import io.github.mjephter2.mathutils.core.ExactPower;
 import io.github.mjephter2.mathutils.internal.ExactArithmetic;
 import java.util.Optional;
@@ -50,6 +51,12 @@ public final class ExponentialFunction implements UnivariateFunction {
             throw new UnsupportedOperationException("getDomain is only supported for a positive base, not " + this.base);
         }
         return this.exponent.getDomain();
+    }
+
+    /** {@inheritDoc} The gaps the exponent has in the window are taken out too. */
+    @Override
+    public RealSet getDomain(final Range window) {
+        return Domains.within(this, window, List.of(this.exponent));
     }
 
     /**

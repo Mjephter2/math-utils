@@ -77,8 +77,23 @@ public interface UnivariateFunction extends MultivariateFunction {
 
     /**
      * {@return the values of the variable where the function is defined, such as (-∞, 0) ∪ (0, ∞) for 1/x}
+     * The gaps of tan, sec, cot and csc, which repeat without end, are not taken out here, since a
+     * set of finitely many intervals cannot hold them; {@link #getDomain(Range)} takes them out
+     * within a window.
      */
     RealSet getDomain();
+
+    /**
+     * {@return the values of the variable in a window where the function is defined, with every gap
+     * there taken out, including those of tan, sec, cot and csc: tan x over [0, 4] gives
+     * [0, π/2) ∪ (π/2, 4]} By default this is {@link #getDomain()} cut down to the window; a
+     * function made of other functions also takes out the gaps each of them has in the window.
+     * @param window the values of the variable to look at
+     * @throws UnsupportedOperationException when {@link #getDomain()} does
+     */
+    default RealSet getDomain(final Range window) {
+        return getDomain().intersection(RealSet.of(window));
+    }
 
     /**
      * {@return the values the function takes over its domain, such as [-1, 1] for sin x}

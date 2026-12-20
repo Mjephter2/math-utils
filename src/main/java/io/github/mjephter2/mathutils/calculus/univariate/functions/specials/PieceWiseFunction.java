@@ -135,6 +135,15 @@ public final class PieceWiseFunction implements UnivariateFunction {
         return RealSet.of(ranges);
     }
 
+    /** {@inheritDoc} The gaps each piece's function has in the window and in its own range are taken out too. */
+    @Override
+    public RealSet getDomain(final Range window) {
+        final List<Range> ranges = new LinkedList<>();
+        this.pieces.forEach(piece -> ranges.addAll(piece.function().getDomain(window)
+                .intersection(RealSet.of(piece.range())).getIntervals()));
+        return RealSet.of(ranges);
+    }
+
     /**
      * {@return the values of every piece over its own range, merged} A polynomial piece is exact over any
      * range (see {@link PolynomialFunction#getRange(Range)}) and a constant piece gives its value.

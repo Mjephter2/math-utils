@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.radicals;
 
+import io.github.mjephter2.mathutils.internal.Domains;
 import io.github.mjephter2.mathutils.internal.ExactArithmetic;
 import io.github.mjephter2.mathutils.core.ExactValue;
 import java.util.Map;
@@ -133,6 +134,12 @@ public class RadicalFunction implements UnivariateFunction {
             // Odd root: defined wherever the body is
             return body.getDomain();
         }
+    }
+
+    /** {@inheritDoc} The gaps the body has in the window are taken out too. */
+    @Override
+    public RealSet getDomain(final Range window) {
+        return Domains.within(this, window, List.of(this.body));
     }
 
     /**

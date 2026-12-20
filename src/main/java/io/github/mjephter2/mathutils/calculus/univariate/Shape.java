@@ -101,7 +101,7 @@ public final class Shape {
      */
     public static List<Double> inflectionsIn(final UnivariateFunction function, final double from, final double to) {
         final List<Piece<Bend>> bends = bendsIn(function, from, to);
-        final RealSet domain = domainOf(function);
+        final RealSet domain = domainOf(function, from, to);
         final List<Double> points = new ArrayList<>();
         for (int i = 1; i < bends.size(); i++) {
             final double x = bends.get(i).from();
@@ -121,7 +121,7 @@ public final class Shape {
     private static <T> List<Piece<T>> signPieces(final UnivariateFunction function, final UnivariateFunction g,
                                                  final double from, final double to,
                                                  final T positive, final T negative) {
-        final RealSet domain = domainOf(function);
+        final RealSet domain = domainOf(function, from, to);
         final TreeSet<Double> cuts = new TreeSet<>(RootFinding.rootsIn(g, from, to));
         cuts.add(from);
         cuts.add(to);
@@ -173,12 +173,15 @@ public final class Shape {
         }
     }
 
-    /** {@return the function's domain, or every real number when it cannot work its domain out} */
-    private static RealSet domainOf(final UnivariateFunction function) {
+    /**
+     * {@return the function's domain within [from, to], or all of [from, to] when it cannot work its
+     * domain out}
+     */
+    private static RealSet domainOf(final UnivariateFunction function, final double from, final double to) {
         try {
-            return function.getDomain();
+            return function.getDomain(Range.closed(from, to));
         } catch (UnsupportedOperationException e) {
-            return RealSet.all();
+            return RealSet.of(Range.closed(from, to));
         }
     }
 

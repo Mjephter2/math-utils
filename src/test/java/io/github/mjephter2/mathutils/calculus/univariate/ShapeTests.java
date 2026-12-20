@@ -59,6 +59,15 @@ class ShapeTests {
     }
 
     @Test
+    void breaksTheTrendOfTanAtItsAsymptotes() {
+        assertPieces(List.of(
+                        new Piece<>(-4, -Math.PI / 2, Trend.RISING),
+                        new Piece<>(-Math.PI / 2, Math.PI / 2, Trend.RISING),
+                        new Piece<>(Math.PI / 2, 4, Trend.RISING)),
+                trends("tan(x)", -4, 4));
+    }
+
+    @Test
     void keepsRisingThroughAFlatPoint() {
         assertPieces(List.of(new Piece<>(-2, 2.5, Trend.RISING)), trends("x^3", -2, 2.5));
     }

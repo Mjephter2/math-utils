@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric;
 
+import io.github.mjephter2.mathutils.internal.Domains;
 import io.github.mjephter2.mathutils.internal.ExactArithmetic;
 import java.util.Optional;
 import io.github.mjephter2.mathutils.core.ExactValue;
@@ -58,6 +59,12 @@ public final class ArcTangentFunction implements UnivariateFunction {
     @Override
     public RealSet getDomain() {
         return this.innerFunction.getDomain();
+    }
+
+    /** {@inheritDoc} The gaps the inner function has in the window are taken out too. */
+    @Override
+    public RealSet getDomain(final Range window) {
+        return Domains.within(this, window, List.of(this.innerFunction));
     }
 
     /**
