@@ -209,8 +209,9 @@ public class ZeroProductTests {
         }
 
         @Test
-        void sumWithNoSharedPower() {
-            assertThrows(UnsupportedOperationException.class, () -> zerosOf("x*exp(x) + x*exp(2x)"));
+        void sumOfPowersOfTheSameBase() {
+            // x·e^x + x·e^(2x) is x·e^x·(1 + e^x), and 1 + e^x is never 0
+            assertEquals("{0}", zerosOf("x*exp(x) + x*exp(2x)"));
         }
 
         @Test

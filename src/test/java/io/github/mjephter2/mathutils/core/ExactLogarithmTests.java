@@ -162,6 +162,16 @@ class ExactLogarithmTests {
     }
 
     @Test
+    void eToALogarithmIsItsArgumentToAPower() {
+        final ExactLogarithm two = (ExactLogarithm) ln(2);
+        assertEquals("2", two.exp().orElseThrow().toString());
+        assertEquals("1/4", ((ExactLogarithm) two.multiply(ExactNumber.of(-2))).exp().orElseThrow().toString());
+        assertEquals("√2", two.divide(ExactNumber.of(2)).exp().orElseThrow().toString());
+        assertEquals("2^(1/3)", two.divide(ExactNumber.of(3)).exp().orElseThrow().toString());
+        assertEquals(Optional.empty(), two.add(ExactNumber.ONE).exp());
+    }
+
+    @Test
     void largeNumbersAreWorkedOutQuickly() {
         assertTimeoutPreemptively(Duration.ofSeconds(5), () -> {
             final ExactNumber big = ExactNumber.of(new BigDecimal(BigInteger.valueOf(2).pow(1000)))

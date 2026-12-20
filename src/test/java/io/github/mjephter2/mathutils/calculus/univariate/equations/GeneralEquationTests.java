@@ -197,7 +197,7 @@ public class GeneralEquationTests {
         void exponential() {
             final ExponentialFunction twoToTheX = ExponentialFunction.builder()
                     .funcName("e").varName("x").base(2).exponent(polynomial(1, 0)).build();
-            assertThrows(UnsupportedOperationException.class, () -> solve(twoToTheX, constant(8)));
+            assertEquals("{3}", solve(twoToTheX, constant(8)).toString());
         }
 
         @Test

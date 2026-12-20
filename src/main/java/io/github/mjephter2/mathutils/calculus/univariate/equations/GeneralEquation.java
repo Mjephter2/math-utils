@@ -15,6 +15,8 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.RationalFunction;
 import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.core.ExactLogarithm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.ExponentialFunction;
 import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.core.RealSet;
@@ -87,6 +89,10 @@ public final class GeneralEquation implements Equation {
             return SquareRootEquation.builder().leftSide(root).rightSide(this.rightSide).build().solve();
         } else if (this.rightSide instanceof SquareRootFunction root) {
             return SquareRootEquation.builder().leftSide(root).rightSide(this.leftSide).build().solve();
+        } else if (this.leftSide instanceof ExponentialFunction power && hasPositiveBase(power) && right.filter(side -> side.getDegree() <= 0).isPresent()) {
+            return powerEquals(power, right.get().evaluate(0.0));
+        } else if (this.rightSide instanceof ExponentialFunction power && hasPositiveBase(power) && left.filter(side -> side.getDegree() <= 0).isPresent()) {
+            return powerEquals(power, left.get().evaluate(0.0));
         } else {
             throw new UnsupportedOperationException("GeneralEquation does not support this type of equation: "
                     + this.leftSide.getClass().getSimpleName() + " = " + this.rightSide.getClass().getSimpleName());
@@ -269,15 +275,17 @@ public final class GeneralEquation implements Equation {
     }
 
     /**
-     * The equation with its numbers moved to the other side, when a side is a sum and, of all the
-     * terms on both sides, exactly one has the variable in it, and that term is one function times
-     * a number other than 0: ln(x) - 2 = 0 becomes ln(x) = 2, and 3√x + 1 = 7 becomes √x = 2.
+     * The equation with its numbers moved to the other side, when a side is a sum or a product and,
+     * of all the terms on both sides, exactly one has the variable in it, and that term is one
+     * function times a number other than 0: ln(x) - 2 = 0 becomes ln(x) = 2, 3√x + 1 = 7 becomes
+     * √x = 2, and 3e^x = 6 becomes e^x = 2.
      * @param varName the variable of the equation
      * @return the term's function on the left and the number it must equal on the right, or empty
      * when the equation is not of this kind
      */
     private Optional<GeneralEquation> isolated(final String varName) {
-        if (!(this.leftSide instanceof ComplexFunction) && !(this.rightSide instanceof ComplexFunction)) {
+        if (!(this.leftSide instanceof ComplexFunction || this.leftSide instanceof CompositeFunction)
+                && !(this.rightSide instanceof ComplexFunction || this.rightSide instanceof CompositeFunction)) {
             return Optional.empty();
         }
         final List<UnivariateFunction> variableTerms = new ArrayList<>();
@@ -292,27 +300,61 @@ public final class GeneralEquation implements Equation {
         if (!(term instanceof CompositeFunction product)) {
             return Optional.of(new GeneralEquation(term, new ConstantFunction("c", number)));
         }
-        double coefficient = 1;
+        // products inside the product, such as 1·(1·e^x), count as their factors
         final List<UnivariateFunction> factors = new ArrayList<>();
-        for (final ConstantFunction constant : product.getConstantFunctions()) {
-            coefficient *= constant.getValue();
-        }
-        for (final PolynomialFunction polynomial : product.getPolynomialFactors()) {
-            if (polynomial.getDegree() == 0) {
-                coefficient *= polynomial.evaluate(0.0);
-            } else {
-                factors.add(polynomial);
-            }
-        }
-        factors.addAll(product.getRadicalFactors());
-        factors.addAll(product.getExponentialFunctions());
-        factors.addAll(product.getRationalFunctions());
-        factors.addAll(product.getTrigonometricFunctions());
-        factors.addAll(product.getOthers());
+        final double coefficient = ZeroProduct.flatten(product, factors);
         if (factors.size() != 1 || coefficient == 0) {
             return Optional.empty();
         }
         return Optional.of(new GeneralEquation(factors.get(0), new ConstantFunction("c", number / coefficient)));
+    }
+
+    /** {@return whether the power's base is above 0 and not 1, so that it takes each positive value once} */
+    private static boolean hasPositiveBase(final ExponentialFunction power) {
+        return power.getBase() > 0 && power.getBase() != 1;
+    }
+
+    /**
+     * {@return the solution of b^g(x) = c: none when c is not above 0, else the solution of
+     * g(x) = log_b(c), which is exact when log_b(c) is a short number, such as e^x = 1 giving x = 0}
+     * @param power the power b^g(x)
+     * @param number the number c it equals
+     */
+    private static EquationSolution powerEquals(final ExponentialFunction power, final double number) {
+        if (number <= 0) {
+            return EquationSolution.none();
+        }
+        final double exponent = Math.log(number) / Math.log(power.getBase());
+        final Optional<ExactNumber> simple = ExactNumber.recognize(exponent);
+        if (simple.isEmpty() && power.getBase() == Math.E) {
+            final Optional<EquationSolution> logarithm = linearLogarithmRoot(power.getExponent(), number);
+            if (logarithm.isPresent()) {
+                return logarithm.get();
+            }
+        }
+        final double target = simple.map(ExactNumber::doubleValue).orElse(exponent);
+        return new GeneralEquation(power.getExponent(), new ConstantFunction("c", target)).solve();
+    }
+
+    /**
+     * {@return the solution of a·x + b = ln(c), (ln(c) - b)/a, when a, b and c are fractions known
+     * exactly, such as x = ln(2) for e^x = 2 and x = -ln(2)/2 for e^(-2x) = 2}
+     */
+    private static Optional<EquationSolution> linearLogarithmRoot(final UnivariateFunction exponent, final double number) {
+        final Optional<PolynomialFunction> line = asPolynomial(exponent, exponent.getVarName()).filter(p -> p.getDegree() == 1);
+        final Optional<ExactNumber> c = ExactNumber.recognize(number).filter(ExactNumber::isRational);
+        if (line.isEmpty() || c.isEmpty()) {
+            return Optional.empty();
+        }
+        final Optional<ExactNumber> a = ExactNumber.recognize(line.get().derivative().evaluate(0.0)).filter(ExactNumber::isRational);
+        final Optional<ExactNumber> b = ExactNumber.recognize(line.get().evaluate(0.0)).filter(ExactNumber::isRational);
+        if (a.isEmpty() || b.isEmpty()) {
+            return Optional.empty();
+        }
+        // c is a fraction other than 1, as e^(a·x + b) = 1 has the short root -b/a
+        final ExactLogarithm logarithm = (ExactLogarithm) ExactLogarithm.ln(c.get()).orElseThrow();
+        final ExactValue root = logarithm.add(b.get().negate()).divide(a.get());
+        return Optional.of(EquationSolution.ofExactValues(Map.of(root, 1)));
     }
 
     /**

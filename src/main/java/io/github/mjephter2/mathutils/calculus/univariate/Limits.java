@@ -83,11 +83,11 @@ public final class Limits {
     }
 
     /** Far-out points where a function that grows without bound, such as eˣ, has run past the largest double. */
-    private static final double[] FAR = {1e3, 1e6, 1e9, 1e12};
+    private static final double[] FAR = {1e4, 1e6, 1e9, 1e12};
 
     /**
      * {@return +∞ or -∞ when f(x) is already that infinity in doubles at every one of the far-out
-     * points towards an end, as eˣ is from x = 710 on, so the limit is that infinity}
+     * points towards an end, as eˣ is from x = 710 on and 2ˣ from x = 1024 on, so the limit is that infinity}
      */
     private static OptionalDouble overflow(final UnivariateFunction function, final boolean right) {
         double sign = 0;
