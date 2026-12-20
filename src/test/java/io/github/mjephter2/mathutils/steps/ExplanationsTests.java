@@ -1,8 +1,11 @@
 package io.github.mjephter2.mathutils.steps;
 
 import io.github.mjephter2.mathutils.calculus.univariate.equations.SquareRootEquation;
+import io.github.mjephter2.mathutils.calculus.univariate.equations.log.LogEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.LinearEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.QuadraticEquation;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.LogFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.InequalityType;
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.LinearInequality;
@@ -40,6 +43,10 @@ class ExplanationsTests {
         return new SquareRootFunction("r", "x", body);
     }
 
+    private static LogFunction log(final PolynomialFunction body) {
+        return LogFunction.builder().funcName("l").varName("x").base(2).body(body).build();
+    }
+
     /** Every step of a set of equations and inequalities that between them use every rule. */
     private static List<Step> stepsOfEveryRule() {
         final List<Step> steps = new ArrayList<>();
@@ -71,6 +78,12 @@ class ExplanationsTests {
                 .build().solveWithSteps().steps());
         steps.addAll(SquareRootEquation.builder().leftSide(sqrt(polynomial(1, 0, 0))).rightSide(polynomial(1, 0))
                 .build().solveWithSteps().steps());
+        steps.addAll(LogEquation.builder().leftSide(log(polynomial(1, 1)))
+                .rightSide(ConstantFunction.builder().funcName("c").value(3).build()).build().solveWithSteps().steps());
+        for (final PolynomialFunction right : List.of(polynomial(2, -7), polynomial(1, -5))) {
+            steps.addAll(LogEquation.builder().leftSide(log(polynomial(1, -5))).rightSide(log(right)).build()
+                    .solveWithSteps().steps());
+        }
         return steps;
     }
 

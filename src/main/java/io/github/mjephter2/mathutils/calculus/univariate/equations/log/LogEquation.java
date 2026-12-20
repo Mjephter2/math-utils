@@ -4,17 +4,26 @@ import io.github.mjephter2.mathutils.calculus.univariate.equations.Equation;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.EquationSolution;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.GeneralEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.PolynomialEquation;
+import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.QuadraticEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.CompositeFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.LogFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.NaturalLogFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.InequalityType;
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.PolynomialInequality;
+import io.github.mjephter2.mathutils.core.Latex;
+import io.github.mjephter2.mathutils.steps.Solution;
+import io.github.mjephter2.mathutils.steps.Step;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * An equation log_b(p) = right side, solved by undoing the logarithm:
@@ -82,6 +91,88 @@ public class LogEquation implements Equation {
             }
         });
         return EquationSolution.ofRoots(roots);
+    }
+
+    /**
+     * Solves the equation as {@link #solve()} does and records each step, written as LaTeX.
+     * The steps, each named by its rule:
+     * <ol>
+     *   <li>{@code logEquation.undoLog}: log_b(p) = c becomes p = b^c (values {@code base},
+     *   {@code exponent}, {@code power}); or {@code logEquation.equalBodies}: log_b(p) = log_b(q)
+     *   becomes p = q;</li>
+     *   <li>{@code logEquation.solveBodies}: the candidates, the solutions of that polynomial
+     *   equation; its substeps are the steps of {@link QuadraticEquation#solveWithSteps()} when it
+     *   has degree 2 or less;</li>
+     *   <li>for each candidate, from smallest to largest, {@code logEquation.checkKept} when p is
+     *   positive there, or {@code logEquation.checkUndefined} when it is not, so the logarithm is
+     *   undefined (values {@code candidate} and {@code body});</li>
+     *   <li>{@code logEquation.solutions}: the candidates that passed the check.</li>
+     * </ol>
+     * When p = q holds for every x, the second step is {@code logEquation.identity} instead,
+     * showing p &gt; 0, where both logarithms are defined, and no candidates are checked.
+     * Step values are plain text; the LaTeX is in each step's {@code latex}.
+     * @return the solution and its steps
+     * @throws UnsupportedOperationException as {@link #solve()} does
+     */
+    public Solution<EquationSolution> solveWithSteps() {
+        final EquationSolution answer = solve();
+        final String varName = this.leftSide.getVarName();
+        final String x = Latex.variable(varName);
+        final PolynomialFunction body = asPolynomial(this.leftSide.getBody(), varName);
+        final List<Step> steps = new ArrayList<>();
+
+        final PolynomialFunction other;
+        if (this.rightSide instanceof LogFunction rightLog) {
+            other = asPolynomial(rightLog.getBody(), varName);
+            steps.add(Step.of("logEquation.equalBodies", body.toLatex() + " = " + other.toLatex()));
+        } else {
+            final double base = this.leftSide.getBase();
+            final double exponent = asPolynomial(this.rightSide, varName).evaluate(0.0);
+            final double power = Math.pow(base, exponent);
+            other = PolynomialFunction.constant(power, "b^c", varName);
+            final String baseText = this.leftSide instanceof NaturalLogFunction ? "e" : Latex.number(base);
+            final Map<String, String> values = new LinkedHashMap<>();
+            values.put("base", baseText);
+            values.put("exponent", Latex.number(exponent));
+            values.put("power", Latex.number(power));
+            steps.add(Step.of("logEquation.undoLog", body.toLatex() + " = " + baseText + "^{"
+                    + values.get("exponent") + "} = " + values.get("power"), values));
+        }
+
+        if (body.subtract(other).isZeroFunction()) {
+            steps.add(Step.of("logEquation.identity", body.toLatex() + " > 0"));
+            steps.add(Step.of("logEquation.solutions", x + " \\in " + Latex.set(answer.solutionSet())));
+            return new Solution<>(answer, steps);
+        }
+
+        final PolynomialEquation bodies = new PolynomialEquation(body, other);
+        final List<Double> candidates = bodies.solve().roots().keySet().stream().sorted().toList();
+        final List<Step> bodySteps = bodies.getDegree() <= 2
+                ? new QuadraticEquation(body, other).solveWithSteps().steps()
+                : List.of();
+        steps.add(new Step("logEquation.solveBodies", x + " \\in " + pointSet(candidates), Map.of(), bodySteps));
+
+        for (final double candidate : candidates) {
+            final double bodyValue = body.evaluate(candidate);
+            final Map<String, String> values = new LinkedHashMap<>();
+            values.put("candidate", Latex.number(candidate));
+            values.put("body", Latex.number(bodyValue));
+            final boolean kept = holdsAt(candidate);
+            steps.add(Step.of(kept ? "logEquation.checkKept" : "logEquation.checkUndefined",
+                    x + " = " + values.get("candidate") + ": \\quad " + values.get("body") + (kept ? " > 0" : " \\le 0"),
+                    values));
+        }
+        steps.add(Step.of("logEquation.solutions",
+                x + " \\in " + pointSet(answer.roots().keySet().stream().sorted().toList())));
+        return new Solution<>(answer, steps);
+    }
+
+    /** {@return a finite set of numbers written as LaTeX, such as \{-1, 2\}, or \varnothing} */
+    private static String pointSet(final List<Double> points) {
+        if (points.isEmpty()) {
+            return "\\varnothing";
+        }
+        return points.stream().map(Latex::number).collect(Collectors.joining(", ", "\\{", "\\}"));
     }
 
     /**

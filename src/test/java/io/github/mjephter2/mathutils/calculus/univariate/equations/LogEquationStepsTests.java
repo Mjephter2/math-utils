@@ -1,0 +1,165 @@
+package io.github.mjephter2.mathutils.calculus.univariate.equations;
+
+import io.github.mjephter2.mathutils.calculus.univariate.equations.log.LogEquation;
+import io.github.mjephter2.mathutils.calculus.univariate.equations.log.NaturalLogEquation;
+import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.QuadraticEquation;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.LogFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.NaturalLogFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.steps.Solution;
+import io.github.mjephter2.mathutils.steps.Step;
+import org.junit.jupiter.api.Test;
+
+import java.util.LinkedHashMap;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+/**
+ * Tests for {@link LogEquation#solveWithSteps()}.
+ */
+class LogEquationStepsTests {
+
+    /** Polynomial in x from coefficients listed from the highest power down to the constant. */
+    private static PolynomialFunction polynomial(final double... coefficientsHighToLow) {
+        final LinkedList<PolynomialTerm> terms = new LinkedList<>();
+        final int degree = coefficientsHighToLow.length - 1;
+        for (int i = 0; i < coefficientsHighToLow.length; i++) {
+            if (coefficientsHighToLow[i] != 0) {
+                terms.add(new PolynomialTerm(coefficientsHighToLow[i], "x", degree - i));
+            }
+        }
+        return new PolynomialFunction(terms, "p", "x");
+    }
+
+    private static ConstantFunction constant(final double value) {
+        return ConstantFunction.builder().funcName("c").value(value).build();
+    }
+
+    private static LogFunction log(final double base, final UnivariateFunction body) {
+        return LogFunction.builder().funcName("l").varName("x").base(base).body(body).build();
+    }
+
+    private static NaturalLogFunction ln(final UnivariateFunction body) {
+        return new NaturalLogFunction("l", "x", body);
+    }
+
+    private static LogEquation equation(final LogFunction left, final UnivariateFunction right) {
+        return LogEquation.builder().leftSide(left).rightSide(right).build();
+    }
+
+    private static List<Step> steps(final LogFunction left, final UnivariateFunction right) {
+        return equation(left, right).solveWithSteps().steps();
+    }
+
+    /** Values in the order given: name, value, name, value, ... */
+    private static Map<String, String> values(final String... namesAndValues) {
+        final Map<String, String> values = new LinkedHashMap<>();
+        for (int i = 0; i < namesAndValues.length; i += 2) {
+            values.put(namesAndValues[i], namesAndValues[i + 1]);
+        }
+        return values;
+    }
+
+    @Test
+    void aLogarithmEqualToAConstantIsUndone() {
+        // log_2(x + 1) = 3
+        assertEquals(List.of(
+                Step.of("logEquation.undoLog", "x + 1 = 2^{3} = 8", values("base", "2", "exponent", "3", "power", "8")),
+                new Step("logEquation.solveBodies", "x \\in \\{7\\}", Map.of(),
+                        new QuadraticEquation(polynomial(1, 1), polynomial(8)).solveWithSteps().steps()),
+                Step.of("logEquation.checkKept", "x = 7: \\quad 8 > 0", values("candidate", "7", "body", "8")),
+                Step.of("logEquation.solutions", "x \\in \\{7\\}")),
+                steps(log(2, polynomial(1, 1)), constant(3)));
+    }
+
+    @Test
+    void aNaturalLogarithmHasBaseE() {
+        // ln(x) = 0
+        final List<Step> steps = new NaturalLogEquation(ln(polynomial(1, 0)), constant(0)).solveWithSteps().steps();
+        assertEquals(Step.of("logEquation.undoLog", "x = e^{0} = 1", values("base", "e", "exponent", "0", "power", "1")),
+                steps.get(0));
+        assertEquals(Step.of("logEquation.solutions", "x \\in \\{1\\}"), steps.get(steps.size() - 1));
+    }
+
+    @Test
+    void twoLogarithmsOfTheSameBaseCompareTheirBodies() {
+        // ln(x²) = ln(2 - x)
+        final List<Step> steps = steps(ln(polynomial(1, 0, 0)), ln(polynomial(-1, 2)));
+        assertEquals(Step.of("logEquation.equalBodies", "x^{2} = -x + 2"), steps.get(0));
+        assertEquals("x \\in \\{-2, 1\\}", steps.get(1).latex());
+        assertEquals(Step.of("logEquation.checkKept", "x = -2: \\quad 4 > 0", values("candidate", "-2", "body", "4")),
+                steps.get(2));
+        assertEquals(Step.of("logEquation.checkKept", "x = 1: \\quad 1 > 0", values("candidate", "1", "body", "1")),
+                steps.get(3));
+        assertEquals(Step.of("logEquation.solutions", "x \\in \\{-2, 1\\}"), steps.get(4));
+    }
+
+    @Test
+    void aCandidateOutsideTheDomainIsRejected() {
+        // ln(x - 5) = ln(2x - 7): the candidate 2 makes x - 5 negative
+        final List<Step> steps = steps(ln(polynomial(1, -5)), ln(polynomial(2, -7)));
+        assertEquals(Step.of("logEquation.checkUndefined", "x = 2: \\quad -3 \\le 0",
+                values("candidate", "2", "body", "-3")), steps.get(2));
+        assertEquals(Step.of("logEquation.solutions", "x \\in \\varnothing"), steps.get(3));
+    }
+
+    @Test
+    void anIdentityHoldsWhereTheLogarithmIsDefined() {
+        // ln(x) = ln(x)
+        assertEquals(List.of(
+                Step.of("logEquation.equalBodies", "x = x"),
+                Step.of("logEquation.identity", "x > 0"),
+                Step.of("logEquation.solutions", "x \\in (0, \\infty)")),
+                steps(ln(polynomial(1, 0)), ln(polynomial(1, 0))));
+    }
+
+    @Test
+    void anEquationWithoutCandidatesLeavesNothingToCheck() {
+        // log_10(x² + 2) = 0 gives x² + 2 = 1
+        final List<Step> steps = steps(log(10, polynomial(1, 0, 2)), constant(0));
+        assertEquals(List.of("logEquation.undoLog", "logEquation.solveBodies", "logEquation.solutions"),
+                steps.stream().map(Step::rule).toList());
+        assertEquals("x \\in \\varnothing", steps.get(2).latex());
+    }
+
+    @Test
+    void anEquationAboveDegreeTwoHasNoSubsteps() {
+        // log_2(x³) = 3 gives x³ = 8
+        final List<Step> steps = steps(log(2, polynomial(1, 0, 0, 0)), constant(3));
+        assertEquals(Step.of("logEquation.solveBodies", "x \\in \\{2\\}"), steps.get(1));
+        assertEquals(Step.of("logEquation.solutions", "x \\in \\{2\\}"), steps.get(3));
+    }
+
+    @Test
+    void anEquationSolveRejectsIsRejectedTheSameWay() {
+        assertThrows(UnsupportedOperationException.class,
+                () -> equation(log(2, polynomial(1, 0)), log(3, polynomial(1, 0))).solveWithSteps());
+    }
+
+    @Test
+    void manyEquationsGiveTheSameSolutionAsSolve() {
+        for (int c = -2_000; c <= 2_000; c++) {
+            final LogEquation equation = equation(log(2, polynomial(1, c)), constant(3));
+            final Solution<EquationSolution> solution = equation.solveWithSteps();
+            assertEquals(equation.solve(), solution.result());
+            assertEquals("logEquation.solutions", solution.steps().get(solution.steps().size() - 1).rule());
+        }
+    }
+
+    @Test
+    void aHighDegreeBodyIsSolved() {
+        final double[] coefficients = new double[301];
+        coefficients[0] = 1;
+        coefficients[300] = 1;
+        // log_2(x^300 + 1) = 1 gives x^300 + 1 = 2, with candidates -1 and 1
+        final List<Step> steps = steps(log(2, polynomial(coefficients)), constant(1));
+        assertEquals(Step.of("logEquation.solutions", "x \\in \\{-1, 1\\}"), steps.get(steps.size() - 1));
+    }
+}
