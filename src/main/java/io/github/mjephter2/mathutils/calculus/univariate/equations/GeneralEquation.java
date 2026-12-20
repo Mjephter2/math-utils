@@ -1,7 +1,9 @@
 package io.github.mjephter2.mathutils.calculus.univariate.equations;
 
 import io.github.mjephter2.mathutils.calculus.univariate.equations.log.LogEquation;
+import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.LinearEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.PolynomialEquation;
+import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.QuadraticEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.CompositeFunction;
@@ -9,6 +11,11 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.L
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
 
+import io.github.mjephter2.mathutils.steps.Solution;
+import io.github.mjephter2.mathutils.steps.Step;
+
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -58,6 +65,54 @@ public final class GeneralEquation implements Equation {
             throw new UnsupportedOperationException("GeneralEquation does not support this type of equation: "
                     + this.leftSide.getClass().getSimpleName() + " = " + this.rightSide.getClass().getSimpleName());
         }
+    }
+
+    /**
+     * Solves the equation as {@link #solve()} does and records the steps of the solver it hands the
+     * equation to:
+     * <ul>
+     *   <li>polynomials: {@code equation.expand} first when a side is a product, such as
+     *   (x - 1)(x + 3), giving both sides multiplied out; then the steps of
+     *   {@link LinearEquation#solveWithSteps()} for degree 0 or 1, or
+     *   {@link QuadraticEquation#solveWithSteps()} for degree 2. A higher degree has no further
+     *   steps;</li>
+     *   <li>a logarithm: the steps of {@link LogEquation#solveWithSteps()};</li>
+     *   <li>a square root: the steps of {@link SquareRootEquation#solveWithSteps()};</li>
+     *   <li>any other pair of equal sides: no steps.</li>
+     * </ul>
+     * @return the solution and its steps
+     * @throws UnsupportedOperationException when {@link #solve()} does
+     */
+    public Solution<EquationSolution> solveWithSteps() {
+        final EquationSolution answer = solve();
+        final String varName = this.leftSide.getVarName() != null ? this.leftSide.getVarName()
+                : this.rightSide.getVarName() != null ? this.rightSide.getVarName() : "x";
+        final Optional<PolynomialFunction> left = asPolynomial(this.leftSide, varName);
+        final Optional<PolynomialFunction> right = asPolynomial(this.rightSide, varName);
+        if (left.isPresent() && right.isPresent()) {
+            final List<Step> steps = new ArrayList<>();
+            if (this.leftSide instanceof CompositeFunction || this.rightSide instanceof CompositeFunction) {
+                steps.add(Step.of("equation.expand", left.get().toLatex() + " = " + right.get().toLatex()));
+            }
+            final int degree = new PolynomialEquation(left.get(), right.get()).getDegree();
+            if (degree <= 1) {
+                steps.addAll(new LinearEquation(left.get(), right.get()).solveWithSteps().steps());
+            } else if (degree == 2) {
+                steps.addAll(new QuadraticEquation(left.get(), right.get()).solveWithSteps().steps());
+            }
+            return new Solution<>(answer, steps);
+        } else if (this.leftSide.equals(this.rightSide)) {
+            return new Solution<>(answer, List.of());
+        } else if (this.leftSide instanceof LogFunction log) {
+            return LogEquation.builder().leftSide(log).rightSide(this.rightSide).build().solveWithSteps();
+        } else if (this.rightSide instanceof LogFunction log) {
+            return LogEquation.builder().leftSide(log).rightSide(this.leftSide).build().solveWithSteps();
+        } else if (this.leftSide instanceof SquareRootFunction root) {
+            return SquareRootEquation.builder().leftSide(root).rightSide(this.rightSide).build().solveWithSteps();
+        }
+        // solve() has already turned away every other pair, so a square root is on the right
+        final SquareRootFunction root = (SquareRootFunction) this.rightSide;
+        return SquareRootEquation.builder().leftSide(root).rightSide(this.leftSide).build().solveWithSteps();
     }
 
     /** {@return the function as a polynomial when it is a polynomial, a constant, or a product of those} */
