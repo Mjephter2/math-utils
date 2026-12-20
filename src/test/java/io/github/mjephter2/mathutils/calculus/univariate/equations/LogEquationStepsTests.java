@@ -9,6 +9,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.L
 import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.NaturalLogFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.parser.Functions;
 import io.github.mjephter2.mathutils.steps.Solution;
 import io.github.mjephter2.mathutils.steps.Step;
 import io.github.mjephter2.mathutils.steps.Explanations;
@@ -180,4 +181,39 @@ class LogEquationStepsTests {
                 + "so the logarithm is undefined and it is not a solution.", Explanations.of(check));
     }
 
+    @Test
+    void aLogarithmOfAWholeNumberOnTheRightGivesWholeNumberRoots() {
+        // ln(x^2) = ln(4), with ln(4) read as the number 1.3862943611198906
+        final Solution<EquationSolution> solution = equation(ln(polynomial(1, 0, 0)), constant(Math.log(4)))
+                .solveWithSteps();
+        assertEquals(List.of(-2.0, 2.0), List.copyOf(solution.result().roots().keySet()));
+        assertEquals("4", solution.steps().get(0).values().get("power"));
+    }
+
+    @Test
+    void aParsedLogarithmOfAWholeNumberGivesWholeNumberRoots() {
+        assertEquals(List.of(-2.0, 2.0),
+                List.copyOf(Functions.parseEquation("ln(x^2) = ln(4)").solve().roots().keySet()));
+    }
+
+    @Test
+    void everyWholeNumberUpTo10000IsFoundExactlyInBases2AndEAnd10() {
+        for (int n = 1; n <= 10_000; n++) {
+            assertEquals(Map.of((double) n, 1), equation(ln(polynomial(1, 0)), constant(Math.log(n))).solve().roots(),
+                    "ln, n = " + n);
+            for (final double base : new double[] {2, 10}) {
+                final double exponent = Math.log(n) / Math.log(base);
+                assertEquals(Map.of((double) n, 1),
+                        equation(log(base, polynomial(1, 0)), constant(exponent)).solve().roots(),
+                        "base " + base + ", n = " + n);
+            }
+        }
+    }
+
+    @Test
+    void aPowerThatIsNotAWholeNumberIsKeptAsItIs() {
+        // ln(x) = 1 and log_2(x) = 0.5
+        assertEquals(Map.of(Math.E, 1), equation(ln(polynomial(1, 0)), constant(1)).solve().roots());
+        assertEquals(Map.of(Math.sqrt(2), 1), equation(log(2, polynomial(1, 0)), constant(0.5)).solve().roots());
+    }
 }
