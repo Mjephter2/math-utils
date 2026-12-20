@@ -12,6 +12,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.inequalities.LinearIneq
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.PolynomialInequality;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
+import io.github.mjephter2.mathutils.core.NumberStrings;
 import io.github.mjephter2.mathutils.parser.Functions;
 import org.junit.jupiter.api.Test;
 
@@ -95,6 +96,11 @@ class ExplanationsTests {
         // Taking a root is a substep of solving the logarithm's body
         steps.addAll(Functions.solveEquationWithSteps("ln(x^2) = 1").steps().get(1).substeps());
         steps.addAll(Functions.solveEquationWithSteps("ln(x^3) = 2").steps().get(1).substeps());
+        // Euclid's algorithm, with signs, a 0, one number and several numbers ending at gcd 1
+        steps.addAll(NumberStrings.gcdWithSteps("-1071", "462").steps());
+        steps.addAll(NumberStrings.gcdWithSteps("0", "5").steps());
+        steps.addAll(NumberStrings.gcdWithSteps("15").steps());
+        steps.addAll(NumberStrings.gcdWithSteps("9", "4", "100").steps());
         return steps;
     }
 

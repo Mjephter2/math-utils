@@ -166,6 +166,7 @@ NumberStrings.add("0.1", "0.2");                           // "0.3", exactly
 NumberStrings.divide("1", "3", 5);                         // "0.33333", 5 digits after the point
 NumberStrings.gcd("123456789012345678901234567890", "987654321098765432109876543210"); // "9000000000900000000090"
 NumberStrings.lcm("9007199254740993", "2");                // "18014398509481986", past what a double holds
+NumberStrings.gcdWithSteps("1071", "462").steps();         // Euclid: 1071 = 2·462 + 147, 462 = 3·147 + 21, ...
 NumberStrings.normalize("+007.50");                        // "7.5"
 NumberStrings.isPrime("170141183460469231731687303715884105727"); // true, 2^127 - 1
 ```

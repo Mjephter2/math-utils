@@ -1,9 +1,14 @@
 package io.github.mjephter2.mathutils.core;
 
 
+import io.github.mjephter2.mathutils.steps.Solution;
+import io.github.mjephter2.mathutils.steps.Step;
+
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -289,6 +294,106 @@ public final class NumberStrings {
             result = gcdOfSizes(result, Whole.read(number).pieces);
         }
         return Whole.of(false, result).toText();
+    }
+
+    /**
+     * The greatest common divisor of whole numbers of any size, as {@link #gcd} gives it, with the
+     * steps of Euclid's algorithm. The steps are, in order:
+     * <ul>
+     *   <li>{@code gcd.ignoreSigns}, when a number is negative: values {@code numbers} (as given)
+     *   and {@code positives} (without signs);</li>
+     *   <li>for one number, {@code gcd.single}: value {@code gcd};</li>
+     *   <li>for two numbers, the steps of the pair: {@code gcd.zero} (value {@code number}) when
+     *   one is 0; otherwise one {@code gcd.divide} per division, larger number first, with LaTeX
+     *   such as {@code 1071 = 2 \cdot 462 + 147} and values {@code a}, {@code b},
+     *   {@code quotient} and {@code remainder}, then {@code gcd.last} (value {@code gcd});</li>
+     *   <li>for more numbers, one {@code gcd.combine} per number after the first, with values
+     *   {@code soFar}, {@code next} and {@code gcd} and the steps of that pair inside it, stopping
+     *   with {@code gcd.one} (value {@code numbers}, those not used) once the gcd is 1.</li>
+     * </ul>
+     * Every LaTeX expression is an equation, such as {@code \gcd(1071, 462) = 21}. Values are
+     * plain text.
+     * @param numbers -> whole number strings, at least one
+     * @return the gcd with its steps
+     * @throws NumberFormatException when a number is not a whole number string
+     * @throws IllegalArgumentException when no number is given
+     */
+    public static Solution<String> gcdWithSteps(final String... numbers) {
+        Objects.requireNonNull(numbers, "numbers");
+        if (numbers.length == 0) {
+            throw new IllegalArgumentException("gcdWithSteps needs at least one number");
+        }
+        final String[] given = new String[numbers.length];
+        final String[] positive = new String[numbers.length];
+        boolean signs = false;
+        for (int i = 0; i < numbers.length; i++) {
+            final Whole whole = Whole.read(numbers[i]);
+            given[i] = whole.toText();
+            positive[i] = Whole.of(false, whole.pieces).toText();
+            signs |= whole.negative;
+        }
+        final List<Step> steps = new ArrayList<>();
+        if (signs) {
+            steps.add(Step.of("gcd.ignoreSigns", "\\gcd(" + String.join(", ", given) + ") = \\gcd("
+                    + String.join(", ", positive) + ")", values("numbers", String.join(", ", given),
+                    "positives", String.join(", ", positive))));
+        }
+        if (positive.length == 1) {
+            steps.add(Step.of("gcd.single", "\\gcd(" + positive[0] + ") = " + positive[0], values("gcd", positive[0])));
+            return new Solution<>(positive[0], steps);
+        }
+        if (positive.length == 2) {
+            final List<Step> pair = new ArrayList<>();
+            final String gcd = pairSteps(positive[0], positive[1], pair);
+            steps.addAll(pair);
+            return new Solution<>(gcd, steps);
+        }
+        String soFar = positive[0];
+        for (int i = 1; i < positive.length; i++) {
+            if (soFar.equals("1")) {
+                final List<String> rest = Arrays.asList(positive).subList(i, positive.length);
+                steps.add(Step.of("gcd.one", "\\gcd(1, " + String.join(", ", rest) + ") = 1",
+                        values("numbers", String.join(", ", rest))));
+                break;
+            }
+            final List<Step> pair = new ArrayList<>();
+            final String gcd = pairSteps(soFar, positive[i], pair);
+            steps.add(new Step("gcd.combine", "\\gcd(" + soFar + ", " + positive[i] + ") = " + gcd,
+                    values("soFar", soFar, "next", positive[i], "gcd", gcd), pair));
+            soFar = gcd;
+        }
+        return new Solution<>(soFar, steps);
+    }
+
+    /** {@return the gcd of two numbers without signs, adding the steps of Euclid's algorithm} */
+    private static String pairSteps(final String first, final String second, final List<Step> steps) {
+        if (first.equals("0") || second.equals("0")) {
+            final String number = first.equals("0") ? second : first;
+            steps.add(Step.of("gcd.zero", "\\gcd(" + first + ", " + second + ") = " + number, values("number", number)));
+            return number;
+        }
+        final boolean firstLarger = compare(first, second) >= 0;
+        String a = firstLarger ? first : second;
+        String b = firstLarger ? second : first;
+        while (!b.equals("0")) {
+            final String quotient = divide(a, b);
+            final String remainder = remainder(a, b);
+            steps.add(Step.of("gcd.divide", a + " = " + quotient + " \\cdot " + b + " + " + remainder,
+                    values("a", a, "b", b, "quotient", quotient, "remainder", remainder)));
+            a = b;
+            b = remainder;
+        }
+        steps.add(Step.of("gcd.last", "\\gcd(" + first + ", " + second + ") = " + a, values("gcd", a)));
+        return a;
+    }
+
+    /** {@return the names and values given in pairs, in that order} */
+    private static Map<String, String> values(final String... namesAndValues) {
+        final Map<String, String> values = new LinkedHashMap<>();
+        for (int i = 0; i < namesAndValues.length; i += 2) {
+            values.put(namesAndValues[i], namesAndValues[i + 1]);
+        }
+        return values;
     }
 
     /**
