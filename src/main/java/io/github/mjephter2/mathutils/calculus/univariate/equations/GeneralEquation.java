@@ -6,17 +6,25 @@ import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.Po
 import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.QuadraticEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.ComplexFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.CompositeFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.LogFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.NaturalLogFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
-
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.RationalFunction;
+import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.core.ExactValue;
+import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.steps.Solution;
 import io.github.mjephter2.mathutils.steps.Step;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 
 /**
  * An equation between any two functions, solved by handing it to the solver for its kind:
@@ -25,8 +33,13 @@ import java.util.Optional;
  *   <li>both sides polynomials, constants or products of those: {@link PolynomialEquation};</li>
  *   <li>a logarithm on either side: {@link LogEquation}, which solves log = constant and
  *   log = log of the same base;</li>
- *   <li>a square root on either side: {@link SquareRootEquation}.</li>
+ *   <li>a square root on either side: {@link SquareRootEquation};</li>
+ *   <li>a fraction of polynomials on one side and a polynomial or constant on the other:
+ *   both sides are multiplied by the denominator, the polynomial equation left is solved, and
+ *   any solution that makes the denominator 0 is thrown out.</li>
  * </ul>
+ * Numbers added to a logarithm, square root or fraction, and a number multiplying it, are moved
+ * to the other side first, so ln(x) - 2 = 0 is solved as ln(x) = 2 and 3√x + 1 = 7 as √x = 2.
  * The solution lists each root with its multiplicity, and the intervals where every x is a
  * solution.
  */
@@ -53,6 +66,13 @@ public final class GeneralEquation implements Equation {
         final Optional<PolynomialFunction> right = asPolynomial(this.rightSide, varName);
         if (left.isPresent() && right.isPresent()) {
             return new PolynomialEquation(left.get(), right.get()).solve();
+        }
+        final Optional<GeneralEquation> isolated = isolated(varName);
+        final Optional<FractionEquation> fraction = fraction(left, right, varName);
+        if (isolated.isPresent()) {
+            return isolated.get().solve();
+        } else if (fraction.isPresent()) {
+            return fraction.get().solve();
         } else if (this.leftSide instanceof LogFunction log) {
             return LogEquation.builder().leftSide(log).rightSide(this.rightSide).build().solve();
         } else if (this.rightSide instanceof LogFunction log) {
@@ -78,8 +98,15 @@ public final class GeneralEquation implements Equation {
      *   steps;</li>
      *   <li>a logarithm: the steps of {@link LogEquation#solveWithSteps()};</li>
      *   <li>a square root: the steps of {@link SquareRootEquation#solveWithSteps()};</li>
+     *   <li>a fraction: {@code fractionEquation.clearDenominator}, giving both sides multiplied by
+     *   the denominator; the steps of the polynomial equation left, as for polynomials; then, when
+     *   a solution makes the denominator 0, {@code fractionEquation.excluded} for each such
+     *   solution and {@code fractionEquation.solutions}. When the polynomial equation holds for
+     *   every x, {@code fractionEquation.solutions} gives every x where the denominator is not 0;</li>
      *   <li>any other pair of equal sides: no steps.</li>
      * </ul>
+     * When numbers are moved to the other side first, the steps start with
+     * {@code equation.isolate}, giving the logarithm, square root or fraction alone on the left.
      * @return the solution and its steps
      * @throws UnsupportedOperationException when {@link #solve()} does
      */
@@ -94,15 +121,23 @@ public final class GeneralEquation implements Equation {
             if (this.leftSide instanceof CompositeFunction || this.rightSide instanceof CompositeFunction) {
                 steps.add(Step.of("equation.expand", left.get().toLatex() + " = " + right.get().toLatex()));
             }
-            final int degree = new PolynomialEquation(left.get(), right.get()).getDegree();
-            if (degree <= 1) {
-                steps.addAll(new LinearEquation(left.get(), right.get()).solveWithSteps().steps());
-            } else if (degree == 2) {
-                steps.addAll(new QuadraticEquation(left.get(), right.get()).solveWithSteps().steps());
-            }
+            steps.addAll(polynomialSteps(left.get(), right.get()));
             return new Solution<>(answer, steps);
         } else if (this.leftSide.equals(this.rightSide)) {
             return new Solution<>(answer, List.of());
+        }
+        final Optional<GeneralEquation> isolated = isolated(varName);
+        if (isolated.isPresent()) {
+            final GeneralEquation alone = isolated.get();
+            final List<Step> steps = new ArrayList<>();
+            steps.add(Step.of("equation.isolate", sideLatex(alone.leftSide, varName) + " = "
+                    + Latex.number(((ConstantFunction) alone.rightSide).getValue())));
+            steps.addAll(alone.solveWithSteps().steps());
+            return new Solution<>(answer, steps);
+        }
+        final Optional<FractionEquation> fraction = fraction(left, right, varName);
+        if (fraction.isPresent()) {
+            return fraction.get().solveWithSteps();
         } else if (this.leftSide instanceof LogFunction log) {
             return LogEquation.builder().leftSide(log).rightSide(this.rightSide).build().solveWithSteps();
         } else if (this.rightSide instanceof LogFunction log) {
@@ -125,6 +160,211 @@ public final class GeneralEquation implements Equation {
             return product.asPolynomial();
         }
         return Optional.empty();
+    }
+
+    /**
+     * {@return the equation as a fraction equal to a polynomial, when one side is a fraction and the
+     * other a polynomial or constant}
+     * @param left the left side as a polynomial, when it is one
+     * @param right the right side as a polynomial, when it is one
+     * @param varName the variable of the equation
+     */
+    private Optional<FractionEquation> fraction(final Optional<PolynomialFunction> left,
+                                                final Optional<PolynomialFunction> right, final String varName) {
+        if (this.leftSide instanceof RationalFunction fraction && right.isPresent()) {
+            return Optional.of(new FractionEquation(fraction, right.get(), varName));
+        } else if (this.rightSide instanceof RationalFunction fraction && left.isPresent()) {
+            return Optional.of(new FractionEquation(fraction, left.get(), varName));
+        }
+        return Optional.empty();
+    }
+
+    /** {@return the steps of a polynomial equation: those of a linear or quadratic equation, none for a higher degree} */
+    private static List<Step> polynomialSteps(final PolynomialFunction left, final PolynomialFunction right) {
+        final int degree = new PolynomialEquation(left, right).getDegree();
+        if (degree <= 1) {
+            return new LinearEquation(left, right).solveWithSteps().steps();
+        } else if (degree == 2) {
+            return new QuadraticEquation(left, right).solveWithSteps().steps();
+        }
+        return List.of();
+    }
+
+    /**
+     * The equation with its numbers moved to the other side, when a side is a sum and, of all the
+     * terms on both sides, exactly one has the variable in it, and that term is one function times
+     * a number other than 0: ln(x) - 2 = 0 becomes ln(x) = 2, and 3√x + 1 = 7 becomes √x = 2.
+     * @param varName the variable of the equation
+     * @return the term's function on the left and the number it must equal on the right, or empty
+     * when the equation is not of this kind
+     */
+    private Optional<GeneralEquation> isolated(final String varName) {
+        if (!(this.leftSide instanceof ComplexFunction) && !(this.rightSide instanceof ComplexFunction)) {
+            return Optional.empty();
+        }
+        final List<UnivariateFunction> variableTerms = new ArrayList<>();
+        final double leftNumber = splitTerms(this.leftSide, varName, variableTerms);
+        final int leftCount = variableTerms.size();
+        final double rightNumber = splitTerms(this.rightSide, varName, variableTerms);
+        if (variableTerms.size() != 1) {
+            return Optional.empty();
+        }
+        final double number = leftCount == 1 ? rightNumber - leftNumber : leftNumber - rightNumber;
+        final UnivariateFunction term = variableTerms.get(0);
+        if (!(term instanceof CompositeFunction product)) {
+            return Optional.of(new GeneralEquation(term, new ConstantFunction("c", number)));
+        }
+        double coefficient = 1;
+        final List<UnivariateFunction> factors = new ArrayList<>();
+        for (final ConstantFunction constant : product.getConstantFunctions()) {
+            coefficient *= constant.getValue();
+        }
+        for (final PolynomialFunction polynomial : product.getPolynomialFactors()) {
+            if (polynomial.getDegree() == 0) {
+                coefficient *= polynomial.evaluate(0.0);
+            } else {
+                factors.add(polynomial);
+            }
+        }
+        factors.addAll(product.getRadicalFactors());
+        factors.addAll(product.getExponentialFunctions());
+        factors.addAll(product.getRationalFunctions());
+        factors.addAll(product.getTrigonometricFunctions());
+        factors.addAll(product.getOthers());
+        if (factors.size() != 1 || coefficient == 0) {
+            return Optional.empty();
+        }
+        return Optional.of(new GeneralEquation(factors.get(0), new ConstantFunction("c", number / coefficient)));
+    }
+
+    /**
+     * Adds the terms of a side that have the variable in them to the list, and adds up the rest.
+     * @param side a sum of terms, or a single term
+     * @param varName the variable of the equation
+     * @param variableTerms the list the terms with the variable are added to
+     * @return the sum of the terms that are numbers
+     */
+    private static double splitTerms(final UnivariateFunction side, final String varName,
+                                     final List<UnivariateFunction> variableTerms) {
+        final List<? extends UnivariateFunction> terms = side instanceof ComplexFunction sum
+                ? sum.getFunctions() : List.of(side);
+        double number = 0;
+        for (final UnivariateFunction term : terms) {
+            final Optional<PolynomialFunction> polynomial = asPolynomial(term, varName);
+            if (polynomial.isPresent() && polynomial.get().getDegree() == 0) {
+                number += polynomial.get().evaluate(0.0);
+            } else {
+                variableTerms.add(term);
+            }
+        }
+        return number;
+    }
+
+    /**
+     * {@return a logarithm, square root or fraction whose parts are polynomials, written as LaTeX}
+     * @param side the function, which {@link #solve()} has already accepted
+     * @param varName the variable of the equation
+     */
+    private static String sideLatex(final UnivariateFunction side, final String varName) {
+        if (side instanceof LogFunction log) {
+            final String body = asPolynomial(log.getBody(), varName).orElseThrow().toLatex();
+            final String name = log instanceof NaturalLogFunction ? "\\ln"
+                    : log.getBase() == 10 ? "\\log" : "\\log_{" + Latex.number(log.getBase()) + "}";
+            return name + "\\left(" + body + "\\right)";
+        } else if (side instanceof SquareRootFunction root) {
+            return "\\sqrt{" + asPolynomial(root.getBody(), varName).orElseThrow().toLatex() + "}";
+        }
+        final RationalFunction fraction = (RationalFunction) side;
+        return "\\frac{" + asPolynomial(fraction.getNumerator(), varName).orElseThrow().toLatex() + "}{"
+                + asPolynomial(fraction.getDenominator(), varName).orElseThrow().toLatex() + "}";
+    }
+
+    /**
+     * A fraction of polynomials p / q equal to a polynomial r, solved as p = r·q with every
+     * solution that makes q zero thrown out.
+     */
+    private static final class FractionEquation {
+
+        private final PolynomialFunction numerator;
+        private final PolynomialFunction denominator;
+        private final PolynomialFunction other;
+        private final RationalFunction fraction;
+        private final String varName;
+
+        FractionEquation(final RationalFunction fraction, final PolynomialFunction other, final String varName) {
+            this.fraction = fraction;
+            this.numerator = asPolynomial(fraction.getNumerator(), varName).orElseThrow(() -> unsupported(fraction));
+            this.denominator = asPolynomial(fraction.getDenominator(), varName).orElseThrow(() -> unsupported(fraction));
+            this.other = other;
+            this.varName = varName;
+        }
+
+        private static UnsupportedOperationException unsupported(final RationalFunction fraction) {
+            return new UnsupportedOperationException(
+                    "GeneralEquation only solves fractions whose numerator and denominator are polynomials: "
+                            + fraction.formula());
+        }
+
+        /** {@return the right side of p = r·q, with r·q multiplied out} */
+        private PolynomialFunction cleared() {
+            return this.other.multiplyBy(this.denominator);
+        }
+
+        /** {@return whether x makes the denominator zero, checked exactly when x is known exactly} */
+        private boolean makesDenominatorZero(final double x, final ExactValue exact) {
+            if (exact instanceof ExactNumber number) {
+                return this.denominator.evaluateExactly(number).signum() == 0;
+            }
+            return Math.abs(this.denominator.evaluate(x)) <= 1e-9;
+        }
+
+        EquationSolution solve() {
+            final EquationSolution cleared = new PolynomialEquation(this.numerator, cleared()).solve();
+            if (!cleared.intervals().isEmpty()) {
+                return EquationSolution.everywhereOn(cleared.intervals().intersection(this.fraction.getDomain()));
+            }
+            final Map<ExactValue, Integer> exact = new LinkedHashMap<>();
+            final Map<Double, Integer> approximate = new TreeMap<>();
+            cleared.roots().forEach((root, multiplicity) -> {
+                final ExactValue value = cleared.exactValues().get(root);
+                if (makesDenominatorZero(root, value)) {
+                    return;
+                }
+                if (value != null) {
+                    exact.put(value, multiplicity);
+                } else {
+                    approximate.put(root, multiplicity);
+                }
+            });
+            return EquationSolution.ofExactValuesAndRoots(exact, approximate);
+        }
+
+        Solution<EquationSolution> solveWithSteps() {
+            final EquationSolution answer = solve();
+            final List<Step> steps = new ArrayList<>();
+            final PolynomialFunction cleared = cleared();
+            steps.add(Step.of("fractionEquation.clearDenominator",
+                    this.numerator.toLatex() + " = " + cleared.toLatex()));
+            steps.addAll(polynomialSteps(this.numerator, cleared));
+            final EquationSolution candidates = new PolynomialEquation(this.numerator, cleared).solve();
+            final String x = Latex.variable(this.varName);
+            boolean excluded = false;
+            for (final double root : candidates.roots().keySet()) {
+                final ExactValue value = candidates.exactValues().get(root);
+                if (makesDenominatorZero(root, value)) {
+                    excluded = true;
+                    final String shown = value != null ? value.toLatex() : Latex.rounded(root);
+                    steps.add(Step.of("fractionEquation.excluded",
+                            x + " = " + shown + " \\Rightarrow " + this.denominator.toLatex() + " = 0",
+                            Map.of("variable", this.varName,
+                                    "candidate", value != null ? value.toString() : Latex.rounded(root))));
+                }
+            }
+            if (excluded || !candidates.intervals().isEmpty()) {
+                steps.add(Step.of("fractionEquation.solutions", x + " \\in " + Latex.set(answer.solutionSet())));
+            }
+            return new Solution<>(answer, steps);
+        }
     }
 
     GeneralEquation(final UnivariateFunction leftSide, final UnivariateFunction rightSide) {
