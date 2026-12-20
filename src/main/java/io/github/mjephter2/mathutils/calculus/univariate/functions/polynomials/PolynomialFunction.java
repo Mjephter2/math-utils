@@ -1,5 +1,8 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials;
 
+import io.github.mjephter2.mathutils.internal.ExactArithmetic;
+import java.util.Optional;
+import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.internal.ExactBounds;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
@@ -756,6 +759,26 @@ public final class PolynomialFunction implements UnivariateFunction {
         }
         // only finite values are reached: included bounds are finite, and so are critical points
         return RealSet.of(new Range(min + 0.0, max + 0.0, includeMin, includeMax));
+    }
+
+    /** {@return the value at x worked out exactly, when every coefficient is known exactly} */
+    @Override
+    public Optional<ExactValue> exactValueAt(final ExactNumber x) {
+        ExactArithmetic.checked(x);
+        ExactNumber value = ExactNumber.ZERO;
+        for (final PolynomialTerm term : this.terms) {
+            final Optional<ExactNumber> coefficient = ExactNumber.recognize(term.getCoefficient());
+            if (coefficient.isEmpty()) {
+                return Optional.empty();
+            }
+            ExactNumber power = coefficient.get();
+            for (int i = 0; i < term.getExponent(); i++) {
+                // Powers of x stay within x's own square root, so they always combine
+                power = power.multiply(x);
+            }
+            value = value.add(power);
+        }
+        return Optional.of(value);
     }
 
     @Override

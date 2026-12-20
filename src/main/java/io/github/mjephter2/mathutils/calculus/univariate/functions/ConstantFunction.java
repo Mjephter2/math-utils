@@ -1,5 +1,9 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions;
 
+import io.github.mjephter2.mathutils.internal.ExactArithmetic;
+import java.util.Optional;
+import io.github.mjephter2.mathutils.core.ExactValue;
+import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.Range;
@@ -34,6 +38,13 @@ public final class ConstantFunction implements UnivariateFunction {
     @Override
     public RealSet getRange() {
         return RealSet.of(Range.singleton(value));
+    }
+
+    /** {@return the constant, when it is known exactly} */
+    @Override
+    public Optional<ExactValue> exactValueAt(final ExactNumber x) {
+        ExactArithmetic.checked(x);
+        return ExactNumber.recognize(this.value).map(ExactValue.class::cast);
     }
 
     @Override

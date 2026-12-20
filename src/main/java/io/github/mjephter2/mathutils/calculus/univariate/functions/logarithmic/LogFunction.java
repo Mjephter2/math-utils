@@ -1,5 +1,9 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic;
 
+import io.github.mjephter2.mathutils.core.ExactPower;
+import io.github.mjephter2.mathutils.internal.ExactArithmetic;
+import java.util.Optional;
+import io.github.mjephter2.mathutils.core.ExactValue;
 import java.util.Map;
 import io.github.mjephter2.mathutils.internal.ExactBounds;
 import io.github.mjephter2.mathutils.core.ExactNumber;
@@ -92,6 +96,35 @@ public class LogFunction implements UnivariateFunction {
         final List<ExactNumber> known = new ArrayList<>(ExactBounds.rootsOf(this.body));
         known.addAll(this.body.exactDomainValues().values());
         return ExactBounds.of(getDomain(), known);
+    }
+
+    /**
+     * {@return the logarithm of the body's exact value v, when it is a fraction: log_b(v) = k for a
+     * fraction b and a fraction k with b^k = v (log(100) = 2, log_4(8) = 3/2), and ln(1) = 0}
+     * Other logarithms, such as ln(2) or log(3), have no exact form here.
+     */
+    @Override
+    public Optional<ExactValue> exactValueAt(final ExactNumber x) {
+        ExactArithmetic.checked(x);
+        final Optional<ExactValue> body = this.body.exactValueAt(x);
+        if (body.isEmpty() || !body.get().isRational() || body.get().signum() <= 0) {
+            return Optional.empty();
+        }
+        if (body.get().equals(ExactNumber.ONE)) {
+            return Optional.of(ExactNumber.ZERO);
+        }
+        final Optional<ExactNumber> base = ExactNumber.recognize(this.base);
+        final Optional<ExactNumber> exponent = ExactNumber.recognize(evaluateAt(body.get().doubleValue()));
+        if (base.isEmpty() || exponent.isEmpty()
+                || !ExactPower.power(base.get(), exponent.get()).equals(body.get())) {
+            return Optional.empty();
+        }
+        return Optional.of(exponent.get());
+    }
+
+    /** {@return log_b(v) for a value v of the body, worked out with doubles} */
+    private double evaluateAt(final double bodyValue) {
+        return Math.log(bodyValue) / Math.log(this.base);
     }
 
     @Override

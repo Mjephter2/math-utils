@@ -1,5 +1,8 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.combinations;
 
+import io.github.mjephter2.mathutils.internal.ExactArithmetic;
+import java.util.Optional;
+import io.github.mjephter2.mathutils.core.ExactValue;
 import java.util.Map;
 import io.github.mjephter2.mathutils.internal.ExactBounds;
 import io.github.mjephter2.mathutils.core.ExactNumber;
@@ -293,6 +296,15 @@ public final class RationalFunction implements UnivariateFunction {
             }
         }
         return new PolynomialFunction(terms, "p", varName);
+    }
+
+    /** {@return the numerator's exact value over the denominator's, when the denominator is not 0} */
+    @Override
+    public Optional<ExactValue> exactValueAt(final ExactNumber x) {
+        ExactArithmetic.checked(x);
+        final Optional<ExactValue> top = this.numerator.exactValueAt(x);
+        final Optional<ExactValue> bottom = this.denominator.exactValueAt(x);
+        return top.isPresent() && bottom.isPresent() ? ExactArithmetic.divide(top.get(), bottom.get()) : Optional.empty();
     }
 
     @Override

@@ -1,5 +1,9 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.combinations;
 
+import io.github.mjephter2.mathutils.core.ExactPower;
+import io.github.mjephter2.mathutils.internal.ExactArithmetic;
+import java.util.Optional;
+import io.github.mjephter2.mathutils.core.ExactValue;
 import java.util.ArrayList;
 import java.util.Map;
 import io.github.mjephter2.mathutils.internal.ExactBounds;
@@ -86,6 +90,23 @@ public final class ExponentialFunction implements UnivariateFunction {
     @Override
     public Map<Double, ExactNumber> exactDomainValues() {
         return ExactBounds.of(getDomain(), this.exponent.exactDomainValues().values());
+    }
+
+    /**
+     * {@return b^k for the exponent's exact value k, when k is a fraction and the base b is e or a
+     * positive fraction: e² for eˣ at 2, √2 for 2ˣ at 1/2}
+     */
+    @Override
+    public Optional<ExactValue> exactValueAt(final ExactNumber x) {
+        ExactArithmetic.checked(x);
+        final Optional<ExactValue> exponent = this.exponent.exactValueAt(x).filter(ExactValue::isRational);
+        if (exponent.isEmpty()) {
+            return Optional.empty();
+        }
+        if (this.base == Math.E) {
+            return Optional.of(ExactPower.exp((ExactNumber) exponent.get()));
+        }
+        return ExactNumber.recognize(this.base).map(base -> ExactPower.power(base, (ExactNumber) exponent.get()));
     }
 
     @Override
