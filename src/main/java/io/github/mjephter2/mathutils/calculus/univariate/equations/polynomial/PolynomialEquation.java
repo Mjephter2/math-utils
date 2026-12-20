@@ -4,9 +4,13 @@ import io.github.mjephter2.mathutils.calculus.univariate.equations.Equation;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.EquationSolution;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.core.RealSet;
+import io.github.mjephter2.mathutils.steps.Step;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -17,6 +21,7 @@ public class PolynomialEquation implements Equation {
 
     private final PolynomialFunction leftSide;
     private final PolynomialFunction rightSide;
+    private final PolynomialFunction givenRightSide;
     private final int degree;
 
     /**
@@ -32,6 +37,7 @@ public class PolynomialEquation implements Equation {
         // Reduce the right side to zero: left - right = 0. The polynomials passed in are unchanged.
         this.leftSide = left.subtract(right);
         this.rightSide = right.subtract(right);
+        this.givenRightSide = right;
         this.degree = computeDegree();
     }
 
@@ -108,6 +114,54 @@ public class PolynomialEquation implements Equation {
                 .filter(term -> term.getExponent() == exponent)
                 .mapToDouble(PolynomialTerm::getCoefficient)
                 .sum();
+    }
+
+    /**
+     * Adds the step that moves every term to the left side, giving left - right = 0, written as
+     * LaTeX such as {@code 2x - 4 = 0} (rule {@code equation.moveTermsLeft}). Nothing is added
+     * when the right side was already 0.
+     * @param steps the steps to add to
+     */
+    void addMoveTermsLeftStep(final List<Step> steps) {
+        if (!this.givenRightSide.isZeroFunction()) {
+            steps.add(Step.of("equation.moveTermsLeft", this.leftSide.toLatex() + " = 0"));
+        }
+    }
+
+    /** {@return the variable written as LaTeX} */
+    String variableLatex() {
+        return Latex.variable(this.leftSide.getVarName());
+    }
+
+    /**
+     * {@return a coefficient times a power of the variable, written as LaTeX: 1 and -1 are left
+     * out, as in {@code x}, {@code -x} or {@code 3x}}
+     * @param coefficient the coefficient; not 0
+     * @param power the variable or its power, written as LaTeX
+     */
+    static String term(final double coefficient, final String power) {
+        if (coefficient == 1) {
+            return power;
+        }
+        return (coefficient == -1 ? "-" : Latex.number(coefficient)) + power;
+    }
+
+    /**
+     * {@return named values written as LaTeX, in the order given}
+     * @param namesAndValues each name followed by its value
+     */
+    static Map<String, String> values(final Object... namesAndValues) {
+        final Map<String, String> values = new LinkedHashMap<>();
+        for (int i = 0; i < namesAndValues.length; i += 2) {
+            values.put((String) namesAndValues[i], Latex.number((Double) namesAndValues[i + 1]));
+        }
+        return values;
+    }
+
+    /** {@return a number written as LaTeX, in parentheses when it is negative, as in (-2)} */
+    static String factor(final double value) {
+        final String number = Latex.number(value);
+        return value < 0 ? "\\left(" + number + "\\right)" : number;
     }
 
     /**
