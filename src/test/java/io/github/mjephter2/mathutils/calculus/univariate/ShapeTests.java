@@ -1,0 +1,193 @@
+package io.github.mjephter2.mathutils.calculus.univariate;
+
+import io.github.mjephter2.mathutils.calculus.univariate.Shape.Bend;
+import io.github.mjephter2.mathutils.calculus.univariate.Shape.Piece;
+import io.github.mjephter2.mathutils.calculus.univariate.Shape.Trend;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
+import io.github.mjephter2.mathutils.parser.Functions;
+import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ShapeTests {
+
+    private static final double TOLERANCE = 1e-9;
+
+    private static List<Piece<Trend>> trends(final String function, final double from, final double to) {
+        return Shape.trendsIn(Functions.parseUnivariate(function), from, to);
+    }
+
+    private static List<Piece<Bend>> bends(final String function, final double from, final double to) {
+        return Shape.bendsIn(Functions.parseUnivariate(function), from, to);
+    }
+
+    private static List<Double> inflections(final String function, final double from, final double to) {
+        return Shape.inflectionsIn(Functions.parseUnivariate(function), from, to);
+    }
+
+    private static <T> void assertPieces(final List<Piece<T>> expected, final List<Piece<T>> actual) {
+        assertEquals(expected.size(), actual.size(), "pieces: " + actual);
+        for (int i = 0; i < expected.size(); i++) {
+            assertEquals(expected.get(i).from(), actual.get(i).from(), TOLERANCE, "pieces: " + actual);
+            assertEquals(expected.get(i).to(), actual.get(i).to(), TOLERANCE, "pieces: " + actual);
+            assertEquals(expected.get(i).kind(), actual.get(i).kind(), "pieces: " + actual);
+        }
+    }
+
+    private static void assertPoints(final List<Double> expected, final List<Double> actual) {
+        assertEquals(expected.size(), actual.size(), "points: " + actual);
+        for (int i = 0; i < expected.size(); i++) {
+            assertEquals(expected.get(i), actual.get(i), TOLERANCE, "points: " + actual);
+        }
+    }
+
+    @Test
+    void findsWhereACubicRisesAndFalls() {
+        assertPieces(List.of(
+                        new Piece<>(-3, -1, Trend.RISING),
+                        new Piece<>(-1, 1, Trend.FALLING),
+                        new Piece<>(1, 3.1, Trend.RISING)),
+                trends("x^3 - 3x", -3, 3.1));
+    }
+
+    @Test
+    void keepsRisingThroughAFlatPoint() {
+        assertPieces(List.of(new Piece<>(-2, 2.5, Trend.RISING)), trends("x^3", -2, 2.5));
+    }
+
+    @Test
+    void splitsAtAGapInTheDomain() {
+        assertPieces(List.of(new Piece<>(-2, 0, Trend.FALLING), new Piece<>(0, 2, Trend.FALLING)),
+                trends("1/x", -2, 2));
+    }
+
+    @Test
+    void leavesOutWhereTheFunctionIsNotDefined() {
+        assertPieces(List.of(new Piece<>(1, 4, Trend.RISING)), trends("sqrt(x - 1)", -3, 4));
+        assertPieces(List.of(), trends("ln(x)", -3, -1));
+    }
+
+    @Test
+    void leavesOutAConstantFunction() {
+        assertPieces(List.of(), trends("5", -1, 1));
+        assertPieces(List.of(), bends("2x + 1", -1, 1));
+    }
+
+    @Test
+    void findsWhereSineRisesAndFalls() {
+        assertPieces(List.of(
+                        new Piece<>(0, Math.PI / 2, Trend.RISING),
+                        new Piece<>(Math.PI / 2, 3 * Math.PI / 2, Trend.FALLING),
+                        new Piece<>(3 * Math.PI / 2, 2 * Math.PI, Trend.RISING)),
+                trends("sin(x)", 0, 2 * Math.PI));
+    }
+
+    @Test
+    void findsWhereACubicBendsUpAndDown() {
+        assertPieces(List.of(new Piece<>(-2, 0, Bend.DOWN), new Piece<>(0, 2, Bend.UP)), bends("x^3 - 3x", -2, 2));
+        assertPoints(List.of(0.0), inflections("x^3 - 3x", -2, 2));
+    }
+
+    @Test
+    void findsNoInflectionWhereTheBendStaysTheSame() {
+        assertPieces(List.of(new Piece<>(-1, 1, Bend.UP)), bends("x^4", -1, 1));
+        assertPoints(List.of(), inflections("x^4", -1, 1));
+    }
+
+    @Test
+    void findsTheInflectionPointsOfSine() {
+        assertPieces(List.of(
+                        new Piece<>(0.5, Math.PI, Bend.DOWN),
+                        new Piece<>(Math.PI, 2 * Math.PI, Bend.UP),
+                        new Piece<>(2 * Math.PI, 7, Bend.DOWN)),
+                bends("sin(x)", 0.5, 7));
+        assertPoints(List.of(Math.PI, 2 * Math.PI), inflections("sin(x)", 0.5, 7));
+    }
+
+    @Test
+    void findsNoInflectionAcrossAGapInTheDomain() {
+        assertPieces(List.of(new Piece<>(-2, 0, Bend.DOWN), new Piece<>(0, 2, Bend.UP)), bends("1/x", -2, 2));
+        assertPoints(List.of(), inflections("1/x", -2, 2));
+    }
+
+    @Test
+    void keepsPiecesWithTheSameBendApartAcrossAGap() {
+        assertPieces(List.of(new Piece<>(-2, 0, Bend.UP), new Piece<>(0, 2, Bend.UP)), bends("1/x^2", -2, 2));
+        assertPoints(List.of(), inflections("1/x^2", -2, 2));
+        assertPieces(List.of(new Piece<>(-3, -1, Bend.DOWN), new Piece<>(1, 3, Bend.DOWN)), bends("ln(x^2 - 1)", -3, 3));
+        assertPoints(List.of(), inflections("ln(x^2 - 1)", -3, 3));
+    }
+
+    @Test
+    void findsThatALogarithmBendsDown() {
+        assertPieces(List.of(new Piece<>(0, 5, Bend.DOWN)), bends("ln(x)", -1, 5));
+    }
+
+    @Test
+    void findsTheInflectionOfAQuarticWithTwo() {
+        final double a = 1 / Math.sqrt(3);
+        assertPoints(List.of(-a, a), inflections("x^4 - 2x^2", -2, 2));
+    }
+
+    @Test
+    void readsEveryRealNumberWhenTheDomainCannotBeWorkedOut() {
+        final UnivariateFunction line = Functions.parseUnivariate("2x");
+        final UnivariateFunction function = new StubFunction(x -> x * x, null, line) {
+            @Override
+            public RealSet getDomain() {
+                throw new UnsupportedOperationException("no domain");
+            }
+        };
+        assertPieces(List.of(new Piece<>(-1, 0, Trend.FALLING), new Piece<>(0, 1, Trend.RISING)),
+                Shape.trendsIn(function, -1, 1));
+    }
+
+    @Test
+    void leavesOutPartsWhereTheDerivativeCannotBeWorkedOut() {
+        final UnivariateFunction broken = new StubFunction(x -> {
+            throw new ArithmeticException("no value");
+        }, RealSet.all(), null);
+        final UnivariateFunction function = new StubFunction(x -> x, RealSet.all(), broken);
+        assertPieces(List.of(), Shape.trendsIn(function, -1, 1));
+    }
+
+    @Test
+    void readsTheDomainOfOnePiece() {
+        final UnivariateFunction function = new StubFunction(x -> x, RealSet.of(new Range(0, 1, true, true)),
+                Functions.parseUnivariate("1"));
+        assertPieces(List.of(new Piece<>(0, 1, Trend.RISING)), Shape.trendsIn(function, -1, 2));
+    }
+
+    @Test
+    void findsTheShapeOfAWideSineWaveQuickly() {
+        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> {
+            final List<Piece<Trend>> trends = trends("sin(x)", -1000, 1000);
+            assertEquals(637, trends.size());
+            for (int i = 1; i < trends.size(); i++) {
+                assertTrue(trends.get(i - 1).kind() != trends.get(i).kind());
+            }
+            assertEquals(637, inflections("sin(x)", -1000, 1000).size());
+        });
+    }
+
+    @Test
+    void refusesIntervalsThatAreNotValid() {
+        final UnivariateFunction function = Functions.parseUnivariate("x");
+        assertThrows(IllegalArgumentException.class, () -> Shape.trendsIn(function, 1, 1));
+        assertThrows(IllegalArgumentException.class, () -> Shape.trendsIn(function, 2, 1));
+        assertThrows(IllegalArgumentException.class, () -> Shape.bendsIn(function, Double.NEGATIVE_INFINITY, 1));
+        assertThrows(IllegalArgumentException.class, () -> Shape.bendsIn(function, 0, Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> Shape.inflectionsIn(function, Double.NaN, 1));
+        assertThrows(IllegalArgumentException.class, () -> Shape.trendsIn(function, 0, Double.POSITIVE_INFINITY));
+        assertThrows(NullPointerException.class, () -> Shape.trendsIn(null, 0, 1));
+        assertThrows(NullPointerException.class, () -> Shape.bendsIn(null, 0, 1));
+    }
+}
