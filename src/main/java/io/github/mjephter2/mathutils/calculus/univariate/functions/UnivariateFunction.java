@@ -1,12 +1,15 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions;
 
 import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
+import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.Variable;
+import io.github.mjephter2.mathutils.internal.ExactBounds;
 import io.github.mjephter2.mathutils.internal.NumericIntegration;
 import io.github.mjephter2.mathutils.internal.NumericLimit;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -77,6 +80,29 @@ public interface UnivariateFunction extends MultivariateFunction {
      */
     @Override
     RealSet getRange();
+
+    /**
+     * {@return the exact values of the finite bounds of {@link #getDomain()}, such as the √2 in
+     * (-∞, -√2) ∪ (√2, ∞) for ln(x² - 2), for writing the domain with
+     * {@link RealSet#toString(Map)}; a bound with no known exact value is left out}
+     * By default a bound is recognized as a fraction when it is one ({@link ExactNumber#recognize(double)});
+     * functions whose domain is bounded by the roots of a polynomial also give those roots exactly.
+     * @throws UnsupportedOperationException when {@link #getDomain()} does
+     */
+    default Map<Double, ExactNumber> exactDomainValues() {
+        return ExactBounds.of(getDomain(), List.of());
+    }
+
+    /**
+     * {@return the exact values of the finite bounds of {@link #getRange()}, such as the -1/3 in
+     * [-1/3, ∞) for 3x² - 2x, for writing the range with {@link RealSet#toString(Map)}; a bound
+     * with no known exact value is left out}
+     * By default a bound is recognized as a fraction when it is one ({@link ExactNumber#recognize(double)}).
+     * @throws UnsupportedOperationException when {@link #getRange()} does
+     */
+    default Map<Double, ExactNumber> exactRangeValues() {
+        return ExactBounds.of(getRange(), List.of());
+    }
 
     /**
      * The value of the function at x: NaN where it is not defined, or ±∞ at some singularities.

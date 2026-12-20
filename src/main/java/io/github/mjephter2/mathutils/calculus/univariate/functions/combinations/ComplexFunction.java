@@ -1,5 +1,9 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.combinations;
 
+import java.util.ArrayList;
+import java.util.Map;
+import io.github.mjephter2.mathutils.internal.ExactBounds;
+import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
@@ -94,6 +98,39 @@ public final class ComplexFunction implements UnivariateFunction {
         }
         throw new UnsupportedOperationException("getRange of a sum is only implemented for polynomials,"
                 + " or a constant plus one other term; got " + this.toString());
+    }
+
+    /** {@inheritDoc} The terms' exact domain bounds are kept, so √(x² - 2) + 1 has the bounds ±√2. */
+    @Override
+    public Map<Double, ExactNumber> exactDomainValues() {
+        return ExactBounds.of(getDomain(), ExactBounds.domainValuesOf(this.functions));
+    }
+
+    /**
+     * {@inheritDoc} For a constant plus one other term, that term's exact range bounds plus the
+     * constant are kept, so √(2 - x²) + 1 has the range [1, 1 + √2].
+     */
+    @Override
+    public Map<Double, ExactNumber> exactRangeValues() {
+        final RealSet range = getRange();
+        final List<ExactNumber> known = new ArrayList<>();
+        PolynomialFunction polynomial = PolynomialFunction.constant(0, this.funcName, this.varName == null ? "x" : this.varName);
+        final List<CompositeFunction> others = new ArrayList<>();
+        for (final CompositeFunction term : this.functions) {
+            final Optional<PolynomialFunction> asPolynomial = term.asPolynomial();
+            if (asPolynomial.isPresent()) {
+                polynomial = polynomial.add(asPolynomial.get());
+            } else {
+                others.add(term);
+            }
+        }
+        if (others.isEmpty()) {
+            known.addAll(polynomial.exactRangeValues().values());
+        } else {
+            final Optional<ExactNumber> shift = ExactNumber.recognize(polynomial.evaluate(0.0));
+            shift.ifPresent(value -> others.get(0).exactRangeValues().values().forEach(bound -> known.add(bound.add(value))));
+        }
+        return ExactBounds.of(range, known);
     }
 
     @Override

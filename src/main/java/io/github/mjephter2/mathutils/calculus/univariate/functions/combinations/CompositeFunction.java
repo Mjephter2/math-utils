@@ -1,5 +1,9 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.combinations;
 
+import java.util.ArrayList;
+import java.util.Map;
+import io.github.mjephter2.mathutils.internal.ExactBounds;
+import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
@@ -207,6 +211,30 @@ public final class CompositeFunction implements UnivariateFunction {
         }
         throw new UnsupportedOperationException("getRange of a product is only implemented for polynomials,"
                 + " or a constant times one other function; got " + this.toString());
+    }
+
+    /** {@inheritDoc} The factors' exact domain bounds are kept, so 2·√(x² - 2) has the bounds ±√2. */
+    @Override
+    public Map<Double, ExactNumber> exactDomainValues() {
+        return ExactBounds.of(getDomain(), ExactBounds.domainValuesOf(allFactors().toList()));
+    }
+
+    /**
+     * {@inheritDoc} For a constant times one other function, that function's exact range bounds
+     * times the constant are kept, so 2·√(2 - x²) has the range [0, 2√2].
+     */
+    @Override
+    public Map<Double, ExactNumber> exactRangeValues() {
+        final RealSet range = getRange();
+        final Factors factors = this.splitFactors();
+        final List<ExactNumber> known = new ArrayList<>();
+        if (factors.others().isEmpty()) {
+            known.addAll(factors.polynomial().exactRangeValues().values());
+        } else {
+            ExactNumber.recognize(factors.constantScale().orElseThrow()).ifPresent(scale -> factors.others().get(0)
+                    .exactRangeValues().values().forEach(value -> known.add(value.multiply(scale))));
+        }
+        return ExactBounds.of(range, known);
     }
 
     /**
