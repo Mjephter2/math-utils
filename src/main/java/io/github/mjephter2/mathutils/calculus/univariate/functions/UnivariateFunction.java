@@ -6,6 +6,7 @@ import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.Variable;
+import io.github.mjephter2.mathutils.internal.ExactArithmetic;
 import io.github.mjephter2.mathutils.internal.ExactBounds;
 import io.github.mjephter2.mathutils.internal.NumericIntegration;
 import io.github.mjephter2.mathutils.internal.NumericLimit;
@@ -185,6 +186,44 @@ public interface UnivariateFunction extends MultivariateFunction {
     default double integral(final double lowerBound, final double upperBound) {
         NumericFallbackLog.definiteIntegral(this, lowerBound, upperBound);
         return NumericIntegration.integrate(this, lowerBound, upperBound);
+    }
+
+    /**
+     * {@return the definite integral over [a, b] worked out exactly, as F(b) - F(a) for the
+     * antiderivative F = {@link #integral()}, such as 1/3 for x² over [0, 1] or e - 1 for eˣ over
+     * [0, 1]; nothing when F(a) or F(b) has no exact value, their difference has no exact form
+     * here (e² - e), F is not known, or the function is not defined on all of [a, b]} As a check
+     * that F holds over the whole interval, the result must agree with the numeric
+     * {@link #integral(double, double)}; a function with a jump or a singularity in [a, b] gives
+     * nothing.
+     * @param lowerBound a; never null
+     * @param upperBound b; never null
+     * @throws IllegalArgumentException when a bound is null
+     */
+    default Optional<ExactValue> exactIntegral(final ExactNumber lowerBound, final ExactNumber upperBound) {
+        if (lowerBound == null || upperBound == null) {
+            throw new IllegalArgumentException("Exact bounds are needed");
+        }
+        try {
+            final double a = lowerBound.doubleValue();
+            final double b = upperBound.doubleValue();
+            if (!getDomain().containsAll(RealSet.of(Range.closed(Math.min(a, b), Math.max(a, b))))) {
+                return Optional.empty();
+            }
+            final UnivariateFunction antiderivative = integral();
+            final Optional<ExactValue> upper = antiderivative.exactValueAt(upperBound);
+            final Optional<ExactValue> lower = antiderivative.exactValueAt(lowerBound);
+            if (upper.isEmpty() || lower.isEmpty()) {
+                return Optional.empty();
+            }
+            final Optional<ExactValue> difference = ExactArithmetic.add(upper.get(), ExactArithmetic.negate(lower.get()));
+            final double numeric = NumericIntegration.integrate(this, a, b);
+            return difference.filter(value -> Math.abs(value.doubleValue() - numeric)
+                    <= 1e-6 * Math.max(1, Math.abs(numeric)));
+        } catch (UnsupportedOperationException | ArithmeticException e) {
+            // F is not known, or the function is not finite somewhere in [a, b]
+            return Optional.empty();
+        }
     }
 
     /**

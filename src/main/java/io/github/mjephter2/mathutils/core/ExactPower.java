@@ -1,6 +1,8 @@
 package io.github.mjephter2.mathutils.core;
 
+import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.util.Optional;
 import java.util.Objects;
 
 /**
@@ -92,8 +94,8 @@ public final class ExactPower implements ExactValue {
             final BigInteger rootTop = wholeRoot(base.numerator(), q);
             final BigInteger rootBottom = wholeRoot(base.denominator(), q);
             if (rootTop.pow(q).equals(base.numerator()) && rootBottom.pow(q).equals(base.denominator())) {
-                final ExactNumber root = ExactNumber.of(new java.math.BigDecimal(rootTop))
-                        .divide(ExactNumber.of(new java.math.BigDecimal(rootBottom)));
+                final ExactNumber root = ExactNumber.of(new BigDecimal(rootTop))
+                        .divide(ExactNumber.of(new BigDecimal(rootBottom)));
                 return wholePower(root, top.intValueExact());
             }
         }
@@ -141,6 +143,49 @@ public final class ExactPower implements ExactValue {
         final BigInteger q = fraction.denominator();
         return with(this.constant.multiply(q).add(p.multiply(this.denominator)), this.coefficient.multiply(q),
                 this.denominator.multiply(q));
+    }
+
+    /**
+     * {@return this number plus another with the same power B^k, as e + e = 2e or e - e = 0: an
+     * {@link ExactNumber} when the powers cancel; nothing for a different power (e² + e), which has
+     * no exact form here}
+     * @param other the number to add; never null
+     */
+    public Optional<ExactValue> addPower(final ExactPower other) {
+        if (!samePower(other)) {
+            return Optional.empty();
+        }
+        // (a + bP)/d + (p + qP)/r = (ar + pd + (br + qd)P)/(dr)
+        final BigInteger a = this.constant.multiply(other.denominator).add(other.constant.multiply(this.denominator));
+        final BigInteger b = this.coefficient.multiply(other.denominator).add(other.coefficient.multiply(this.denominator));
+        final BigInteger d = this.denominator.multiply(other.denominator);
+        if (b.signum() == 0) {
+            return Optional.of(ExactNumber.of(new BigDecimal(a)).divide(ExactNumber.of(new BigDecimal(d))));
+        }
+        return Optional.of(with(a, b, d));
+    }
+
+    /**
+     * {@return this number times another, when both are bare multiples of powers of the same base,
+     * b·B^k / d times q·B^m / r = (bq/dr)·B^(k+m), as e · e = e²: an {@link ExactNumber} when the
+     * exponents cancel; nothing otherwise, as for (e + 1) · e or e · 2^(1/3)}
+     * @param other the number to multiply by; never null
+     */
+    public Optional<ExactValue> multiplyPower(final ExactPower other) {
+        if (!Objects.equals(this.base, other.base) || this.constant.signum() != 0
+                || other.constant.signum() != 0) {
+            return Optional.empty();
+        }
+        final ExactNumber exponentSum = this.exponent.add(other.exponent);
+        final ExactValue power = this.base == null ? exp(exponentSum) : power(this.base, exponentSum);
+        final ExactNumber factor = ExactNumber.of(new BigDecimal(this.coefficient.multiply(other.coefficient)))
+                .divide(ExactNumber.of(new BigDecimal(this.denominator.multiply(other.denominator))));
+        return Optional.of(power instanceof ExactPower p ? p.multiply(factor) : ((ExactNumber) power).multiply(factor));
+    }
+
+    /** {@return whether the other number has the same power B^k} */
+    private boolean samePower(final ExactPower other) {
+        return Objects.equals(this.base, other.base) && this.exponent.equals(other.exponent);
     }
 
     /**

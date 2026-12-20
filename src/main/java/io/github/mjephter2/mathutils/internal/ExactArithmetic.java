@@ -37,6 +37,9 @@ public final class ExactArithmetic {
         final ExactValue first = b instanceof ExactPower ? b : a;
         final ExactValue second = first == b ? a : b;
         if (first instanceof ExactPower power) {
+            if (second instanceof ExactPower other) {
+                return power.addPower(other);
+            }
             return second.isRational() ? Optional.of(power.add((ExactNumber) second)) : Optional.empty();
         }
         final ExactNumber x = (ExactNumber) first;
@@ -53,6 +56,9 @@ public final class ExactArithmetic {
         final ExactValue first = b instanceof ExactPower ? b : a;
         final ExactValue second = first == b ? a : b;
         if (first instanceof ExactPower power) {
+            if (second instanceof ExactPower other) {
+                return power.multiplyPower(other);
+            }
             return second.isRational() ? Optional.of(power.multiply((ExactNumber) second)) : Optional.empty();
         }
         final ExactNumber x = (ExactNumber) first;
