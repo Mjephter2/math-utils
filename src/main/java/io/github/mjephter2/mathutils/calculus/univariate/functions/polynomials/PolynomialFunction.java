@@ -3,6 +3,7 @@ package io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.core.NumberTheory;
 import io.github.mjephter2.mathutils.core.Range;
@@ -745,6 +746,28 @@ public final class PolynomialFunction implements UnivariateFunction {
         double value = 0.0;
         for (final PolynomialTerm term : this.terms) {
             value += term.evaluate(x);
+        }
+        return value;
+    }
+
+    /**
+     * {@return the value of the polynomial at an exact number, worked out exactly, with each
+     * coefficient read as the exact number it stands for (see {@link ExactNumber#of(double)}),
+     * so that x² - 2 at √2 is exactly 0}
+     * @param x the exact number; never null
+     * @throws IllegalArgumentException when x is null or a coefficient is NaN (not a number) or infinite
+     */
+    public ExactNumber evaluateExactly(final ExactNumber x) {
+        if (x == null) {
+            throw new IllegalArgumentException("An exact number is needed");
+        }
+        ExactNumber value = ExactNumber.ZERO;
+        for (final PolynomialTerm term : this.terms) {
+            ExactNumber power = ExactNumber.ONE;
+            for (int i = 0; i < term.getExponent(); i++) {
+                power = power.multiply(x);
+            }
+            value = value.add(ExactNumber.of(term.getCoefficient()).multiply(power));
         }
         return value;
     }

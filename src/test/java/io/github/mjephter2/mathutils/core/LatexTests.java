@@ -108,4 +108,49 @@ class LatexTests {
     void aMissingSetThrows() {
         assertThrows(NullPointerException.class, () -> Latex.set(null));
     }
+
+    @ParameterizedTest
+    @CsvSource({"1.2071067811865475, 1.2071", "-0.41421356237309503, -0.4142", "3, 3", "0.5, 0.5",
+            "2.00004, 2", "2.00005, 2.0001", "-0.00001, 0", "0, 0", "1e20, 100000000000000000000"})
+    void numbersAreRoundedToFourPlaces(final double value, final String expected) {
+        assertEquals(expected, Latex.rounded(value));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"3, 3", "0.25, 0.25", "-1.5, -1.5", "2.4142135623730951, about 2.4142",
+            "0.33333333333333333, about 0.3333", "0.00001, about 0", "1e20, 100000000000000000000"})
+    void aNumberIsWrittenInFullOnlyWhenItIsShort(final double value, final String expected) {
+        assertEquals(expected, Latex.about(value));
+    }
+
+    @Test
+    void exactNumbersAreFollowedByTheirRoundedValue() {
+        final ExactNumber root = ExactNumber.ONE.subtract(ExactNumber.of(2).sqrt().orElseThrow())
+                .divide(ExactNumber.of(2));
+        assertEquals("(1 - √2)/2 ≈ -0.2071", Latex.approximate(root));
+        assertEquals("\\frac{1 - \\sqrt{2}}{2} \\approx -0.2071", Latex.approximateLatex(root));
+        assertEquals("1/3 ≈ 0.3333", Latex.approximate(ExactNumber.fraction(1, 3)));
+    }
+
+    @Test
+    void shortRationalNumbersAreWrittenAlone() {
+        assertEquals("1/4", Latex.approximate(ExactNumber.fraction(1, 4)));
+        assertEquals("-3", Latex.approximate(ExactNumber.of(-3)));
+        assertEquals("\\frac{1}{4}", Latex.approximateLatex(ExactNumber.fraction(1, 4)));
+    }
+
+    @Test
+    void aVeryLargeExactNumberIsRoundedToTheDoubleNearestIt() {
+        final ExactNumber huge = ExactNumber.of(new java.math.BigDecimal("123456789012345678901234567890.5"))
+                .add(ExactNumber.of(7).sqrt().orElseThrow());
+        assertEquals("123456789012345680000000000000", Latex.approximate(huge).split(" ≈ ")[1]);
+    }
+
+    @Test
+    void approximationsNeedAFiniteNumber() {
+        assertThrows(IllegalArgumentException.class, () -> Latex.rounded(Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> Latex.isShort(Double.POSITIVE_INFINITY));
+        assertThrows(IllegalArgumentException.class, () -> Latex.approximate(null));
+        assertThrows(IllegalArgumentException.class, () -> Latex.approximateLatex(null));
+    }
 }
