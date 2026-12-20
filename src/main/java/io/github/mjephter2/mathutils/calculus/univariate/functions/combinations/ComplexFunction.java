@@ -2,6 +2,7 @@ package io.github.mjephter2.mathutils.calculus.univariate.functions.combinations
 
 import io.github.mjephter2.mathutils.internal.Domains;
 import io.github.mjephter2.mathutils.internal.Zeros;
+import io.github.mjephter2.mathutils.internal.CalculusRange;
 import io.github.mjephter2.mathutils.internal.ExactArithmetic;
 import io.github.mjephter2.mathutils.core.ExactValue;
 import java.util.ArrayList;
@@ -118,8 +119,9 @@ public final class ComplexFunction implements UnivariateFunction {
                     .map(range -> Range.add(range, shift))
                     .toList());
         }
-        throw new UnsupportedOperationException("getRange of a sum is only implemented for polynomials,"
-                + " or a constant plus one other term; got " + this.toString());
+        return CalculusRange.of(this).map(CalculusRange.Result::range).orElseThrow(() ->
+                new UnsupportedOperationException("getRange of a sum is only implemented for polynomials,"
+                + " a constant plus one other term, or when f'(x) = 0 can be solved exactly; got " + this.toString()));
     }
 
     /** {@inheritDoc} The terms' exact domain bounds are kept, so √(x² - 2) + 1 has the bounds ±√2. */
@@ -145,6 +147,9 @@ public final class ComplexFunction implements UnivariateFunction {
             } else {
                 others.add(term);
             }
+        }
+        if (others.size() > 1 || !others.isEmpty() && polynomial.getDegree() > 0) {
+            return CalculusRange.of(this).map(CalculusRange.Result::exactValues).orElseThrow();
         }
         if (others.isEmpty()) {
             known.addAll(polynomial.exactRangeValues().values());

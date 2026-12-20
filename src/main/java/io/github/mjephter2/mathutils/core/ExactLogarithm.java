@@ -105,6 +105,18 @@ public final class ExactLogarithm implements ExactValue {
         return Optional.empty();
     }
 
+    /**
+     * {@return e to the power of this value, when it is a fraction times ln(r) with nothing added,
+     * k·ln(r), which is r^k: 2 for ln(2), 1/4 for -2ln(2) and √2 for ln(2)/2; nothing when a
+     * number is added, as in 1 + ln(2)}
+     */
+    public Optional<ExactValue> exp() {
+        if (this.constant.signum() != 0) {
+            return Optional.empty();
+        }
+        return Optional.of(ExactPower.power(this.argument, fraction(this.coefficient, this.denominator)));
+    }
+
     /** {@return the argument r of ln(r)} */
     public ExactNumber argument() {
         return this.argument;

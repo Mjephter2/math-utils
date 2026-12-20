@@ -8,6 +8,7 @@ import io.github.mjephter2.mathutils.core.ExactValue;
 import java.util.ArrayList;
 import java.util.Map;
 import io.github.mjephter2.mathutils.internal.ExactBounds;
+import io.github.mjephter2.mathutils.core.ExactLogarithm;
 import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
@@ -132,6 +133,24 @@ public final class ExponentialFunction implements UnivariateFunction {
             return Optional.empty();
         }
         return powerOf((ExactNumber) exponent.get());
+    }
+
+    /**
+     * {@return the exact value at x, as {@link #exactValueAt(ExactNumber)} gives it for a number;
+     * for a logarithm, e to an exponent that works out to k·ln(r) is r^k, so e^x at ln(2) is 2 and
+     * e^(-2x) at ln(2) is 1/4}
+     */
+    @Override
+    public Optional<ExactValue> exactValueAt(final ExactValue x) {
+        if (x instanceof ExactNumber number) {
+            return exactValueAt(number);
+        }
+        ExactArithmetic.checked(x);
+        final Optional<ExactValue> exponent = this.exponent.exactValueAt(x);
+        if (exponent.isPresent() && exponent.get() instanceof ExactLogarithm logarithm && this.base == Math.E) {
+            return logarithm.exp();
+        }
+        return exponent.filter(ExactValue::isRational).flatMap(value -> powerOf((ExactNumber) value));
     }
 
     /** {@return the base to a fractional power k, when the base is e or a positive fraction} */

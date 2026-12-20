@@ -139,10 +139,7 @@ final class ZeroProduct {
         for (int i = 0; i < termFactors.size(); i++) {
             lowest = Math.min(lowest, shifts.get(i) + powerOfVariable(termFactors.get(i)));
         }
-        final Optional<UnivariateFunction> sharedPower = termFactors.get(0).stream()
-                .filter(ExponentialFunction.class::isInstance)
-                .filter(power -> termFactors.stream().allMatch(factors -> factors.contains(power)))
-                .findFirst();
+        final Optional<ExponentialFunction> sharedPower = sharedPower(termFactors, varName);
         final boolean rewritten = multipliedOut || shifts.stream().anyMatch(shift -> shift != 0)
                 || combined(sum.getFunctions()).size() < sum.getFunctions().size();
         if (lowest == 0 && sharedPower.isEmpty() && !rewritten) {
@@ -151,7 +148,7 @@ final class ZeroProduct {
         final List<CompositeFunction> restTerms = new ArrayList<>();
         for (int i = 0; i < termFactors.size(); i++) {
             final List<UnivariateFunction> factors = new ArrayList<>(termFactors.get(i));
-            sharedPower.ifPresent(factors::remove);
+            sharedPower.ifPresent(power -> divideByPower(factors, power, varName));
             final int toTake = lowest - shifts.get(i);
             if (toTake < 0) {
                 factors.add(monomial(-toTake, varName));
@@ -165,6 +162,51 @@ final class ZeroProduct {
         sharedPower.ifPresent(parts::add);
         parts.add(new ComplexFunction("rest", varName, combined(restTerms)));
         return Optional.of(new ZeroProduct(whole, parts, null));
+    }
+
+    /**
+     * {@return the power of the first term's base that every term has, b^g, with the exponent of
+     * the first term, when every term has a power of that same base whose exponent is a polynomial:
+     * e^x and e^(-x) share e^x, as e^(-x) is e^x·e^(-2x)}
+     */
+    private static Optional<ExponentialFunction> sharedPower(final List<List<UnivariateFunction>> termFactors,
+            final String varName) {
+        final Optional<ExponentialFunction> first = termFactors.get(0).stream()
+                .filter(ExponentialFunction.class::isInstance).map(ExponentialFunction.class::cast)
+                .filter(power -> GeneralEquation.asPolynomial(power.getExponent(), varName).isPresent())
+                .findFirst();
+        if (first.isEmpty() || !termFactors.stream().allMatch(factors -> powerOfBase(factors, first.get().getBase(), varName)
+                .isPresent())) {
+            return Optional.empty();
+        }
+        return first;
+    }
+
+    /** {@return the first factor that is a power of the base with a polynomial exponent} */
+    private static Optional<ExponentialFunction> powerOfBase(final List<UnivariateFunction> factors, final double base,
+            final String varName) {
+        return factors.stream().filter(ExponentialFunction.class::isInstance).map(ExponentialFunction.class::cast)
+                .filter(power -> power.getBase() == base)
+                .filter(power -> GeneralEquation.asPolynomial(power.getExponent(), varName).isPresent())
+                .findFirst();
+    }
+
+    /**
+     * Replaces the term's power of the shared base, b^h, by b^(h - g), the term divided by the
+     * shared power b^g, or removes it when h - g is 0.
+     */
+    private static void divideByPower(final List<UnivariateFunction> factors, final ExponentialFunction shared,
+            final String varName) {
+        final ExponentialFunction own = powerOfBase(factors, shared.getBase(), varName).orElseThrow();
+        final int index = factors.indexOf(own);
+        final PolynomialFunction exponent = GeneralEquation.asPolynomial(own.getExponent(), varName).orElseThrow()
+                .subtract(GeneralEquation.asPolynomial(shared.getExponent(), varName).orElseThrow());
+        if (exponent.isZeroFunction()) {
+            factors.remove(index);
+        } else {
+            factors.set(index, ExponentialFunction.builder().funcName(own.getFuncName()).varName(varName)
+                    .base(own.getBase()).exponent(exponent).build());
+        }
     }
 
     /**
@@ -296,7 +338,7 @@ final class ZeroProduct {
      * @param factors the list the factors are added to
      * @return the number the factors are multiplied by
      */
-    private static double flatten(final UnivariateFunction function, final List<UnivariateFunction> factors) {
+    static double flatten(final UnivariateFunction function, final List<UnivariateFunction> factors) {
         if (function instanceof CompositeFunction product) {
             double coefficient = 1;
             for (final ConstantFunction constant : product.getConstantFunctions()) {
