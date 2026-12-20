@@ -155,6 +155,7 @@ public class LogEquation implements Equation {
         for (final double candidate : candidates) {
             final double bodyValue = body.evaluate(candidate);
             final Map<String, String> values = new LinkedHashMap<>();
+            values.put("variable", varName);
             values.put("candidate", Latex.number(candidate));
             values.put("body", Latex.number(bodyValue));
             final boolean kept = holdsAt(candidate);

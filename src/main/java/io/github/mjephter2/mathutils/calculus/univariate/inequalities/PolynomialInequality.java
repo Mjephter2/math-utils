@@ -150,6 +150,7 @@ public final class PolynomialInequality implements Inequality {
             final double value = this.leftSide.evaluate(point) + 0.0;
             final boolean kept = holds(Math.signum(value));
             final Map<String, String> values = new LinkedHashMap<>();
+            values.put("variable", this.leftSide.getVarName());
             values.put("interval", openInterval(previous, next));
             values.put("point", Latex.number(point));
             values.put("value", Latex.number(value));

@@ -150,6 +150,7 @@ public final class SquareRootEquation implements Equation {
     /** {@return the step checking one candidate in the original equation} */
     private Step check(final String x, final PolynomialFunction body, final double candidate) {
         final Map<String, String> values = new LinkedHashMap<>();
+        values.put("variable", this.leftSide.getVarName());
         values.put("candidate", Latex.number(candidate));
         final String at = x + " = " + values.get("candidate") + ": \\quad ";
         // A candidate makes p = q² (or p = q for √p = √q), so only p can be negative there

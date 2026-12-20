@@ -8,6 +8,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.steps.Solution;
 import io.github.mjephter2.mathutils.steps.Step;
+import io.github.mjephter2.mathutils.steps.Explanations;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -64,9 +65,9 @@ class SquareRootEquationStepsTests {
                 new Step("sqrtEquation.solveSquared", "x \\in \\{-1, 2\\}", Map.of(),
                         new QuadraticEquation(polynomial(1, 2), polynomial(1, 0, 0)).solveWithSteps().steps()),
                 Step.of("sqrtEquation.checkRejected", "x = -1: \\quad \\sqrt{1} = 1 \\ne -1",
-                        values("candidate", "-1", "left", "1", "right", "-1")),
+                        values("variable", "x", "candidate", "-1", "left", "1", "right", "-1")),
                 Step.of("sqrtEquation.checkKept", "x = 2: \\quad \\sqrt{4} = 2 = 2",
-                        values("candidate", "2", "left", "2", "right", "2")),
+                        values("variable", "x", "candidate", "2", "left", "2", "right", "2")),
                 Step.of("sqrtEquation.solutions", "x \\in \\{2\\}")), steps);
     }
 
@@ -77,7 +78,7 @@ class SquareRootEquationStepsTests {
         assertEquals(Step.of("sqrtEquation.squareBothRoots", "x + 3 = 2x - 1"), steps.get(0));
         assertEquals("x \\in \\{4\\}", steps.get(1).latex());
         assertEquals(Step.of("sqrtEquation.checkKept", "x = 4: \\quad \\sqrt{7} = \\sqrt{7}",
-                values("candidate", "4", "left", "\u221A7", "right", "\u221A7")), steps.get(2));
+                values("variable", "x", "candidate", "4", "left", "\u221A7", "right", "\u221A7")), steps.get(2));
         assertEquals(Step.of("sqrtEquation.solutions", "x \\in \\{4\\}"), steps.get(3));
     }
 
@@ -86,7 +87,7 @@ class SquareRootEquationStepsTests {
         // √(x - 5) = √(-x + 1): x = 3 makes both bodies -2
         final List<Step> steps = steps(sqrt(polynomial(1, -5)), sqrt(polynomial(-1, 1)));
         assertEquals(Step.of("sqrtEquation.checkUndefined", "x = 3: \\quad -2 < 0",
-                values("candidate", "3", "body", "-2")), steps.get(2));
+                values("variable", "x", "candidate", "3", "body", "-2")), steps.get(2));
         assertEquals(Step.of("sqrtEquation.solutions", "x \\in \\varnothing"), steps.get(3));
     }
 
@@ -161,7 +162,22 @@ class SquareRootEquationStepsTests {
         // √(x^300 + 3) = 2 squares to x^300 + 3 = 4, with candidates -1 and 1
         final List<Step> steps = steps(sqrt(polynomial(coefficients)), polynomial(2));
         assertEquals(Step.of("sqrtEquation.checkKept", "x = -1: \\quad \\sqrt{4} = 2 = 2",
-                values("candidate", "-1", "left", "2", "right", "2")), steps.get(2));
+                values("variable", "x", "candidate", "-1", "left", "2", "right", "2")), steps.get(2));
         assertEquals(Step.of("sqrtEquation.solutions", "x \\in \\{-1, 1\\}"), steps.get(steps.size() - 1));
     }
+
+    @Test
+    void theChecksNameTheEquationsOwnVariable() {
+        // √(t + 2) = t: t = -1 is rejected and t = 2 is kept
+        final PolynomialFunction body = new PolynomialFunction(
+                List.of(new PolynomialTerm(1, "t", 1), new PolynomialTerm(2, "t", 0)), "p", "t");
+        final PolynomialFunction right = new PolynomialFunction(
+                List.of(new PolynomialTerm(1, "t", 1)), "q", "t");
+        final List<Step> steps = equation(new SquareRootFunction("r", "t", body), right).solveWithSteps().steps();
+        assertEquals("Check t = -1 in the original equation: the left side is 1 but the right side is -1, "
+                + "so it is not a solution.", Explanations.of(steps.get(2)));
+        assertEquals("Check t = 2 in the original equation: the left side is 2 and the right side is 2, "
+                + "so it is a solution.", Explanations.of(steps.get(3)));
+    }
+
 }
