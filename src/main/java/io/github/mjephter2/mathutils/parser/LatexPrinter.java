@@ -17,7 +17,7 @@ import java.util.Objects;
  * {@code "2x^{2} + \sin\left(x\right)"}.
  *
  * <p>Division is written as a fraction, {@code \frac{a}{b}}, and a power puts its exponent in
- * braces, {@code x^{n}}. A number times a variable, a constant, a function or a power of a
+ * braces, {@code x^{n}}. A number (or a negated number) times a variable, a constant, a function or a power of a
  * variable or constant is written side by side, as in {@code 2x} or {@code 3\pi}; every other
  * product uses {@code \cdot}. Parentheses, written as {@code \left( \right)}, appear only where
  * the tree needs them, the same places {@link ExpressionPrinter} puts them, except around a
@@ -150,8 +150,10 @@ public final class LatexPrinter {
         }
     }
 
-    /** Whether a product of these two is written with no sign between them, as in 2x. */
-    private static boolean sideBySide(final Expression left, final Expression right) {
+    /** Whether a product of these two is written with no sign between them, as in 2x or -2x. */
+    private static boolean sideBySide(final Expression product, final Expression right) {
+        final Expression left = product instanceof Negation negation && negation.operand() instanceof NumberLiteral
+                ? negation.operand() : product;
         if (!(left instanceof NumberLiteral) || right instanceof FunctionCall) {
             return left instanceof NumberLiteral;
         }
