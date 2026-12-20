@@ -12,6 +12,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.inequalities.LinearIneq
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.PolynomialInequality;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
+import io.github.mjephter2.mathutils.parser.Functions;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -84,6 +85,8 @@ class ExplanationsTests {
             steps.addAll(LogEquation.builder().leftSide(log(polynomial(1, -5))).rightSide(log(right)).build()
                     .solveWithSteps().steps());
         }
+        steps.addAll(Functions.solveEquationWithSteps("(x - 1)(x + 3) = 0")
+                .steps());
         return steps;
     }
 

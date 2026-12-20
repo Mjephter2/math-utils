@@ -5,6 +5,7 @@ import io.github.mjephter2.mathutils.calculus.multivariate.MultivariateFunctions
 import io.github.mjephter2.mathutils.calculus.multivariate.combinations.CombinedFunction.Operation;
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.equations.EquationSolution;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.GeneralEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
@@ -23,6 +24,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.GeneralInequality;
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.InequalityType;
+import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.parser.Expression.BinaryOperation;
 import io.github.mjephter2.mathutils.parser.Expression.Constant;
@@ -30,7 +32,10 @@ import io.github.mjephter2.mathutils.parser.Expression.FunctionCall;
 import io.github.mjephter2.mathutils.parser.Expression.Negation;
 import io.github.mjephter2.mathutils.parser.Expression.NumberLiteral;
 import io.github.mjephter2.mathutils.parser.Expression.VariableReference;
+import io.github.mjephter2.mathutils.steps.Solution;
+import io.github.mjephter2.mathutils.steps.Step;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -126,6 +131,77 @@ public final class Functions {
                 .leftSide(new UnivariateBuilder(text, variable).fold(relation.left()))
                 .rightSide(new UnivariateBuilder(text, variable).fold(relation.right()))
                 .build();
+    }
+
+    /**
+     * Solves the equation written in the given text and records its steps, as
+     * {@link GeneralEquation#solveWithSteps()} does. When both sides are polynomials and the text
+     * has a product or power of a sum, such as {@code "(x - 1)(x + 3) = 0"} or
+     * {@code "2(x - 3) = 4"}, the steps start with {@code equation.expand}, giving both sides
+     * multiplied out, since {@link #parseEquation} multiplies them out as it reads them.
+     * @param text the text to parse
+     * @return the solution and its steps
+     * @throws NullPointerException when the text is null
+     * @throws ParseException when {@link #parseEquation} does
+     * @throws UnsupportedOperationException when {@link GeneralEquation#solve()} does
+     */
+    public static Solution<EquationSolution> solveEquationWithSteps(final String text) {
+        final GeneralEquation equation = parseEquation(text);
+        final Solution<EquationSolution> solved = equation.solveWithSteps();
+        final Relation relation = ExpressionParser.parseRelation(text);
+        final String left = polynomialLatex(equation.getLeftSide());
+        final String right = polynomialLatex(equation.getRightSide());
+        if (left == null || right == null
+                || !(hasProductOfSum(relation.left()) || hasProductOfSum(relation.right()))) {
+            return solved;
+        }
+        final List<Step> steps = new ArrayList<>();
+        steps.add(Step.of("equation.expand", left + " = " + right));
+        steps.addAll(solved.steps());
+        return new Solution<>(solved.result(), steps);
+    }
+
+    /** {@return a polynomial or constant side written as LaTeX, or null for any other function} */
+    private static String polynomialLatex(final UnivariateFunction side) {
+        if (side instanceof PolynomialFunction polynomial) {
+            return polynomial.toLatex();
+        }
+        return side instanceof ConstantFunction constant ? Latex.number(constant.getValue()) : null;
+    }
+
+    /** {@return whether the tree multiplies, or raises to a power, a sum or difference with a variable in it} */
+    private static boolean hasProductOfSum(final Expression tree) {
+        if (tree instanceof BinaryOperation operation) {
+            final boolean multiplies = operation.operator() == Operator.MULTIPLY
+                    && (isSumWithVariable(operation.left()) || isSumWithVariable(operation.right()));
+            final boolean raises = operation.operator() == Operator.POWER && isSumWithVariable(operation.left());
+            return multiplies || raises || hasProductOfSum(operation.left()) || hasProductOfSum(operation.right());
+        } else if (tree instanceof Negation negation) {
+            return hasProductOfSum(negation.operand());
+        }
+        return false;
+    }
+
+    /** {@return whether the tree is a sum or difference, possibly negated, with a variable in it} */
+    private static boolean isSumWithVariable(final Expression tree) {
+        final Expression inner = tree instanceof Negation negation ? negation.operand() : tree;
+        return inner instanceof BinaryOperation operation
+                && (operation.operator() == Operator.ADD || operation.operator() == Operator.SUBTRACT)
+                && hasVariable(operation);
+    }
+
+    /** {@return whether a variable appears anywhere in the tree} */
+    private static boolean hasVariable(final Expression tree) {
+        if (tree instanceof VariableReference) {
+            return true;
+        } else if (tree instanceof BinaryOperation operation) {
+            return hasVariable(operation.left()) || hasVariable(operation.right());
+        } else if (tree instanceof Negation negation) {
+            return hasVariable(negation.operand());
+        } else if (tree instanceof FunctionCall call) {
+            return hasVariable(call.argument());
+        }
+        return false;
     }
 
     /**
