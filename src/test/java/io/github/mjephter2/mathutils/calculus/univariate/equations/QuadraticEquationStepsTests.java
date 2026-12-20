@@ -2,6 +2,7 @@ package io.github.mjephter2.mathutils.calculus.univariate.equations;
 
 import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.QuadraticEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.steps.Solution;
 import io.github.mjephter2.mathutils.steps.Step;
 import org.junit.jupiter.api.Test;
@@ -39,7 +40,7 @@ class QuadraticEquationStepsTests {
                 Step.of("quadratic.discriminant",
                         "\\Delta = b^{2} - 4ac = 3^{2} - 4 \\cdot 2 \\cdot \\left(-2\\right) = 25", values("Δ", "25")),
                 Step.of("quadratic.formula", "x = \\frac{-b \\pm \\sqrt{\\Delta}}{2a} = \\frac{-3 \\pm \\sqrt{25}}{4}"),
-                Step.of("quadratic.roots", "x = 0.5 \\text{ or } x = -2", values("x₁", "0.5", "x₂", "-2"))),
+                Step.of("quadratic.roots", "x = -2 \\text{ or } x = 0.5", values("x₁", "-2", "x₂", "0.5"))),
                 solution.steps());
         assertEquals(EquationSolution.ofRoots(Map.of(0.5, 1, -2.0, 1)), solution.result());
     }
@@ -74,13 +75,13 @@ class QuadraticEquationStepsTests {
     }
 
     @Test
-    void aNegativeLeadingCoefficientListsTheLargerRootFirst() {
+    void aNegativeLeadingCoefficientStillListsTheSmallerRootFirst() {
         final List<Step> steps = steps(polynomial(-1, 0, 4), polynomial(0)).steps();
         assertEquals(Step.of("quadratic.discriminant",
                 "\\Delta = b^{2} - 4ac = 0^{2} - 4 \\cdot \\left(-1\\right) \\cdot 4 = 16", values("Δ", "16")), steps.get(1));
         assertEquals(Step.of("quadratic.formula", "x = \\frac{-b \\pm \\sqrt{\\Delta}}{2a} = \\frac{0 \\pm \\sqrt{16}}{-2}"),
                 steps.get(2));
-        assertEquals(Step.of("quadratic.roots", "x = 2 \\text{ or } x = -2", values("x₁", "2", "x₂", "-2")), steps.get(3));
+        assertEquals(Step.of("quadratic.roots", "x = -2 \\text{ or } x = 2", values("x₁", "-2", "x₂", "2")), steps.get(3));
     }
 
     @Test
@@ -104,7 +105,7 @@ class QuadraticEquationStepsTests {
     void theVariableIsWrittenAsLatex() {
         final List<Step> steps = steps(polynomial("t1", 1, 0, -9), polynomial("t1", 0)).steps();
         assertEquals("t_{1}^{2} - 9 = 0", steps.get(0).latex());
-        assertEquals("t_{1} = 3 \\text{ or } t_{1} = -3", steps.get(3).latex());
+        assertEquals("t_{1} = -3 \\text{ or } t_{1} = 3", steps.get(3).latex());
     }
 
     @Test
@@ -113,6 +114,25 @@ class QuadraticEquationStepsTests {
                 new double[]{3, 1, 7}, new double[]{0, 2, 1})) {
             final QuadraticEquation equation = new QuadraticEquation(polynomial(coefficients), polynomial(0));
             assertEquals(equation.solve(), equation.solveWithSteps().result());
+        }
+    }
+
+    @Test
+    void theRootsStepListsTheRootsInTheAnswersOrder() {
+        // (x - r)(x - s) = x^2 - (r + s)x + rs for 10,000 pairs of distinct whole-number roots,
+        // with both signs of leading coefficient
+        for (int r = -50; r < 50; r++) {
+            for (int k = 1; k <= 100; k++) {
+                final int s = r + k;
+                final double sign = (r + k) % 2 == 0 ? 1 : -1;
+                final Solution<EquationSolution> solution = steps(
+                        polynomial(sign, -sign * (r + s), sign * r * s), polynomial(0));
+                final List<Double> answer = List.copyOf(solution.result().roots().keySet());
+                final Step roots = solution.steps().get(solution.steps().size() - 1);
+                assertEquals("quadratic.roots", roots.rule());
+                assertEquals(Latex.number(answer.get(0)), roots.values().get("x₁"));
+                assertEquals(Latex.number(answer.get(1)), roots.values().get("x₂"));
+            }
         }
     }
 }
