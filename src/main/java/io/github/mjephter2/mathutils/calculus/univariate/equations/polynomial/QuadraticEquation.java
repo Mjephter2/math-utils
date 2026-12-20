@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Class representing a quadratic equation.
@@ -33,9 +34,10 @@ public final class QuadraticEquation extends PolynomialEquation {
     /**
      * Solves a·x² + b·x + c = 0, the equation with every term moved to the left. Without an x²
      * term it is solved as a {@link LinearEquation}. Two distinct real roots each have multiplicity 1, a
-     * double root has multiplicity 2, and no real root gives no solution. The roots are worked out
-     * exactly (see {@link EquationSolution#exactRoots()}), so that x² = 2 has the roots -√2 and √2
-     * and 3x² = x has the roots 0 and 1/3.
+     * double root has multiplicity 2, and no real root gives no solution. When a, b and c are known
+     * exactly (see {@link ExactNumber#recognize(double)}) the roots are worked out exactly (see
+     * {@link EquationSolution#exactRoots()}), so that x² = 2 has the roots -√2 and √2 and 3x² = x
+     * has the roots 0 and 1/3; otherwise they are worked out with doubles.
      */
     @Override
     public EquationSolution solve() {
@@ -43,46 +45,62 @@ public final class QuadraticEquation extends PolynomialEquation {
         if (a == 0) {
             return new LinearEquation(this.getLeftSide(), this.getRightSide()).solve();
         }
+        final Optional<Coefficients> exact = Coefficients.of(this.getLeftSide());
+        if (exact.isPresent()) {
+            return EquationSolution.ofExactRoots(exact.get().roots());
+        }
         final double b = coefficient(this.getLeftSide(), 1);
         final double c = coefficient(this.getLeftSide(), 0);
-        if (Double.isFinite(a) && Double.isFinite(b) && Double.isFinite(c)) {
-            return EquationSolution.ofExactRoots(exactRoots(this.getLeftSide()));
-        }
-        // A coefficient that is not finite never gives Δ = 0, so there is no double root to find.
         final double discriminant = Math.pow(b, 2) - 4 * a * c;
         final Map<Double, Integer> roots = new HashMap<>();
         if (discriminant > 0) {
             roots.put((-b + Math.sqrt(discriminant)) / (2 * a), 1);
             roots.put((-b - Math.sqrt(discriminant)) / (2 * a), 1);
+        } else if (discriminant == 0) {
+            roots.put(-b / (2 * a), 2);
         }
         return EquationSolution.ofRoots(roots);
     }
 
-    /** {@return the discriminant b² - 4ac of a·x² + b·x + c, worked out exactly} */
-    private static ExactNumber discriminant(final PolynomialFunction left) {
-        final ExactNumber a = exactCoefficient(left, 2);
-        final ExactNumber b = exactCoefficient(left, 1);
-        final ExactNumber c = exactCoefficient(left, 0);
-        return b.multiply(b).subtract(ExactNumber.of(4).multiply(a).multiply(c));
-    }
+    /** The coefficients a, b and c of a·x² + b·x + c, a not 0, known exactly. */
+    private record Coefficients(ExactNumber a, ExactNumber b, ExactNumber c) {
 
-    /**
-     * {@return the exact roots of a·x² + b·x + c = 0, a not 0, each mapped to its multiplicity:
-     * (-b ± √Δ) / 2a}
-     */
-    private static Map<ExactNumber, Integer> exactRoots(final PolynomialFunction left) {
-        final ExactNumber twoA = ExactNumber.of(2).multiply(exactCoefficient(left, 2));
-        final ExactNumber minusB = exactCoefficient(left, 1).negate();
-        final ExactNumber discriminant = discriminant(left);
-        final Map<ExactNumber, Integer> roots = new HashMap<>();
-        if (discriminant.signum() == 0) {
-            roots.put(minusB.divide(twoA), 2);
-        } else if (discriminant.signum() > 0) {
-            final ExactNumber root = discriminant.sqrt().orElseThrow();
-            roots.put(minusB.add(root).divide(twoA), 1);
-            roots.put(minusB.subtract(root).divide(twoA), 1);
+        /** {@return the coefficients of a·x² + b·x + c, when all three are known exactly} */
+        static Optional<Coefficients> of(final PolynomialFunction left) {
+            final Optional<ExactNumber> a = exactCoefficient(left, 2);
+            final Optional<ExactNumber> b = exactCoefficient(left, 1);
+            final Optional<ExactNumber> c = exactCoefficient(left, 0);
+            return a.isPresent() && b.isPresent() && c.isPresent()
+                    ? Optional.of(new Coefficients(a.get(), b.get(), c.get())) : Optional.empty();
         }
-        return roots;
+
+        /** {@return the discriminant b² - 4ac} */
+        ExactNumber discriminant() {
+            return this.b.multiply(this.b).subtract(ExactNumber.of(4).multiply(this.a).multiply(this.c));
+        }
+
+        /** {@return the roots (-b ± √Δ) / 2a, each mapped to its multiplicity} */
+        Map<ExactNumber, Integer> roots() {
+            final ExactNumber twoA = ExactNumber.of(2).multiply(this.a);
+            final ExactNumber minusB = this.b.negate();
+            final ExactNumber discriminant = discriminant();
+            final Map<ExactNumber, Integer> roots = new HashMap<>();
+            if (discriminant.signum() == 0) {
+                roots.put(minusB.divide(twoA), 2);
+            } else if (discriminant.signum() > 0) {
+                final ExactNumber root = discriminant.sqrt().orElseThrow();
+                roots.put(minusB.add(root).divide(twoA), 1);
+                roots.put(minusB.subtract(root).divide(twoA), 1);
+            }
+            return roots;
+        }
+
+        /** {@return the roots from smallest to largest} */
+        List<ExactNumber> sortedRoots() {
+            return roots().keySet().stream()
+                    .sorted((first, second) -> Double.compare(first.doubleValue(), second.doubleValue()))
+                    .toList();
+        }
     }
 
     /**
@@ -93,12 +111,14 @@ public final class QuadraticEquation extends PolynomialEquation {
      *   a·x² + b·x + c = 0, unless the right side was already 0;</li>
      *   <li>{@code quadratic.coefficients}: a, b and c are read off (values {@code a}, {@code b},
      *   {@code c});</li>
-     *   <li>{@code quadratic.discriminant}: Δ = b² - 4ac is worked out exactly (value {@code Δ});</li>
+     *   <li>{@code quadratic.discriminant}: Δ = b² - 4ac is worked out, exactly when a, b and c
+     *   are known exactly (value {@code Δ});</li>
      *   <li>then, by the sign of Δ: {@code quadratic.noRealRoots} when Δ &lt; 0;
      *   {@code quadratic.doubleRoot} when Δ = 0, giving x = -b / 2a; or
      *   {@code quadratic.formula}, the quadratic formula with the numbers put in, then
      *   {@code quadratic.simplifyRoot}, √Δ simplified (as in √8 = 2√2 or √16 = 4) when it is not
-     *   already as simple as it gets, and last {@code quadratic.roots}, the two exact roots, smaller
+     *   already as simple as it gets and Δ is known exactly, and last {@code quadratic.roots}, the two
+     *   roots, exact when Δ is, smaller
      *   first as the answer lists them (values {@code x₁}, {@code x₂}), when Δ &gt; 0.</li>
      * </ol>
      * Without an x² term the equation is linear, and the steps after the first are those of
@@ -119,30 +139,42 @@ public final class QuadraticEquation extends PolynomialEquation {
         final double c = coefficient(left, 0);
         steps.add(Step.of("quadratic.coefficients", left.toLatex() + " = 0", values("a", a, "b", b, "c", c)));
 
-        final ExactNumber discriminant = discriminant(left);
+        final Optional<Coefficients> exact = Coefficients.of(left);
+        final double approximate = Math.pow(b, 2) - 4 * a * c;
+        final Optional<ExactNumber> exactDiscriminant = exact.map(Coefficients::discriminant);
+        final int sign = exactDiscriminant.map(ExactNumber::signum).orElse((int) Math.signum(approximate));
+        final String discriminant = exactDiscriminant.map(ExactNumber::toLatex).orElseGet(() -> Latex.number(approximate));
         steps.add(Step.of("quadratic.discriminant", "\\Delta = b^{2} - 4ac = " + factor(b) + "^{2} - 4 \\cdot "
-                + factor(a) + " \\cdot " + factor(c) + " = " + discriminant.toLatex(),
-                values("Δ", discriminant)));
+                + factor(a) + " \\cdot " + factor(c) + " = " + discriminant,
+                exactDiscriminant.isPresent() ? values("Δ", exactDiscriminant.get()) : values("Δ", approximate)));
 
         final String twoA = Latex.number(2 * a);
-        final List<ExactNumber> roots = exactRoots(left).keySet().stream()
-                .sorted((first, second) -> Double.compare(first.doubleValue(), second.doubleValue()))
-                .toList();
-        if (discriminant.signum() < 0) {
+        if (sign < 0) {
             steps.add(Step.of("quadratic.noRealRoots", "\\Delta < 0 \\Rightarrow " + x + " \\in \\varnothing"));
-        } else if (discriminant.signum() == 0) {
+        } else if (sign == 0) {
+            final String root = exact.map(e -> e.sortedRoots().get(0).toLatex()).orElseGet(() -> Latex.number(-b / (2 * a)));
             steps.add(Step.of("quadratic.doubleRoot", x + " = \\frac{-b}{2a} = \\frac{" + Latex.number(-b) + "}{"
-                    + twoA + "} = " + roots.get(0).toLatex()));
+                    + twoA + "} = " + root));
         } else {
-            final String radical = "\\sqrt{" + discriminant.toLatex() + "}";
+            final String radical = "\\sqrt{" + discriminant + "}";
             steps.add(Step.of("quadratic.formula", x + " = \\frac{-b \\pm \\sqrt{\\Delta}}{2a} = \\frac{"
                     + Latex.number(-b) + " \\pm " + radical + "}{" + twoA + "}"));
-            final String simplified = discriminant.sqrt().orElseThrow().toLatex();
-            if (!simplified.equals(radical)) {
-                steps.add(Step.of("quadratic.simplifyRoot", radical + " = " + simplified));
+            if (exact.isPresent()) {
+                final String simplified = exactDiscriminant.get().sqrt().orElseThrow().toLatex();
+                if (!simplified.equals(radical)) {
+                    steps.add(Step.of("quadratic.simplifyRoot", radical + " = " + simplified));
+                }
+                final List<ExactNumber> roots = exact.get().sortedRoots();
+                steps.add(Step.of("quadratic.roots", x + " = " + roots.get(0).toLatex() + " \\text{ or } " + x + " = "
+                        + roots.get(1).toLatex(), values("x₁", roots.get(0), "x₂", roots.get(1))));
+            } else {
+                final double first = (-b + Math.sqrt(approximate)) / (2 * a);
+                final double second = (-b - Math.sqrt(approximate)) / (2 * a);
+                final double smaller = Math.min(first, second);
+                final double larger = Math.max(first, second);
+                steps.add(Step.of("quadratic.roots", x + " = " + Latex.number(smaller) + " \\text{ or } " + x + " = "
+                        + Latex.number(larger), values("x₁", smaller, "x₂", larger)));
             }
-            steps.add(Step.of("quadratic.roots", x + " = " + roots.get(0).toLatex() + " \\text{ or } " + x + " = "
-                    + roots.get(1).toLatex(), values("x₁", roots.get(0), "x₂", roots.get(1))));
         }
         return new Solution<>(solve(), steps);
     }

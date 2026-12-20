@@ -1,6 +1,7 @@
 package io.github.mjephter2.mathutils.core;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -20,6 +21,9 @@ public final class Latex {
             "zeta", "eta", "theta", "iota", "kappa", "lambda", "mu", "nu", "xi", "rho", "sigma", "tau",
             "upsilon", "phi", "chi", "psi", "omega", "Gamma", "Delta", "Theta", "Lambda", "Xi", "Sigma",
             "Upsilon", "Phi", "Psi", "Omega");
+
+    /** The decimal places a value is rounded to when it is shown as an approximation. */
+    public static final int APPROXIMATION_PLACES = 4;
 
     private Latex() {
     }
@@ -46,11 +50,82 @@ public final class Latex {
         return fraction(value).map(ExactNumber::toString).orElseGet(() -> decimal(value));
     }
 
-    /** {@return the simple fraction a long decimal stands for, or nothing for a short decimal or no such fraction} */
-    private static Optional<ExactNumber> fraction(final double value) {
+    /**
+     * {@return a number rounded to {@value #APPROXIMATION_PLACES} decimal places, written without
+     * trailing zeros, such as {@code "1.2071"}, {@code "-0.4142"} or {@code "3"}} The text is the
+     * same in plain text and LaTeX.
+     * @param value the number; must be finite
+     * @throws IllegalArgumentException when the number is NaN (not a number) or infinite
+     */
+    public static String rounded(final double value) {
+        requireFinite(value);
+        final BigDecimal rounded = BigDecimal.valueOf(value)
+                .setScale(APPROXIMATION_PLACES, RoundingMode.HALF_UP).stripTrailingZeros();
+        return rounded.signum() == 0 ? "0" : rounded.toPlainString();
+    }
+
+    /**
+     * {@return whether a number is written in full by {@link #rounded(double)}: it has at most
+     * {@value #APPROXIMATION_PLACES} decimal places}
+     * @param value the number; must be finite
+     * @throws IllegalArgumentException when the number is NaN (not a number) or infinite
+     */
+    public static boolean isShort(final double value) {
+        requireFinite(value);
+        return BigDecimal.valueOf(value).stripTrailingZeros().scale() <= APPROXIMATION_PLACES;
+    }
+
+    /**
+     * {@return a number as plain text for a reader checking a value: in full when it is short, as
+     * {@link #isShort(double)} tells, otherwise {@code "about "} and its rounded value, such as
+     * {@code "about 2.4142"}}
+     * @param value the number; must be finite
+     * @throws IllegalArgumentException when the number is NaN (not a number) or infinite
+     */
+    public static String about(final double value) {
+        return isShort(value) ? rounded(value) : "about " + rounded(value);
+    }
+
+    /**
+     * {@return an exact number as plain text followed by its rounded value, such as
+     * {@code "(1 - √2)/2 ≈ -0.2071"} or {@code "1/3 ≈ 0.3333"}; a rational number with at most
+     * {@value #APPROXIMATION_PLACES} decimal places, such as {@code "3"} or {@code "1/4"}, is
+     * written alone}
+     * @param value the number; never null
+     * @throws IllegalArgumentException when the number is null
+     */
+    public static String approximate(final ExactNumber value) {
+        return withApproximation(value, value == null ? null : value.toString(), " \u2248 ");
+    }
+
+    /**
+     * {@return an exact number as LaTeX followed by its rounded value, the way
+     * {@link #approximate(ExactNumber)} writes it as plain text, such as
+     * {@code \frac{1 - \sqrt{2}}{2} \approx -0.2071}}
+     * @param value the number; never null
+     * @throws IllegalArgumentException when the number is null
+     */
+    public static String approximateLatex(final ExactNumber value) {
+        return withApproximation(value, value == null ? null : value.toLatex(), " \\approx ");
+    }
+
+    private static String withApproximation(final ExactNumber value, final String text, final String sign) {
+        if (value == null) {
+            throw new IllegalArgumentException("Only a number can be approximated");
+        }
+        final double approximation = value.doubleValue();
+        return value.isRational() && isShort(approximation) ? text : text + sign + rounded(approximation);
+    }
+
+    private static void requireFinite(final double value) {
         if (!Double.isFinite(value)) {
             throw new IllegalArgumentException("Only a finite number can be written: " + value);
         }
+    }
+
+    /** {@return the simple fraction a long decimal stands for, or nothing for a short decimal or no such fraction} */
+    private static Optional<ExactNumber> fraction(final double value) {
+        requireFinite(value);
         if (value == 0 || BigDecimal.valueOf(value).stripTrailingZeros().precision() <= 15) {
             return Optional.empty();
         }

@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
@@ -119,12 +120,13 @@ public class PolynomialEquation implements Equation {
 
     /**
      * {@return the sum of the coefficients of the polynomial's terms with the given exponent, as
-     * the exact number it stands for (see {@link ExactNumber#of(double)})}
-     * @param polynomial the polynomial; its coefficients must be finite
+     * the exact number it stands for, or nothing when that cannot be told (see
+     * {@link ExactNumber#recognize(double)})}
+     * @param polynomial the polynomial
      * @param exponent the exponent
      */
-    static ExactNumber exactCoefficient(final PolynomialFunction polynomial, final int exponent) {
-        return ExactNumber.of(coefficient(polynomial, exponent));
+    static Optional<ExactNumber> exactCoefficient(final PolynomialFunction polynomial, final int exponent) {
+        return ExactNumber.recognize(coefficient(polynomial, exponent));
     }
 
     /**

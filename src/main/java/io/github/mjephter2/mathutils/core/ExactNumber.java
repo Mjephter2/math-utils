@@ -114,19 +114,33 @@ public final class ExactNumber {
      *
      * @param value the double; must be finite
      * @throws IllegalArgumentException when the double is NaN (not a number) or infinite
+     * @see #recognize(double)
      */
     public static ExactNumber of(final double value) {
         if (!Double.isFinite(value)) {
             throw new IllegalArgumentException("Only a finite number can be exact: " + value);
         }
-        final BigDecimal decimal = value == 0 ? BigDecimal.ZERO : BigDecimal.valueOf(value).stripTrailingZeros();
-        if (decimal.precision() > WRITTEN_DIGITS) {
-            final Optional<ExactNumber> fraction = nearbyFraction(value);
-            if (fraction.isPresent()) {
-                return fraction.get();
-            }
+        return recognize(value).orElseGet(() -> ofDecimal(BigDecimal.valueOf(value)));
+    }
+
+    /**
+     * {@return the number a double stands for when that can be told, read as {@link #of(double)}
+     * reads it: a decimal with at most 15 significant digits, or a longer one within two units in
+     * the last place of a simple fraction; nothing for any other long decimal, such as
+     * 7.3890560989306495 for e² or 3.141592653589793 for π, which the double only approximates,
+     * and nothing for NaN (not a number) or an infinite double} Solvers use it to work exactly only
+     * from numbers that are known exactly.
+     * @param value the double
+     */
+    public static Optional<ExactNumber> recognize(final double value) {
+        if (!Double.isFinite(value)) {
+            return Optional.empty();
         }
-        return ofDecimal(decimal);
+        if (value == 0) {
+            return Optional.of(ZERO);
+        }
+        final BigDecimal decimal = BigDecimal.valueOf(value).stripTrailingZeros();
+        return decimal.precision() > WRITTEN_DIGITS ? nearbyFraction(value) : Optional.of(ofDecimal(decimal));
     }
 
     /**

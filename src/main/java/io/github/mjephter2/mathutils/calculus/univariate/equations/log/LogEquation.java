@@ -13,6 +13,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.N
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.InequalityType;
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.PolynomialInequality;
+import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.steps.Solution;
 import io.github.mjephter2.mathutils.steps.Step;
@@ -84,13 +85,21 @@ public class LogEquation implements Equation {
             return EquationSolution.everywhereOn(positive.solve());
         }
 
+        final EquationSolution candidates = new PolynomialEquation(body, other).solve();
         final Map<Double, Integer> roots = new HashMap<>();
-        new PolynomialEquation(body, other).solve().roots().forEach((root, multiplicity) -> {
-            if (this.holdsAt(root)) {
+        final Map<ExactNumber, Integer> exactRoots = new HashMap<>();
+        candidates.roots().forEach((root, multiplicity) -> {
+            final ExactNumber exact = candidates.exactRoots().get(root);
+            final Optional<ExactNumber> bodyValue = exactBody(body, exact);
+            if (bodyValue.map(value -> value.signum() > 0).orElseGet(() -> this.holdsAt(root))) {
                 roots.put(root, multiplicity);
+                if (exact != null) {
+                    exactRoots.put(exact, multiplicity);
+                }
             }
         });
-        return EquationSolution.ofRoots(roots);
+        return exactRoots.size() == roots.size() ? EquationSolution.ofExactRoots(exactRoots)
+                : EquationSolution.ofRoots(roots);
     }
 
     /**
@@ -137,11 +146,11 @@ public class LogEquation implements Equation {
             final boolean natural = this.leftSide instanceof NaturalLogFunction;
             final Map<String, String> values = new LinkedHashMap<>();
             values.put("base", baseText);
-            values.put("exponent", logOfWhole ? logText(natural, base, power) : Latex.number(exponent));
-            values.put("power", Latex.number(power));
-            final String exponentLatex = logOfWhole ? logLatex(natural, base, power) : values.get("exponent");
+            values.put("exponent", logOfWhole ? logText(natural, base, power) : Latex.plainNumber(exponent));
+            values.put("power", Latex.plainNumber(power));
+            final String exponentLatex = logOfWhole ? logLatex(natural, base, power) : Latex.number(exponent);
             steps.add(Step.of("logEquation.undoLog", body.toLatex() + " = " + baseText + "^{"
-                    + exponentLatex + "} = " + values.get("power"), values));
+                    + exponentLatex + "} = " + Latex.number(power), values));
         }
 
         if (body.subtract(other).isZeroFunction()) {
@@ -151,25 +160,42 @@ public class LogEquation implements Equation {
         }
 
         final PolynomialEquation bodies = new PolynomialEquation(body, other);
-        final List<Double> candidates = bodies.solve().roots().keySet().stream().sorted().toList();
+        final EquationSolution bodySolution = bodies.solve();
+        final Map<Double, ExactNumber> exact = bodySolution.exactRoots();
+        final List<Double> candidates = bodySolution.roots().keySet().stream().sorted().toList();
         final List<Step> bodySteps = bodies.getDegree() <= 2
                 ? new QuadraticEquation(body, other).solveWithSteps().steps()
                 : List.of();
-        steps.add(new Step("logEquation.solveBodies", x + " \\in " + pointSet(candidates), Map.of(), bodySteps));
+        steps.add(new Step("logEquation.solveBodies", x + " \\in " + pointSet(candidates, exact), Map.of(),
+                bodySteps));
 
         for (final double candidate : candidates) {
-            final double bodyValue = body.evaluate(candidate);
+            final Optional<ExactNumber> exactBody = exactBody(body, exact.get(candidate));
             final Map<String, String> values = new LinkedHashMap<>();
             values.put("variable", varName);
-            values.put("candidate", Latex.number(candidate));
-            values.put("body", Latex.number(bodyValue));
-            final boolean kept = holdsAt(candidate);
+            final String candidateLatex;
+            final String bodyLatex;
+            final boolean kept;
+            if (exactBody.isPresent()) {
+                final double bodyValue = exactBody.get().doubleValue();
+                values.put("candidate", Latex.approximate(exact.get(candidate)));
+                values.put("body", Latex.about(bodyValue));
+                candidateLatex = " = " + Latex.approximateLatex(exact.get(candidate));
+                bodyLatex = Latex.rounded(bodyValue);
+                kept = exactBody.get().signum() > 0;
+            } else {
+                final double bodyValue = body.evaluate(candidate);
+                values.put("candidate", Latex.about(candidate));
+                values.put("body", Latex.about(bodyValue));
+                candidateLatex = (Latex.isShort(candidate) ? " = " : " \\approx ") + Latex.rounded(candidate);
+                bodyLatex = Latex.rounded(bodyValue);
+                kept = holdsAt(candidate);
+            }
             steps.add(Step.of(kept ? "logEquation.checkKept" : "logEquation.checkUndefined",
-                    x + " = " + values.get("candidate") + ": \\quad " + values.get("body") + (kept ? " > 0" : " \\le 0"),
-                    values));
+                    x + candidateLatex + ": \\quad " + bodyLatex + (kept ? " > 0" : " \\le 0"), values));
         }
         steps.add(Step.of("logEquation.solutions",
-                x + " \\in " + pointSet(answer.roots().keySet().stream().sorted().toList())));
+                x + " \\in " + pointSet(answer.roots().keySet().stream().sorted().toList(), answer.exactRoots())));
         return new Solution<>(answer, steps);
     }
 
@@ -209,12 +235,24 @@ public class LogEquation implements Equation {
         return rounded > 0 && Math.log(rounded) / Math.log(base) == exponent ? rounded : estimate;
     }
 
-    /** {@return a finite set of numbers written as LaTeX, such as \{-1, 2\}, or \varnothing} */
-    private static String pointSet(final List<Double> points) {
+    /**
+     * {@return a finite set of numbers written as LaTeX, such as \{-1, 2\} or \{-\sqrt{2}\}, or
+     * \varnothing; a number is written exactly when its exact value is known}
+     */
+    private static String pointSet(final List<Double> points, final Map<Double, ExactNumber> exact) {
         if (points.isEmpty()) {
             return "\\varnothing";
         }
-        return points.stream().map(Latex::number).collect(Collectors.joining(", ", "\\{", "\\}"));
+        return points.stream().map(point -> exact.containsKey(point) ? exact.get(point).toLatex() : Latex.number(point))
+                .collect(Collectors.joining(", ", "\\{", "\\}"));
+    }
+
+    /**
+     * {@return the body of the logarithm at a candidate, worked out exactly; nothing when the
+     * candidate is not known exactly}
+     */
+    private static Optional<ExactNumber> exactBody(final PolynomialFunction body, final ExactNumber candidate) {
+        return candidate == null ? Optional.empty() : Optional.of(body.evaluateExactly(candidate));
     }
 
     /**

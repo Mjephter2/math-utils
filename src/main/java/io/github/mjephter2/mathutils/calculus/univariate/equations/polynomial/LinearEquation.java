@@ -11,6 +11,7 @@ import io.github.mjephter2.mathutils.steps.Step;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Class representing a linear equation.
@@ -33,17 +34,18 @@ public final class LinearEquation extends PolynomialEquation {
 
     /**
      * Solves a·x + c = 0, the equation with every term moved to the left. One root -c/a when a is
-     * not 0, worked out exactly (see {@link EquationSolution#exactRoots()}), so that 3x = 1 has
-     * the root 1/3; otherwise every x when c is 0, and no solution when it is not.
+     * not 0, worked out exactly (see {@link EquationSolution#exactRoots()}) when a and c are known
+     * exactly (see {@link ExactNumber#recognize(double)}), so that 3x = 1 has the root 1/3;
+     * otherwise every x when c is 0, and no solution when it is not.
      */
     @Override
     public EquationSolution solve() {
         final double a = coefficient(this.getLeftSide(), 1);
         final double c = coefficient(this.getLeftSide(), 0);
         if (a != 0) {
-            return Double.isFinite(a) && Double.isFinite(c)
-                    ? EquationSolution.ofExactRoots(Map.of(root(a, c), 1))
-                    : EquationSolution.ofRoots(Map.of(-c / a, 1));
+            return root(this.getLeftSide())
+                    .map(root -> EquationSolution.ofExactRoots(Map.of(root, 1)))
+                    .orElseGet(() -> EquationSolution.ofRoots(Map.of(-c / a, 1)));
         }
         return c == 0 ? EquationSolution.everywhereOn(RealSet.all()) : EquationSolution.none();
     }
@@ -74,9 +76,11 @@ public final class LinearEquation extends PolynomialEquation {
         return new Solution<>(solve(), steps);
     }
 
-    /** {@return the exact root -c / a of ax + c = 0} */
-    private static ExactNumber root(final double a, final double c) {
-        return ExactNumber.of(c).negate().divide(ExactNumber.of(a));
+    /** {@return the exact root -c / a of ax + c = 0, a not 0, when a and c are known exactly} */
+    private static Optional<ExactNumber> root(final PolynomialFunction left) {
+        final Optional<ExactNumber> a = exactCoefficient(left, 1);
+        final Optional<ExactNumber> c = exactCoefficient(left, 0);
+        return a.isPresent() && c.isPresent() ? Optional.of(c.get().negate().divide(a.get())) : Optional.empty();
     }
 
     /**
@@ -102,10 +106,16 @@ public final class LinearEquation extends PolynomialEquation {
                     term(a, variable) + " = " + Latex.number(-c), values("c", Math.abs(c))));
         }
         if (a != 1) {
-            steps.add(Step.of("linear.divide", variable + " = " + root(a, c).toLatex(), values("a", a)));
+            steps.add(Step.of("linear.divide", variable + " = " + rootLatex(left), values("a", a)));
         }
         if (steps.isEmpty()) {
-            steps.add(Step.of("equation.solved", variable + " = " + root(a, c).toLatex()));
+            steps.add(Step.of("equation.solved", variable + " = " + rootLatex(left)));
         }
+    }
+
+    /** {@return the root -c / a of ax + c = 0, a not 0, as LaTeX: exactly when a and c are known exactly} */
+    private static String rootLatex(final PolynomialFunction left) {
+        return root(left).map(ExactNumber::toLatex)
+                .orElseGet(() -> Latex.number(-coefficient(left, 0) / coefficient(left, 1)));
     }
 }

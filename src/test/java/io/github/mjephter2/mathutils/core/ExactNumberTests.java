@@ -51,6 +51,27 @@ class ExactNumberTests {
     }
 
     @Test
+    void numbersThatCanBeToldAreRecognized() {
+        assertEquals(Optional.of(ExactNumber.fraction(1, 10)), ExactNumber.recognize(0.1));
+        assertEquals(Optional.of(ExactNumber.fraction(1, 3)), ExactNumber.recognize(1.0 / 3));
+        assertEquals(Optional.of(ExactNumber.fraction(3, 10)), ExactNumber.recognize(0.1 + 0.2));
+        assertEquals(Optional.of(ExactNumber.ZERO), ExactNumber.recognize(-0.0));
+        assertEquals(Optional.of(ExactNumber.of(1_000_000_000_000_000_000L)), ExactNumber.recognize(1e18));
+    }
+
+    @Test
+    void numbersThatOnlyApproximateSomethingAreNotRecognized() {
+        assertEquals(Optional.empty(), ExactNumber.recognize(Math.PI));
+        assertEquals(Optional.empty(), ExactNumber.recognize(Math.E));
+        assertEquals(Optional.empty(), ExactNumber.recognize(Math.sqrt(2)));
+        assertEquals(Optional.empty(), ExactNumber.recognize(12345678901234567.0));
+        assertEquals(Optional.empty(), ExactNumber.recognize(Double.NaN));
+        assertEquals(Optional.empty(), ExactNumber.recognize(Double.POSITIVE_INFINITY));
+        // of() still reads them, as their decimals
+        assertEquals(ExactNumber.of(BigDecimal.valueOf(Math.PI)), ExactNumber.of(Math.PI));
+    }
+
+    @Test
     void negativeZeroIsZero() {
         assertEquals(ExactNumber.ZERO, ExactNumber.of(-0.0));
         assertEquals(ExactNumber.ZERO, ExactNumber.of(0.0));

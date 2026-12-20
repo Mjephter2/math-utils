@@ -126,16 +126,7 @@ public final class PolynomialInequality implements Inequality {
         if (!terms.stream().allMatch(term -> Double.isFinite(term.getCoefficient()))) {
             return this.leftSide.evaluate(point);
         }
-        final ExactNumber x = ExactNumber.of(point);
-        ExactNumber value = ExactNumber.ZERO;
-        for (final PolynomialTerm term : terms) {
-            ExactNumber power = ExactNumber.ONE;
-            for (int i = 0; i < term.getExponent(); i++) {
-                power = power.multiply(x);
-            }
-            value = value.add(ExactNumber.of(term.getCoefficient()).multiply(power));
-        }
-        return value.doubleValue();
+        return this.leftSide.evaluateExactly(ExactNumber.of(point)).doubleValue();
     }
 
     private EquationSolution quadraticRoots() {

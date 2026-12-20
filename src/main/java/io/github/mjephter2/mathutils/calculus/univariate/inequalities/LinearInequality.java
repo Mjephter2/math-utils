@@ -103,7 +103,7 @@ public final class LinearInequality implements Inequality {
     /**
      * {@return the exact value of the bound of {@link #solve()}'s answer, keyed by the bound as it
      * appears there, such as 1/3 for 3x &gt; 1; empty when the variable cancels out, or when a
-     * coefficient is NaN (not a number) or infinite} The answer can be written with these values by
+     * coefficient is not known exactly, such as NaN (not a number), an infinite one or one like π} The answer can be written with these values by
      * {@link RealSet#toString(Map)} and {@link Latex#set(RealSet, Map)}.
      */
     public Map<Double, ExactNumber> exactValues() {
@@ -111,20 +111,21 @@ public final class LinearInequality implements Inequality {
     }
 
     /**
-     * {@return constant / slope, worked out exactly, when the slope is not 0 and both are finite, and the sides
-     * do not stand for the same slope} */
+     * {@return constant / slope, worked out exactly, when every coefficient is known exactly (see
+     * {@link ExactNumber#recognize(double)}) and the slope is not 0}
+     */
     private Optional<ExactNumber> exactBound() {
-        final double slope = coefficient(this.leftSide, 1) - coefficient(this.rightSide, 1);
-        final double constant = coefficient(this.rightSide, 0) - coefficient(this.leftSide, 0);
-        if (slope == 0 || !Double.isFinite(slope) || !Double.isFinite(constant)) {
+        final Optional<ExactNumber> leftSlope = ExactNumber.recognize(coefficient(this.leftSide, 1));
+        final Optional<ExactNumber> rightSlope = ExactNumber.recognize(coefficient(this.rightSide, 1));
+        final Optional<ExactNumber> leftConstant = ExactNumber.recognize(coefficient(this.leftSide, 0));
+        final Optional<ExactNumber> rightConstant = ExactNumber.recognize(coefficient(this.rightSide, 0));
+        if (leftSlope.isEmpty() || rightSlope.isEmpty() || leftConstant.isEmpty() || rightConstant.isEmpty()) {
             return Optional.empty();
         }
-        final ExactNumber exactSlope = ExactNumber.of(coefficient(this.leftSide, 1))
-                .subtract(ExactNumber.of(coefficient(this.rightSide, 1)));
-        final ExactNumber exactConstant = ExactNumber.of(coefficient(this.rightSide, 0))
-                .subtract(ExactNumber.of(coefficient(this.leftSide, 0)));
+        final ExactNumber slope = leftSlope.get().subtract(rightSlope.get());
         // Sides such as 0.30000000000000004x and 0.3x stand for the same slope: leave those to the doubles.
-        return exactSlope.signum() == 0 ? Optional.empty() : Optional.of(exactConstant.divide(exactSlope));
+        return slope.signum() == 0 ? Optional.empty()
+                : Optional.of(rightConstant.get().subtract(leftConstant.get()).divide(slope));
     }
 
     /**
