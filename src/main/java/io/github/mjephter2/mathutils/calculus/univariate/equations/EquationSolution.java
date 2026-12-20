@@ -131,6 +131,25 @@ public final class EquationSolution {
     }
 
     /**
+     * The solution made of exact roots, as {@link #ofExactValues(Map)} makes them, together with
+     * roots known only as doubles, as {@link #ofRoots(Map)} makes them: the roots of x³ - 2x² - 2x
+     * + 4 are 2 and ±√2, while those of x⁵ - x - 1 can only be given as doubles. A root that is in
+     * both maps counts once, with its multiplicities added.
+     * @param exactRoots each exact root mapped to its multiplicity
+     * @param roots each other root mapped to its multiplicity
+     * @return the solution made of these roots alone
+     * @throws IllegalArgumentException when a map is null, or a root or multiplicity is not valid
+     * as {@link #ofExactValues(Map)} and {@link #ofRoots(Map)} say
+     */
+    public static EquationSolution ofExactValuesAndRoots(final Map<? extends ExactValue, Integer> exactRoots,
+                                                         final Map<Double, Integer> roots) {
+        final EquationSolution exact = ofExactValues(exactRoots);
+        final Map<Double, Integer> all = new TreeMap<>(exact.roots);
+        ofRoots(roots).roots.forEach((root, multiplicity) -> all.merge(root, multiplicity, Integer::sum));
+        return new EquationSolution(ofRoots(all).roots, new TreeMap<>(exact.exactValues), RealSet.empty());
+    }
+
+    /**
      * The solution where every x in the given set solves the equation.
      * @param intervals the values where every x solves the equation
      * @return the solution made of these intervals alone

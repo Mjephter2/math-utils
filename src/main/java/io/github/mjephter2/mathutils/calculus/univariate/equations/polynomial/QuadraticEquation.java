@@ -63,7 +63,7 @@ public final class QuadraticEquation extends PolynomialEquation {
     }
 
     /** The coefficients a, b and c of a·x² + b·x + c, a not 0, known exactly. */
-    private record Coefficients(ExactNumber a, ExactNumber b, ExactNumber c) {
+    record Coefficients(ExactNumber a, ExactNumber b, ExactNumber c) {
 
         /** {@return the coefficients of a·x² + b·x + c, when all three are known exactly} */
         static Optional<Coefficients> of(final PolynomialFunction left) {

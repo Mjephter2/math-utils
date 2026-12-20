@@ -58,7 +58,10 @@ public class PolynomialEquation implements Equation {
 
     /**
      * Solves left - right = 0, giving each root with its multiplicity. Degrees 1 and 2 use {@link LinearEquation} and {@link QuadraticEquation}.
-     * A higher degree uses {@link PolynomialFunction#realRoots}, and a root's multiplicity is the
+     * A higher degree with coefficients known exactly gets its rational roots exactly, and the
+     * roots of what is left exactly when that is linear, quadratic or a·xⁿ + c, so x³ - 2x gives
+     * -√2, 0 and √2 and x³ = 2 gives 2^(1/3). Otherwise it uses {@link PolynomialFunction#realRoots},
+     * and a root's multiplicity is the
      * number of derivatives (starting from the polynomial itself) that are 0 there: x³ - x² gives
      * 0 twice and 1 once. Degree 0 has no solution, unless both sides are equal, when every x is a
      * solution.
@@ -72,6 +75,10 @@ public class PolynomialEquation implements Equation {
         } else if (this.degree == 2) {
             return new QuadraticEquation(this.leftSide, this.rightSide).solve();
         }
+        final Optional<EquationSolution> exact = ExactPolynomialRoots.solve(this.leftSide);
+        if (exact.isPresent()) {
+            return exact.get();
+        }
         final Map<Double, Integer> roots = new HashMap<>();
         for (final double root : PolynomialFunction.realRoots(this.leftSide)) {
             roots.put(root, multiplicity(this.leftSide, root));
@@ -83,7 +90,7 @@ public class PolynomialEquation implements Equation {
      * {@return how many times a root repeats: the number of derivatives p, p', p'', ..} that are 0 at it,
      * each within a tolerance relative to the size of its terms there.
      */
-    private static int multiplicity(final PolynomialFunction polynomial, final double root) {
+    static int multiplicity(final PolynomialFunction polynomial, final double root) {
         final int degree = polynomial.getDegree();
         int count = 0;
         for (int k = 0; k < degree; k++) {
