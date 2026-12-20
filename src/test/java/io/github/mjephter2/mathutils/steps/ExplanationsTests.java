@@ -15,6 +15,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.Squa
 import io.github.mjephter2.mathutils.core.NumberStrings;
 import io.github.mjephter2.mathutils.linalg.Matrix;
 import io.github.mjephter2.mathutils.parser.Functions;
+import io.github.mjephter2.mathutils.parser.SetExpressions;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -110,6 +111,10 @@ class ExplanationsTests {
             steps.add(step);
             steps.addAll(step.substeps());
         }
+        // Set expressions: every operation, and a name alone
+        steps.addAll(SetExpressions.evaluateWithSteps(
+                "U = {1, 2, 3}; A = {1}; B = {2}; (A \u222a B - {3}) \u00d7 (A \u0394 B)' \u2229 P(A) \u222a A \u2229 B").steps());
+        steps.addAll(SetExpressions.evaluateWithSteps("A = {1}; A").steps());
         return steps;
     }
 
@@ -158,7 +163,8 @@ class ExplanationsTests {
             used.add(step.rule());
             // Explanations are plain text: every placeholder is filled and no LaTeX is left in them
             final String explanation = Explanations.of(step);
-            assertFalse(explanation.contains("{"), step.rule());
+            // Set values are written with braces, such as {1, 2}, so only other rules are checked for them
+            assertFalse(!step.rule().startsWith("sets.") && explanation.contains("{"), step.rule());
             assertFalse(explanation.contains("\\"), step.rule() + ": " + explanation);
         }
         assertEquals(new TreeSet<>(Explanations.rules()), used);
