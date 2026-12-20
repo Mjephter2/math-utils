@@ -5,6 +5,9 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.RadicalFunction;
 import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.core.ExactPower;
+import io.github.mjephter2.mathutils.core.ExactValue;
+import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.internal.ExactBounds;
@@ -79,7 +82,20 @@ class ExactDomainAndRangeTests {
             "2 sin(x) + 1/3; [-5/3, 7/3]",
             "sin(x)/3; [-1/3, 1/3]",
             "sqrt(x) + 1/3; [1/3, ∞)",
-            "e^x + 1/3; (1/3, ∞)"})
+            "e^x + 1/3; (1/3, ∞)",
+            // powers of e and of fractions
+            "e^(x^2 + 1); [e, ∞)",
+            "e^(1 - x^2); (0, e]",
+            "e^(x^2 + 1/2); [e^(1/2), ∞)",
+            "e^(x^2 - 3); [e^(-3), ∞)",
+            "2^(x^2 - 1); [1/2, ∞)",
+            "2^(x^2 + 1/2); [√2, ∞)",
+            "e^(x^2 + 1) + 1; [e + 1, ∞)",
+            "3e^(x^2 + 1); [3e, ∞)",
+            "abs(-e^(x^2 + 1)); [e, ∞)",
+            "e^(-x^2); (0, 1]",
+            // no exact bound for the exponent
+            "e^(pi x^2 + 1); [e, ∞)"})
     void rangesAreExact(final String function, final String expected) {
         assertEquals(expected, range(function));
     }
@@ -102,6 +118,40 @@ class ExactDomainAndRangeTests {
         assertEquals(Map.of(1.4143, ExactNumber.of(1.4143), 2.5, ExactNumber.of(2.5)),
                 ExactBounds.of(far, List.of(root2)));
         assertTrue(ExactBounds.of(RealSet.of(Range.closed(Math.PI, Math.E + 1)), List.of()).isEmpty());
+    }
+
+    @Test
+    void aBoundNearAKnownPowerTakesIt() {
+        final ExactValue e2 = ExactPower.exp(ExactNumber.of(2));
+        final RealSet set = RealSet.of(Range.closed(1.5, Math.exp(2)));
+        assertEquals(Map.of(1.5, ExactNumber.fraction(3, 2), Math.exp(2), e2),
+                ExactBounds.valuesOf(set, List.of(e2, ExactNumber.of(7))));
+        assertEquals(Map.of(1.5, ExactNumber.fraction(3, 2)), ExactBounds.valuesOf(RealSet.of(Range.closed(1.5, Math.PI)),
+                List.of(e2)));
+        // a bound with no exact value nearby keeps its decimal
+        final RealSet piBound = RealSet.of(Range.closed(1.5, Math.PI));
+        assertEquals("[3/2, 3.141592653589793]", piBound.toString(ExactBounds.valuesOf(piBound, List.of(e2))));
+    }
+
+    @Test
+    void aRangeWithAPowerOfEIsWrittenAsLatex() {
+        final UnivariateFunction f = Functions.parseUnivariate("e^(x^2 + 1/2)");
+        assertEquals("[e^{\\frac{1}{2}}, \\infty)", Latex.set(f.getRange(), f.exactRangeValues()));
+    }
+
+    @Test
+    void boundsWithNoExactFormHereKeepTheirDecimals() {
+        // e^√2 and the square root of e
+        final String powerOfRoot = range("e^(sqrt(2 - x^2))");
+        assertTrue(powerOfRoot.startsWith("[1, 4.113"), powerOfRoot);
+        final String rootOfE = range("sqrt(e^(x^2 + 1))");
+        assertTrue(rootOfE.startsWith("[1.648"), rootOfE);
+    }
+
+    @Test
+    void largeExponentsAreHandledQuickly() {
+        assertTimeoutPreemptively(Duration.ofSeconds(10), () ->
+                assertEquals("[e^200, ∞)", range("e^(x^2 + 200)")));
     }
 
     @Test

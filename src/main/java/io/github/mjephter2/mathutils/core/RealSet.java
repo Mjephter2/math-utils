@@ -288,7 +288,7 @@ public final class RealSet implements MathSet<Double, RealSet> {
      * @param exactValues the exact value of each bound that has one, keyed by the bound; never null
      * @throws NullPointerException when the map is null
      */
-    public String toString(final Map<Double, ExactNumber> exactValues) {
+    public String toString(final Map<Double, ? extends ExactValue> exactValues) {
         if (exactValues == null) {
             throw new NullPointerException("The exact values cannot be null");
         }
@@ -299,7 +299,7 @@ public final class RealSet implements MathSet<Double, RealSet> {
                 .collect(StringUtils.joining(" ∪ "));
     }
 
-    private static String print(final Range interval, final Map<Double, ExactNumber> exactValues) {
+    private static String print(final Range interval, final Map<Double, ? extends ExactValue> exactValues) {
         if (interval.getLowerBound() == interval.getUpperBound()) {
             return "{" + printBound(interval.getLowerBound(), exactValues) + "}";
         }
@@ -307,13 +307,13 @@ public final class RealSet implements MathSet<Double, RealSet> {
                 + printBound(interval.getUpperBound(), exactValues) + (interval.isIncludeUpperBound() ? "]" : ")");
     }
 
-    private static String printBound(final double bound, final Map<Double, ExactNumber> exactValues) {
+    private static String printBound(final double bound, final Map<Double, ? extends ExactValue> exactValues) {
         if (bound == Double.POSITIVE_INFINITY) {
             return "∞";
         } else if (bound == Double.NEGATIVE_INFINITY) {
             return "-∞";
         }
-        final ExactNumber exact = exactValues.get(bound + 0.0);
+        final ExactValue exact = exactValues.get(bound + 0.0);
         return exact != null ? exact.toString() : Double.toString(bound + 0.0);
     }
 }

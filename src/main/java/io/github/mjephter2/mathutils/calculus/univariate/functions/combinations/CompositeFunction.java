@@ -226,17 +226,18 @@ public final class CompositeFunction implements UnivariateFunction {
      * times the constant are kept, so 2·√(2 - x²) has the range [0, 2√2].
      */
     @Override
-    public Map<Double, ExactNumber> exactRangeValues() {
+    public Map<Double, ExactValue> exactRangeValues() {
         final RealSet range = getRange();
         final Factors factors = this.splitFactors();
-        final List<ExactNumber> known = new ArrayList<>();
+        final List<ExactValue> known = new ArrayList<>();
         if (factors.others().isEmpty()) {
             known.addAll(factors.polynomial().exactRangeValues().values());
         } else {
             ExactNumber.recognize(factors.constantScale().orElseThrow()).ifPresent(scale -> factors.others().get(0)
-                    .exactRangeValues().values().forEach(value -> known.add(value.multiply(scale))));
+                    .exactRangeValues().values()
+                    .forEach(value -> ExactArithmetic.multiply(value, scale).ifPresent(known::add)));
         }
-        return ExactBounds.of(range, known);
+        return ExactBounds.valuesOf(range, known);
     }
 
     /**

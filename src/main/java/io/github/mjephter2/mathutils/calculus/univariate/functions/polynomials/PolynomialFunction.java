@@ -704,14 +704,14 @@ public final class PolynomialFunction implements UnivariateFunction {
      * 3x² - 2x has the range [-1/3, ∞).
      */
     @Override
-    public Map<Double, ExactNumber> exactRangeValues() {
+    public Map<Double, ExactValue> exactRangeValues() {
         final RealSet range = getRange();
         final boolean exactCoefficients = this.terms.stream()
                 .allMatch(term -> ExactNumber.recognize(term.getCoefficient()).isPresent());
         final List<ExactNumber> known = exactCoefficients
                 ? ExactBounds.rootsOf(derivative()).stream().map(this::evaluateExactly).toList()
                 : List.of();
-        return ExactBounds.of(range, known);
+        return ExactBounds.valuesOf(range, known);
     }
 
     /**

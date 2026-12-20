@@ -1,6 +1,7 @@
 package io.github.mjephter2.mathutils.internal;
 
 import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 
@@ -26,6 +27,9 @@ public final class ExactBounds {
     /** How many units in the last place a known exact value may be from a bound and still name it. */
     private static final int CLOSE_ULPS = 4;
 
+    /** How far, relative to its size, a bound may be from a known power and still name it. */
+    private static final double POWER_TOLERANCE = 1e-12;
+
     private ExactBounds() {
     }
 
@@ -40,20 +44,45 @@ public final class ExactBounds {
     public static Map<Double, ExactNumber> of(final RealSet set, final Collection<ExactNumber> known) {
         final Map<Double, ExactNumber> exact = new HashMap<>();
         for (final Range range : set.getIntervals()) {
-            add(exact, range.getLowerBound(), known);
-            add(exact, range.getUpperBound(), known);
+            for (final double bound : new double[] {range.getLowerBound(), range.getUpperBound()}) {
+                if (Double.isFinite(bound) && !exact.containsKey(bound)) {
+                    final Optional<ExactNumber> match = known.stream().filter(value -> close(value, bound)).findFirst();
+                    (match.isPresent() ? match : ExactNumber.recognize(bound)).ifPresent(value -> exact.put(bound, value));
+                }
+            }
         }
         return exact;
     }
 
-    private static void add(final Map<Double, ExactNumber> exact, final double bound, final Collection<ExactNumber> known) {
-        if (!Double.isFinite(bound) || exact.containsKey(bound)) {
-            return;
+    /**
+     * {@return each finite bound of a set mapped to its exact value, as {@link #of(RealSet, Collection)}
+     * finds it, where the known values may also be powers such as e²}
+     * @param set the set whose bounds are looked up; never null
+     * @param known exact values the bounds may be; never null
+     */
+    public static Map<Double, ExactValue> valuesOf(final RealSet set, final Collection<? extends ExactValue> known) {
+        final Map<Double, ExactValue> exact = new HashMap<>();
+        for (final Range range : set.getIntervals()) {
+            for (final double bound : new double[] {range.getLowerBound(), range.getUpperBound()}) {
+                if (Double.isFinite(bound) && !exact.containsKey(bound)) {
+                    final Optional<ExactValue> match = known.stream().filter(value -> close(value, bound))
+                            .map(ExactValue.class::cast).findFirst();
+                    (match.isPresent() ? match : ExactNumber.recognize(bound)).ifPresent(value -> exact.put(bound, value));
+                }
+            }
         }
-        final Optional<ExactNumber> match = known.stream()
-                .filter(value -> Math.abs(value.doubleValue() - bound) <= CLOSE_ULPS * Math.ulp(bound))
-                .findFirst();
-        (match.isPresent() ? match : ExactNumber.recognize(bound)).ifPresent(value -> exact.put(bound, value));
+        return exact;
+    }
+
+    /**
+     * {@return whether the bound is the value's double: within a few units in the last place for a
+     * number, or within {@value #POWER_TOLERANCE} relative for a power, whose double is worked out
+     * from an approximate base}
+     */
+    private static boolean close(final ExactValue value, final double bound) {
+        final double difference = Math.abs(value.doubleValue() - bound);
+        return value instanceof ExactNumber ? difference <= CLOSE_ULPS * Math.ulp(bound)
+                : difference <= POWER_TOLERANCE * Math.abs(bound);
     }
 
     /**

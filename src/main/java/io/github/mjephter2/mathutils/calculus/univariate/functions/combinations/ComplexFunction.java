@@ -113,9 +113,9 @@ public final class ComplexFunction implements UnivariateFunction {
      * constant are kept, so √(2 - x²) + 1 has the range [1, 1 + √2].
      */
     @Override
-    public Map<Double, ExactNumber> exactRangeValues() {
+    public Map<Double, ExactValue> exactRangeValues() {
         final RealSet range = getRange();
-        final List<ExactNumber> known = new ArrayList<>();
+        final List<ExactValue> known = new ArrayList<>();
         PolynomialFunction polynomial = PolynomialFunction.constant(0, this.funcName, this.varName == null ? "x" : this.varName);
         final List<CompositeFunction> others = new ArrayList<>();
         for (final CompositeFunction term : this.functions) {
@@ -130,9 +130,10 @@ public final class ComplexFunction implements UnivariateFunction {
             known.addAll(polynomial.exactRangeValues().values());
         } else {
             final Optional<ExactNumber> shift = ExactNumber.recognize(polynomial.evaluate(0.0));
-            shift.ifPresent(value -> others.get(0).exactRangeValues().values().forEach(bound -> known.add(bound.add(value))));
+            shift.ifPresent(value -> others.get(0).exactRangeValues().values()
+                    .forEach(bound -> ExactArithmetic.add(bound, value).ifPresent(known::add)));
         }
-        return ExactBounds.of(range, known);
+        return ExactBounds.valuesOf(range, known);
     }
 
     /** {@return the sum of every part's exact value, when each has one and they can be added exactly} */
