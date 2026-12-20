@@ -100,6 +100,14 @@ class ExplanationsTests {
     }
 
     @Test
+    void aNegativeConstantIsAddedToBothSides() {
+        final List<Step> steps = new LinearEquation(polynomial(2, -6), polynomial(0)).solveWithSteps().steps();
+        assertEquals("Add 6 to both sides, leaving only the variable term on the left.", Explanations.of(steps.get(0)));
+        assertEquals("Subtract the constant 6 from both sides, leaving only the variable term on the left.",
+                Explanations.of(new LinearEquation(polynomial(2, 6), polynomial(0)).solveWithSteps().steps().get(0)));
+    }
+
+    @Test
     void valuesWithUnicodeNames() {
         assertEquals("Take the + and − signs in turn: the solutions are 0.5 and -2.",
                 Explanations.of(Step.of("quadratic.roots", "", Map.of("x₁", "0.5", "x₂", "-2"))));

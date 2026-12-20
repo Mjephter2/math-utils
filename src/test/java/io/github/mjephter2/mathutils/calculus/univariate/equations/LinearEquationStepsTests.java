@@ -41,7 +41,7 @@ class LinearEquationStepsTests {
         final Solution<EquationSolution> solution = steps(polynomial(3, 1), polynomial(1, 5));
         assertEquals(List.of(
                 Step.of("equation.moveTermsLeft", "2x - 4 = 0"),
-                Step.of("linear.moveConstant", "2x = 4", Map.of("c", "-4")),
+                Step.of("linear.addConstant", "2x = 4", Map.of("c", "4")),
                 Step.of("linear.divide", "x = 2", Map.of("a", "2"))), solution.steps());
         assertEquals(EquationSolution.ofRoots(Map.of(2.0, 1)), solution.result());
     }
@@ -120,7 +120,7 @@ class LinearEquationStepsTests {
     @Test
     void theVariableIsWrittenAsLatex() {
         assertEquals(List.of(
-                Step.of("linear.moveConstant", "3\\theta = 6", Map.of("c", "-6")),
+                Step.of("linear.addConstant", "3\\theta = 6", Map.of("c", "6")),
                 Step.of("linear.divide", "\\theta = 2", Map.of("a", "3"))),
                 steps(polynomial("theta", 3, -6), polynomial("theta", 0)).steps());
     }
