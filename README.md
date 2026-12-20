@@ -190,6 +190,7 @@ a.determinant();                   // 5.0
 a.inverse();                       // [[0.6, -0.2], [-0.2, 0.4]]
 a.solve(RealVector.of(3, 5));      // (0.8, 1.4): the x with a · x = (3, 5)
 a.rank();                          // 2
+a.reducedRowEchelonFormWithSteps().steps(); // by hand, in fractions: R_1 → ½R_1, R_2 → R_2 - R_1, ...
 a.lu();                            // P · A = L · U, to solve many right-hand sides at once
 ```
 

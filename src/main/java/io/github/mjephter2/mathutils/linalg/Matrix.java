@@ -1,6 +1,7 @@
 package io.github.mjephter2.mathutils.linalg;
 
 import io.github.mjephter2.mathutils.internal.StringUtils;
+import io.github.mjephter2.mathutils.steps.Solution;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -386,6 +387,32 @@ public final class Matrix {
      */
     public Matrix reducedRowEchelonForm() {
         return new RowReduction(this).result();
+    }
+
+    /**
+     * {@return the reduced row echelon form worked out by hand, with each row operation as a step}
+     *
+     * <p>Unlike {@link #reducedRowEchelonForm()}, the work is done in exact fractions: each entry is
+     * read as the number it is written as, so 0.5 is 1/2 and 0.1 is 1/10, and an entry is 0 only
+     * when it is exactly 0. Columns are taken left to right, and the pivot of a column is the first
+     * entry at or below the current row that is not 0. The steps are:</p>
+     * <ul>
+     *   <li>{@code rref.start}: the matrix, with value {@code size} such as "2 × 3";</li>
+     *   <li>{@code rref.pivot} for each pivot column: the matrix after it, with values
+     *       {@code column} and {@code row} (counted from 1), and as substeps the row operations, in
+     *       order: {@code rref.swap} (values {@code first}, {@code second}, {@code column}),
+     *       {@code rref.scale} (values {@code row}, {@code pivot}) and {@code rref.subtract} or
+     *       {@code rref.add} (values {@code row}, {@code entry}, {@code column}, {@code multiple},
+     *       {@code pivotRow}), each with LaTeX such as {@code R_{2} \to R_{2} - 3R_{1}};</li>
+     *   <li>{@code rref.noPivot} for a column with only zeros from the current row down (values
+     *       {@code column}, {@code row});</li>
+     *   <li>{@code rref.done}: the rank, with value {@code rank}.</li>
+     * </ul>
+     * <p>Values are plain text, with fractions such as -1/3.</p>
+     * @throws ArithmeticException when an entry of the result overflows a {@code double}
+     */
+    public Solution<Matrix> reducedRowEchelonFormWithSteps() {
+        return ExactRowReduction.of(this);
     }
 
     /**
