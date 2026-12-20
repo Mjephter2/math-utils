@@ -174,8 +174,11 @@ public class LogEquation implements Equation {
                 powerLatex = " = " + (exactValue != null ? exactValue.toLatex() : Latex.number(power));
             }
             final String exponentLatex = logOfWhole ? logLatex(natural, base, power) : Latex.number(exponent);
-            steps.add(Step.of("logEquation.undoLog", body.toLatex() + " = " + baseText + "^{"
-                    + exponentLatex + "}" + powerLatex, values));
+            // b^1 is written as b itself, followed by its rounded value when b is not a fraction, as for e
+            final String powerOfBase = exponent == 1 ? baseText
+                    + (exactPower.orElse(null) instanceof ExactNumber ? "" : powerLatex)
+                    : baseText + "^{" + exponentLatex + "}" + powerLatex;
+            steps.add(Step.of("logEquation.undoLog", body.toLatex() + " = " + powerOfBase, values));
         }
 
         if (body.subtract(other).isZeroFunction()) {
