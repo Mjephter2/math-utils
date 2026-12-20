@@ -286,7 +286,9 @@ or Brent's method (`findRoot` uses Brent's method), and `rootsIn` lists every ro
 interval. `Extrema.localIn` lists the peaks and valleys (local maxima and minima) in an
 interval, and `Shape` where a function rises and falls (`trendsIn`), where it bends up and down
 (`bendsIn`) and its inflection points (`inflectionsIn`). `Asymptotes` finds the vertical asymptotes
-in an interval (`verticalIn`) and the horizontal one at either end (`horizontalAt`). `TaylorSeries` gives the Taylor polynomial
+in an interval (`verticalIn`) and the horizontal one at either end (`horizontalAt`). These look
+at where the function is defined in the interval with `getDomain(Range)`, which also takes out the
+gaps of tan, sec, cot and csc that `getDomain()` cannot list. `TaylorSeries` gives the Taylor polynomial
 of a function of one variable as a `PolynomialFunction`, and `MultivariateTaylorSeries` that of a
 function of several variables as a `MultivariatePolynomial`:
 
@@ -307,6 +309,8 @@ Shape.trendsIn(Functions.parseUnivariate("x^3 - 3x"), -3, 3);      // rising on 
 Shape.inflectionsIn(Functions.parseUnivariate("x^3 - 3x"), -3, 3); // [0.0]: bends down before 0, up after it
 Asymptotes.verticalIn(Functions.parseUnivariate("(2x + 1)/(x - 3)"), -10, 10);          // [3.0]
 Asymptotes.horizontalAt(Functions.parseUnivariate("(2x + 1)/(x - 3)"), Asymptotes.End.RIGHT); // 2.0
+Asymptotes.verticalIn(Functions.parseUnivariate("tan(x)"), -4, 4);                      // [-1.5707…, 1.5707…]
+Functions.parseUnivariate("tan(x)").getDomain(Range.closed(0, 4));                      // [0, π/2) ∪ (π/2, 4]
 
 TaylorSeries.taylorPolynomial(sinU, 0, 5);                                   // 0.0083u⁵ - 0.1667u³ + u
 MultivariateTaylorSeries.taylorPolynomial(f, xAndY, RealVector.of(0, 0), 2); // x·y, for sin(x·y)

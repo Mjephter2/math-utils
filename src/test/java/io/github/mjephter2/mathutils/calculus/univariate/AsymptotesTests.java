@@ -54,6 +54,12 @@ class AsymptotesTests {
     }
 
     @Test
+    void findsTheVerticalAsymptotesOfTan() {
+        assertLines(List.of(-Math.PI / 2, Math.PI / 2), vertical("tan(x)", -4, 4));
+        assertLines(List.of(0.0), vertical("cot(x)", -1, 1));
+    }
+
+    @Test
     void keepsOnlyVerticalAsymptotesInTheInterval() {
         assertLines(List.of(-2.0, 2.0), vertical("1/(x^2 - 4)", -5, 5));
         assertLines(List.of(2.0), vertical("1/(x^2 - 4)", 0, 5));

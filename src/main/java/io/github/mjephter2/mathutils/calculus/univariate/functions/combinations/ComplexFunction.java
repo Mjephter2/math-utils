@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.combinations;
 
+import io.github.mjephter2.mathutils.internal.Domains;
 import io.github.mjephter2.mathutils.internal.ExactArithmetic;
 import io.github.mjephter2.mathutils.core.ExactValue;
 import java.util.ArrayList;
@@ -68,6 +69,12 @@ public final class ComplexFunction implements UnivariateFunction {
         return this.functions.stream()
                 .map(UnivariateFunction::getDomain)
                 .reduce(RealSet.all(), RealSet::intersection);
+    }
+
+    /** {@inheritDoc} The gaps each term has in the window are taken out too. */
+    @Override
+    public RealSet getDomain(final Range window) {
+        return Domains.within(this, window, this.functions);
     }
 
     /**

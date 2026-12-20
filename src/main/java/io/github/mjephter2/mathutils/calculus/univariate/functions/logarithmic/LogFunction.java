@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic;
 
+import io.github.mjephter2.mathutils.internal.Domains;
 import io.github.mjephter2.mathutils.core.ExactPower;
 import io.github.mjephter2.mathutils.internal.ExactArithmetic;
 import java.util.Optional;
@@ -59,6 +60,12 @@ public class LogFunction implements UnivariateFunction {
                 .rightSide(new PolynomialFunction(new LinkedList<>(), this.funcName + "body", this.varName))
                 .build();
         return inequality.solve();
+    }
+
+    /** {@inheritDoc} The gaps the body has in the window are taken out too. */
+    @Override
+    public RealSet getDomain(final Range window) {
+        return Domains.within(this, window, List.of(this.body));
     }
 
     /**

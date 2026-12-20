@@ -2,6 +2,7 @@ package io.github.mjephter2.mathutils.calculus.univariate;
 
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.roots.RootFinding;
+import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 
 import java.util.ArrayList;
@@ -56,7 +57,7 @@ public final class Extrema {
         // Far enough from a critical point to read the derivative's sign on each side, and well
         // inside the step RootFinding.rootsIn found it in.
         final double offset = (to - from) / RootFinding.SCAN_STEPS / 100;
-        final RealSet domain = function.getDomain();
+        final RealSet domain = function.getDomain(Range.closed(from, to));
         final List<Extremum> extrema = new ArrayList<>();
         for (final double x : criticalPoints) {
             if (!domain.contains(x)) {

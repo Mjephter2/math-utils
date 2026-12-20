@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.combinations;
 
+import io.github.mjephter2.mathutils.internal.Domains;
 import io.github.mjephter2.mathutils.internal.ExactArithmetic;
 import io.github.mjephter2.mathutils.internal.ExactLimits;
 import java.util.Optional;
@@ -79,6 +80,12 @@ public final class RationalFunction implements UnivariateFunction {
         return this.numerator.getDomain()
                 .intersection(this.denominator.getDomain())
                 .difference(RealSet.of(zeros.stream().map(Range::singleton).toList()));
+    }
+
+    /** {@inheritDoc} The gaps the numerator or the denominator has in the window are taken out too. */
+    @Override
+    public RealSet getDomain(final Range window) {
+        return Domains.within(this, window, List.of(this.numerator, this.denominator));
     }
 
     /**

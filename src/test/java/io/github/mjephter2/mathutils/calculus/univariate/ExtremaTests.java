@@ -39,6 +39,13 @@ class ExtremaTests {
     }
 
     @Test
+    void findsThePeaksAndValleyOfSecBetweenItsAsymptotes() {
+        assertExtrema(List.of(new Extremum(-Math.PI, -1, Kind.MAXIMUM), new Extremum(0, 1, Kind.MINIMUM),
+                        new Extremum(Math.PI, -1, Kind.MAXIMUM)),
+                extrema("sec(x)", -4, 4));
+    }
+
+    @Test
     void findsTheValleyOfAParabolaOnAStep() {
         assertExtrema(List.of(new Extremum(0, -2, Kind.MINIMUM)), extrema("x^2 - 2", -1, 1));
         assertExtrema(List.of(new Extremum(0, 3, Kind.MAXIMUM)), extrema("3 - x^2", -1.37, 2));

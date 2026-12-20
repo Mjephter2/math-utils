@@ -55,7 +55,7 @@ public final class Asymptotes {
         }
         final RealSet domain;
         try {
-            domain = function.getDomain();
+            domain = function.getDomain(Range.closed(from, to));
         } catch (UnsupportedOperationException e) {
             return List.of();
         }
@@ -64,10 +64,10 @@ public final class Asymptotes {
         for (final Range piece : domain.getIntervals()) {
             final double lower = piece.getLowerBound();
             final double upper = piece.getUpperBound();
-            if (lower >= from && lower <= to && lower < upper && isInfinite(() -> NumericLimit.rightLimit(f, lower))) {
+            if (lower < upper && isInfinite(() -> NumericLimit.rightLimit(f, lower))) {
                 add(lines, lower);
             }
-            if (upper >= from && upper <= to && lower < upper && isInfinite(() -> NumericLimit.leftLimit(f, upper))) {
+            if (lower < upper && isInfinite(() -> NumericLimit.leftLimit(f, upper))) {
                 add(lines, upper);
             }
         }
