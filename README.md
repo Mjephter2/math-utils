@@ -394,7 +394,8 @@ This runs the tests and writes a JaCoCo (Java Code Coverage) report to
 `target/site/jacoco/index.html`. The build fails if line or branch coverage drops below
 the minimums set by `coverage.minimum.lines` and `coverage.minimum.branches` in `pom.xml`.
 It also fails if a public or protected class or member is missing its Javadoc, or if a Javadoc
-comment is broken.
+comment is broken, and if the public API is no longer compatible with the 1.0.0 release (see
+[RELEASING.md](RELEASING.md#api-compatibility-check)).
 
 ## Releasing
 

@@ -4,7 +4,8 @@
 #   build ──┬── badges    (pushes to main: coverage badges to the "badges" branch)
 #           └── publish   (version tags like v0.2.0: deploy to Maven Central, after approval)
 #
-# build    compiles, runs every test and enforces the JaCoCo (Java Code Coverage) minimums from pom.xml.
+# build    compiles, runs every test, enforces the JaCoCo (Java Code Coverage) minimums from pom.xml and
+#          checks the public API is still compatible with the last published release (japicmp).
 # badges   turns the coverage report into SVG badges. main is protected, so they live on the "badges" branch.
 # publish  runs in the "maven-central" environment; give that environment a required reviewer so each
 #          release waits for a manual approval. See RELEASING.md for the secrets it needs.
@@ -46,6 +47,14 @@ jobs:
       with:
         name: jacoco-report
         path: target/site/jacoco/
+
+    - name: Upload API compatibility report
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: api-compatibility-report
+        path: target/japicmp/
+        if-no-files-found: ignore
 
     # Uploads the full dependency graph to GitHub to improve the quality of Dependabot alerts
     - name: Update dependency graph
