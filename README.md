@@ -282,18 +282,23 @@ CriticalPoints.find(c, x, y, -2, 2, -2, 2);
 ### Roots and Taylor polynomials
 
 `RootFinding` solves f(x) = 0 for a function of one variable with bisection, Newton's method
-or Brent's method (`findRoot` uses Brent's method). `TaylorSeries` gives the Taylor polynomial
+or Brent's method (`findRoot` uses Brent's method), and `rootsIn` lists every root in an
+interval. `Extrema.localIn` lists the peaks and valleys (local maxima and minima) in an
+interval. `TaylorSeries` gives the Taylor polynomial
 of a function of one variable as a `PolynomialFunction`, and `MultivariateTaylorSeries` that of a
 function of several variables as a `MultivariatePolynomial`:
 
 ```java
 import io.github.mjephter2.mathutils.calculus.multivariate.MultivariateTaylorSeries;
+import io.github.mjephter2.mathutils.calculus.univariate.Extrema;
 import io.github.mjephter2.mathutils.calculus.univariate.TaylorSeries;
 import io.github.mjephter2.mathutils.calculus.univariate.roots.RootFinding;
 
 // P(x) = x² - 2
 RootFinding.findRoot(p, 0, 2);     // 1.41421356237…, √2 within the default tolerance 1e-12
 RootFinding.newton(p, 1);          // 1.414213562373095
+RootFinding.rootsIn(Functions.parseUnivariate("sin(x)"), -4, 4);   // [-3.14159…, 0.0, 3.14159…]
+Extrema.localIn(Functions.parseUnivariate("x^3 - 3x"), -3, 3);     // a maximum at (-1, 2), a minimum at (1, -2)
 
 TaylorSeries.taylorPolynomial(sinU, 0, 5);                                   // 0.0083u⁵ - 0.1667u³ + u
 MultivariateTaylorSeries.taylorPolynomial(f, xAndY, RealVector.of(0, 0), 2); // x·y, for sin(x·y)
@@ -382,8 +387,8 @@ All code lives under `io.github.mjephter2.mathutils`:
 | `sets` | Set theory: `FiniteSet`, `MathSet` (the operations every set shares), `OrderedPair` and `Tuple` |
 | `linalg` | Linear algebra: `RealVector`, `Matrix`, `LUDecomposition` and `LinearSystem` |
 | `calculus` | `MultivariateFunction`, the common type of every function |
-| `calculus.univariate` | Single-variable functions (`UnivariateFunction`), equations, inequalities and `TaylorSeries` |
-| `calculus.univariate.roots` | `RootFinding`: bisection, Newton's method and Brent's method |
+| `calculus.univariate` | Single-variable functions (`UnivariateFunction`), equations, inequalities, `TaylorSeries` and `Extrema` |
+| `calculus.univariate.roots` | `RootFinding`: bisection, Newton's method, Brent's method and every root in an interval |
 | `calculus.multivariate` | Functions of several variables: polynomials (`MultivariatePolynomial`), `MultivariateFunctions` (building and combining functions), `MultivariateDerivatives`, `MultivariateIntegrals`, `MultivariateTaylorSeries` and `CriticalPoints` |
 | `calculus.multivariate.combinations` | `CombinedFunction` (sums, differences, products, quotients) and `ComposedFunction` |
 | `parser` | Reading math written as text: `Functions` (text to functions, equations and inequalities), `ExpressionParser`, `Expression` (the syntax tree) and `ExpressionPrinter` |
