@@ -40,7 +40,8 @@ class QuadraticEquationStepsTests {
                 Step.of("quadratic.discriminant",
                         "\\Delta = b^{2} - 4ac = 3^{2} - 4 \\cdot 2 \\cdot \\left(-2\\right) = 25", values("Δ", "25")),
                 Step.of("quadratic.formula", "x = \\frac{-b \\pm \\sqrt{\\Delta}}{2a} = \\frac{-3 \\pm \\sqrt{25}}{4}"),
-                Step.of("quadratic.roots", "x = -2 \\text{ or } x = 0.5", values("x₁", "-2", "x₂", "0.5"))),
+                Step.of("quadratic.simplifyRoot", "\\sqrt{25} = 5"),
+                Step.of("quadratic.roots", "x = -2 \\text{ or } x = \\frac{1}{2}", values("x₁", "-2", "x₂", "1/2"))),
                 solution.steps());
         assertEquals(EquationSolution.ofRoots(Map.of(0.5, 1, -2.0, 1)), solution.result());
     }
@@ -81,7 +82,8 @@ class QuadraticEquationStepsTests {
                 "\\Delta = b^{2} - 4ac = 0^{2} - 4 \\cdot \\left(-1\\right) \\cdot 4 = 16", values("Δ", "16")), steps.get(1));
         assertEquals(Step.of("quadratic.formula", "x = \\frac{-b \\pm \\sqrt{\\Delta}}{2a} = \\frac{0 \\pm \\sqrt{16}}{-2}"),
                 steps.get(2));
-        assertEquals(Step.of("quadratic.roots", "x = -2 \\text{ or } x = 2", values("x₁", "-2", "x₂", "2")), steps.get(3));
+        assertEquals(Step.of("quadratic.simplifyRoot", "\\sqrt{16} = 4"), steps.get(3));
+        assertEquals(Step.of("quadratic.roots", "x = -2 \\text{ or } x = 2", values("x₁", "-2", "x₂", "2")), steps.get(4));
     }
 
     @Test
@@ -105,7 +107,7 @@ class QuadraticEquationStepsTests {
     void theVariableIsWrittenAsLatex() {
         final List<Step> steps = steps(polynomial("t1", 1, 0, -9), polynomial("t1", 0)).steps();
         assertEquals("t_{1}^{2} - 9 = 0", steps.get(0).latex());
-        assertEquals("t_{1} = -3 \\text{ or } t_{1} = 3", steps.get(3).latex());
+        assertEquals("t_{1} = -3 \\text{ or } t_{1} = 3", steps.get(4).latex());
     }
 
     @Test

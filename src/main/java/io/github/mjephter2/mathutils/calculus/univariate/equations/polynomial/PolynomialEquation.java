@@ -4,10 +4,12 @@ import io.github.mjephter2.mathutils.calculus.univariate.equations.Equation;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.EquationSolution;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.steps.Step;
 
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -117,6 +119,43 @@ public class PolynomialEquation implements Equation {
     }
 
     /**
+     * {@return the sum of the coefficients of the polynomial's terms with the given exponent, as
+     * the exact number it stands for (see {@link ExactNumber#of(double)})}
+     * @param polynomial the polynomial; its coefficients must be finite
+     * @param exponent the exponent
+     */
+    static ExactNumber exactCoefficient(final PolynomialFunction polynomial, final int exponent) {
+        return ExactNumber.of(coefficient(polynomial, exponent));
+    }
+
+    /**
+     * {@return whether a double is written in full with at most 15 significant digits, so that it
+     * is shown as the decimal a person typed rather than as the fraction it may stand for}
+     */
+    private static boolean isShortDecimal(final double value) {
+        return value == 0 || BigDecimal.valueOf(value).stripTrailingZeros().precision() <= 15;
+    }
+
+    /**
+     * {@return a number written as LaTeX: as a decimal when it has at most 15 significant digits,
+     * such as {@code 0.5}, and otherwise as the exact number it stands for, so that
+     * 0.3333333333333333 is {@code \frac{1}{3}}}
+     * @param value the number; must be finite
+     */
+    static String number(final double value) {
+        return isShortDecimal(value) ? Latex.number(value) : ExactNumber.of(value).toLatex();
+    }
+
+    /**
+     * {@return a number written as plain text, the way {@link #number(double)} writes it as LaTeX,
+     * such as {@code 0.5} or {@code 1/3}}
+     * @param value the number; must be finite
+     */
+    static String text(final double value) {
+        return isShortDecimal(value) ? Latex.number(value) : ExactNumber.of(value).toString();
+    }
+
+    /**
      * Adds the step that moves every term to the left side, giving left - right = 0, written as
      * LaTeX such as {@code 2x - 4 = 0} (rule {@code equation.moveTermsLeft}). Nothing is added
      * when the right side was already 0.
@@ -143,25 +182,31 @@ public class PolynomialEquation implements Equation {
         if (coefficient == 1) {
             return power;
         }
-        return (coefficient == -1 ? "-" : Latex.number(coefficient)) + power;
+        return (coefficient == -1 ? "-" : number(coefficient)) + power;
     }
 
     /**
-     * {@return named values written as LaTeX, in the order given}
-     * @param namesAndValues each name followed by its value
+     * {@return named values written as plain text, in the order given: a double as {@link #text(double)}
+     * writes it and an exact number as its {@link ExactNumber#toString()}, such as {@code √2}}
+     * @param namesAndValues each name followed by its value, a {@link Double} or an {@link ExactNumber}
      */
     static Map<String, String> values(final Object... namesAndValues) {
         final Map<String, String> values = new LinkedHashMap<>();
         for (int i = 0; i < namesAndValues.length; i += 2) {
-            values.put((String) namesAndValues[i], Latex.number((Double) namesAndValues[i + 1]));
+            final Object value = namesAndValues[i + 1];
+            values.put((String) namesAndValues[i], value instanceof ExactNumber exact ? exact.toString()
+                    : text((Double) value));
         }
         return values;
     }
 
-    /** {@return a number written as LaTeX, in parentheses when it is negative, as in (-2)} */
+    /**
+     * {@return a number written as {@link #number(double)} does, in parentheses when it is negative
+     * or a fraction, as in (-2) or (1/3), so that it can be multiplied or squared}
+     */
     static String factor(final double value) {
-        final String number = Latex.number(value);
-        return value < 0 ? "\\left(" + number + "\\right)" : number;
+        final String number = number(value);
+        return value < 0 || number.contains("\\frac") ? "\\left(" + number + "\\right)" : number;
     }
 
     /**
