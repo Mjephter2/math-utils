@@ -23,9 +23,6 @@ import java.util.function.DoubleUnaryOperator;
  */
 public final class Asymptotes {
 
-    /** Limits closer to 0 than this are 0: the numeric limits are only accurate to about this much. */
-    static final double ZERO = 1e-9;
-
     private Asymptotes() {
     }
 
@@ -87,38 +84,13 @@ public final class Asymptotes {
     public static OptionalDouble horizontalAt(final UnivariateFunction function, final End end) {
         Objects.requireNonNull(function, "function");
         Objects.requireNonNull(end, "end");
-        if (!reaches(function, end)) {
-            return OptionalDouble.empty();
-        }
-        // x = 1/t, so x → +∞ as t → 0 from above and x → -∞ as t → 0 from below.
-        final DoubleUnaryOperator g = t -> function.evaluate(1 / t);
         final double limit;
         try {
-            limit = end == End.RIGHT ? NumericLimit.rightLimit(g, 0) : NumericLimit.leftLimit(g, 0);
-        } catch (RuntimeException e) {
+            limit = Limits.atInfinity(function, end);
+        } catch (ArithmeticException e) {
             return OptionalDouble.empty();
         }
-        if (!Double.isFinite(limit)) {
-            return OptionalDouble.empty();
-        }
-        return OptionalDouble.of(Math.abs(limit) < ZERO ? 0.0 : limit);
-    }
-
-    /** {@return whether the function's domain goes on to -∞ or +∞, or it cannot tell} */
-    private static boolean reaches(final UnivariateFunction function, final End end) {
-        final RealSet domain;
-        try {
-            domain = function.getDomain();
-        } catch (UnsupportedOperationException e) {
-            return true;
-        }
-        final List<Range> pieces = domain.getIntervals();
-        if (pieces.isEmpty()) {
-            return false;
-        }
-        return end == End.RIGHT
-                ? pieces.get(pieces.size() - 1).getUpperBound() == Double.POSITIVE_INFINITY
-                : pieces.get(0).getLowerBound() == Double.NEGATIVE_INFINITY;
+        return Double.isFinite(limit) ? OptionalDouble.of(limit) : OptionalDouble.empty();
     }
 
     private static boolean isInfinite(final DoubleSupplier limit) {

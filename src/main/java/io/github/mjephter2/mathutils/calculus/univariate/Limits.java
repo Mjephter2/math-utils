@@ -1,0 +1,166 @@
+package io.github.mjephter2.mathutils.calculus.univariate;
+
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
+import io.github.mjephter2.mathutils.internal.NumericLimit;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.OptionalDouble;
+import java.util.function.DoubleUnaryOperator;
+
+/**
+ * Limits of functions of one variable from one side of a point, and as x goes to -∞ or +∞. For
+ * the limit from both sides of a point, see {@link UnivariateFunction#limit(double)} and
+ * {@link UnivariateFunction#exactLimit(io.github.mjephter2.mathutils.core.ExactNumber)}.
+ *
+ * <p>Limits are worked out numerically, so they are accurate to about 1e-9, and a limit closer to
+ * 0 than that is 0. A limit may be {@code Double.POSITIVE_INFINITY} or
+ * {@code Double.NEGATIVE_INFINITY} when f(x) grows without bound one way.
+ */
+public final class Limits {
+
+    /** Limits closer to 0 than this are 0: the numeric limits are only accurate to about this much. */
+    static final double ZERO = 1e-9;
+
+    private Limits() {
+    }
+
+    /**
+     * {@return the limit of f(x) as x approaches a point from below} 1/x gives -∞ at 0, and
+     * |x|/x gives -1 there.
+     * @param function the function
+     * @param point the point a, finite
+     * @throws NullPointerException when the function is null
+     * @throws IllegalArgumentException when the point is not finite
+     * @throws ArithmeticException when the limit does not exist: f is not defined just below the
+     *                             point, or its values swing without settling
+     */
+    public static double left(final UnivariateFunction function, final double point) {
+        return oneSided(function, point, true);
+    }
+
+    /**
+     * {@return the limit of f(x) as x approaches a point from above} 1/x gives +∞ at 0, |x|/x
+     * gives 1 and √x gives 0.
+     * @param function the function
+     * @param point the point a, finite
+     * @throws NullPointerException when the function is null
+     * @throws IllegalArgumentException when the point is not finite
+     * @throws ArithmeticException when the limit does not exist: f is not defined just above the
+     *                             point, or its values swing without settling
+     */
+    public static double right(final UnivariateFunction function, final double point) {
+        return oneSided(function, point, false);
+    }
+
+    /**
+     * {@return the limit of f(x) as x goes to -∞ ({@link Asymptotes.End#LEFT}) or +∞
+     * ({@link Asymptotes.End#RIGHT})} (2x + 1)/(x - 3) gives 2 at both ends; eˣ gives 0 at -∞
+     * and +∞ at +∞.
+     * @param function the function
+     * @param end which way x goes
+     * @throws NullPointerException when the function or end is null
+     * @throws ArithmeticException when the limit does not exist: the domain does not reach that
+     *                             far (as for ln(x) at -∞), or f swings without settling (as
+     *                             sin(x) does)
+     */
+    public static double atInfinity(final UnivariateFunction function, final Asymptotes.End end) {
+        Objects.requireNonNull(function, "function");
+        Objects.requireNonNull(end, "end");
+        final boolean right = end == Asymptotes.End.RIGHT;
+        if (!reaches(function, end)) {
+            throw new ArithmeticException("The function is not defined as x goes to " + (right ? "+∞" : "-∞"));
+        }
+        // x = 1/t, so x → +∞ as t → 0 from above and x → -∞ as t → 0 from below.
+        final DoubleUnaryOperator g = defined(function, t -> 1 / t);
+        try {
+            return rounded(right ? NumericLimit.rightLimit(g, 0) : NumericLimit.leftLimit(g, 0));
+        } catch (ArithmeticException e) {
+            return overflow(function, right).orElseThrow(() -> e);
+        }
+    }
+
+    /** Far-out points where a function that grows without bound, such as eˣ, has run past the largest double. */
+    private static final double[] FAR = {1e3, 1e6, 1e9, 1e12};
+
+    /**
+     * {@return +∞ or -∞ when f(x) is already that infinity in doubles at every one of the far-out
+     * points towards an end, as eˣ is from x = 710 on, so the limit is that infinity}
+     */
+    private static OptionalDouble overflow(final UnivariateFunction function, final boolean right) {
+        double sign = 0;
+        for (final double far : FAR) {
+            final double value;
+            try {
+                value = function.evaluate(right ? far : -far);
+            } catch (RuntimeException e) {
+                return OptionalDouble.empty();
+            }
+            if (!Double.isInfinite(value) || (sign != 0 && Math.signum(value) != sign)) {
+                return OptionalDouble.empty();
+            }
+            sign = Math.signum(value);
+        }
+        return OptionalDouble.of(sign * Double.POSITIVE_INFINITY);
+    }
+
+    private static double oneSided(final UnivariateFunction function, final double point, final boolean left) {
+        Objects.requireNonNull(function, "function");
+        if (!Double.isFinite(point)) {
+            throw new IllegalArgumentException("The point must be finite, got " + point);
+        }
+        final DoubleUnaryOperator f = defined(function, x -> x);
+        final double limit = left ? NumericLimit.leftLimit(f, point) : NumericLimit.rightLimit(f, point);
+        // Where f is defined at the point and the numeric limit is within its accuracy of f(a), f
+        // is continuous from that side and f(a) is the limit itself; this removes the error the
+        // numeric method leaves for a root such as √x at 0.
+        final double value = f.applyAsDouble(point);
+        if (Double.isFinite(value) && Math.abs(limit - value) <= CONTINUOUS * Math.max(1, Math.abs(value))) {
+            return rounded(value);
+        }
+        return rounded(limit);
+    }
+
+    /**
+     * How close, relative to f(a), the numeric limit must come to f(a) to be read as f(a). It is
+     * far below any jump worth the name and above the error the numeric method leaves for √x at 0.
+     */
+    static final double CONTINUOUS = 1e-5;
+
+    /**
+     * {@return f(x(t)) as an operator that gives NaN where f cannot be worked out, so the numeric
+     * limit reports the limit as not existing rather than passing on f's own exception}
+     */
+    private static DoubleUnaryOperator defined(final UnivariateFunction function, final DoubleUnaryOperator x) {
+        return t -> {
+            try {
+                return function.evaluate(x.applyAsDouble(t));
+            } catch (RuntimeException e) {
+                return Double.NaN;
+            }
+        };
+    }
+
+    private static double rounded(final double limit) {
+        return Math.abs(limit) < ZERO ? 0.0 : limit;
+    }
+
+    /** {@return whether the function's domain goes on to -∞ or +∞, or it cannot tell} */
+    static boolean reaches(final UnivariateFunction function, final Asymptotes.End end) {
+        final RealSet domain;
+        try {
+            domain = function.getDomain();
+        } catch (UnsupportedOperationException e) {
+            return true;
+        }
+        final List<Range> pieces = domain.getIntervals();
+        if (pieces.isEmpty()) {
+            return false;
+        }
+        return end == Asymptotes.End.RIGHT
+                ? pieces.get(pieces.size() - 1).getUpperBound() == Double.POSITIVE_INFINITY
+                : pieces.get(0).getLowerBound() == Double.NEGATIVE_INFINITY;
+    }
+}
