@@ -2,7 +2,7 @@ package io.github.mjephter2.mathutils.calculus.univariate.inequalities;
 
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.core.RealSet;
 
 import java.util.Map;
@@ -32,7 +32,7 @@ public final class GeneralInequality implements Inequality {
      * them, such as -√2 and √2 for x² &lt; 2}
      * @throws UnsupportedOperationException when a side is not a polynomial, as {@link #solve()} does
      */
-    public Map<Double, ExactNumber> exactValues() {
+    public Map<Double, ExactValue> exactValues() {
         if (leftSide instanceof PolynomialFunction left && rightSide instanceof PolynomialFunction right) {
             return new PolynomialInequality(type, left, right).exactValues();
         }

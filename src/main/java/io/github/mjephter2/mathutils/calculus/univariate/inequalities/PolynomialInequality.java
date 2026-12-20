@@ -1,10 +1,11 @@
 package io.github.mjephter2.mathutils.calculus.univariate.inequalities;
 
 import io.github.mjephter2.mathutils.calculus.univariate.equations.EquationSolution;
-import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.QuadraticEquation;
+import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.PolynomialEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
@@ -69,8 +70,9 @@ public final class PolynomialInequality implements Inequality {
      * one point inside, and each root (where the polynomial is 0) is kept for ≤, ≥ and =.
      * Neighbouring kept pieces are joined, so x² ≥ 0 gives (-∞, ∞) and x² - 4 ≥ 0 gives
      * (-∞, -2] ∪ [2, ∞). EQUAL_TO is an equation rather than an inequality: it gives the roots,
-     * and a warning is logged. The roots of a polynomial of degree 2 are worked out exactly, as
-     * {@link QuadraticEquation#solve()} does; {@link #exactValues()} gives their exact values.
+     * and a warning is logged. The roots are worked out exactly where they can be, as
+     * {@link PolynomialEquation#solve()} does (so (x - 1)(x - 2)(x - 3) and x³ - 2 have exact
+     * roots); {@link #exactValues()} gives their exact values.
      */
     @Override
     public RealSet solve() {
@@ -109,10 +111,9 @@ public final class PolynomialInequality implements Inequality {
         return RealSet.of(result);
     }
 
-    /** {@return the real roots of left - right in increasing order, from the exact roots when the degree is 2} */
+    /** {@return the real roots of left - right in increasing order, as the polynomial equation's solution gives them} */
     private List<Double> roots() {
-        return this.degree == 2 ? new ArrayList<>(quadraticRoots().roots().keySet())
-                : PolynomialFunction.realRoots(this.leftSide);
+        return polynomialRoots().roots().keySet().stream().sorted().toList();
     }
 
     /**
@@ -129,23 +130,25 @@ public final class PolynomialInequality implements Inequality {
         return this.leftSide.evaluateExactly(ExactNumber.of(point)).doubleValue();
     }
 
-    private EquationSolution quadraticRoots() {
-        return new QuadraticEquation(this.leftSide, this.rightSide).solve();
+    private EquationSolution polynomialRoots() {
+        return new PolynomialEquation(this.leftSide, this.rightSide).solve();
     }
 
     /**
      * {@return the exact value of each finite bound of {@link #solve()}'s answer that has one,
-     * keyed by the bound as it appears there, such as -√2 and √2 for x² &lt; 2} Bounds are known
-     * exactly for degree 1 (see {@link LinearInequality#exactValues()}) and degree 2, when no
-     * coefficient is NaN (not a number) or infinite; for a higher degree the map is empty. The
+     * keyed by the bound as it appears there, such as -√2 and √2 for x² &lt; 2, 1, 2 and 3 for
+     * (x - 1)(x - 2)(x - 3) ≤ 0, or 2^(1/3) for x³ &lt; 2} Bounds are known exactly for degree 1
+     * (see {@link LinearInequality#exactValues()}) and for a higher degree where
+     * {@link PolynomialEquation#solve()} finds the roots exactly, when no coefficient is NaN (not
+     * a number) or infinite. The
      * answer can be written with these values by {@link RealSet#toString(Map)} and
      * {@link Latex#set(RealSet, Map)}.
      */
-    public Map<Double, ExactNumber> exactValues() {
+    public Map<Double, ExactValue> exactValues() {
         if (this.degree <= 1) {
-            return new LinearInequality(this.type, this.leftSide, this.rightSide).exactValues();
+            return Map.copyOf(new LinearInequality(this.type, this.leftSide, this.rightSide).exactValues());
         }
-        return this.degree == 2 ? quadraticRoots().exactRoots() : Map.of();
+        return polynomialRoots().exactValues();
     }
 
     /**
@@ -174,7 +177,7 @@ public final class PolynomialInequality implements Inequality {
         final String x = Latex.variable(this.leftSide.getVarName());
         final RealSet answer = solve();
         final List<Double> roots = roots();
-        final Map<Double, ExactNumber> exact = exactValues();
+        final Map<Double, ExactValue> exact = exactValues();
         final List<Step> steps = new ArrayList<>();
         if (!this.givenRightSideIsZero) {
             steps.add(Step.of("inequality.moveTermsLeft",
@@ -296,20 +299,20 @@ public final class PolynomialInequality implements Inequality {
      * @param from the lower end, or negative infinity
      * @param to the upper end, or positive infinity
      */
-    private static String openInterval(final double from, final double to, final Map<Double, ExactNumber> exact) {
+    private static String openInterval(final double from, final double to, final Map<Double, ExactValue> exact) {
         return "(" + (Double.isInfinite(from) ? "-\u221e" : text(from, exact)) + ", "
                 + (Double.isInfinite(to) ? "\u221e" : text(to, exact)) + ")";
     }
 
     /** {@return a root as LaTeX, exactly when its exact value is known} */
-    private static String latex(final double root, final Map<Double, ExactNumber> exact) {
-        final ExactNumber value = exact.get(root);
+    private static String latex(final double root, final Map<Double, ExactValue> exact) {
+        final ExactValue value = exact.get(root);
         return value != null ? value.toLatex() : Latex.number(root);
     }
 
     /** {@return a root as plain text, exactly when its exact value is known} */
-    private static String text(final double root, final Map<Double, ExactNumber> exact) {
-        final ExactNumber value = exact.get(root);
+    private static String text(final double root, final Map<Double, ExactValue> exact) {
+        final ExactValue value = exact.get(root);
         return value != null ? value.toString() : Latex.plainNumber(root);
     }
 }
