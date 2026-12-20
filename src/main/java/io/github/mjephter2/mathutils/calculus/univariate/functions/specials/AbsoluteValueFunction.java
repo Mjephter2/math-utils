@@ -53,6 +53,12 @@ public final class AbsoluteValueFunction implements UnivariateFunction {
         return Domains.within(this, window, List.of(this.innerFunction));
     }
 
+    /** {@inheritDoc} The exact values of its parts' gaps in the window are kept too. */
+    @Override
+    public Map<Double, ExactValue> exactDomainValues(final Range window) {
+        return Domains.exactWithin(this, window, List.of(this.innerFunction));
+    }
+
     @Override
     public RealSet getRange() {
         return RealSet.of(this.innerFunction.getRange().getIntervals().stream().map(Range::abs).toList());

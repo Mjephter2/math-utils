@@ -59,6 +59,12 @@ public final class ExponentialFunction implements UnivariateFunction {
         return Domains.within(this, window, List.of(this.exponent));
     }
 
+    /** {@inheritDoc} The exact values of its parts' gaps in the window are kept too. */
+    @Override
+    public Map<Double, ExactValue> exactDomainValues(final Range window) {
+        return Domains.exactWithin(this, window, List.of(this.exponent));
+    }
+
     /**
      * {@return the exponent's range mapped through t ↦ base^t, which is increasing for a base above 1
      * and decreasing for a base below 1, so each range of the exponent maps to one range with

@@ -68,6 +68,12 @@ public class LogFunction implements UnivariateFunction {
         return Domains.within(this, window, List.of(this.body));
     }
 
+    /** {@inheritDoc} The exact values of its parts' gaps in the window are kept too. */
+    @Override
+    public Map<Double, ExactValue> exactDomainValues(final Range window) {
+        return Domains.exactWithin(this, window, List.of(this.body));
+    }
+
     /**
      * {@return the body's positive values mapped through the logarithm, which is increasing for a base
      * above 1 and decreasing for a base between 0 and 1} A bound of 0 maps to ∓∞, so ln x gives

@@ -88,6 +88,12 @@ public final class RationalFunction implements UnivariateFunction {
         return Domains.within(this, window, List.of(this.numerator, this.denominator));
     }
 
+    /** {@inheritDoc} The exact values of its parts' gaps in the window are kept too. */
+    @Override
+    public Map<Double, ExactValue> exactDomainValues(final Range window) {
+        return Domains.exactWithin(this, window, List.of(this.numerator, this.denominator));
+    }
+
     /**
      * {@return the exact set of values of p / q for a polynomial or constant numerator and denominator}
      * On each part of the domain (between two zeros of q) the function is continuous, and it

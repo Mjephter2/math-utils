@@ -1,6 +1,8 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.specials;
 
 import io.github.mjephter2.mathutils.internal.ExactArithmetic;
+import io.github.mjephter2.mathutils.internal.ExactBounds;
+import java.util.ArrayList;
 import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
@@ -142,6 +144,14 @@ public final class PieceWiseFunction implements UnivariateFunction {
         this.pieces.forEach(piece -> ranges.addAll(piece.function().getDomain(window)
                 .intersection(RealSet.of(piece.range())).getIntervals()));
         return RealSet.of(ranges);
+    }
+
+    /** {@inheritDoc} The exact values of each piece's gaps in the window are kept too. */
+    @Override
+    public Map<Double, ExactValue> exactDomainValues(final Range window) {
+        final List<ExactValue> known = new ArrayList<>();
+        this.pieces.forEach(piece -> known.addAll(piece.function().exactDomainValues(window).values()));
+        return ExactBounds.valuesOf(getDomain(window), known);
     }
 
     /**

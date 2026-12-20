@@ -1,6 +1,9 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric;
 
 import io.github.mjephter2.mathutils.internal.ExactArithmetic;
+import io.github.mjephter2.mathutils.internal.ExactBounds;
+import io.github.mjephter2.mathutils.core.ExactPower;
+import java.util.Map;
 import java.util.Optional;
 import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.core.ExactNumber;
@@ -102,6 +105,55 @@ public final class TrigonometricFunction implements UnivariateFunction {
             }
         }
         return defined.difference(RealSet.ofValues(asymptotes.stream().mapToDouble(Double::doubleValue).toArray()));
+    }
+
+    /**
+     * {@inheritDoc} A gap of tan, sec, cot or csc of a linear a·x + b with a and b known exactly is
+     * given exactly, such as π/2 for tan x, or (π - 2)/4 for tan(2x + 1).
+     */
+    @Override
+    public Map<Double, ExactValue> exactDomainValues(final Range window) {
+        final RealSet domain = getDomain(window);
+        final List<ExactValue> known = new ArrayList<>(this.innerFunction.exactDomainValues(window).values());
+        if (this.trigonometricFunctionType != SINE && this.trigonometricFunctionType != COSINE
+                && this.innerFunction instanceof PolynomialFunction polynomial && polynomial.getDegree() == 1) {
+            known.addAll(exactGaps(polynomial, window));
+        }
+        return ExactBounds.valuesOf(domain, known);
+    }
+
+    /**
+     * {@return the x of each gap in the window, where the linear inner function a·x + b is an odd
+     * multiple of π/2 (tan, sec) or a multiple of π (cot, csc), when a and b are known exactly}
+     */
+    private List<ExactValue> exactGaps(final PolynomialFunction linear, final Range window) {
+        double slope = 0;
+        double intercept = 0;
+        for (final PolynomialTerm term : linear.getTerms()) {
+            if (term.getExponent() == 1) {
+                slope += term.getCoefficient();
+            } else {
+                intercept += term.getCoefficient();
+            }
+        }
+        final Optional<ExactNumber> a = ExactNumber.recognize(slope);
+        final Optional<ExactNumber> b = ExactNumber.recognize(intercept);
+        if (a.isEmpty() || b.isEmpty()) {
+            return List.of();
+        }
+        final boolean half = this.trigonometricFunctionType == TANGENT || this.trigonometricFunctionType == SECANT;
+        final RealSet angles = linear.getRange(window);
+        final long first = (long) Math.ceil((angles.infimum() - (half ? HALF_PI : 0)) / Math.PI);
+        final long last = (long) Math.floor((angles.supremum() - (half ? HALF_PI : 0)) / Math.PI);
+        final List<ExactValue> gaps = new ArrayList<>();
+        for (long k = first; k <= last; k++) {
+            // the angle is (2k + 1)π/2 or kπ
+            final ExactNumber multiple = half ? ExactNumber.fraction(2 * k + 1, 2) : ExactNumber.of(k);
+            final ExactValue angle = multiple.signum() == 0 ? ExactNumber.ZERO : ExactPower.pi().multiply(multiple);
+            ExactArithmetic.add(angle, b.get().negate()).flatMap(top -> ExactArithmetic.divide(top, a.get()))
+                    .ifPresent(gaps::add);
+        }
+        return gaps;
     }
 
     /**

@@ -114,6 +114,19 @@ public interface UnivariateFunction extends MultivariateFunction {
     }
 
     /**
+     * {@return the exact values of the finite bounds of {@link #getDomain(Range)} in a window, such
+     * as π/2 in [0, π/2) ∪ (π/2, 4] for tan x over [0, 4], for writing that set with
+     * {@link RealSet#toString(Map)}; a bound with no known exact value is left out} By default
+     * these are the bounds {@link #exactDomainValues()} gives, and fractions; a function made of
+     * other functions also gives the exact values of their gaps.
+     * @param window the values of the variable to look at
+     * @throws UnsupportedOperationException when {@link #getDomain(Range)} does
+     */
+    default Map<Double, ExactValue> exactDomainValues(final Range window) {
+        return ExactBounds.valuesOf(getDomain(window), exactDomainValues().values());
+    }
+
+    /**
      * {@return the exact values of the finite bounds of {@link #getRange()}, such as the -1/3 in
      * [-1/3, ∞) for 3x² - 2x, for writing the range with {@link RealSet#toString(Map)}; a bound
      * with no known exact value is left out}
