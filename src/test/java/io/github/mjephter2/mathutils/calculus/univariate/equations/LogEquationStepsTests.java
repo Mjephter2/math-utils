@@ -136,9 +136,23 @@ class LogEquationStepsTests {
 
     @Test
     void anEquationAboveDegreeTwoHasNoSubsteps() {
-        // log_2(x³ + x) = 1 gives x³ + x = 2, which is solved with doubles
+        // log_2(x³ + x) = 1 gives x³ + x = 2, whose root 1 is found exactly but with no steps
         final List<Step> steps = steps(log(2, polynomial(1, 0, 1, 0)), constant(1));
         assertEquals(Step.of("logEquation.solveBodies", "x \\in \\{1\\}"), steps.get(1));
+    }
+
+    @Test
+    void anEquationAboveDegreeTwoWithADecimalRootIsCheckedWithRoundedValues() {
+        // ln(x³ + x) = 1 gives x³ + x = e, whose root is only known as a decimal
+        final List<Step> steps = steps(ln(polynomial(1, 0, 1, 0)), constant(1));
+        assertEquals(List.of(), steps.get(1).substeps());
+        assertEquals("logEquation.checkKept", steps.get(2).rule());
+        assertEquals("about 1.1595", steps.get(2).values().get("candidate"));
+        // ln(πx³) = ln(πx) gives πx³ = πx, with decimal candidates -1, 0 and 1
+        final List<String> rules = steps(ln(polynomial(Math.PI, 0, 0, 0)), ln(polynomial(Math.PI, 0))).stream()
+                .map(Step::rule).toList();
+        assertEquals(List.of("logEquation.equalBodies", "logEquation.solveBodies", "logEquation.checkUndefined",
+                "logEquation.checkUndefined", "logEquation.checkKept", "logEquation.solutions"), rules);
     }
 
     @Test

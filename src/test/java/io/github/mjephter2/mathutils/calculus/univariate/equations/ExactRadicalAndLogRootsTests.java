@@ -128,27 +128,45 @@ class ExactRadicalAndLogRootsTests {
     }
 
     @Test
-    void aSquareRootEquationOfHigherDegreeIsCheckedWithDoubles() {
-        // x³ = x² has no exact roots, so its candidates are decimals
+    void aSquareRootEquationOfHigherDegreeHasExactCandidates() {
+        // x³ = x² has the exact roots 0 (twice) and 1
         final GeneralEquation equation = Functions.parseEquation("sqrt(x^3) = x");
-        assertEquals("{0.0 (×2), 1.0}", equation.solve().toString());
+        assertEquals("{0 (×2), 1}", equation.solve().toString());
         final List<Step> steps = sqrtSteps("sqrt(x^3) = x");
         assertEquals(Step.of("sqrtEquation.checkKept", "x = 1: \\quad \\sqrt{1} = 1 = 1",
                 values("variable", "x", "candidate", "1", "left", "1", "right", "1")), steps.get(3));
     }
 
     @Test
-    void aRejectedCandidateOfHigherDegreeIsCheckedWithDoubles() {
+    void decimalCandidatesAreCheckedWithRoundedValues() {
+        // x³ + x = 1 has one root, which has no exact form
+        final EquationSolution solution = Functions.parseEquation("sqrt(x^3 + x) = 1").solve();
+        assertEquals(1, solution.roots().size());
+        assertEquals(0.6823278038280193, solution.roots().keySet().iterator().next(), 1e-12);
+        assertEquals(Map.of(), solution.exactValues());
+        assertEquals(Step.of("sqrtEquation.checkKept", "x \\approx 0.6823: \\quad \\sqrt{1} = 1 = 1",
+                values("variable", "x", "candidate", "about 0.6823", "left", "1", "right", "1")),
+                sqrtSteps("sqrt(x^3 + x) = 1").get(2));
+        assertEquals("sqrtEquation.checkRejected", sqrtSteps("sqrt(x^3 + x) = -1").get(2).rule());
+        assertEquals("sqrtEquation.checkKept", sqrtSteps("sqrt(x^3) = sqrt(1 - x)").get(2).rule());
+        // πx³ + 1 = πx + 1 has the decimal candidates -1, 0 and 1, and πx + 1 is negative at -1
+        assertEquals(List.of("sqrtEquation.squareBothRoots", "sqrtEquation.solveSquared", "sqrtEquation.checkUndefined",
+                        "sqrtEquation.checkKept", "sqrtEquation.checkKept", "sqrtEquation.solutions"),
+                sqrtSteps("sqrt(pi x^3 + 1) = sqrt(pi x + 1)").stream().map(Step::rule).toList());
+    }
+
+    @Test
+    void aRejectedCandidateOfHigherDegreeIsCheckedExactly() {
         // x³ = x² gives 0 and 1, and at 1 the right side -x is -1
-        assertEquals("{0.0 (×2)}", Functions.parseEquation("sqrt(x^3) = -x").solve().toString());
+        assertEquals("{0 (×2)}", Functions.parseEquation("sqrt(x^3) = -x").solve().toString());
         assertEquals(Step.of("sqrtEquation.checkRejected", "x = 1: \\quad \\sqrt{1} = 1 \\ne -1",
                 values("variable", "x", "candidate", "1", "left", "1", "right", "-1")), sqrtSteps("sqrt(x^3) = -x").get(3));
     }
 
     @Test
-    void twoSquareRootsOfHigherDegreeAreComparedWithDoubles() {
+    void twoSquareRootsOfHigherDegreeAreComparedExactly() {
         // x³ = x gives -1, 0 and 1, and x³ is negative at -1
-        assertEquals("{0.0, 1.0}", Functions.parseEquation("sqrt(x^3) = sqrt(x)").solve().toString());
+        assertEquals("{0, 1}", Functions.parseEquation("sqrt(x^3) = sqrt(x)").solve().toString());
         final List<Step> steps = sqrtSteps("sqrt(x^3) = sqrt(x)");
         assertEquals(Step.of("sqrtEquation.checkUndefined", "x = -1: \\quad -1 < 0",
                 values("variable", "x", "candidate", "-1", "body", "-1")), steps.get(2));

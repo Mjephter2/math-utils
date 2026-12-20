@@ -189,7 +189,9 @@ public class LogEquation implements Equation {
 
         final PolynomialEquation bodies = new PolynomialEquation(body, other);
         final EquationSolution bodySolution = bodies.solve();
-        final boolean powers = bodySolution.exactRoots().size() < bodySolution.roots().size()
+        // A body a·xⁿ above degree 2 is solved by taking a root, as is one whose roots are not all exact
+        final boolean powers = !bodySolution.roots().isEmpty()
+                && (bodySolution.exactRoots().size() < bodySolution.roots().size() || bodies.getDegree() > 2)
                 && !powerRoots(body).isEmpty();
         final List<Double> candidates = powers ? List.copyOf(answer.roots().keySet())
                 : bodySolution.roots().keySet().stream().sorted().toList();
