@@ -8,6 +8,7 @@ import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.internal.ExactArithmetic;
 import io.github.mjephter2.mathutils.internal.ExactBounds;
+import io.github.mjephter2.mathutils.internal.ExactLimits;
 import io.github.mjephter2.mathutils.internal.NumericIntegration;
 import io.github.mjephter2.mathutils.internal.NumericLimit;
 
@@ -246,6 +247,20 @@ public interface UnivariateFunction extends MultivariateFunction {
     default double limit(final double value) {
         NumericFallbackLog.limit(this, value);
         return NumericLimit.limit(this, value);
+    }
+
+    /**
+     * {@return the two-sided limit at an exact point, worked out exactly, such as √2 for √x at 2,
+     * 2 for (x² - 1)/(x - 1) at 1, or 1/2 for (1 - cos x)/x² at 0; nothing when the limit does
+     * not exist, is infinite, or has no exact form here} By default the limit is the function's
+     * exact value at the point ({@link #exactValueAt(ExactNumber)}); a quotient whose top and
+     * bottom are both 0 there uses L'Hôpital's rule. As a check, the result must agree with the
+     * numeric {@link #limit(double)}, so a jump or a hole with no exact value gives nothing.
+     * @param point the point approached; never null
+     * @throws IllegalArgumentException when the point is null
+     */
+    default Optional<ExactValue> exactLimit(final ExactNumber point) {
+        return ExactLimits.agreeing(this, point, () -> exactValueAt(point));
     }
 
     /**
