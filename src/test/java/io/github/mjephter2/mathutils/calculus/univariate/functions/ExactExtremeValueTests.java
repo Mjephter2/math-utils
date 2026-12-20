@@ -56,6 +56,8 @@ class ExactExtremeValueTests {
             "x^2/(x^2 + 1); 1; 0",
             "x/(x^2 + 1); 1/2; -1/2",
             "sqrt(4 - x^2); 2; 0",
+            "e^(x^2 + 1); none; e",
+            "e^(1 - x^2); e; 0",
             "abs(x) + 1/3; none; 1/3",
             "1/x; none; none",
             "ln(x); none; none",

@@ -93,6 +93,21 @@ public final class ExponentialFunction implements UnivariateFunction {
     }
 
     /**
+     * {@inheritDoc} A bound b^k, for the exponent's exact range bound k, is given exactly, so
+     * e^(x² + 1) has the range [e, ∞) and 2^(x² - 1) has the range [1/2, ∞).
+     */
+    @Override
+    public Map<Double, ExactValue> exactRangeValues() {
+        final List<ExactValue> known = new ArrayList<>();
+        for (final ExactValue bound : this.exponent.exactRangeValues().values()) {
+            if (bound.isRational()) {
+                powerOf((ExactNumber) bound).ifPresent(known::add);
+            }
+        }
+        return ExactBounds.valuesOf(getRange(), known);
+    }
+
+    /**
      * {@return b^k for the exponent's exact value k, when k is a fraction and the base b is e or a
      * positive fraction: e² for eˣ at 2, √2 for 2ˣ at 1/2}
      */
@@ -103,10 +118,15 @@ public final class ExponentialFunction implements UnivariateFunction {
         if (exponent.isEmpty()) {
             return Optional.empty();
         }
+        return powerOf((ExactNumber) exponent.get());
+    }
+
+    /** {@return the base to a fractional power k, when the base is e or a positive fraction} */
+    private Optional<ExactValue> powerOf(final ExactNumber k) {
         if (this.base == Math.E) {
-            return Optional.of(ExactPower.exp((ExactNumber) exponent.get()));
+            return Optional.of(ExactPower.exp(k));
         }
-        return ExactNumber.recognize(this.base).map(base -> ExactPower.power(base, (ExactNumber) exponent.get()));
+        return ExactNumber.recognize(this.base).map(base -> ExactPower.power(base, k));
     }
 
     @Override

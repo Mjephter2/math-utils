@@ -183,7 +183,7 @@ public final class Latex {
      * @param exactValues the exact value of each bound that has one, keyed by the bound; never null
      * @throws NullPointerException when the set or the map is null
      */
-    public static String set(final RealSet set, final Map<Double, ExactNumber> exactValues) {
+    public static String set(final RealSet set, final Map<Double, ? extends ExactValue> exactValues) {
         if (exactValues == null) {
             throw new NullPointerException("The exact values cannot be null");
         }
@@ -210,11 +210,11 @@ public final class Latex {
         return text.toString();
     }
 
-    private static String bound(final double bound, final Map<Double, ExactNumber> exactValues) {
+    private static String bound(final double bound, final Map<Double, ? extends ExactValue> exactValues) {
         if (Double.isInfinite(bound)) {
             return bound > 0 ? "\\infty" : "-\\infty";
         }
-        final ExactNumber exact = exactValues.get(bound + 0.0);
+        final ExactValue exact = exactValues.get(bound + 0.0);
         return exact != null ? exact.toLatex() : number(bound);
     }
 }

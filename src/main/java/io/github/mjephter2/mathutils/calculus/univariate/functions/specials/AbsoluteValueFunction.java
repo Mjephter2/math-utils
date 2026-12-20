@@ -59,10 +59,10 @@ public final class AbsoluteValueFunction implements UnivariateFunction {
 
     /** {@inheritDoc} The sizes of the inner function's exact range bounds are kept. */
     @Override
-    public Map<Double, ExactNumber> exactRangeValues() {
+    public Map<Double, ExactValue> exactRangeValues() {
         final RealSet range = getRange();
-        return ExactBounds.of(range, this.innerFunction.exactRangeValues().values().stream()
-                .map(value -> value.signum() < 0 ? value.negate() : value).toList());
+        return ExactBounds.valuesOf(range, this.innerFunction.exactRangeValues().values().stream()
+                .map(value -> value.signum() < 0 ? ExactArithmetic.negate(value) : value).toList());
     }
 
     /** {@return the size of the inner function's exact value} */

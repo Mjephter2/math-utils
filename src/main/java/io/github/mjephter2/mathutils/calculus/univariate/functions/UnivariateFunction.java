@@ -105,8 +105,8 @@ public interface UnivariateFunction extends MultivariateFunction {
      * By default a bound is recognized as a fraction when it is one ({@link ExactNumber#recognize(double)}).
      * @throws UnsupportedOperationException when {@link #getRange()} does
      */
-    default Map<Double, ExactNumber> exactRangeValues() {
-        return ExactBounds.of(getRange(), List.of());
+    default Map<Double, ExactValue> exactRangeValues() {
+        return ExactBounds.valuesOf(getRange(), List.of());
     }
 
     /**

@@ -208,15 +208,15 @@ public class RadicalFunction implements UnivariateFunction {
      * exactly, so √(2 - x²) has the range [0, √2].
      */
     @Override
-    public Map<Double, ExactNumber> exactRangeValues() {
+    public Map<Double, ExactValue> exactRangeValues() {
         final RealSet range = getRange();
-        final List<ExactNumber> known = new ArrayList<>();
+        final List<ExactValue> known = new ArrayList<>();
         if (this.rootIndex == 2) {
             this.body.exactRangeValues().values().stream()
-                    .filter(value -> value.signum() >= 0)
-                    .forEach(value -> value.sqrt().ifPresent(known::add));
+                    .filter(value -> value instanceof ExactNumber && value.signum() >= 0)
+                    .forEach(value -> ((ExactNumber) value).sqrt().ifPresent(known::add));
         }
-        return ExactBounds.of(range, known);
+        return ExactBounds.valuesOf(range, known);
     }
 
     /**
