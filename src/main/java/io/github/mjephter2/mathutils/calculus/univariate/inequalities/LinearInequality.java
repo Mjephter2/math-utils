@@ -3,9 +3,15 @@ package io.github.mjephter2.mathutils.calculus.univariate.inequalities;
 
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
+import io.github.mjephter2.mathutils.steps.Solution;
+import io.github.mjephter2.mathutils.steps.Step;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.logging.Logger;
 
 /**
@@ -88,6 +94,59 @@ public final class LinearInequality implements Inequality {
             case GREATER_THAN_OR_EQUAL_TO -> RealSet.of(Range.atLeast(bound));
             case NOT_EQUAL_TO -> RealSet.ofValues(bound).complement();
             case EQUAL_TO -> RealSet.ofValues(bound);
+        };
+    }
+
+    /**
+     * Solves the inequality as {@link #solve()} does and records each step, written as LaTeX.
+     * The steps, each named by its rule:
+     * <ol>
+     *   <li>{@code inequality.collect}: the variable terms are gathered on the left and the
+     *   numbers on the right, giving a·x (type) c;</li>
+     *   <li>{@code inequality.divide}: both sides are divided by a, when a is not 1 (value
+     *   {@code a}); {@code inequality.divideAndFlip} when a is negative, which reverses the
+     *   sign (except = and ≠, which have no direction);</li>
+     *   <li>{@code inequality.interval}: the answer in interval notation.</li>
+     * </ol>
+     * When a is 0 the variable cancels: the steps are {@code inequality.noVariable}, showing
+     * 0 (type) c, then {@code inequality.alwaysTrue} or {@code inequality.neverTrue}.
+     * @return the solution and its steps
+     */
+    public Solution<RealSet> solveWithSteps() {
+        final double slope = coefficient(this.leftSide, 1) - coefficient(this.rightSide, 1);
+        final double constant = coefficient(this.rightSide, 0) - coefficient(this.leftSide, 0);
+        final String x = Latex.variable(this.leftSide.getVarName());
+        final RealSet answer = solve();
+        final List<Step> steps = new ArrayList<>();
+        if (slope == 0) {
+            steps.add(Step.of("inequality.noVariable", "0 " + symbol(this.type) + " " + Latex.number(constant)));
+            steps.add(Step.of(answer.isAll() ? "inequality.alwaysTrue" : "inequality.neverTrue",
+                    x + " \\in " + Latex.set(answer)));
+            return new Solution<>(answer, steps);
+        }
+        final String variableTerm = slope == 1 ? x : (slope == -1 ? "-" : Latex.number(slope)) + x;
+        steps.add(Step.of("inequality.collect", variableTerm + " " + symbol(this.type) + " " + Latex.number(constant)));
+        if (slope != 1) {
+            final boolean flips = slope < 0 && this.type != InequalityType.EQUAL_TO
+                    && this.type != InequalityType.NOT_EQUAL_TO;
+            final InequalityType solvedType = flips ? InequalityType.reverse(this.type) : this.type;
+            steps.add(Step.of(flips ? "inequality.divideAndFlip" : "inequality.divide",
+                    x + " " + symbol(solvedType) + " " + Latex.number(constant / slope),
+                    Map.of("a", Latex.number(slope))));
+        }
+        steps.add(Step.of("inequality.interval", x + " \\in " + Latex.set(answer)));
+        return new Solution<>(answer, steps);
+    }
+
+    /** {@return the sign of a type written as LaTeX} */
+    private static String symbol(final InequalityType type) {
+        return switch (type) {
+            case LESS_THAN -> "<";
+            case LESS_THAN_OR_EQUAL_TO -> "\\le";
+            case GREATER_THAN -> ">";
+            case GREATER_THAN_OR_EQUAL_TO -> "\\ge";
+            case EQUAL_TO -> "=";
+            case NOT_EQUAL_TO -> "\\ne";
         };
     }
 

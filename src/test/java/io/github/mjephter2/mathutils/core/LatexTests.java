@@ -45,4 +45,27 @@ class LatexTests {
     void nonFiniteNumbersThrow(final double value) {
         assertThrows(IllegalArgumentException.class, () -> Latex.number(value));
     }
+    @Test
+    void setsInIntervalNotation() {
+        assertEquals("\\varnothing", Latex.set(RealSet.empty()));
+        assertEquals("\\mathbb{R}", Latex.set(RealSet.all()));
+        assertEquals("(-\\infty, 1.5)", Latex.set(RealSet.of(Range.lessThan(1.5))));
+        assertEquals("(-\\infty, 2]", Latex.set(RealSet.of(Range.atMost(2))));
+        assertEquals("(-3, \\infty)", Latex.set(RealSet.of(Range.greaterThan(-3))));
+        assertEquals("[0, \\infty)", Latex.set(RealSet.of(Range.atLeast(0))));
+        assertEquals("[1, 2)", Latex.set(RealSet.of(Range.closedOpen(1, 2))));
+        assertEquals("\\{4\\}", Latex.set(RealSet.ofValues(4)));
+    }
+
+    @Test
+    void setsOfSeveralPartsAreJoinedByUnions() {
+        assertEquals("(-\\infty, 2) \\cup (2, \\infty)", Latex.set(RealSet.ofValues(2).complement()));
+        assertEquals("(-\\infty, 0) \\cup \\{1\\} \\cup [2, 3]",
+                Latex.set(RealSet.of(Range.lessThan(0), Range.singleton(1), Range.closed(2, 3))));
+    }
+
+    @Test
+    void aMissingSetThrows() {
+        assertThrows(NullPointerException.class, () -> Latex.set(null));
+    }
 }
