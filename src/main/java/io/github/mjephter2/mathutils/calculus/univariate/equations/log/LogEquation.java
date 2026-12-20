@@ -74,7 +74,7 @@ public class LogEquation implements Equation {
                 throw new UnsupportedOperationException("LogEquation only solves a logarithm equal to a constant or to"
                         + " another logarithm, not to " + this.rightSide.formula());
             }
-            other = PolynomialFunction.constant(Math.pow(base, right.evaluate(0.0)), "b^c", varName);
+            other = PolynomialFunction.constant(power(base, right.evaluate(0.0)), "b^c", varName);
         }
 
         final boolean holdsEverywhere = body.subtract(other).isZeroFunction();
@@ -128,7 +128,7 @@ public class LogEquation implements Equation {
         } else {
             final double base = this.leftSide.getBase();
             final double exponent = asPolynomial(this.rightSide, varName).evaluate(0.0);
-            final double power = Math.pow(base, exponent);
+            final double power = power(base, exponent);
             other = PolynomialFunction.constant(power, "b^c", varName);
             final String baseText = this.leftSide instanceof NaturalLogFunction ? "e" : Latex.number(base);
             final Map<String, String> values = new LinkedHashMap<>();
@@ -166,6 +166,17 @@ public class LogEquation implements Equation {
         steps.add(Step.of("logEquation.solutions",
                 x + " \\in " + pointSet(answer.roots().keySet().stream().sorted().toList())));
         return new Solution<>(answer, steps);
+    }
+
+    /**
+     * {@return b^c, or the whole number whose base-b logarithm is exactly c when b^c misses it only by
+     * rounding} A right side such as ln(4) is read as the number 1.3862943611198906, and e to that
+     * power is 3.9999999999999996, so the whole number 4 is checked for first.
+     */
+    private static double power(final double base, final double exponent) {
+        final double estimate = Math.pow(base, exponent);
+        final double rounded = Math.rint(estimate);
+        return rounded > 0 && Math.log(rounded) / Math.log(base) == exponent ? rounded : estimate;
     }
 
     /** {@return a finite set of numbers written as LaTeX, such as \{-1, 2\}, or \varnothing} */
