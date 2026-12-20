@@ -17,7 +17,7 @@ import java.util.Optional;
  * <p>Sums, differences, products and quotients stay exact as long as at most one square root
  * is involved: √2 + 1/3 and √2 &middot; √2 can be worked out, √2 + √3 cannot.
  */
-public final class ExactNumber {
+public final class ExactNumber implements ExactValue {
 
     /** The digits a decimal can have and still be read as written by {@link #of(double)}. */
     private static final int WRITTEN_DIGITS = 15;
@@ -201,6 +201,7 @@ public final class ExactNumber {
     }
 
     /** {@return true when the number is a fraction (a whole number included), with no square root} */
+    @Override
     public boolean isRational() {
         return this.surd.signum() == 0;
     }
@@ -211,6 +212,7 @@ public final class ExactNumber {
     }
 
     /** {@return -1, 0 or 1 as the number is negative, zero or positive} */
+    @Override
     public int signum() {
         if (isRational()) {
             return this.rational.signum();
@@ -223,6 +225,16 @@ public final class ExactNumber {
         // a and b√n have opposite signs: the larger of a² and b²n wins.
         final int compared = this.rational.pow(2).compareTo(this.surd.pow(2).multiply(this.radicand));
         return compared > 0 ? a : b;
+    }
+
+    /** {@return a, the whole-number top of a fraction a/d; only for a rational number} */
+    BigInteger numerator() {
+        return this.rational;
+    }
+
+    /** {@return d, the positive bottom of a fraction a/d; only for a rational number} */
+    BigInteger denominator() {
+        return this.denominator;
     }
 
     /** {@return the number with its sign changed} */
@@ -354,6 +366,7 @@ public final class ExactNumber {
     }
 
     /** {@return the number as a double, the nearest one to it} */
+    @Override
     public double doubleValue() {
         if (isRational()) {
             return new BigDecimal(this.rational).divide(new BigDecimal(this.denominator), MathContext.DECIMAL128)
@@ -373,6 +386,7 @@ public final class ExactNumber {
      * {@return the number as LaTeX, such as {@code 2}, {@code -\frac{1}{3}}, {@code \sqrt{2}},
      * {@code \frac{3\sqrt{2}}{4}} or {@code \frac{1 + \sqrt{5}}{2}}}
      */
+    @Override
     public String toLatex() {
         if (this.rational.signum() == 0 || isRational()) {
             final boolean negative = signOfLeadingPart() < 0;

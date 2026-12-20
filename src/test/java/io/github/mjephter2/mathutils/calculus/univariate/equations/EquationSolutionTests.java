@@ -4,6 +4,8 @@ import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.Po
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.core.ExactPower;
+import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Nested;
@@ -209,6 +211,47 @@ class EquationSolutionTests {
     class ExactRoots {
 
         private final ExactNumber root2 = ExactNumber.of(2L).sqrt().orElseThrow();
+
+        @Test
+        void powersAreKeptAsExactValuesButNotAsExactRoots() {
+            final ExactValue e2 = ExactPower.exp(ExactNumber.of(2));
+            final Map<ExactValue, Integer> roots = new HashMap<>();
+            roots.put(e2, 1);
+            roots.put(root2, 1);
+            final EquationSolution solution = EquationSolution.ofExactValues(roots);
+            assertEquals(Map.of(Math.sqrt(2), 1, Math.exp(2), 1), solution.roots());
+            assertEquals(Map.of(Math.sqrt(2), root2, Math.exp(2), e2), solution.exactValues());
+            assertEquals(Map.of(Math.sqrt(2), root2), solution.exactRoots());
+            assertEquals("{√2, e^2}", solution.toString());
+            assertThrows(UnsupportedOperationException.class, () -> solution.exactValues().clear());
+        }
+
+        @Test
+        void exactValuesNeedValidRootsAndMultiplicities() {
+            final ExactValue e2 = ExactPower.exp(ExactNumber.of(2));
+            assertThrows(IllegalArgumentException.class, () -> EquationSolution.ofExactValues(null));
+            final Map<ExactValue, Integer> nullRoot = new HashMap<>();
+            nullRoot.put(null, 1);
+            assertThrows(IllegalArgumentException.class, () -> EquationSolution.ofExactValues(nullRoot));
+            assertThrows(IllegalArgumentException.class, () -> EquationSolution.ofExactValues(Map.of(e2, 0)));
+            final Map<ExactValue, Integer> nullMultiplicity = new HashMap<>();
+            nullMultiplicity.put(e2, null);
+            assertThrows(IllegalArgumentException.class, () -> EquationSolution.ofExactValues(nullMultiplicity));
+            final ExactValue tooLarge = ExactPower.exp(ExactNumber.of(1000));
+            assertThrows(IllegalArgumentException.class, () -> EquationSolution.ofExactValues(Map.of(tooLarge, 1)));
+        }
+
+        @Test
+        void manyPowerRootsAreKeptInOrder() {
+            final Map<ExactValue, Integer> roots = new HashMap<>();
+            for (int k = 1; k <= 100_000; k++) {
+                roots.put(ExactPower.exp(ExactNumber.fraction(k, 100_000)), 1);
+            }
+            final EquationSolution solution = EquationSolution.ofExactValues(roots);
+            assertEquals(100_000, solution.exactValues().size());
+            assertTrue(solution.exactRoots().isEmpty());
+            assertEquals(Math.exp(1e-5), solution.roots().keySet().iterator().next(), 1e-15);
+        }
 
         @Test
         void eachRootIsKeptAsTheNearestDoubleAndExactly() {

@@ -1,0 +1,261 @@
+package io.github.mjephter2.mathutils.core;
+
+import java.math.BigInteger;
+import java.util.Objects;
+
+/**
+ * A number (a + b·B^k) / d with whole numbers a, b and d, written exactly with a power that has
+ * no simpler exact form, such as e², e^(1/3), 2^(1/3) or (e³ - 1)/2. B is e or a positive fraction
+ * other than 1, and k is a fraction. These are the answers of logarithm equations such as
+ * ln(x) = 2 (x = e²) or ln(2x + 1) = 3 (x = (e³ - 1)/2).
+ *
+ * <p>Use {@link #exp(ExactNumber)} and {@link #power(ExactNumber, ExactNumber)}: they give an
+ * {@link ExactNumber} whenever the power has one, as 4^(1/2) = 2 or 8^(1/2) = 2√2 do. The number
+ * is kept in lowest terms (d positive, no common factor of a, b and d), so two equal numbers built
+ * the same way are {@linkplain #equals(Object) equal}.
+ */
+public final class ExactPower implements ExactValue {
+
+    /** The largest whole exponent worked out in full; a larger one stays a power. */
+    private static final int LARGEST_WHOLE_EXPONENT = 64;
+
+    /** The base B; null for e. */
+    private final ExactNumber base;
+    /** The exponent k, a fraction other than 0. */
+    private final ExactNumber exponent;
+    /** The whole number a in (a + b·B^k) / d. */
+    private final BigInteger constant;
+    /** The coefficient b of the power in (a + b·B^k) / d; never 0. */
+    private final BigInteger coefficient;
+    /** The denominator d of (a + b·B^k) / d; always positive. */
+    private final BigInteger denominator;
+
+    private ExactPower(final ExactNumber base, final ExactNumber exponent, final BigInteger constant,
+                       final BigInteger coefficient, final BigInteger denominator) {
+        this.base = base;
+        this.exponent = exponent;
+        this.constant = constant;
+        this.coefficient = coefficient;
+        this.denominator = denominator;
+    }
+
+    /** {@return (a + b·B^k) / d in lowest terms, for a positive d} */
+    private ExactPower with(final BigInteger a, final BigInteger b, final BigInteger d) {
+        final BigInteger common = a.gcd(b).gcd(d);
+        return new ExactPower(this.base, this.exponent, a.divide(common), b.divide(common), d.divide(common));
+    }
+
+    /**
+     * {@return e to a fractional power: {@link ExactNumber#ONE} for the power 0, otherwise the power
+     * e^k}
+     * @param exponent the exponent k; must be a fraction
+     * @throws IllegalArgumentException when the exponent is null or not a fraction
+     */
+    public static ExactValue exp(final ExactNumber exponent) {
+        requireFraction(exponent, "exponent");
+        return exponent.signum() == 0 ? ExactNumber.ONE
+                : new ExactPower(null, exponent, BigInteger.ZERO, BigInteger.ONE, BigInteger.ONE);
+    }
+
+    /**
+     * {@return a positive fraction B to a fractional power k, as an {@link ExactNumber} when it has
+     * one (for k = m/q with m and q up to {@value #LARGEST_WHOLE_EXPONENT} in size: q is 1 or 2,
+     * or B has a fractional q-th root, as in 4^(1/2) = 2, 8^(1/2) = 2√2 or (8/27)^(2/3) = 4/9),
+     * otherwise as the power B^k}
+     * @param base the base B; must be a positive fraction
+     * @param exponent the exponent k; must be a fraction
+     * @throws IllegalArgumentException when the base is null, not a fraction or not positive, or
+     * the exponent is null or not a fraction
+     */
+    public static ExactValue power(final ExactNumber base, final ExactNumber exponent) {
+        requireFraction(base, "base");
+        requireFraction(exponent, "exponent");
+        if (base.signum() <= 0) {
+            throw new IllegalArgumentException("A power needs a positive base, not " + base);
+        }
+        if (exponent.signum() == 0 || base.equals(ExactNumber.ONE)) {
+            return ExactNumber.ONE;
+        }
+        final BigInteger top = exponent.numerator();
+        final BigInteger bottom = exponent.denominator();
+        final BigInteger limit = BigInteger.valueOf(LARGEST_WHOLE_EXPONENT);
+        if (bottom.equals(BigInteger.ONE) && top.abs().compareTo(limit) <= 0) {
+            return wholePower(base, top.intValueExact());
+        }
+        if (bottom.equals(BigInteger.TWO) && top.abs().compareTo(limit) <= 0) {
+            // B^(m/2) = √(B^m), and a positive fraction always has a square root of the form b√n/d
+            return wholePower(base, top.intValueExact()).sqrt().orElseThrow();
+        }
+        if (bottom.compareTo(limit) <= 0 && top.abs().compareTo(limit) <= 0) {
+            // B^(m/q) = (B^(1/q))^m when B^(1/q) is a fraction, as 8^(1/3) = 2
+            final int q = bottom.intValueExact();
+            final BigInteger rootTop = wholeRoot(base.numerator(), q);
+            final BigInteger rootBottom = wholeRoot(base.denominator(), q);
+            if (rootTop.pow(q).equals(base.numerator()) && rootBottom.pow(q).equals(base.denominator())) {
+                final ExactNumber root = ExactNumber.of(new java.math.BigDecimal(rootTop))
+                        .divide(ExactNumber.of(new java.math.BigDecimal(rootBottom)));
+                return wholePower(root, top.intValueExact());
+            }
+        }
+        return new ExactPower(base, exponent, BigInteger.ZERO, BigInteger.ONE, BigInteger.ONE);
+    }
+
+    private static ExactNumber wholePower(final ExactNumber base, final int exponent) {
+        ExactNumber result = ExactNumber.ONE;
+        for (int i = 0; i < Math.abs(exponent); i++) {
+            result = result.multiply(base);
+        }
+        return exponent < 0 ? ExactNumber.ONE.divide(result) : result;
+    }
+
+    /** {@return the largest whole number r with r^q ≤ value, for a positive value} */
+    private static BigInteger wholeRoot(final BigInteger value, final int q) {
+        BigInteger low = BigInteger.ONE;
+        BigInteger high = BigInteger.ONE.shiftLeft(value.bitLength() / q + 1);
+        while (low.compareTo(high) < 0) {
+            final BigInteger middle = low.add(high).add(BigInteger.ONE).shiftRight(1);
+            if (middle.pow(q).compareTo(value) <= 0) {
+                low = middle;
+            } else {
+                high = middle.subtract(BigInteger.ONE);
+            }
+        }
+        return low;
+    }
+
+    private static void requireFraction(final ExactNumber value, final String name) {
+        if (value == null || !value.isRational()) {
+            throw new IllegalArgumentException("The " + name + " must be a fraction, not " + value);
+        }
+    }
+
+    /**
+     * {@return this number plus a fraction}
+     * @param fraction the fraction to add
+     * @throws IllegalArgumentException when the fraction is null or not a fraction
+     */
+    public ExactPower add(final ExactNumber fraction) {
+        requireFraction(fraction, "number added");
+        // (a + bP)/d + p/q = (aq + pd + bqP)/(dq)
+        final BigInteger p = fraction.numerator();
+        final BigInteger q = fraction.denominator();
+        return with(this.constant.multiply(q).add(p.multiply(this.denominator)), this.coefficient.multiply(q),
+                this.denominator.multiply(q));
+    }
+
+    /**
+     * {@return this number times a fraction: {@link ExactNumber#ZERO} when the fraction is 0}
+     * @param fraction the fraction to multiply by
+     * @throws IllegalArgumentException when the fraction is null or not a fraction
+     */
+    public ExactValue multiply(final ExactNumber fraction) {
+        requireFraction(fraction, "factor");
+        if (fraction.signum() == 0) {
+            return ExactNumber.ZERO;
+        }
+        final BigInteger p = fraction.numerator();
+        return with(this.constant.multiply(p), this.coefficient.multiply(p), this.denominator.multiply(fraction.denominator()));
+    }
+
+    /**
+     * {@return this number divided by a fraction}
+     * @param fraction the fraction to divide by; never 0
+     * @throws IllegalArgumentException when the fraction is null or not a fraction
+     * @throws ArithmeticException when the fraction is 0
+     */
+    public ExactPower divide(final ExactNumber fraction) {
+        requireFraction(fraction, "divisor");
+        return (ExactPower) multiply(ExactNumber.ONE.divide(fraction));
+    }
+
+    /** {@return the power B^k alone as a double} */
+    private double powerValue() {
+        return this.base == null ? Math.exp(this.exponent.doubleValue())
+                : Math.pow(this.base.doubleValue(), this.exponent.doubleValue());
+    }
+
+    @Override
+    public double doubleValue() {
+        return (this.constant.doubleValue() + this.coefficient.doubleValue() * powerValue())
+                / this.denominator.doubleValue();
+    }
+
+    /** {@return false: a power that has no simpler exact form is never a fraction} */
+    @Override
+    public boolean isRational() {
+        return false;
+    }
+
+    /** {@return -1, 0 or 1 as the number is negative, zero or positive, as its double value tells} */
+    @Override
+    public int signum() {
+        return (int) Math.signum(doubleValue());
+    }
+
+    @Override
+    public String toLatex() {
+        final String baseLatex = this.base == null ? "e"
+                : this.base.isInteger() ? this.base.toLatex() : "\\left(" + this.base.toLatex() + "\\right)";
+        final String power = this.exponent.equals(ExactNumber.ONE) ? baseLatex
+                : baseLatex + "^{" + this.exponent.toLatex() + "}";
+        final String term = term(this.coefficient.abs(), power, " \\cdot ");
+        if (this.constant.signum() == 0 && this.coefficient.signum() < 0) {
+            return "-" + (this.denominator.equals(BigInteger.ONE) ? term : "\\frac{" + term + "}{" + this.denominator + "}");
+        }
+        final String top = top(term);
+        return this.denominator.equals(BigInteger.ONE) ? top : "\\frac{" + top + "}{" + this.denominator + "}";
+    }
+
+    /**
+     * {@return the number as plain text, such as {@code "e"}, {@code "e^2"}, {@code "2^(1/3)"},
+     * {@code "e"}, {@code "-3e^(1/2)"}, {@code "(e^3 - 1)/2"} or {@code "1 - e^2"}}
+     */
+    @Override
+    public String toString() {
+        final String baseText = this.base == null ? "e" : this.base.isInteger() ? this.base.toString() : "(" + this.base + ")";
+        final String exponentText = this.exponent.isInteger() && this.exponent.signum() > 0
+                ? this.exponent.toString() : "(" + this.exponent + ")";
+        final String power = this.exponent.equals(ExactNumber.ONE) ? baseText : baseText + "^" + exponentText;
+        final String term = term(this.coefficient.abs(), power, "\u00B7");
+        if (this.constant.signum() == 0) {
+            final String sign = this.coefficient.signum() < 0 ? "-" : "";
+            return sign + term + (this.denominator.equals(BigInteger.ONE) ? "" : "/" + this.denominator);
+        }
+        final String top = top(term);
+        return this.denominator.equals(BigInteger.ONE) ? top : "(" + top + ")/" + this.denominator;
+    }
+
+    /**
+     * {@return a + b·B^k with the power first when b is positive ("e^3 - 1"), and the whole
+     * number first when b is negative ("1 - e^3"); the term is |b|·B^k}
+     */
+    private String top(final String term) {
+        if (this.constant.signum() == 0) {
+            return term;
+        }
+        if (this.coefficient.signum() > 0) {
+            return term + (this.constant.signum() < 0 ? " - " : " + ") + this.constant.abs();
+        }
+        return this.constant + " - " + term;
+    }
+
+    /** {@return the power times a positive coefficient: "e^2", "3e^2", or "3·2^(1/3)" for a numeric base} */
+    private String term(final BigInteger coefficient, final String power, final String times) {
+        if (coefficient.equals(BigInteger.ONE)) {
+            return power;
+        }
+        return coefficient + (this.base == null ? "" : times) + power;
+    }
+
+    @Override
+    public boolean equals(final Object other) {
+        return other instanceof ExactPower that && Objects.equals(this.base, that.base)
+                && this.exponent.equals(that.exponent) && this.constant.equals(that.constant)
+                && this.coefficient.equals(that.coefficient) && this.denominator.equals(that.denominator);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(this.base, this.exponent, this.constant, this.coefficient, this.denominator);
+    }
+}

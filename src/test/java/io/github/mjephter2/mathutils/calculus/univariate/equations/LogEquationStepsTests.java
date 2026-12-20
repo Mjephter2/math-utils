@@ -76,7 +76,8 @@ class LogEquationStepsTests {
                 Step.of("logEquation.undoLog", "x + 1 = 2^{3} = 8", values("base", "2", "exponent", "3", "power", "8")),
                 new Step("logEquation.solveBodies", "x \\in \\{7\\}", Map.of(),
                         new QuadraticEquation(polynomial(1, 1), polynomial(8)).solveWithSteps().steps()),
-                Step.of("logEquation.checkKept", "x = 7: \\quad 8 > 0", values("variable", "x", "candidate", "7", "body", "8")),
+                Step.of("logEquation.checkKept", "x = 7: \\quad \\log_{2}\\left(8\\right) = 3",
+                        values("variable", "x", "candidate", "7", "check", "log₂(8) = 3")),
                 Step.of("logEquation.solutions", "x \\in \\{7\\}")),
                 steps(log(2, polynomial(1, 1)), constant(3)));
     }
@@ -96,9 +97,11 @@ class LogEquationStepsTests {
         final List<Step> steps = steps(ln(polynomial(1, 0, 0)), ln(polynomial(-1, 2)));
         assertEquals(Step.of("logEquation.equalBodies", "x^{2} = -x + 2"), steps.get(0));
         assertEquals("x \\in \\{-2, 1\\}", steps.get(1).latex());
-        assertEquals(Step.of("logEquation.checkKept", "x = -2: \\quad 4 > 0", values("variable", "x", "candidate", "-2", "body", "4")),
+        assertEquals(Step.of("logEquation.checkKept", "x = -2: \\quad \\ln\\left(4\\right) = \\ln\\left(4\\right)",
+                        values("variable", "x", "candidate", "-2", "check", "ln(4) = ln(4)")),
                 steps.get(2));
-        assertEquals(Step.of("logEquation.checkKept", "x = 1: \\quad 1 > 0", values("variable", "x", "candidate", "1", "body", "1")),
+        assertEquals(Step.of("logEquation.checkKept", "x = 1: \\quad \\ln\\left(1\\right) = \\ln\\left(1\\right)",
+                        values("variable", "x", "candidate", "1", "check", "ln(1) = ln(1)")),
                 steps.get(3));
         assertEquals(Step.of("logEquation.solutions", "x \\in \\{-2, 1\\}"), steps.get(4));
     }

@@ -88,28 +88,28 @@ public final class Latex {
 
     /**
      * {@return an exact number as plain text followed by its rounded value, such as
-     * {@code "(1 - √2)/2 ≈ -0.2071"} or {@code "1/3 ≈ 0.3333"}; a rational number with at most
+     * {@code "(1 - √2)/2 ≈ -0.2071"}, {@code "e^2 ≈ 7.3891"} or {@code "1/3 ≈ 0.3333"}; a rational number with at most
      * {@value #APPROXIMATION_PLACES} decimal places, such as {@code "3"} or {@code "1/4"}, is
      * written alone}
      * @param value the number; never null
      * @throws IllegalArgumentException when the number is null
      */
-    public static String approximate(final ExactNumber value) {
+    public static String approximate(final ExactValue value) {
         return withApproximation(value, value == null ? null : value.toString(), " \u2248 ");
     }
 
     /**
      * {@return an exact number as LaTeX followed by its rounded value, the way
-     * {@link #approximate(ExactNumber)} writes it as plain text, such as
+     * {@link #approximate(ExactValue)} writes it as plain text, such as
      * {@code \frac{1 - \sqrt{2}}{2} \approx -0.2071}}
      * @param value the number; never null
      * @throws IllegalArgumentException when the number is null
      */
-    public static String approximateLatex(final ExactNumber value) {
+    public static String approximateLatex(final ExactValue value) {
         return withApproximation(value, value == null ? null : value.toLatex(), " \\approx ");
     }
 
-    private static String withApproximation(final ExactNumber value, final String text, final String sign) {
+    private static String withApproximation(final ExactValue value, final String text, final String sign) {
         if (value == null) {
             throw new IllegalArgumentException("Only a number can be approximated");
         }
