@@ -79,10 +79,10 @@ class LinearEquationStepsTests {
     }
 
     @Test
-    void decimalAnswers() {
+    void aRootThatIsNotWholeIsAFraction() {
         assertEquals(List.of(
                 Step.of("linear.moveConstant", "4x = -1", Map.of("c", "1")),
-                Step.of("linear.divide", "x = -0.25", Map.of("a", "4"))), steps(polynomial(4, 1), polynomial(0)).steps());
+                Step.of("linear.divide", "x = -\\frac{1}{4}", Map.of("a", "4"))), steps(polynomial(4, 1), polynomial(0)).steps());
     }
 
     @Test

@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.calculus.univariate.equations;
 
+import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.internal.StringUtils;
 
@@ -20,16 +21,23 @@ import java.util.TreeMap;
  * </ul>
  * A solution has roots or intervals, not both. An equation with no solution has no roots and
  * empty intervals.
+ *
+ * <p>A root can also carry its {@linkplain #exactRoots() exact value}, such as 1/3 or √2, when the
+ * solver worked it out exactly. {@link #toString()} then shows that value instead of the decimal.
  */
 public final class EquationSolution {
 
-    private static final EquationSolution NONE = new EquationSolution(new TreeMap<>(), RealSet.empty());
+    private static final EquationSolution NONE = new EquationSolution(new TreeMap<>(), new TreeMap<>(),
+            RealSet.empty());
 
     private final SortedMap<Double, Integer> roots;
+    private final SortedMap<Double, ExactNumber> exactRoots;
     private final RealSet intervals;
 
-    private EquationSolution(final SortedMap<Double, Integer> roots, final RealSet intervals) {
+    private EquationSolution(final SortedMap<Double, Integer> roots, final SortedMap<Double, ExactNumber> exactRoots,
+                             final RealSet intervals) {
         this.roots = Collections.unmodifiableSortedMap(roots);
+        this.exactRoots = Collections.unmodifiableSortedMap(exactRoots);
         this.intervals = intervals;
     }
 
@@ -63,7 +71,41 @@ public final class EquationSolution {
             // Adding 0.0 stores -0.0 as 0.0
             sorted.merge(root + 0.0, multiplicity, Integer::sum);
         });
-        return new EquationSolution(sorted, RealSet.empty());
+        return new EquationSolution(sorted, new TreeMap<>(), RealSet.empty());
+    }
+
+    /**
+     * The solution made of the given exact roots, each with its multiplicity. Each root is also
+     * kept as the nearest double, which {@link #roots()} returns; two exact roots with the same
+     * nearest double count as one root, with their multiplicities added.
+     * @param roots each exact root mapped to its multiplicity
+     * @return the solution made of these roots alone
+     * @throws IllegalArgumentException when the map is null, a root is null or too large for a
+     * double, or a multiplicity is null or below 1
+     */
+    public static EquationSolution ofExactRoots(final Map<ExactNumber, Integer> roots) {
+        if (roots == null) {
+            throw new IllegalArgumentException("The roots cannot be null");
+        }
+        final Map<Double, Integer> approximate = new TreeMap<>();
+        final SortedMap<Double, ExactNumber> exact = new TreeMap<>();
+        roots.forEach((root, multiplicity) -> {
+            if (root == null) {
+                throw new IllegalArgumentException("A root cannot be null");
+            }
+            if (multiplicity == null || multiplicity < 1) {
+                throw new IllegalArgumentException("The multiplicity of " + root + " must be at least 1, not "
+                        + multiplicity);
+            }
+            final double value = root.doubleValue();
+            if (!Double.isFinite(value)) {
+                throw new IllegalArgumentException("A root must fit in a double, not " + root);
+            }
+            // Adding 0.0 stores -0.0 as 0.0
+            approximate.merge(value + 0.0, multiplicity, Integer::sum);
+            exact.putIfAbsent(value + 0.0, root);
+        });
+        return new EquationSolution(ofRoots(approximate).roots, exact, RealSet.empty());
     }
 
     /**
@@ -76,7 +118,7 @@ public final class EquationSolution {
         if (intervals == null) {
             throw new IllegalArgumentException("The intervals cannot be null");
         }
-        return new EquationSolution(new TreeMap<>(), intervals);
+        return new EquationSolution(new TreeMap<>(), new TreeMap<>(), intervals);
     }
 
     /**
@@ -86,6 +128,15 @@ public final class EquationSolution {
      */
     public Map<Double, Integer> roots() {
         return this.roots;
+    }
+
+    /**
+     * The exact values of the roots the solver worked out exactly, such as 1/3 or √2.
+     * @return each such root, as a key of {@link #roots()}, mapped to its exact value; empty when no
+     * root is known exactly; the map cannot be changed
+     */
+    public Map<Double, ExactNumber> exactRoots() {
+        return this.exactRoots;
     }
 
     /**
@@ -110,6 +161,11 @@ public final class EquationSolution {
         return this.roots.isEmpty() && this.intervals.isEmpty();
     }
 
+    /**
+     * {@return whether the other object is a solution with the same roots, multiplicities and
+     * intervals} Exact values do not count, since they only name the same roots more precisely.
+     * @param other the object to compare with
+     */
     @Override
     public boolean equals(final Object other) {
         return other instanceof EquationSolution that
@@ -122,8 +178,9 @@ public final class EquationSolution {
     }
 
     /**
-     * @return the roots, each followed by its multiplicity when above 1, such as
-     * {@code {-2.0, 0.0 (×2)}}, or else the intervals, such as {@code [1.0, ∞)}; {@code ∅} when
+     * @return the roots, each written exactly when its {@linkplain #exactRoots() exact value} is
+     * known and as a double otherwise, and followed by its multiplicity when above 1, such as
+     * {@code {-√2, 1/3 (×2)}} or {@code {-2.0, 0.0 (×2)}}, or else the intervals, such as {@code [1.0, ∞)}; {@code ∅} when
      * nothing solves the equation
      */
     @Override
@@ -132,7 +189,11 @@ public final class EquationSolution {
             return this.intervals.toString();
         }
         return this.roots.entrySet().stream()
-                .map(root -> root.getValue() == 1 ? root.getKey().toString() : root.getKey() + " (×" + root.getValue() + ")")
+                .map(root -> {
+                    final ExactNumber exact = this.exactRoots.get(root.getKey());
+                    final String value = exact != null ? exact.toString() : root.getKey().toString();
+                    return root.getValue() == 1 ? value : value + " (×" + root.getValue() + ")";
+                })
                 .collect(StringUtils.joining(", ", "{", "}"));
     }
 }

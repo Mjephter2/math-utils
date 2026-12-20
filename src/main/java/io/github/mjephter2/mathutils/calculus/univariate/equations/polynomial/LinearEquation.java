@@ -2,7 +2,7 @@ package io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial;
 
 import io.github.mjephter2.mathutils.calculus.univariate.equations.EquationSolution;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
-import io.github.mjephter2.mathutils.core.Latex;
+import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.steps.Solution;
 import io.github.mjephter2.mathutils.steps.Step;
@@ -32,17 +32,21 @@ public final class LinearEquation extends PolynomialEquation {
 
     /**
      * Solves a·x + c = 0, the equation with every term moved to the left. One root -c/a when a is
-     * not 0; otherwise every x when c is 0, and no solution when it is not.
+     * not 0, worked out exactly (see {@link EquationSolution#exactRoots()}), so that 3x = 1 has
+     * the root 1/3; otherwise every x when c is 0, and no solution when it is not.
      */
     @Override
     public EquationSolution solve() {
         final double a = coefficient(this.getLeftSide(), 1);
         final double c = coefficient(this.getLeftSide(), 0);
         if (a != 0) {
-            return EquationSolution.ofRoots(Map.of(-c / a, 1));
+            return Double.isFinite(a) && Double.isFinite(c)
+                    ? EquationSolution.ofExactRoots(Map.of(root(a, c), 1))
+                    : EquationSolution.ofRoots(Map.of(-c / a, 1));
         }
         return c == 0 ? EquationSolution.everywhereOn(RealSet.all()) : EquationSolution.none();
     }
+
     /**
      * Solves the equation as {@link #solve()} does and records each step, written as LaTeX.
      * The steps, each named by its rule:
@@ -69,6 +73,11 @@ public final class LinearEquation extends PolynomialEquation {
         return new Solution<>(solve(), steps);
     }
 
+    /** {@return the exact root -c / a of ax + c = 0} */
+    private static ExactNumber root(final double a, final double c) {
+        return ExactNumber.of(c).negate().divide(ExactNumber.of(a));
+    }
+
     /**
      * Adds the steps that solve a·x + c = 0, from the step after the terms are moved left.
      * @param left the left side, a·x + c
@@ -80,7 +89,7 @@ public final class LinearEquation extends PolynomialEquation {
         final double c = coefficient(left, 0);
         if (a == 0) {
             if (steps.isEmpty()) {
-                steps.add(Step.of("linear.noVariable", Latex.number(c) + " = 0"));
+                steps.add(Step.of("linear.noVariable", number(c) + " = 0"));
             }
             steps.add(c == 0
                     ? Step.of("equation.alwaysTrue", variable + " \\in \\mathbb{R}")
@@ -89,13 +98,13 @@ public final class LinearEquation extends PolynomialEquation {
         }
         if (c != 0) {
             steps.add(Step.of(c > 0 ? "linear.moveConstant" : "linear.addConstant",
-                    term(a, variable) + " = " + Latex.number(-c), values("c", Math.abs(c))));
+                    term(a, variable) + " = " + number(-c), values("c", Math.abs(c))));
         }
         if (a != 1) {
-            steps.add(Step.of("linear.divide", variable + " = " + Latex.number(-c / a), values("a", a)));
+            steps.add(Step.of("linear.divide", variable + " = " + root(a, c).toLatex(), values("a", a)));
         }
         if (steps.isEmpty()) {
-            steps.add(Step.of("equation.solved", variable + " = " + Latex.number(-c / a)));
+            steps.add(Step.of("equation.solved", variable + " = " + root(a, c).toLatex()));
         }
     }
 }

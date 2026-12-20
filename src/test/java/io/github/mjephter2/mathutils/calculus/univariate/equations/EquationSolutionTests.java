@@ -3,12 +3,15 @@ package io.github.mjephter2.mathutils.calculus.univariate.equations;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.PolynomialEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -199,6 +202,101 @@ class EquationSolutionTests {
         @Test
         void printsIntervals() {
             assertEquals(RealSet.all().toString(), EquationSolution.everywhereOn(RealSet.all()).toString());
+        }
+    }
+
+    @Nested
+    class ExactRoots {
+
+        private final ExactNumber root2 = ExactNumber.of(2L).sqrt().orElseThrow();
+
+        @Test
+        void eachRootIsKeptAsTheNearestDoubleAndExactly() {
+            final EquationSolution solution = EquationSolution.ofExactRoots(Map.of(root2, 1, ExactNumber.fraction(1, 3), 2));
+            assertEquals(Map.of(1.0 / 3, 2, Math.sqrt(2), 1), solution.roots());
+            assertEquals(Map.of(1.0 / 3, ExactNumber.fraction(1, 3), Math.sqrt(2), root2), solution.exactRoots());
+            assertEquals(List.of(1.0 / 3, Math.sqrt(2)), List.copyOf(solution.exactRoots().keySet()));
+            assertTrue(solution.intervals().isEmpty());
+        }
+
+        @Test
+        void noExactRootsIsTheEmptySolution() {
+            final EquationSolution solution = EquationSolution.ofExactRoots(Map.of());
+            assertTrue(solution.isEmpty());
+            assertEquals(EquationSolution.none(), solution);
+        }
+
+        @Test
+        void solutionsFromDoublesHaveNoExactRoots() {
+            assertTrue(EquationSolution.ofRoots(Map.of(1.0, 1)).exactRoots().isEmpty());
+            assertTrue(EquationSolution.none().exactRoots().isEmpty());
+            assertTrue(EquationSolution.everywhereOn(RealSet.all()).exactRoots().isEmpty());
+        }
+
+        @Test
+        void exactRootsWithTheSameNearestDoubleAreOneRoot() {
+            final ExactNumber third = ExactNumber.fraction(1, 3);
+            final ExactNumber closeToAThird = ExactNumber.of(new BigDecimal("0.33333333333333333333"));
+            final Map<ExactNumber, Integer> roots = new LinkedHashMap<>();
+            roots.put(third, 1);
+            roots.put(closeToAThird, 2);
+            final EquationSolution solution = EquationSolution.ofExactRoots(roots);
+            assertEquals(Map.of(1.0 / 3, 3), solution.roots());
+            assertEquals(Map.of(1.0 / 3, third), solution.exactRoots());
+        }
+
+        @Test
+        void exactZeroIsStoredAsZero() {
+            final EquationSolution solution = EquationSolution.ofExactRoots(Map.of(ExactNumber.ZERO, 1));
+            assertEquals(0.0, solution.roots().keySet().iterator().next());
+            assertEquals(Double.doubleToLongBits(0.0),
+                    Double.doubleToLongBits(solution.exactRoots().keySet().iterator().next()));
+        }
+
+        @Test
+        void exactRootsCannotBeChanged() {
+            final Map<Double, ExactNumber> exact = EquationSolution.ofExactRoots(Map.of(root2, 1)).exactRoots();
+            assertThrows(UnsupportedOperationException.class, () -> exact.put(1.0, ExactNumber.ONE));
+        }
+
+        @Test
+        void badExactRootsAreRejected() {
+            assertThrows(IllegalArgumentException.class, () -> EquationSolution.ofExactRoots(null));
+            final Map<ExactNumber, Integer> nullRoot = new HashMap<>();
+            nullRoot.put(null, 1);
+            assertThrows(IllegalArgumentException.class, () -> EquationSolution.ofExactRoots(nullRoot));
+            final Map<ExactNumber, Integer> nullMultiplicity = new HashMap<>();
+            nullMultiplicity.put(root2, null);
+            assertThrows(IllegalArgumentException.class, () -> EquationSolution.ofExactRoots(nullMultiplicity));
+            assertThrows(IllegalArgumentException.class, () -> EquationSolution.ofExactRoots(Map.of(root2, 0)));
+            final ExactNumber huge = ExactNumber.of(new BigDecimal("1e400"));
+            assertThrows(IllegalArgumentException.class, () -> EquationSolution.ofExactRoots(Map.of(huge, 1)));
+        }
+
+        @Test
+        void exactValuesDoNotCountForEquality() {
+            final EquationSolution exact = EquationSolution.ofExactRoots(Map.of(root2, 1));
+            final EquationSolution approximate = EquationSolution.ofRoots(Map.of(Math.sqrt(2), 1));
+            assertEquals(approximate, exact);
+            assertEquals(approximate.hashCode(), exact.hashCode());
+        }
+
+        @Test
+        void printsExactRootsExactlyAndOthersAsDoubles() {
+            assertEquals("{-√2, 1/3 (×2), √2}", EquationSolution.ofExactRoots(
+                    Map.of(root2, 1, root2.negate(), 1, ExactNumber.fraction(1, 3), 2)).toString());
+            assertEquals("{1.0}", EquationSolution.ofRoots(Map.of(1.0, 1)).toString());
+        }
+
+        @Test
+        void manyExactRootsAreQuickToBuild() {
+            final Map<ExactNumber, Integer> roots = new HashMap<>();
+            for (int i = 1; i <= 50_000; i++) {
+                roots.put(ExactNumber.fraction(i, 7), 1);
+            }
+            final EquationSolution solution = EquationSolution.ofExactRoots(roots);
+            assertEquals(50_000, solution.roots().size());
+            assertEquals(ExactNumber.fraction(1, 7), solution.exactRoots().get(1.0 / 7));
         }
     }
 

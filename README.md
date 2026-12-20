@@ -76,8 +76,10 @@ p.derivative();                                           // 2x + 2
 Functions.parseUnivariate("x^2").integral(0, 3);         // 9.0
 
 GeneralEquation equation = Functions.parseEquation("x^2 - 4 = 0");
-equation.solve();                                         // {-2.0, 2.0}
+equation.solve();                                         // {-2, 2}
 equation.solve().roots();                                 // {-2.0=1, 2.0=1}: each root and its multiplicity
+Functions.parseEquation("x^2 = 2").solve();               // {-√2, √2}: exact roots, kept by exactRoots()
+Functions.parseEquation("3x = 1").solve();                // {1/3}
 
 GeneralInequality inequality = Functions.parseInequality("2x + 1 < 5");
 inequality.solve();                                       // (-∞, 2)
