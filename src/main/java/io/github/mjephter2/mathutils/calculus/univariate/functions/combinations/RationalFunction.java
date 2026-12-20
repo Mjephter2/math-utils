@@ -1,5 +1,8 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.combinations;
 
+import java.util.Map;
+import io.github.mjephter2.mathutils.internal.ExactBounds;
+import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
@@ -110,6 +113,17 @@ public final class RationalFunction implements UnivariateFunction {
             values.add(valuesOn(part, p, q, turningPoints));
         }
         return RealSet.of(values);
+    }
+
+    /**
+     * {@inheritDoc} The roots of a polynomial denominator are given exactly, so 1/(x² - 2) has the
+     * domain (-∞, -√2) ∪ (-√2, √2) ∪ (√2, ∞).
+     */
+    @Override
+    public Map<Double, ExactNumber> exactDomainValues() {
+        final List<ExactNumber> known = new ArrayList<>(ExactBounds.rootsOf(this.denominator));
+        known.addAll(ExactBounds.domainValuesOf(List.of(this.numerator, this.denominator)));
+        return ExactBounds.of(getDomain(), known);
     }
 
     /**

@@ -1,5 +1,9 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.combinations;
 
+import java.util.ArrayList;
+import java.util.Map;
+import io.github.mjephter2.mathutils.internal.ExactBounds;
+import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
@@ -76,6 +80,12 @@ public final class ExponentialFunction implements UnivariateFunction {
             mapped.add(image);
         }
         return RealSet.of(mapped);
+    }
+
+    /** {@inheritDoc} The exponent's exact domain bounds are kept. */
+    @Override
+    public Map<Double, ExactNumber> exactDomainValues() {
+        return ExactBounds.of(getDomain(), this.exponent.exactDomainValues().values());
     }
 
     @Override

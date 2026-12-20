@@ -1,5 +1,8 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.radicals;
 
+import java.util.Map;
+import io.github.mjephter2.mathutils.internal.ExactBounds;
+import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
@@ -185,6 +188,33 @@ public class RadicalFunction implements UnivariateFunction {
             mapped.add(new Range(low, high, range.isIncludeLowerBound(), range.isIncludeUpperBound()));
         }
         return RealSet.of(mapped);
+    }
+
+    /**
+     * {@inheritDoc} The roots of a polynomial body are given exactly, so √(x² - 2) has the domain
+     * (-∞, -√2] ∪ [√2, ∞).
+     */
+    @Override
+    public Map<Double, ExactNumber> exactDomainValues() {
+        final List<ExactNumber> known = new ArrayList<>(ExactBounds.rootsOf(this.body));
+        known.addAll(this.body.exactDomainValues().values());
+        return ExactBounds.of(getDomain(), known);
+    }
+
+    /**
+     * {@inheritDoc} For a square root, the square roots of the body's exact bounds are given
+     * exactly, so √(2 - x²) has the range [0, √2].
+     */
+    @Override
+    public Map<Double, ExactNumber> exactRangeValues() {
+        final RealSet range = getRange();
+        final List<ExactNumber> known = new ArrayList<>();
+        if (this.rootIndex == 2) {
+            this.body.exactRangeValues().values().stream()
+                    .filter(value -> value.signum() >= 0)
+                    .forEach(value -> value.sqrt().ifPresent(known::add));
+        }
+        return ExactBounds.of(range, known);
     }
 
     @Override

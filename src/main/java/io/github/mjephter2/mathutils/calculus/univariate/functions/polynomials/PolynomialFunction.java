@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials;
 
+import io.github.mjephter2.mathutils.internal.ExactBounds;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
@@ -692,6 +693,22 @@ public final class PolynomialFunction implements UnivariateFunction {
         return c[c.length - 1] > 0
                 ? RealSet.of(Range.atLeast(this.getMinValue()))
                 : RealSet.of(Range.atMost(this.getMaxValue()));
+    }
+
+    /**
+     * {@inheritDoc} The values at the turning points (the roots of the derivative) are worked out
+     * exactly when those roots and the coefficients are known exactly, so a quadratic such as
+     * 3x² - 2x has the range [-1/3, ∞).
+     */
+    @Override
+    public Map<Double, ExactNumber> exactRangeValues() {
+        final RealSet range = getRange();
+        final boolean exactCoefficients = this.terms.stream()
+                .allMatch(term -> ExactNumber.recognize(term.getCoefficient()).isPresent());
+        final List<ExactNumber> known = exactCoefficients
+                ? ExactBounds.rootsOf(derivative()).stream().map(this::evaluateExactly).toList()
+                : List.of();
+        return ExactBounds.of(range, known);
     }
 
     /**

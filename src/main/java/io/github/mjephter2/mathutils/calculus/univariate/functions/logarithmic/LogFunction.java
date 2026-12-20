@@ -1,5 +1,8 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic;
 
+import java.util.Map;
+import io.github.mjephter2.mathutils.internal.ExactBounds;
+import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
@@ -78,6 +81,17 @@ public class LogFunction implements UnivariateFunction {
                     : new Range(high, low, range.isIncludeUpperBound(), range.isIncludeLowerBound()));
         }
         return RealSet.of(values);
+    }
+
+    /**
+     * {@inheritDoc} The roots of a polynomial body are given exactly, so ln(x² - 2) has the domain
+     * (-∞, -√2) ∪ (√2, ∞).
+     */
+    @Override
+    public Map<Double, ExactNumber> exactDomainValues() {
+        final List<ExactNumber> known = new ArrayList<>(ExactBounds.rootsOf(this.body));
+        known.addAll(this.body.exactDomainValues().values());
+        return ExactBounds.of(getDomain(), known);
     }
 
     @Override
