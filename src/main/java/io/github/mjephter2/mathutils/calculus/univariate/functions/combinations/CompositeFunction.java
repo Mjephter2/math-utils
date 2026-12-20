@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.combinations;
 
+import io.github.mjephter2.mathutils.internal.CalculusRange;
 import io.github.mjephter2.mathutils.internal.Domains;
 import io.github.mjephter2.mathutils.internal.Zeros;
 import io.github.mjephter2.mathutils.internal.ExactArithmetic;
@@ -216,7 +217,9 @@ public final class CompositeFunction implements UnivariateFunction {
      * {@return the exact values of the product when it is a polynomial (every factor a polynomial or a
      * constant), using {@link PolynomialFunction#getRange()}, or a constant c times one other
      * function f, whose values are those of f scaled by c: 3 · √x gives [0, ∞) and -2 · sin x
-     * gives [-2, 2]}
+     * gives [-2, 2]} Any other product is worked out with calculus when f'(x) = 0 can be solved
+     * exactly: from its turning points and its limits at the ends of its domain, so x·e^(-x) gives
+     * (-∞, e^(-1)] and x·ln(x) gives [-e^(-1), ∞).
      * @throws UnsupportedOperationException for any other product, such as x · sin x
      */
     @Override
@@ -231,8 +234,10 @@ public final class CompositeFunction implements UnivariateFunction {
                     .map(range -> Range.multiply(range, scale.getAsDouble()))
                     .toList());
         }
-        throw new UnsupportedOperationException("getRange of a product is only implemented for polynomials,"
-                + " or a constant times one other function; got " + this.toString());
+        return CalculusRange.of(this).map(CalculusRange.Result::range).orElseThrow(() ->
+                new UnsupportedOperationException("getRange of a product is only implemented for polynomials,"
+                + " a constant times one other function, or when f'(x) = 0 can be solved exactly; got "
+                + this.toString()));
     }
 
     /** {@inheritDoc} The factors' exact domain bounds are kept, so 2·√(x² - 2) has the bounds ±√2. */
@@ -247,8 +252,12 @@ public final class CompositeFunction implements UnivariateFunction {
      */
     @Override
     public Map<Double, ExactValue> exactRangeValues() {
-        final RealSet range = getRange();
         final Factors factors = this.splitFactors();
+        if (!factors.others().isEmpty() && (factors.others().size() > 1 || factors.constantScale().isEmpty())) {
+            return CalculusRange.of(this).map(CalculusRange.Result::exactValues).orElseThrow(() ->
+                    new UnsupportedOperationException("getRange is not known for " + this));
+        }
+        final RealSet range = getRange();
         final List<ExactValue> known = new ArrayList<>();
         if (factors.others().isEmpty()) {
             known.addAll(factors.polynomial().exactRangeValues().values());
