@@ -13,6 +13,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.internal.NumericExtremes;
+import io.github.mjephter2.mathutils.internal.StringUtils;
 
 import java.util.Arrays;
 import java.util.LinkedList;
@@ -621,7 +622,7 @@ public final class CompositeFunction implements UnivariateFunction {
                         this.others)
                 .flatMap(List::stream)
                 .map(factor -> "( " + factor.formula() + " )")
-                .collect(Collectors.joining());
+                .collect(StringUtils.joining(""));
     }
 
     /**

@@ -111,7 +111,7 @@ public final class ConstantFunction implements UnivariateFunction {
 
     @Override
     public String formula() {
-        return new DecimalFormat("#.##").format(this.value);
+        return new DecimalFormat("0.##").format(this.value);
     }
 
     @Override

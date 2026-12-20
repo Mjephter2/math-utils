@@ -277,7 +277,8 @@ class MultivariateIntegralsTests {
             MultivariateIntegrals.doubleIntegral(XY, X, 0, 1, Y, 0, 1);
             MultivariateIntegrals.doubleIntegral(X2_PLUS_Y2, X, 0, 1, Y, 0, 1);
             assertEquals(1, count(Level.INFO));
-            assertTrue(records.get(0).getParameters()[0].toString().contains("MultivariatePolynomial"));
+            assertEquals("Integrals of MultivariatePolynomial over a box are numeric (iterated adaptive Simpson's rule). "
+                    + "This message is shown once per function type.", records.get(0).getMessage());
             MultivariateIntegrals.doubleIntegral(MultivariateFunctions.product(XY, sine("x")), X, 0, 1, Y, 0, 1);
             assertEquals(2, count(Level.INFO));
             assertEquals(0, count(Level.FINE));
@@ -289,12 +290,9 @@ class MultivariateIntegralsTests {
             MultivariateIntegrals.doubleIntegral(XY, X, 0, 1, Y, 0, 2);
             MultivariateIntegrals.doubleIntegral(XY, X, 0, 1, Y, 0, 2);
             assertEquals(2, count(Level.FINE));
-            final Object[] parameters = records.stream().filter(r -> r.getLevel() == Level.FINE).findFirst()
-                    .orElseThrow().getParameters();
-            assertEquals("p", parameters[0]);
-            assertEquals(List.of("x", "y"), parameters[1]);
-            assertEquals(RealVector.of(0, 0), parameters[2]);
-            assertEquals(RealVector.of(1, 2), parameters[3]);
+            final String message = records.stream().filter(r -> r.getLevel() == Level.FINE).findFirst()
+                    .orElseThrow().getMessage();
+            assertEquals("Numeric integral of p over [x, y] from (0.0, 0.0) to (1.0, 2.0)", message);
         }
     }
 

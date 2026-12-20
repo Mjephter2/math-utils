@@ -5,6 +5,7 @@ import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.internal.NumericIntegration;
 import io.github.mjephter2.mathutils.linalg.RealVector;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -49,7 +50,7 @@ public final class MultivariateIntegrals {
     private static final Logger LOGGER = Logger.getLogger(LOGGER_NAME);
 
     /** Function classes that have already had their one-time INFO message. */
-    private static final Set<String> ANNOUNCED = ConcurrentHashMap.newKeySet();
+    private static final Set<String> ANNOUNCED = Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     private MultivariateIntegrals() {
     }
@@ -179,15 +180,12 @@ public final class MultivariateIntegrals {
                             final RealVector lower, final RealVector upper) {
         final Class<?> type = function.getClass();
         if (ANNOUNCED.add(type.getName())) {
-            LOGGER.log(Level.INFO,
-                    "Integrals of {0} over a box are numeric (iterated adaptive Simpson''s rule). "
-                            + "This message is shown once per function type.",
-                    type.getSimpleName());
+            LOGGER.log(Level.INFO, () -> "Integrals of " + type.getSimpleName()
+                    + " over a box are numeric (iterated adaptive Simpson's rule). "
+                    + "This message is shown once per function type.");
         }
-        if (LOGGER.isLoggable(Level.FINE)) {
-            LOGGER.log(Level.FINE, "Numeric integral of {0} over {1} from {2} to {3}",
-                    new Object[] {function.getFuncName(), variables.stream().map(Variable::getName).toList(), lower, upper});
-        }
+        LOGGER.log(Level.FINE, () -> "Numeric integral of " + function.getFuncName() + " over "
+                + variables.stream().map(Variable::getName).toList() + " from " + lower + " to " + upper);
     }
 
     /** Forgets which classes were announced. For tests only. */

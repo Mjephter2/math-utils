@@ -1,5 +1,7 @@
 package io.github.mjephter2.mathutils.sets;
 
+import io.github.mjephter2.mathutils.internal.StringUtils;
+
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -12,7 +14,6 @@ import java.util.Set;
 import java.util.Spliterator;
 import java.util.Spliterators;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
@@ -554,6 +555,6 @@ public final class FiniteSet<T> implements MathSet<T, FiniteSet<T>>, Iterable<T>
         if (this.elements.isEmpty()) {
             return "∅";
         }
-        return this.elements.stream().map(String::valueOf).collect(Collectors.joining(", ", "{", "}"));
+        return this.elements.stream().map(String::valueOf).collect(StringUtils.joining(", ", "{", "}"));
     }
 }

@@ -1,7 +1,10 @@
 package io.github.mjephter2.mathutils.linalg;
 
+import io.github.mjephter2.mathutils.internal.StringUtils;
+
+import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.StringJoiner;
+import java.util.List;
 
 /**
  * An immutable m × n matrix of real numbers, with at least one row and one column.
@@ -437,15 +440,15 @@ public final class Matrix {
      */
     @Override
     public String toString() {
-        final StringJoiner text = new StringJoiner(", ", "[", "]");
+        final List<String> rowTexts = new ArrayList<>(this.rows);
         for (int i = 0; i < this.rows; i++) {
-            final StringJoiner row = new StringJoiner(", ", "[", "]");
+            final List<String> entryTexts = new ArrayList<>(this.columns);
             for (int j = 0; j < this.columns; j++) {
-                row.add(Double.toString(this.entries[i * this.columns + j]));
+                entryTexts.add(Double.toString(this.entries[i * this.columns + j]));
             }
-            text.add(row.toString());
+            rowTexts.add(StringUtils.join(entryTexts, ", ", "[", "]"));
         }
-        return text.toString();
+        return StringUtils.join(rowTexts, ", ", "[", "]");
     }
 
     /** {@return the size as text, such as "2 × 3"} */

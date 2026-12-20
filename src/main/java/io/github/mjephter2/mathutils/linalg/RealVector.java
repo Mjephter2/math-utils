@@ -1,7 +1,10 @@
 package io.github.mjephter2.mathutils.linalg;
 
+import io.github.mjephter2.mathutils.internal.StringUtils;
+
+import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.StringJoiner;
+import java.util.List;
 
 /**
  * An immutable vector (x₁, x₂, …, xₙ) of real numbers, with at least one entry.
@@ -289,11 +292,11 @@ public final class RealVector {
      */
     @Override
     public String toString() {
-        final StringJoiner text = new StringJoiner(", ", "(", ")");
+        final List<String> texts = new ArrayList<>(this.entries.length);
         for (final double entry : this.entries) {
-            text.add(Double.toString(entry));
+            texts.add(Double.toString(entry));
         }
-        return text.toString();
+        return StringUtils.join(texts, ", ", "(", ")");
     }
 
     /** {@return the norm of the vector divided by 2^exponent, computed without overflow} */

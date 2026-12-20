@@ -275,6 +275,16 @@ public class PolynomialTermTests {
     }
 
     @Test
+    public void term_toString_writes_a_zero_before_the_point_for_coefficients_below_one() {
+        assertEquals("0.0083x⁵", new PolynomialTerm(0.0083, "x", 5).toString(true));
+        assertEquals("- 0.1667x³", new PolynomialTerm(-0.1667, "x", 3).toString(false));
+        assertEquals("+ 0.5x", new PolynomialTerm(0.5, "x", 1).toString(false));
+        assertEquals("+ 0.25", new PolynomialTerm(0.25, "x", 0).toString(false));
+        assertEquals("+ 1.5x²", new PolynomialTerm(1.5, "x", 2).toString(false));
+        assertEquals("+ 12.3457x", new PolynomialTerm(12.345678, "x", 1).toString(false));
+    }
+
+    @Test
     public void term_compare_test() {
         PolynomialTerm term1 = this.sampleTerms()[0];
         PolynomialTerm term2 = this.sampleTerms()[1];

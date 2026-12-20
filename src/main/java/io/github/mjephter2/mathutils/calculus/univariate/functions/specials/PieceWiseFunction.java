@@ -10,6 +10,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.internal.NumericExtremes;
+import io.github.mjephter2.mathutils.internal.StringUtils;
 
 import java.util.Comparator;
 import java.util.LinkedList;
@@ -17,7 +18,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 /**
  * Class implementing a Piece Wise function: a list of pieces, each a function and the range where
@@ -286,7 +286,7 @@ public final class PieceWiseFunction implements UnivariateFunction {
     public String formula() {
         return this.pieces.stream()
                 .map(piece -> piece.function().formula() + "  for " + piece.range().toString())
-                .collect(Collectors.joining(", "));
+                .collect(StringUtils.joining(", "));
     }
 
     @Override
