@@ -131,12 +131,17 @@ public class LogEquation implements Equation {
             final double power = power(base, exponent);
             other = PolynomialFunction.constant(power, "b^c", varName);
             final String baseText = this.leftSide instanceof NaturalLogFunction ? "e" : Latex.number(base);
+            // A right side such as ln(4) is read as 1.3862943611198906, so it is written as the logarithm again
+            // power(...) gives a whole number for such an exponent, so the exponent is the logarithm of that number
+            final boolean logOfWhole = exponent != Math.rint(exponent) && power == Math.rint(power);
+            final boolean natural = this.leftSide instanceof NaturalLogFunction;
             final Map<String, String> values = new LinkedHashMap<>();
             values.put("base", baseText);
-            values.put("exponent", Latex.number(exponent));
+            values.put("exponent", logOfWhole ? logText(natural, base, power) : Latex.number(exponent));
             values.put("power", Latex.number(power));
+            final String exponentLatex = logOfWhole ? logLatex(natural, base, power) : values.get("exponent");
             steps.add(Step.of("logEquation.undoLog", body.toLatex() + " = " + baseText + "^{"
-                    + values.get("exponent") + "} = " + values.get("power"), values));
+                    + exponentLatex + "} = " + values.get("power"), values));
         }
 
         if (body.subtract(other).isZeroFunction()) {
@@ -166,6 +171,31 @@ public class LogEquation implements Equation {
         steps.add(Step.of("logEquation.solutions",
                 x + " \\in " + pointSet(answer.roots().keySet().stream().sorted().toList())));
         return new Solution<>(answer, steps);
+    }
+
+    /** {@return the logarithm of a whole number as plain text, such as ln(4), log(4) or log₂(4)} */
+    private static String logText(final boolean natural, final double base, final double number) {
+        final String argument = "(" + Latex.number(number) + ")";
+        if (natural) {
+            return "ln" + argument;
+        } else if (base == 10) {
+            return "log" + argument;
+        }
+        final String baseText = Latex.number(base);
+        final StringBuilder subscript = new StringBuilder();
+        for (final char digit : baseText.toCharArray()) {
+            if (!Character.isDigit(digit)) {
+                return "log_" + baseText + argument;
+            }
+            subscript.append((char) ('\u2080' + (digit - '0')));
+        }
+        return "log" + subscript + argument;
+    }
+
+    /** {@return the logarithm of a whole number as LaTeX, such as \ln 4, \log 4 or \log_{2} 4} */
+    private static String logLatex(final boolean natural, final double base, final double number) {
+        final String name = natural ? "\\ln" : base == 10 ? "\\log" : "\\log_{" + Latex.number(base) + "}";
+        return name + " " + Latex.number(number);
     }
 
     /**

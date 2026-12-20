@@ -216,4 +216,44 @@ class LogEquationStepsTests {
         assertEquals(Map.of(Math.E, 1), equation(ln(polynomial(1, 0)), constant(1)).solve().roots());
         assertEquals(Map.of(Math.sqrt(2), 1), equation(log(2, polynomial(1, 0)), constant(0.5)).solve().roots());
     }
+
+    @Test
+    void aFoldedLogarithmOfAWholeNumberIsWrittenAsALogarithm() {
+        // ln(x^2) = ln(4), with ln(4) read as the number 1.3862943611198906
+        final Step undo = steps(ln(polynomial(1, 0, 0)), constant(Math.log(4))).get(0);
+        assertEquals(Step.of("logEquation.undoLog", "x^{2} = e^{\\ln 4} = 4",
+                values("base", "e", "exponent", "ln(4)", "power", "4")), undo);
+        assertEquals("Undo the logarithm: log base e of the expression equals ln(4) exactly when the expression "
+                + "equals e to the power ln(4), which is 4.", Explanations.of(undo));
+    }
+
+    @Test
+    void eachBaseWritesItsOwnLogarithm() {
+        final Step ten = steps(log(10, polynomial(1, 0)), constant(Math.log(5) / Math.log(10))).get(0);
+        assertEquals("log(5)", ten.values().get("exponent"));
+        assertEquals("x = 10^{\\log 5} = 5", ten.latex());
+        final Step two = steps(log(2, polynomial(1, 0)), constant(Math.log(5) / Math.log(2))).get(0);
+        assertEquals("log\u2082(5)", two.values().get("exponent"));
+        assertEquals("x = 2^{\\log_{2} 5} = 5", two.latex());
+        final Step twelve = steps(log(12, polynomial(1, 0)), constant(Math.log(5) / Math.log(12))).get(0);
+        assertEquals("log\u2081\u2082(5)", twelve.values().get("exponent"));
+        final Step fraction = steps(log(2.5, polynomial(1, 0)), constant(Math.log(5) / Math.log(2.5))).get(0);
+        assertEquals("log_2.5(5)", fraction.values().get("exponent"));
+    }
+
+    @Test
+    void aWholeOrUnmatchedExponentIsWrittenAsANumber() {
+        // log(x - 1) = 2 and ln(x) = 0.5
+        assertEquals("2", steps(log(10, polynomial(1, -1)), constant(2)).get(0).values().get("exponent"));
+        assertEquals("0.5", steps(ln(polynomial(1, 0)), constant(0.5)).get(0).values().get("exponent"));
+    }
+
+    @Test
+    void theLogarithmOfEveryWholeNumberUpTo10000IsWrittenBack() {
+        for (int n = 2; n <= 10_000; n++) {
+            final Step undo = steps(ln(polynomial(1, 0)), constant(Math.log(n))).get(0);
+            assertEquals("ln(" + n + ")", undo.values().get("exponent"), "n = " + n);
+            assertEquals(String.valueOf(n), undo.values().get("power"), "n = " + n);
+        }
+    }
 }
