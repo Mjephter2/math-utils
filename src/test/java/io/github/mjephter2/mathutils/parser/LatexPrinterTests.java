@@ -124,7 +124,10 @@ class LatexPrinterTests {
                 "x * 2 | x \\cdot 2",
                 "2 * x ^ 2 + 3 * x - 2 | 2x^{2} + 3x - 2",
                 "2x | 2x",
-                "xy | x \\cdot y"})
+                "xy | x \\cdot y",
+                "-2 * x | -2x",
+                "-3 * sin(x) | -3\\sin\\left(x\\right)",
+                "-x * y | -x \\cdot y"})
         void aNumberSitsBesideWhatItMultiplies(final String text, final String expected) {
             assertEquals(expected, latex(text));
         }

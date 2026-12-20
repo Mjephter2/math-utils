@@ -6,6 +6,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.math.MathContext;
 import java.util.Optional;
 
@@ -334,5 +335,27 @@ class ExactNumberTests {
         assertNotEquals(sqrt(2), sqrt(3));
         assertNotEquals(golden, "(1 + √5)/2");
         assertEquals(golden, golden);
+    }
+
+    @Test
+    void thePartsOfANumberAreGivenInLowestTerms() {
+        // (1 + √5)/2
+        final ExactNumber golden = ExactNumber.ONE.add(ExactNumber.of(5).sqrt().orElseThrow()).divide(ExactNumber.of(2));
+        assertEquals(BigInteger.ONE, golden.wholePart());
+        assertEquals(BigInteger.ONE, golden.rootCoefficient());
+        assertEquals(BigInteger.valueOf(5), golden.radicand());
+        assertEquals(BigInteger.TWO, golden.denominator());
+        // -6/4 is -3/2, with no root
+        final ExactNumber fraction = ExactNumber.fraction(-6, 4);
+        assertEquals(BigInteger.valueOf(-3), fraction.wholePart());
+        assertEquals(BigInteger.ZERO, fraction.rootCoefficient());
+        assertEquals(BigInteger.ONE, fraction.radicand());
+        assertEquals(BigInteger.TWO, fraction.denominator());
+        // √8 is 2√2
+        final ExactNumber root = ExactNumber.of(8).sqrt().orElseThrow();
+        assertEquals(BigInteger.ZERO, root.wholePart());
+        assertEquals(BigInteger.TWO, root.rootCoefficient());
+        assertEquals(BigInteger.TWO, root.radicand());
+        assertEquals(BigInteger.ONE, root.denominator());
     }
 }

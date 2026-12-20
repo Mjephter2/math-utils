@@ -244,11 +244,6 @@ public final class ExactNumber implements ExactValue {
         return this.rational;
     }
 
-    /** {@return d, the positive bottom of a fraction a/d; only for a rational number} */
-    BigInteger denominator() {
-        return this.denominator;
-    }
-
     /** {@return the number with its sign changed} */
     public ExactNumber negate() {
         return new ExactNumber(this.rational.negate(), this.surd.negate(), this.radicand, this.denominator);
@@ -392,6 +387,26 @@ public final class ExactNumber implements ExactValue {
         final BigInteger top = this.rational.multiply(scale).add(this.surd.multiply(root));
         return new BigDecimal(top).divide(new BigDecimal(this.denominator.multiply(scale)), MathContext.DECIMAL128)
                 .doubleValue();
+    }
+
+    /** {@return the whole number a of (a + b√n) / d, in lowest terms; the number itself times d for a fraction} */
+    public BigInteger wholePart() {
+        return this.rational;
+    }
+
+    /** {@return the coefficient b of the square root in (a + b√n) / d, in lowest terms; 0 for a fraction} */
+    public BigInteger rootCoefficient() {
+        return this.surd;
+    }
+
+    /** {@return the number n under the square root in (a + b√n) / d, with no square factor; 1 for a fraction} */
+    public BigInteger radicand() {
+        return this.radicand;
+    }
+
+    /** {@return the denominator d of (a + b√n) / d, in lowest terms; always positive} */
+    public BigInteger denominator() {
+        return this.denominator;
     }
 
     /**
