@@ -64,4 +64,40 @@ public final class Latex {
         }
         return subscript.isEmpty() ? written : written + "_{" + subscript.replace("_", "\\_") + "}";
     }
+    /**
+     * {@return a set of real numbers written as LaTeX in interval notation, such as
+     * {@code (-\infty, 0) \cup \{1\} \cup [2, 3]}} The empty set is {@code \varnothing} and the
+     * whole line is {@code \mathbb{R}}.
+     * @param set the set; never null
+     * @throws NullPointerException when the set is null
+     */
+    public static String set(final RealSet set) {
+        if (set.isEmpty()) {
+            return "\\varnothing";
+        }
+        if (set.isAll()) {
+            return "\\mathbb{R}";
+        }
+        final StringBuilder text = new StringBuilder();
+        for (final Range interval : set.getIntervals()) {
+            if (!text.isEmpty()) {
+                text.append(" \\cup ");
+            }
+            if (interval.getLowerBound() == interval.getUpperBound()) {
+                text.append("\\{").append(number(interval.getLowerBound())).append("\\}");
+            } else {
+                text.append(interval.isIncludeLowerBound() ? "[" : "(").append(bound(interval.getLowerBound()))
+                        .append(", ").append(bound(interval.getUpperBound()))
+                        .append(interval.isIncludeUpperBound() ? "]" : ")");
+            }
+        }
+        return text.toString();
+    }
+
+    private static String bound(final double bound) {
+        if (Double.isInfinite(bound)) {
+            return bound > 0 ? "\\infty" : "-\\infty";
+        }
+        return number(bound);
+    }
 }

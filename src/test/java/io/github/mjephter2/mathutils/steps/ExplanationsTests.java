@@ -3,6 +3,8 @@ package io.github.mjephter2.mathutils.steps;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.LinearEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.QuadraticEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.inequalities.InequalityType;
+import io.github.mjephter2.mathutils.calculus.univariate.inequalities.LinearInequality;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import org.junit.jupiter.api.Test;
 
@@ -31,7 +33,7 @@ class ExplanationsTests {
         return new PolynomialFunction(terms, "p", "x");
     }
 
-    /** Every step of a set of equations that between them use every rule. */
+    /** Every step of a set of equations and inequalities that between them use every rule. */
     private static List<Step> stepsOfEveryRule() {
         final List<Step> steps = new ArrayList<>();
         final PolynomialFunction zero = polynomial(0);
@@ -42,6 +44,12 @@ class ExplanationsTests {
         steps.addAll(new LinearEquation(polynomial(3, 1), polynomial(1, 5)).solveWithSteps().steps());
         for (final double[] left : List.of(new double[]{2, 3, -2}, new double[]{1, -2, 1}, new double[]{1, 0, 1})) {
             steps.addAll(new QuadraticEquation(polynomial(left), zero).solveWithSteps().steps());
+        }
+        for (final InequalityType type : List.of(InequalityType.LESS_THAN, InequalityType.GREATER_THAN)) {
+            for (final double[] left : List.of(new double[]{2, 1}, new double[]{-2, 1}, new double[]{1, 0},
+                    new double[]{0, 1})) {
+                steps.addAll(new LinearInequality(type, polynomial(left), polynomial(3)).solveWithSteps().steps());
+            }
         }
         return steps;
     }
