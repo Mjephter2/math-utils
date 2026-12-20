@@ -87,6 +87,8 @@ class ExplanationsTests {
         }
         steps.addAll(Functions.solveEquationWithSteps("(x - 1)(x + 3) = 0")
                 .steps());
+        steps.addAll(Functions.solveEquationWithSteps("1/x - 2 = 0").steps());
+        steps.addAll(Functions.solveEquationWithSteps("(x^2 - 1)/(x - 1) = 2").steps());
         // Taking a root is a substep of solving the logarithm's body
         steps.addAll(Functions.solveEquationWithSteps("ln(x^2) = 1").steps().get(1).substeps());
         steps.addAll(Functions.solveEquationWithSteps("ln(x^3) = 2").steps().get(1).substeps());
