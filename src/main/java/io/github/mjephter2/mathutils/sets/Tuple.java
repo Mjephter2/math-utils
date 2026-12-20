@@ -1,8 +1,9 @@
 package io.github.mjephter2.mathutils.sets;
 
+import io.github.mjephter2.mathutils.internal.StringUtils;
+
 import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * An immutable tuple (x₁, x₂, …, xₙ): values where order matters and repeats count, so (1, 2)
@@ -84,6 +85,6 @@ public final class Tuple<T> {
      */
     @Override
     public String toString() {
-        return this.values.stream().map(String::valueOf).collect(Collectors.joining(", ", "(", ")"));
+        return this.values.stream().map(String::valueOf).collect(StringUtils.joining(", ", "(", ")"));
     }
 }

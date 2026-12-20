@@ -10,6 +10,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunct
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.Variable;
+import io.github.mjephter2.mathutils.internal.StringUtils;
 
 import java.util.Collections;
 import java.util.List;
@@ -17,7 +18,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.SortedMap;
 import java.util.TreeMap;
-import java.util.stream.Collectors;
 
 /**
  * Builds functions of any number of variables from other functions: sums, differences, products
@@ -232,7 +232,7 @@ public final class MultivariateFunctions {
         return function.getFuncName() + function.getVariables().stream()
                 .map(Variable::getName)
                 .sorted()
-                .collect(Collectors.joining(", ", "(", ")"));
+                .collect(StringUtils.joining(", ", "(", ")"));
     }
 
     /**

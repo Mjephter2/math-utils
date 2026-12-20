@@ -27,10 +27,10 @@ public final class PolynomialTerm {
 
     /**
      * Pattern of the coefficients in {@link #toString(boolean)}: up to 4 decimals, rounded half
-     * to even. A DecimalFormat is made for each call, since one shared instance is neither
+     * to even, with a 0 before the point when the coefficient is below 1 (0.5, not .5). A DecimalFormat is made for each call, since one shared instance is neither
      * thread-safe nor unchangeable.
      */
-    private static final String DECIMAL_PATTERN = "#.####";
+    private static final String DECIMAL_PATTERN = "0.####";
 
     // Instance members
 

@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.core;
 
+import io.github.mjephter2.mathutils.internal.StringUtils;
 import io.github.mjephter2.mathutils.sets.FiniteSet;
 import io.github.mjephter2.mathutils.sets.MathSet;
 
@@ -7,7 +8,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * An immutable set of real numbers: a union of intervals and single values, such as
@@ -281,7 +281,7 @@ public final class RealSet implements MathSet<Double, RealSet> {
         if (this.intervals.isEmpty()) {
             return "∅";
         }
-        return this.intervals.stream().map(RealSet::print).collect(Collectors.joining(" ∪ "));
+        return this.intervals.stream().map(RealSet::print).collect(StringUtils.joining(" ∪ "));
     }
 
     private static String print(final Range interval) {

@@ -1,13 +1,13 @@
 package io.github.mjephter2.mathutils.calculus.univariate.equations;
 
 import io.github.mjephter2.mathutils.core.RealSet;
+import io.github.mjephter2.mathutils.internal.StringUtils;
 
 import java.util.Collections;
 import java.util.Map;
 import java.util.Objects;
 import java.util.SortedMap;
 import java.util.TreeMap;
-import java.util.stream.Collectors;
 
 /**
  * The answer to an equation, as returned by {@link Equation#solve()}. It is immutable and has two
@@ -133,6 +133,6 @@ public final class EquationSolution {
         }
         return this.roots.entrySet().stream()
                 .map(root -> root.getValue() == 1 ? root.getKey().toString() : root.getKey() + " (×" + root.getValue() + ")")
-                .collect(Collectors.joining(", ", "{", "}"));
+                .collect(StringUtils.joining(", ", "{", "}"));
     }
 }

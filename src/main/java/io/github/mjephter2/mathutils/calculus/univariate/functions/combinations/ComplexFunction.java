@@ -6,6 +6,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.internal.NumericExtremes;
+import io.github.mjephter2.mathutils.internal.StringUtils;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -154,7 +155,7 @@ public final class ComplexFunction implements UnivariateFunction {
     public String formula() {
         return functions.stream()
                 .map(CompositeFunction::formula)
-                .collect(Collectors.joining(" + "));
+                .collect(StringUtils.joining(" + "));
     }
 
     @Override

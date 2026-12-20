@@ -256,9 +256,7 @@ public class CompositeFunctionLimitTests {
         private boolean loggedFor(final String className) {
             synchronized (records) {
                 return records.stream().anyMatch(r -> r.getLevel().equals(Level.INFO)
-                        && r.getParameters() != null
-                        && r.getParameters().length > 0
-                        && className.equals(r.getParameters()[0]));
+                        && r.getMessage().startsWith(className + " "));
             }
         }
 

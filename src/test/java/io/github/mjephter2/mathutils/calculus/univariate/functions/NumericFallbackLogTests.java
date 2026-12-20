@@ -10,7 +10,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 
-import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedList;
@@ -22,6 +21,7 @@ import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -96,7 +96,7 @@ public class NumericFallbackLogTests {
     }
 
     private static String text(final LogRecord record) {
-        return MessageFormat.format(record.getMessage(), record.getParameters());
+        return record.getMessage();
     }
 
     @Test
@@ -142,6 +142,21 @@ public class NumericFallbackLogTests {
         assertTrue(text(fine.get(0)).contains("f"));
         assertTrue(text(fine.get(1)).contains("-2.5"), text(fine.get(1)));
         assertTrue(text(fine.get(1)).contains("3"), text(fine.get(1)));
+    }
+
+    @Test
+    void messagesAreCompleteTextWithoutPlaceholders() {
+        sine("f").integral(-2.5, 3);
+        sine("f").limit(1.0);
+
+        assertEquals("TrigonometricFunction has no exact definite integral; using numeric integration "
+                + "(adaptive Simpson's rule, absolute error about 1e-10). "
+                + "This message is shown once per function type.", text(at(Level.INFO).get(0)));
+        assertEquals("Numeric definite integral of f over [-2.5, 3.0]", text(at(Level.FINE).get(0)));
+        assertEquals("Numeric limit of f at 1.0", text(at(Level.FINE).get(1)));
+        for (final LogRecord record : records) {
+            assertNull(record.getParameters(), record.getMessage());
+        }
     }
 
     @Test

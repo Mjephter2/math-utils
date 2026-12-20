@@ -105,4 +105,13 @@ public class ConstantFunctionTests {
 
         assertEquals(1.0, constantFunction.limit(1000.0), 0.0);
     }
+
+    @Test
+    public void formula_writes_a_zero_before_the_point_for_values_below_one() {
+        assertEquals("0.25", ConstantFunction.builder().funcName("c").value(0.25).build().formula());
+        assertEquals("-0.5", ConstantFunction.builder().funcName("c").value(-0.5).build().formula());
+        assertEquals("0.01", ConstantFunction.builder().funcName("c").value(0.0083).build().formula());
+        assertEquals("0", ConstantFunction.builder().funcName("c").value(0).build().formula());
+        assertEquals("2.5", ConstantFunction.builder().funcName("c").value(2.5).build().formula());
+    }
 }
