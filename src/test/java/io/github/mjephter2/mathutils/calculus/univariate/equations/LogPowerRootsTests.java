@@ -114,8 +114,8 @@ class LogPowerRootsTests {
     }
 
     @Test
-    void aBodyOfDegreeTwoStaysDecimal() {
-        assertEquals("{-1.6487212707001282, 1.6487212707001282}", Functions.parseEquation("ln(x^2) = 1").solve().toString());
+    void aBodyOfDegreeTwoWithMoreThanOneTermStaysDecimal() {
+        assertEquals("{-1.3108324944320862, 1.3108324944320862}", Functions.parseEquation("ln(x^2 + 1) = 1").solve().toString());
     }
 
     @Test

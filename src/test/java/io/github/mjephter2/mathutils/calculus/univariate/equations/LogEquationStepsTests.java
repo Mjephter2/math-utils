@@ -136,9 +136,17 @@ class LogEquationStepsTests {
 
     @Test
     void anEquationAboveDegreeTwoHasNoSubsteps() {
+        // log_2(x³ + x) = 1 gives x³ + x = 2, which is solved with doubles
+        final List<Step> steps = steps(log(2, polynomial(1, 0, 1, 0)), constant(1));
+        assertEquals(Step.of("logEquation.solveBodies", "x \\in \\{1\\}"), steps.get(1));
+    }
+
+    @Test
+    void aCubeIsSolvedByTakingItsCubeRoot() {
         // log_2(x³) = 3 gives x³ = 8
         final List<Step> steps = steps(log(2, polynomial(1, 0, 0, 0)), constant(3));
-        assertEquals(Step.of("logEquation.solveBodies", "x \\in \\{2\\}"), steps.get(1));
+        assertEquals(new Step("logEquation.solveBodies", "x \\in \\{2\\}", Map.of(),
+                List.of(Step.of("power.oddRoot", "x = 2", Map.of("root", "cube root")))), steps.get(1));
         assertEquals(Step.of("logEquation.solutions", "x \\in \\{2\\}"), steps.get(3));
     }
 
