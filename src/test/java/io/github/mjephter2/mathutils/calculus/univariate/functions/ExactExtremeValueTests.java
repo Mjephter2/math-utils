@@ -82,7 +82,7 @@ class ExactExtremeValueTests {
             // roots and powers of e at the ends
             "sqrt(x); [0, 2]; √2; 0",
             "exp(x); [0, 2]; e^2; 1",
-            "x * exp(-x); [0, 3]; none; 0",
+            "x * exp(-x); [0, 3]; e^(-1); 0",
             // a bound of the whole range
             "sin(x); [0, 3]; 1; 0",
             // open ends: the value approached
