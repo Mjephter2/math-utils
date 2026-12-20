@@ -10,6 +10,18 @@ import java.util.Objects;
 public final class NumberUtils {
 
     /**
+     * {@return value · 2^scaleFactor, as {@link Math#scalb(double, int)} gives it, with 0 (and -0)
+     * staying as it is for every scale factor} TeaVM's Math.scalb, which the MathTrails site runs
+     * on, turns 0 into a nonzero number when the scale factor is above 52, so code that scales a
+     * matrix or vector by a power of two goes through this method.
+     * @param value the number to scale
+     * @param scaleFactor the power of two to scale it by
+     */
+    public static double scalb(final double value, final int scaleFactor) {
+        return value == 0.0 ? value : Math.scalb(value, scaleFactor);
+    }
+
+    /**
      * Rounds the given value to the given number of decimal places
      * @param value -> value to round
      * @param places -> number of decimal places

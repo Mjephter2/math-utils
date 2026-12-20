@@ -8,6 +8,23 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 public class NumberUtilsTests {
 
     @Test
+    void scalbKeepsZeroAndItsSignForEveryScaleFactor() {
+        for (final int factor : new int[] {-1100, -53, -1, 0, 1, 52, 53, 1023, 1100}) {
+            assertEquals(0, Double.compare(0.0, NumberUtils.scalb(0.0, factor)), "factor " + factor);
+            assertEquals(0, Double.compare(-0.0, NumberUtils.scalb(-0.0, factor)), "factor " + factor);
+        }
+    }
+
+    @Test
+    void scalbScalesOtherNumbersByAPowerOfTwo() {
+        assertEquals(12.0, NumberUtils.scalb(3.0, 2));
+        assertEquals(-0.375, NumberUtils.scalb(-3.0, -3));
+        assertEquals(Math.scalb(1e-300, 1023), NumberUtils.scalb(1e-300, 1023));
+        assertEquals(Double.MIN_VALUE, NumberUtils.scalb(1.0, -1074));
+        assertEquals(Double.POSITIVE_INFINITY, NumberUtils.scalb(1.0, 1024));
+    }
+
+    @Test
     public void round_tests() {
         final double originalValue = 1.23456789;
 
