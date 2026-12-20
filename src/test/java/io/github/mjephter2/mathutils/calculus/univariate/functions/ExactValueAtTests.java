@@ -58,12 +58,12 @@ class ExactValueAtTests {
             "sqrt(sqrt(x)); 2; none",
             // logarithms
             "ln(x); 1; 0",
-            "ln(x); 2; none",
+            "ln(x); 2; ln(2)",
             "log(x); 100; 2",
             "log(x); 1/10; -1",
             "log(x); 3; none",
             "ln(x - 3); 1; none",
-            "ln(sqrt(x)); 2; none",
+            "ln(sqrt(x)); 2; ln(2)/2",
             // powers of e
             "exp(x); 2; e^2",
             "exp(2x + 1); 1; e^3",
@@ -100,6 +100,7 @@ class ExactValueAtTests {
             "x / sin(x); 1; none",
             "ln(sin(x)); 1; none",
             "sin(ln(x)); 2; none",
+            "sin(log(x)); 2; none",
             // trigonometric functions
             "sin(x); 0; 0",
             "cos(x); 0; 1",

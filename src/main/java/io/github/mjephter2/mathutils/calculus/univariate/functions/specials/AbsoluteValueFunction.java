@@ -78,12 +78,17 @@ public final class AbsoluteValueFunction implements UnivariateFunction {
                 .map(value -> value.signum() < 0 ? ExactArithmetic.negate(value) : value).toList());
     }
 
+    /** {@return the size of the inner function's exact value, such as |cos(3π/4)| = √2/2} */
+    @Override
+    public Optional<ExactValue> exactValueAt(final ExactValue x) {
+        return this.innerFunction.exactValueAt(ExactArithmetic.checked(x))
+                .map(value -> value.signum() < 0 ? ExactArithmetic.negate(value) : value);
+    }
+
     /** {@return the size of the inner function's exact value} */
     @Override
     public Optional<ExactValue> exactValueAt(final ExactNumber x) {
-        ExactArithmetic.checked(x);
-        return this.innerFunction.exactValueAt(x)
-                .map(value -> value.signum() < 0 ? ExactArithmetic.negate(value) : value);
+        return exactValueAt((ExactValue) ExactArithmetic.checked(x));
     }
 
     @Override

@@ -7,6 +7,7 @@ import java.util.Optional;
 import io.github.mjephter2.mathutils.core.ExactValue;
 import java.util.Map;
 import io.github.mjephter2.mathutils.internal.ExactBounds;
+import io.github.mjephter2.mathutils.core.ExactLogarithm;
 import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
@@ -133,6 +134,9 @@ public class LogFunction implements UnivariateFunction {
             final Optional<ExactNumber> exponent = this instanceof NaturalLogFunction ? power.naturalLogarithm()
                     : ExactNumber.recognize(this.base).flatMap(power::logarithm);
             return exponent.map(ExactValue.class::cast);
+        }
+        if (this instanceof NaturalLogFunction) {
+            return ExactLogarithm.ln(value);
         }
         if (!value.isRational() || value.signum() <= 0) {
             return Optional.empty();

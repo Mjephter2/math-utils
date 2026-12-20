@@ -57,10 +57,10 @@ class ExactIntegralTests {
             "1/x^2; 1; 2; 1/2",
             "abs(x); -1; 2; 5/2",
             // no exact form here
-            "1/(x + 1); 0; 1; none",
+            "1/(x + 1); 0; 1; ln(2)",
             "cos(x); 0; 1; none",
-            "ln(x); 1; 2; none",
-            "ln(x); 2; 1; none",
+            "ln(x); 1; 2; 2ln(2) - 1",
+            "ln(x); 2; 1; 1 - 2ln(2)",
             "1/(x^2 + 1); 0; 1; π/4",
             "1/(x^2 + 1); -1; 1; π/2",
             "1/(x^2 + 1); 1; 2; none",
