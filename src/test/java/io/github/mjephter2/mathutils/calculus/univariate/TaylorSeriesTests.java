@@ -7,6 +7,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
+import io.github.mjephter2.mathutils.parser.Functions;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -105,6 +106,25 @@ class TaylorSeriesTests {
         }
 
         @Test
+        void derivativesListsTheFunctionAndItsDerivatives() {
+            final UnivariateFunction f = Functions.parseUnivariate("1/(1 - x)");
+            final List<UnivariateFunction> derivatives = TaylorSeries.derivatives(f, 3);
+            assertEquals(4, derivatives.size());
+            assertEquals(f, derivatives.get(0));
+            // k!/(1 - x)^(k+1) at 0.5
+            assertEquals(4, derivatives.get(1).evaluate(0.5), DELTA);
+            assertEquals(16, derivatives.get(2).evaluate(0.5), DELTA);
+            assertEquals(96, derivatives.get(3).evaluate(0.5), 1e-10);
+            assertEquals(List.of(f), TaylorSeries.derivatives(f, 0));
+        }
+
+        @Test
+        void derivativesRejectsInvalidArguments() {
+            assertThrows(NullPointerException.class, () -> TaylorSeries.derivatives(null, 1));
+            assertThrows(IllegalArgumentException.class, () -> TaylorSeries.derivatives(Functions.parseUnivariate("x"), -1));
+        }
+
+        @Test
         void invalidArgumentsAreRejected() {
             final UnivariateFunction sin = trig(TrigonometricFunctionType.SINE, "x");
             assertThrows(NullPointerException.class, () -> TaylorSeries.taylorPolynomial(null, 0, 1));
@@ -130,6 +150,45 @@ class TaylorSeriesTests {
             for (final double x : new double[] {-0.5, 0, 0.3, 0.9}) {
                 assertEquals(f.evaluate(x), taylor.evaluate(x), 1e-9);
             }
+        }
+
+        @Test
+        void degreeTwentyOfOneOverOneMinusX() {
+            // 1/(1 - x) = 1 + x + x² + ... around 0
+            final PolynomialFunction taylor = TaylorSeries.taylorPolynomial(Functions.parseUnivariate("1/(1 - x)"), 0, 20);
+            final double[] expected = new double[21];
+            java.util.Arrays.fill(expected, 1.0);
+            assertEquals(polynomial("x", expected).evaluate(0.5), taylor.evaluate(0.5), 1e-9);
+            assertEquals(20, taylor.getDegree());
+        }
+
+        @Test
+        void degreeTwentyOfTheNaturalLogarithm() {
+            // ln(x) = Σ (-1)^(k+1)·(x - 1)ᵏ/k around 1
+            final PolynomialFunction taylor = TaylorSeries.taylorPolynomial(Functions.parseUnivariate("ln(x)"), 1, 20);
+            double expected = 0;
+            for (int k = 1; k <= 20; k++) {
+                expected += (k % 2 == 1 ? 1 : -1) * Math.pow(0.5, k) / k;
+            }
+            assertEquals(expected, taylor.evaluate(1.5), 1e-9);
+        }
+
+        @Test
+        void fiftyDerivativesOfARationalFunction() {
+            // the 50th derivative of 1/(1 - x) at 0 is 50!
+            final List<UnivariateFunction> derivatives = TaylorSeries.derivatives(Functions.parseUnivariate("1/(1 - x)"), 50);
+            double factorial = 1;
+            for (int k = 1; k <= 50; k++) {
+                factorial *= k;
+            }
+            assertEquals(1, derivatives.get(50).evaluate(0) / factorial, 1e-9);
+        }
+
+        @Test
+        void degreeTwentyOfTheExponential() {
+            // eˣ = Σ xᵏ/k! around 0
+            final PolynomialFunction taylor = TaylorSeries.taylorPolynomial(Functions.parseUnivariate("e^x"), 0, 20);
+            assertEquals(Math.E, taylor.evaluate(1), 1e-12);
         }
     }
 }

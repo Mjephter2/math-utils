@@ -292,7 +292,9 @@ any of which may be infinite. These look
 at where the function is defined in the interval with `getDomain(Range)`, which also takes out the
 gaps of tan, sec, cot and csc that `getDomain()` cannot list. `TaylorSeries` gives the Taylor polynomial
 of a function of one variable as a `PolynomialFunction`, and `MultivariateTaylorSeries` that of a
-function of several variables as a `MultivariatePolynomial`:
+function of several variables as a `MultivariatePolynomial`. `TaylorSeries.derivatives(f, n)` lists
+f, f′, …, f⁽ⁿ⁾ while keeping each one small (a polynomial over a polynomial stays one), so high
+degrees stay fast:
 
 ```java
 import io.github.mjephter2.mathutils.calculus.multivariate.MultivariateTaylorSeries;
@@ -319,6 +321,7 @@ Limits.atInfinity(Functions.parseUnivariate("e^x"), Asymptotes.End.RIGHT);      
 Functions.parseUnivariate("tan(x)").getDomain(Range.closed(0, 4));                      // [0, π/2) ∪ (π/2, 4]
 
 TaylorSeries.taylorPolynomial(sinU, 0, 5);                                   // 0.0083u⁵ - 0.1667u³ + u
+TaylorSeries.derivatives(Functions.parseUnivariate("1/(1 - x)"), 20).get(20);  // 20!/(1 - x)²¹, expanded
 MultivariateTaylorSeries.taylorPolynomial(f, xAndY, RealVector.of(0, 0), 2); // x·y, for sin(x·y)
 ```
 

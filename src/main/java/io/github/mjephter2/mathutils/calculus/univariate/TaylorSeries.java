@@ -3,6 +3,7 @@ package io.github.mjephter2.mathutils.calculus.univariate;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.internal.RepeatedDerivatives;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,7 +47,7 @@ public final class TaylorSeries {
         double factorial = 1;
         for (int k = 0; k <= degree; k++) {
             if (k > 0) {
-                derivative = derivative.derivative();
+                derivative = RepeatedDerivatives.next(derivative);
                 factorial *= k;
             }
             coefficients[k] = finite(derivative.evaluate(center), k) / factorial;
@@ -65,6 +66,29 @@ public final class TaylorSeries {
             }
         }
         return new PolynomialFunction(terms, "T" + degree + "_" + function.getFuncName(), variable);
+    }
+
+    /**
+     * {@return f, f', f'', ... up to the given order, as the Taylor polynomials use them} Each one is
+     * kept small: a polynomial over a polynomial stays one, with common factors of the denominator
+     * and its derivative divided out (the k-th derivative of 1/(1 - x) is k!/(1 - x)^(k+1)), and
+     * every other derivative is simplified. Plain repeated {@link UnivariateFunction#derivative()}
+     * calls can double in size each time.
+     * @param function the function to differentiate
+     * @param order the highest derivative, from 0
+     * @throws NullPointerException when the function is null
+     * @throws IllegalArgumentException when the order is below 0
+     * Any exception thrown when taking a derivative is passed on unchanged.
+     */
+    public static List<UnivariateFunction> derivatives(final UnivariateFunction function, final int order) {
+        Objects.requireNonNull(function, "function");
+        checkDegree(order);
+        final List<UnivariateFunction> derivatives = new ArrayList<>(order + 1);
+        derivatives.add(function);
+        for (int k = 1; k <= order; k++) {
+            derivatives.add(RepeatedDerivatives.next(derivatives.get(k - 1)));
+        }
+        return List.copyOf(derivatives);
     }
 
     private static void checkDegree(final int degree) {
