@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.parser;
 
+import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.parser.Expression.BinaryOperation;
 import io.github.mjephter2.mathutils.parser.Expression.Constant;
 import io.github.mjephter2.mathutils.parser.Expression.FunctionCall;
@@ -7,11 +8,9 @@ import io.github.mjephter2.mathutils.parser.Expression.Negation;
 import io.github.mjephter2.mathutils.parser.Expression.NumberLiteral;
 import io.github.mjephter2.mathutils.parser.Expression.VariableReference;
 
-import java.math.BigDecimal;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Objects;
-import java.util.Set;
 
 /**
  * Writes a syntax tree as LaTeX, the typesetting language most math sites render, such as
@@ -24,11 +23,8 @@ import java.util.Set;
  * the tree needs them, the same places {@link ExpressionPrinter} puts them, except around a
  * fraction, which never needs them inside a sum or a product.
  *
- * <p>Numbers are written in full, without an exponent or a trailing .0, and {@code pi} is
- * written {@code \pi}. A variable keeps its name; a name of several letters is set in italics
- * as one word ({@code \mathit{speed}}), a Greek letter's name becomes that letter
- * ({@code theta} is {@code \theta}), and trailing digits or a part after an underscore become a
- * subscript ({@code x1} and {@code x_1} are both {@code x_{1}}).
+ * <p>Numbers and variable names are written by {@link Latex}, and {@code pi} is written
+ * {@code \pi}.
  */
 public final class LatexPrinter {
 
@@ -37,11 +33,6 @@ public final class LatexPrinter {
     private static final int NEGATION = 3;
     private static final int POWER = 4;
     private static final int ATOM = 5;
-
-    private static final Set<String> GREEK = Set.of("alpha", "beta", "gamma", "delta", "epsilon",
-            "zeta", "eta", "theta", "iota", "kappa", "lambda", "mu", "nu", "xi", "rho", "sigma", "tau",
-            "upsilon", "phi", "chi", "psi", "omega", "Gamma", "Delta", "Theta", "Lambda", "Xi", "Sigma",
-            "Upsilon", "Phi", "Psi", "Omega");
 
     private LatexPrinter() {
     }
@@ -79,48 +70,6 @@ public final class LatexPrinter {
         return print(relation.left()) + " " + symbol(relation.operator()) + " " + print(relation.right());
     }
 
-    /**
-     * {@return a number written as LaTeX: in full, without an exponent or a trailing .0, such as
-     * {@code "2"}, {@code "0.5"} or {@code "-3"}}
-     * @param value the number; must be finite
-     * @throws IllegalArgumentException when the number is NaN (not a number) or infinite
-     */
-    public static String number(final double value) {
-        if (!Double.isFinite(value)) {
-            throw new IllegalArgumentException("Only a finite number can be written: " + value);
-        }
-        return value == 0 ? "0" : BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
-    }
-
-    /**
-     * {@return a variable's name written as LaTeX, as the class description sets out}
-     * @param name the name; never null or empty
-     * @throws IllegalArgumentException when the name is null or empty
-     */
-    public static String variable(final String name) {
-        if (name == null || name.isEmpty()) {
-            throw new IllegalArgumentException("A variable needs a name");
-        }
-        final int underscore = name.indexOf('_');
-        int split = underscore >= 0 ? underscore : name.length();
-        if (underscore < 0) {
-            while (split > 1 && Character.isDigit(name.charAt(split - 1))) {
-                split--;
-            }
-        }
-        final String base = name.substring(0, split);
-        final String subscript = name.substring(Math.min(name.length(), underscore >= 0 ? split + 1 : split));
-        final String written;
-        if (GREEK.contains(base)) {
-            written = "\\" + base;
-        } else if (base.length() == 1) {
-            written = base;
-        } else {
-            written = "\\mathit{" + base + "}";
-        }
-        return subscript.isEmpty() ? written : written + "_{" + subscript.replace("_", "\\_") + "}";
-    }
-
     private static String symbol(final RelationOperator operator) {
         return switch (operator) {
             case EQUAL_TO -> "=";
@@ -134,11 +83,11 @@ public final class LatexPrinter {
     /** Pushes the pieces of a node, last first. */
     private static void expand(final Expression node, final Deque<Object> pieces) {
         if (node instanceof NumberLiteral number) {
-            pieces.push(number(number.value()));
+            pieces.push(Latex.number(number.value()));
         } else if (node instanceof Constant constant) {
             pieces.push(constant.constant() == MathConstant.PI ? "\\pi" : "e");
         } else if (node instanceof VariableReference variable) {
-            pieces.push(variable(variable.variable().getName()));
+            pieces.push(Latex.variable(variable.variable().getName()));
         } else if (node instanceof FunctionCall call) {
             function(call, pieces);
         } else if (node instanceof Negation negation) {

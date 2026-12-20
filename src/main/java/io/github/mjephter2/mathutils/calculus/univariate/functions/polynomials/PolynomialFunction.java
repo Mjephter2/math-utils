@@ -3,6 +3,7 @@ package io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.core.NumberTheory;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
@@ -764,6 +765,39 @@ public final class PolynomialFunction implements UnivariateFunction {
      */
     public String toString() {
         return this.getFuncName() + "(" + this.getVarName() + ") = " + this.formula();
+    }
+
+    /**
+     * {@return the polynomial's expression written as LaTeX, highest power first, such as
+     * {@code 2x^{2} + 3x - 2}} A coefficient of 1 or -1 is written only on the constant term, and
+     * the zero polynomial is {@code 0}. Numbers and the variable are written as {@link Latex}
+     * writes them.
+     */
+    public String toLatex() {
+        if (this.terms.isEmpty()) {
+            return "0";
+        }
+        final String variable = Latex.variable(this.varName);
+        final StringBuilder text = new StringBuilder();
+        for (final PolynomialTerm term : this.terms) {
+            final double coefficient = term.getCoefficient();
+            final int exponent = term.getExponent();
+            if (text.isEmpty()) {
+                text.append(coefficient < 0 ? "-" : "");
+            } else {
+                text.append(coefficient < 0 ? " - " : " + ");
+            }
+            if (Math.abs(coefficient) != 1 || exponent == 0) {
+                text.append(Latex.number(Math.abs(coefficient)));
+            }
+            if (exponent > 0) {
+                text.append(variable);
+            }
+            if (exponent > 1) {
+                text.append("^{").append(exponent).append('}');
+            }
+        }
+        return text.toString();
     }
 
     @Override
