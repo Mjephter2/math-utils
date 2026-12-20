@@ -127,6 +127,19 @@ public interface UnivariateFunction extends MultivariateFunction {
     }
 
     /**
+     * {@return zeros of the function in a window that are known exactly, each keyed by its value as
+     * a double, such as 0, π and 2π for sin x over [0, 7]} Zeros with no known exact value are
+     * left out, so the map can miss zeros that a numeric search finds. By default it is empty;
+     * sin, cos, tan and cot of a linear a·x + b with a and b known exactly give their zeros, and
+     * products, sums and quotients give the zeros of their parts where the whole is 0.
+     * @param window the values of the variable to look at
+     * @throws IllegalArgumentException when the window holds too many zeros to list
+     */
+    default Map<Double, ExactValue> exactZerosIn(final Range window) {
+        return Map.of();
+    }
+
+    /**
      * {@return the exact values of the finite bounds of {@link #getRange()}, such as the -1/3 in
      * [-1/3, ∞) for 3x² - 2x, for writing the range with {@link RealSet#toString(Map)}; a bound
      * with no known exact value is left out}

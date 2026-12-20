@@ -1,6 +1,7 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.combinations;
 
 import io.github.mjephter2.mathutils.internal.Domains;
+import io.github.mjephter2.mathutils.internal.Zeros;
 import io.github.mjephter2.mathutils.internal.ExactArithmetic;
 import io.github.mjephter2.mathutils.core.ExactValue;
 import java.util.ArrayList;
@@ -81,6 +82,12 @@ public final class ComplexFunction implements UnivariateFunction {
     @Override
     public Map<Double, ExactValue> exactDomainValues(final Range window) {
         return Domains.exactWithin(this, window, this.functions);
+    }
+
+    /** {@inheritDoc} These are the exact zeros of its parts where the whole is 0. */
+    @Override
+    public Map<Double, ExactValue> exactZerosIn(final Range window) {
+        return Zeros.ofParts(this, window, this.functions);
     }
 
     /**
