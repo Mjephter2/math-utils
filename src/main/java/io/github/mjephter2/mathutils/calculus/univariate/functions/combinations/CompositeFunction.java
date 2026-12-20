@@ -291,6 +291,12 @@ public final class CompositeFunction implements UnivariateFunction {
     /** {@return the product of every factor's exact value, when each has one and they can be multiplied exactly} */
     @Override
     public Optional<ExactValue> exactValueAt(final ExactNumber x) {
+        return exactValueAt((ExactValue) ExactArithmetic.checked(x));
+    }
+
+    /** {@return the product of every factor's exact value at x, when each has one and they can be multiplied exactly} */
+    @Override
+    public Optional<ExactValue> exactValueAt(final ExactValue x) {
         ExactArithmetic.checked(x);
         Optional<ExactValue> product = Optional.of(ExactNumber.ONE);
         for (final UnivariateFunction factor : (Iterable<UnivariateFunction>) allFactors()::iterator) {

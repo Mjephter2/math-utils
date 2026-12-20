@@ -106,24 +106,38 @@ public class LogFunction implements UnivariateFunction {
     }
 
     /**
-     * {@return the logarithm of the body's exact value v, when it is a fraction: log_b(v) = k for a
-     * fraction b and a fraction k with b^k = v (log(100) = 2, log_4(8) = 3/2), and ln(1) = 0}
-     * Other logarithms, such as ln(2) or log(3), have no exact form here.
+     * {@return the logarithm at x, when the body's value v at x is a fraction or a power of the base:
+     * log_b(v) = k for a fraction b and a fraction k with b^k = v (log(100) = 2, log_4(8) = 3/2),
+     * ln(1) = 0, ln(x²) at e^(-1) is -2, and log₂(x) at 2^(1/3) is 1/3} Other logarithms, such as
+     * ln(2) or log(3), have no exact form here.
      */
     @Override
+    public Optional<ExactValue> exactValueAt(final ExactValue x) {
+        return this.body.exactValueAt(ExactArithmetic.checked(x)).flatMap(this::logOf);
+    }
+
+    @Override
     public Optional<ExactValue> exactValueAt(final ExactNumber x) {
-        ExactArithmetic.checked(x);
-        final Optional<ExactValue> body = this.body.exactValueAt(x);
-        if (body.isEmpty() || !body.get().isRational() || body.get().signum() <= 0) {
+        return exactValueAt((ExactValue) ExactArithmetic.checked(x));
+    }
+
+    /** {@return log_b(v) for an exact value v of the body, when it is a fraction or a power of the base} */
+    private Optional<ExactValue> logOf(final ExactValue value) {
+        if (value instanceof ExactPower power) {
+            final Optional<ExactNumber> exponent = this instanceof NaturalLogFunction ? power.naturalLogarithm()
+                    : ExactNumber.recognize(this.base).flatMap(power::logarithm);
+            return exponent.map(ExactValue.class::cast);
+        }
+        if (!value.isRational() || value.signum() <= 0) {
             return Optional.empty();
         }
-        if (body.get().equals(ExactNumber.ONE)) {
+        if (value.equals(ExactNumber.ONE)) {
             return Optional.of(ExactNumber.ZERO);
         }
         final Optional<ExactNumber> base = ExactNumber.recognize(this.base);
-        final Optional<ExactNumber> exponent = ExactNumber.recognize(evaluateAt(body.get().doubleValue()));
+        final Optional<ExactNumber> exponent = ExactNumber.recognize(evaluateAt(value.doubleValue()));
         if (base.isEmpty() || exponent.isEmpty()
-                || !ExactPower.power(base.get(), exponent.get()).equals(body.get())) {
+                || !ExactPower.power(base.get(), exponent.get()).equals(value)) {
             return Optional.empty();
         }
         return Optional.of(exponent.get());

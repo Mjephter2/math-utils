@@ -309,6 +309,12 @@ public final class RationalFunction implements UnivariateFunction {
     /** {@return the numerator's exact value over the denominator's, when the denominator is not 0} */
     @Override
     public Optional<ExactValue> exactValueAt(final ExactNumber x) {
+        return exactValueAt((ExactValue) ExactArithmetic.checked(x));
+    }
+
+    /** {@return the numerator's exact value at x over the denominator's, when the denominator is a nonzero number} */
+    @Override
+    public Optional<ExactValue> exactValueAt(final ExactValue x) {
         ExactArithmetic.checked(x);
         final Optional<ExactValue> top = this.numerator.exactValueAt(x);
         final Optional<ExactValue> bottom = this.denominator.exactValueAt(x);

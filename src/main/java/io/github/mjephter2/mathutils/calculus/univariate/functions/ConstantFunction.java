@@ -47,6 +47,13 @@ public final class ConstantFunction implements UnivariateFunction {
         return ExactArithmetic.constant(this.value);
     }
 
+    /** {@return the constant, when it is known exactly, at any x} */
+    @Override
+    public Optional<ExactValue> exactValueAt(final ExactValue x) {
+        ExactArithmetic.checked(x);
+        return ExactArithmetic.constant(this.value);
+    }
+
     @Override
     public double evaluate(final double x) {
         return this.value;
