@@ -63,7 +63,8 @@ class ModuleDescriptorTests {
                 "geometry.shapes.polygons.quadrilaterals",
                 "linalg",
                 "parser",
-                "sets"}) {
+                "sets",
+                "steps"}) {
             expected.add(ROOT + "." + name);
         }
         assertEquals(expected, exportedPackages());
