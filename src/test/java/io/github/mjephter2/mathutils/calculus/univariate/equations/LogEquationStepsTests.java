@@ -222,6 +222,17 @@ class LogEquationStepsTests {
     }
 
     @Test
+    void aFirstPowerIsWrittenAsTheBaseItself() {
+        // ln(x) = 1, log_2(x + 1) = 1 and log_2.5(x) = 1
+        assertEquals(Step.of("logEquation.undoLog", "x = e \\approx 2.7183",
+                values("base", "e", "exponent", "1", "power", "about 2.7183")),
+                equation(ln(polynomial(1, 0)), constant(1)).solveWithSteps().steps().get(0));
+        assertEquals(Step.of("logEquation.undoLog", "x + 1 = 2", values("base", "2", "exponent", "1", "power", "2")),
+                steps(log(2, polynomial(1, 1)), constant(1)).get(0));
+        assertEquals("x = 2.5", steps(log(2.5, polynomial(1, 0)), constant(1)).get(0).latex());
+    }
+
+    @Test
     void aPowerThatIsNotAWholeNumberIsKeptAsItIs() {
         // ln(x) = 1 and log_2(x) = 0.5
         assertEquals(Map.of(Math.E, 1), equation(ln(polynomial(1, 0)), constant(1)).solve().roots());
