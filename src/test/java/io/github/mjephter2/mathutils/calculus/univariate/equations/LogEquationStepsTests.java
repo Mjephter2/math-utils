@@ -11,6 +11,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.steps.Solution;
 import io.github.mjephter2.mathutils.steps.Step;
+import io.github.mjephter2.mathutils.steps.Explanations;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -74,7 +75,7 @@ class LogEquationStepsTests {
                 Step.of("logEquation.undoLog", "x + 1 = 2^{3} = 8", values("base", "2", "exponent", "3", "power", "8")),
                 new Step("logEquation.solveBodies", "x \\in \\{7\\}", Map.of(),
                         new QuadraticEquation(polynomial(1, 1), polynomial(8)).solveWithSteps().steps()),
-                Step.of("logEquation.checkKept", "x = 7: \\quad 8 > 0", values("candidate", "7", "body", "8")),
+                Step.of("logEquation.checkKept", "x = 7: \\quad 8 > 0", values("variable", "x", "candidate", "7", "body", "8")),
                 Step.of("logEquation.solutions", "x \\in \\{7\\}")),
                 steps(log(2, polynomial(1, 1)), constant(3)));
     }
@@ -94,9 +95,9 @@ class LogEquationStepsTests {
         final List<Step> steps = steps(ln(polynomial(1, 0, 0)), ln(polynomial(-1, 2)));
         assertEquals(Step.of("logEquation.equalBodies", "x^{2} = -x + 2"), steps.get(0));
         assertEquals("x \\in \\{-2, 1\\}", steps.get(1).latex());
-        assertEquals(Step.of("logEquation.checkKept", "x = -2: \\quad 4 > 0", values("candidate", "-2", "body", "4")),
+        assertEquals(Step.of("logEquation.checkKept", "x = -2: \\quad 4 > 0", values("variable", "x", "candidate", "-2", "body", "4")),
                 steps.get(2));
-        assertEquals(Step.of("logEquation.checkKept", "x = 1: \\quad 1 > 0", values("candidate", "1", "body", "1")),
+        assertEquals(Step.of("logEquation.checkKept", "x = 1: \\quad 1 > 0", values("variable", "x", "candidate", "1", "body", "1")),
                 steps.get(3));
         assertEquals(Step.of("logEquation.solutions", "x \\in \\{-2, 1\\}"), steps.get(4));
     }
@@ -106,7 +107,7 @@ class LogEquationStepsTests {
         // ln(x - 5) = ln(2x - 7): the candidate 2 makes x - 5 negative
         final List<Step> steps = steps(ln(polynomial(1, -5)), ln(polynomial(2, -7)));
         assertEquals(Step.of("logEquation.checkUndefined", "x = 2: \\quad -3 \\le 0",
-                values("candidate", "2", "body", "-3")), steps.get(2));
+                values("variable", "x", "candidate", "2", "body", "-3")), steps.get(2));
         assertEquals(Step.of("logEquation.solutions", "x \\in \\varnothing"), steps.get(3));
     }
 
@@ -162,4 +163,21 @@ class LogEquationStepsTests {
         final List<Step> steps = steps(log(2, polynomial(coefficients)), constant(1));
         assertEquals(Step.of("logEquation.solutions", "x \\in \\{-1, 1\\}"), steps.get(steps.size() - 1));
     }
+
+    @Test
+    void theChecksNameTheEquationsOwnVariable() {
+        // ln(t - 5) = ln(2t - 7): the only candidate, t = 2, is outside the domain
+        final PolynomialFunction left = new PolynomialFunction(
+                List.of(new PolynomialTerm(1, "t", 1), new PolynomialTerm(-5, "t", 0)), "p", "t");
+        final PolynomialFunction right = new PolynomialFunction(
+                List.of(new PolynomialTerm(2, "t", 1), new PolynomialTerm(-7, "t", 0)), "q", "t");
+        final List<Step> steps = equation(new NaturalLogFunction("l", "t", left),
+                new NaturalLogFunction("m", "t", right)).solveWithSteps().steps();
+        final Step check = steps.get(steps.size() - 2);
+        assertEquals("logEquation.checkUndefined", check.rule());
+        assertEquals("t", check.values().get("variable"));
+        assertEquals("Check t = 2: the expression inside the logarithm is -3, which is not positive, "
+                + "so the logarithm is undefined and it is not a solution.", Explanations.of(check));
+    }
+
 }

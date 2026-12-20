@@ -5,6 +5,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.steps.Solution;
 import io.github.mjephter2.mathutils.steps.Step;
+import io.github.mjephter2.mathutils.steps.Explanations;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -15,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests for {@link PolynomialInequality#solveWithSteps()}.
@@ -36,9 +38,10 @@ class PolynomialInequalityStepsTests {
         return new PolynomialInequality(type, left, right).solveWithSteps();
     }
 
-    /** The values of a test step, in the order interval, point, value. */
+    /** The values of a test step of a polynomial in x, in the order variable, interval, point, value. */
     private static Map<String, String> test(final String interval, final String point, final String value) {
         final Map<String, String> values = new LinkedHashMap<>();
+        values.put("variable", "x");
         values.put("interval", interval);
         values.put("point", point);
         values.put("value", value);
@@ -190,4 +193,32 @@ class PolynomialInequalityStepsTests {
                 solution.steps().stream().map(Step::rule).toList());
         assertEquals("x \\in (1, \\infty)", solution.steps().get(4).latex());
     }
+
+    @Test
+    void theTestsNameTheInequalitysOwnVariable() {
+        // t^2 - 4 < 0
+        final PolynomialFunction left = new PolynomialFunction(
+                List.of(new PolynomialTerm(1, "t", 2), new PolynomialTerm(-4, "t", 0)), "p", "t");
+        final PolynomialFunction zero = new PolynomialFunction(List.of(new PolynomialTerm(0, "t", 0)), "z", "t");
+        final List<Step> steps = steps(InequalityType.LESS_THAN, left, zero).steps();
+        assertEquals("Test t = 0 in (-2, 2): the polynomial is -4 there, which satisfies the inequality, "
+                + "so this interval is part of the solution.", Explanations.of(steps.get(2)));
+    }
+
+    @Test
+    void everyTestOfAHighDegreePolynomialNamesItsVariable() {
+        // t^400 - 1 > 0 has the roots -1 and 1, so three intervals are tested
+        final PolynomialFunction left = new PolynomialFunction(
+                List.of(new PolynomialTerm(1, "t", 400), new PolynomialTerm(-1, "t", 0)), "p", "t");
+        final PolynomialFunction zero = new PolynomialFunction(List.of(new PolynomialTerm(0, "t", 0)), "z", "t");
+        final List<String> tests = steps(InequalityType.GREATER_THAN, left, zero).steps().stream()
+                .filter(step -> step.rule().startsWith("inequality.test"))
+                .map(Explanations::of)
+                .toList();
+        assertEquals(3, tests.size());
+        for (final String test : tests) {
+            assertTrue(test.startsWith("Test t = "), test);
+        }
+    }
+
 }
