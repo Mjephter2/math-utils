@@ -4,6 +4,8 @@ import io.github.mjephter2.mathutils.internal.ExactArithmetic;
 import java.util.Optional;
 import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.core.ExactPower;
+import io.github.mjephter2.mathutils.internal.ExactBounds;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.FunctionType;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
@@ -19,6 +21,7 @@ import io.github.mjephter2.mathutils.core.RealSet;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalDouble;
 
@@ -77,12 +80,52 @@ public final class ArcTangentFunction implements UnivariateFunction {
                 range.isIncludeLowerBound(), range.isIncludeUpperBound());
     }
 
-    /** {@return 0 where the inner function is exactly 0; nothing elsewhere, as arctan of any other fraction has no exact form here} */
+    /**
+     * {@return arctan of the inner function's exact value, where it is a known angle: 0 at 0, π/6
+     * at √3/3, π/4 at 1 and π/3 at √3, and their negatives; nothing elsewhere, as arctan of any
+     * other number has no exact form here}
+     */
     @Override
     public Optional<ExactValue> exactValueAt(final ExactNumber x) {
         ExactArithmetic.checked(x);
-        return this.innerFunction.exactValueAt(x).filter(value -> value.signum() == 0)
-                .map(value -> ExactNumber.ZERO);
+        return this.innerFunction.exactValueAt(x).flatMap(ArcTangentFunction::angle);
+    }
+
+    /**
+     * {@inheritDoc} The bounds ±π/2 and arctan of the inner function's exact bounds, where they are
+     * known angles, are given exactly, so arctan x has the range (-π/2, π/2) and arctan(x² + 1)
+     * the range [π/4, π/2).
+     */
+    @Override
+    public Map<Double, ExactValue> exactRangeValues() {
+        final List<ExactValue> known = new ArrayList<>();
+        final ExactPower halfPi = ExactPower.pi().divide(ExactNumber.of(2));
+        known.add(halfPi);
+        known.add(ExactArithmetic.negate(halfPi));
+        this.innerFunction.exactRangeValues().values().forEach(bound -> angle(bound).ifPresent(known::add));
+        return ExactBounds.valuesOf(getRange(), known);
+    }
+
+    /** {@return the angle whose tangent is the value, when it is 0 or ±π/6, ±π/4 or ±π/3} */
+    private static Optional<ExactValue> angle(final ExactValue tangent) {
+        if (tangent.signum() == 0) {
+            return Optional.of(ExactNumber.ZERO);
+        }
+        if (tangent.signum() < 0) {
+            return angle(ExactArithmetic.negate(tangent)).map(ExactArithmetic::negate);
+        }
+        final ExactNumber root3 = ExactNumber.of(3).sqrt().orElseThrow();
+        final int sixths;
+        if (tangent.equals(root3.divide(ExactNumber.of(3)))) {
+            sixths = 1;
+        } else if (tangent.equals(ExactNumber.ONE)) {
+            return Optional.of(ExactPower.pi().divide(ExactNumber.of(4)));
+        } else if (tangent.equals(root3)) {
+            sixths = 2;
+        } else {
+            return Optional.empty();
+        }
+        return Optional.of(ExactPower.pi().multiply(ExactNumber.fraction(sixths, 6)));
     }
 
     @Override

@@ -44,7 +44,7 @@ public final class ConstantFunction implements UnivariateFunction {
     @Override
     public Optional<ExactValue> exactValueAt(final ExactNumber x) {
         ExactArithmetic.checked(x);
-        return ExactNumber.recognize(this.value).map(ExactValue.class::cast);
+        return ExactArithmetic.constant(this.value);
     }
 
     @Override

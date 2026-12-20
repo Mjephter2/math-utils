@@ -225,4 +225,31 @@ class ExactPowerTests {
         assertEquals(Optional.empty(), e.add(ExactNumber.ONE).multiplyPower(e));
         assertEquals(Optional.empty(), e.multiplyPower(e.add(ExactNumber.ONE)));
     }
+
+    @Test
+    void piIsAPowerOfItsOwn() {
+        final ExactPower pi = ExactPower.pi();
+        assertEquals("π", pi.toString());
+        assertEquals("\\pi", pi.toLatex());
+        assertEquals(Math.PI, pi.doubleValue());
+        assertEquals("π/2", pi.divide(ExactNumber.of(2)).toString());
+        assertEquals("\\frac{\\pi}{2}", pi.divide(ExactNumber.of(2)).toLatex());
+        assertEquals("-π/4", pi.multiply(ExactNumber.fraction(-1, 4)).toString());
+        assertEquals("(π + 2)/2", pi.add(ExactNumber.of(2)).divide(ExactNumber.of(2)).toString());
+        assertEquals("3π", pi.multiply(ExactNumber.of(3)).toString());
+        assertEquals("2π", pi.addPower(pi).orElseThrow().toString());
+        assertEquals("π^2", pi.multiplyPower(pi).orElseThrow().toString());
+        assertEquals("\\pi^{2}", ExactPower.piPower(ExactNumber.of(2)).toLatex());
+        assertEquals(ExactNumber.ONE, ExactPower.piPower(ExactNumber.ZERO));
+        assertEquals(Math.PI * Math.PI, ExactPower.piPower(ExactNumber.of(2)).doubleValue(), 1e-12);
+        // π and e are different bases
+        final ExactPower e = (ExactPower) ExactPower.exp(ExactNumber.ONE);
+        assertEquals(Optional.empty(), pi.addPower(e));
+        assertEquals(Optional.empty(), pi.multiplyPower(e));
+        assertNotEquals(pi, e);
+        assertNotEquals(pi.hashCode(), e.hashCode());
+        assertEquals(pi, ExactPower.piPower(ExactNumber.ONE));
+        assertEquals(pi.hashCode(), ExactPower.piPower(ExactNumber.ONE).hashCode());
+        assertThrows(IllegalArgumentException.class, () -> ExactPower.piPower(null));
+    }
 }
