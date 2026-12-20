@@ -82,6 +82,16 @@ public final class ExactPower implements ExactValue {
         return Optional.of(((ExactPower) power).multiply(factor));
     }
 
+    /**
+     * {@return r when this value is exactly r·π for a fraction r, such as 3/2 for 3π/2; nothing for
+     * any other value, such as π + 1, π² or e}
+     */
+    public Optional<ExactNumber> piMultiple() {
+        return this.pi && this.constant.signum() == 0 && this.exponent.equals(ExactNumber.ONE)
+                ? Optional.of(ExactNumber.of(new BigDecimal(this.coefficient)).divide(ExactNumber.of(new BigDecimal(this.denominator))))
+                : Optional.empty();
+    }
+
     /** {@return the exponent k, when this value is the power B^k alone} */
     private Optional<ExactNumber> plainExponent() {
         return this.constant.signum() == 0 && this.coefficient.equals(this.denominator)
