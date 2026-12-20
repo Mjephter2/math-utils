@@ -1,0 +1,173 @@
+package io.github.mjephter2.mathutils.calculus.univariate;
+
+import io.github.mjephter2.mathutils.calculus.univariate.Asymptotes.End;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.core.RealSet;
+import io.github.mjephter2.mathutils.parser.Functions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import java.time.Duration;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+
+class LimitsTests {
+
+    private static final double TOLERANCE = 1e-9;
+
+    private static double left(final String function, final double point) {
+        return Limits.left(Functions.parseUnivariate(function), point);
+    }
+
+    private static double right(final String function, final double point) {
+        return Limits.right(Functions.parseUnivariate(function), point);
+    }
+
+    private static double atInfinity(final String function, final End end) {
+        return Limits.atInfinity(Functions.parseUnivariate(function), end);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "x^2 + 1|2|5|5",
+        "(x^2 - 1)/(x - 1)|1|2|2",
+        "sin(x)/x|0|1|1",
+        "abs(x)/x|0|-1|1",
+        "1/x|0|-Infinity|Infinity",
+        "1/x^2|0|Infinity|Infinity",
+        "-1/(x - 3)|3|Infinity|-Infinity",
+        "tan(x)|1.5707963267948966|Infinity|-Infinity",
+    })
+    void findsTheLimitFromEachSide(final String function, final double point, final double fromLeft,
+            final double fromRight) {
+        assertEquals(fromLeft, left(function, point), TOLERANCE);
+        assertEquals(fromRight, right(function, point), TOLERANCE);
+    }
+
+    @Test
+    void findsTheLimitFromTheOnlySideWhereTheFunctionIsDefined() {
+        assertEquals(0.0, right("sqrt(x)", 0));
+        assertThrows(ArithmeticException.class, () -> left("sqrt(x)", 0));
+        assertEquals(Double.NEGATIVE_INFINITY, right("ln(x)", 0));
+        assertThrows(ArithmeticException.class, () -> left("ln(x)", 0));
+    }
+
+    @Test
+    void findsTheLimitOfAJumpFromTheSideTheValueAtThePointIsNotOn() {
+        final UnivariateFunction step = new StubFunction(x -> x < 0 ? -1 : 1, RealSet.all(), null);
+        assertEquals(-1, Limits.left(step, 0), TOLERANCE);
+        assertEquals(1, Limits.right(step, 0), TOLERANCE);
+    }
+
+    @Test
+    void findsNoLimitWhereTheValuesSwing() {
+        assertThrows(ArithmeticException.class, () -> right("sin(1/x)", 0));
+        assertThrows(ArithmeticException.class, () -> left("sin(1/x)", 0));
+    }
+
+    @Test
+    void readsALimitOfZeroWithoutRoundingError() {
+        assertEquals(0.0, right("x sin(1/x)", 0));
+        assertEquals(0.0, left("x^3", 0));
+    }
+
+    @Test
+    void findsNoLimitWhereTheFunctionThrowsInsteadOfGivingAValue() {
+        final UnivariateFunction function = new StubFunction(x -> {
+            if (x < 0) {
+                throw new IllegalArgumentException("not defined");
+            }
+            return x + 1;
+        }, RealSet.all(), null);
+        assertThrows(ArithmeticException.class, () -> Limits.left(function, 0));
+        assertEquals(1, Limits.right(function, 0), TOLERANCE);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "(2x + 1)/(x - 3)|2|2",
+        "1/x|0|0",
+        "e^x|0|Infinity",
+        "x^3|-Infinity|Infinity",
+        "x^2 + 1|Infinity|Infinity",
+        "arctan(x)|-1.5707963267948966|1.5707963267948966",
+        "(3x + 2)/(x^2 + 1)|0|0",
+    })
+    void findsTheLimitAtEachEnd(final String function, final double atMinusInfinity, final double atPlusInfinity) {
+        assertEquals(atMinusInfinity, atInfinity(function, End.LEFT), TOLERANCE);
+        assertEquals(atPlusInfinity, atInfinity(function, End.RIGHT), TOLERANCE);
+    }
+
+    @Test
+    void findsNoLimitAtAnEndTheDomainDoesNotReach() {
+        assertEquals(Double.POSITIVE_INFINITY, atInfinity("ln(x)", End.RIGHT));
+        assertThrows(ArithmeticException.class, () -> atInfinity("ln(x)", End.LEFT));
+        assertThrows(ArithmeticException.class, () -> atInfinity("sqrt(-x)", End.RIGHT));
+        final UnivariateFunction empty = new StubFunction(x -> Double.NaN, RealSet.empty(), null);
+        assertThrows(ArithmeticException.class, () -> Limits.atInfinity(empty, End.RIGHT));
+    }
+
+    @Test
+    void findsNoLimitAtAnEndWhereTheValuesSwing() {
+        assertThrows(ArithmeticException.class, () -> atInfinity("sin(x)", End.RIGHT));
+        assertThrows(ArithmeticException.class, () -> atInfinity("x sin(x)", End.LEFT));
+    }
+
+    @Test
+    void readsValuesPastTheLargestDoubleAtAnEndAsThatInfinity() {
+        assertEquals(Double.NEGATIVE_INFINITY, atInfinity("-e^x", End.RIGHT));
+        assertEquals(Double.POSITIVE_INFINITY, atInfinity("e^(-x)", End.LEFT));
+    }
+
+    @Test
+    void findsNoLimitAtAnEndWhereFarValuesAreNotAllTheSameInfinity() {
+        final UnivariateFunction flipping = new StubFunction(
+                x -> x < 1e5 ? Double.POSITIVE_INFINITY : Double.NEGATIVE_INFINITY, RealSet.all(), null);
+        assertThrows(ArithmeticException.class, () -> Limits.atInfinity(flipping, End.RIGHT));
+        final UnivariateFunction throwingFarOut = new StubFunction(x -> {
+            if (x < -500) {
+                throw new IllegalStateException("too far");
+            }
+            return Math.sin(x);
+        }, RealSet.all(), null);
+        assertThrows(ArithmeticException.class, () -> Limits.atInfinity(throwingFarOut, End.LEFT));
+    }
+
+    @Test
+    void triesEveryRealNumberAtAnEndWhenTheDomainCannotBeWorkedOut() {
+        final UnivariateFunction function = new StubFunction(x -> 1 / (x * x + 1) + 4, null, null) {
+            @Override
+            public RealSet getDomain() {
+                throw new UnsupportedOperationException("no domain");
+            }
+        };
+        assertEquals(4, Limits.atInfinity(function, End.LEFT), TOLERANCE);
+    }
+
+    @Test
+    void findsTheLimitsOfALongPolynomialQuickly() {
+        final UnivariateFunction polynomial = Functions.parseUnivariate(IntStream.rangeClosed(0, 300)
+                .mapToObj(k -> "x^" + k).collect(Collectors.joining(" + ")));
+        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> {
+            assertEquals(1, Limits.left(polynomial, 0), TOLERANCE);
+            assertEquals(1, Limits.right(polynomial, 0), TOLERANCE);
+            assertEquals(Double.POSITIVE_INFINITY, Limits.atInfinity(polynomial, End.RIGHT));
+        });
+    }
+
+    @Test
+    void refusesInputsThatAreNotValid() {
+        final UnivariateFunction function = Functions.parseUnivariate("1/x");
+        assertThrows(IllegalArgumentException.class, () -> Limits.left(function, Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> Limits.right(function, Double.POSITIVE_INFINITY));
+        assertThrows(NullPointerException.class, () -> Limits.left(null, 0));
+        assertThrows(NullPointerException.class, () -> Limits.right(null, 0));
+        assertThrows(NullPointerException.class, () -> Limits.atInfinity(null, End.LEFT));
+        assertThrows(NullPointerException.class, () -> Limits.atInfinity(function, null));
+    }
+}
