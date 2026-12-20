@@ -46,6 +46,14 @@ public class ZeroProductTests {
         return PolynomialFunction.constant(1, "p", "x");
     }
 
+    private static PolynomialFunction square() {
+        return new PolynomialFunction(new LinkedList<>(List.of(new PolynomialTerm(1, "x", 2))), "p", "x");
+    }
+
+    private static NaturalLogFunction ln() {
+        return new NaturalLogFunction("l", "x", x());
+    }
+
     private static ExponentialFunction power(final double base) {
         return ExponentialFunction.builder().funcName("e").varName("x").base(base).exponent(x()).build();
     }
@@ -206,8 +214,49 @@ public class ZeroProductTests {
         }
 
         @Test
+        void sumThatIsAPolynomialOnceAZeroTermIsDropped() {
+            // 0·ln(x) + x² - x is x² - x where ln(x) is defined, so 0 is left out
+            final ComplexFunction sum = new ComplexFunction("s", "x", List.of(
+                    product(ZERO, ln()), product(square()), product(new ConstantFunction("c", -1), x())));
+            assertEquals("{1}", equation(sum, ZERO).solve().toString());
+        }
+
+        @Test
+        void likeTermsAreAddedFirst() {
+            // ln(x) + ln(x) - 2 is 2ln(x) - 2
+            final ComplexFunction sum = new ComplexFunction("s", "x", List.of(
+                    product(ln()), product(ln()), product(new ConstantFunction("c", -2))));
+            assertEquals("{e}", equation(sum, ZERO).solve().toString());
+        }
+
+        @Test
+        void likeTermsThatCancel() {
+            // x·ln(x) - x·ln(x) + x² - x is x·(x - 1), and 0 is outside the domain of ln(x)
+            final ComplexFunction sum = new ComplexFunction("s", "x", List.of(
+                    product(x(), ln()), product(new ConstantFunction("c", -1), x(), ln()),
+                    product(square()), product(new ConstantFunction("c", -1), x())));
+            assertEquals("{1}", equation(sum, ZERO).solve().toString());
+        }
+
+        @Test
+        void sumOfTermsMultipliedByZero() {
+            // 0·ln(x) + 0·x·ln(x) is 0 wherever it is defined
+            final ComplexFunction sum = new ComplexFunction("s", "x", List.of(product(ZERO, ln()), product(ZERO, x(), ln())));
+            assertThrows(UnsupportedOperationException.class, () -> equation(sum, ZERO).solve());
+        }
+
+        @Test
+        void likeTermsThatAllCancel() {
+            // x·ln(x) - x·ln(x) is 0 wherever it is defined
+            final ComplexFunction sum = new ComplexFunction("s", "x", List.of(
+                    product(x(), ln()), product(new ConstantFunction("c", -1), x(), ln())));
+            assertThrows(UnsupportedOperationException.class, () -> equation(sum, ZERO).solve());
+        }
+
+        @Test
         void sumWhoseRestIsNotAPolynomial() {
-            assertThrows(UnsupportedOperationException.class, () -> zerosOf("exp(x)*ln(x) + exp(x)"));
+            // e^x·(ln(x) + 1) is 0 where ln(x) = -1
+            assertEquals("{e^(-1)}", zerosOf("exp(x)*ln(x) + exp(x)"));
         }
     }
 

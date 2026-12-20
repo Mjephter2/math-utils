@@ -4,6 +4,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunct
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.ComplexFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.CompositeFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.RationalFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.LogFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.NaturalLogFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
@@ -184,9 +185,27 @@ public class IsolatedSidesAndFractionsTests {
 
         @Test
         void termMultipliedByZero() {
+            // 0·ln(x) - 1 is -1 wherever it is defined, so it is never 0
             final ComplexFunction left = new ComplexFunction("s", "x", List.of(
                     term(constant(0), new NaturalLogFunction("l", "x", x())), term(constant(-1))));
-            assertThrows(UnsupportedOperationException.class, () -> solve(left, constant(0)));
+            assertTrue(solve(left, constant(0)).isEmpty());
+        }
+
+        @Test
+        void onlyVariableTermMultipliedByZero() {
+            // 0·ln(x) - 1 = 2 has no term left that can be 3
+            final ComplexFunction left = new ComplexFunction("s", "x", List.of(
+                    term(constant(0), new NaturalLogFunction("l", "x", x())), term(constant(-1))));
+            assertThrows(UnsupportedOperationException.class, () -> solve(left, constant(2)));
+        }
+
+        @Test
+        void zeroTimesAFractionIsANumber() {
+            // 0·(1/x) + ln(x) = 2 is ln(x) = 2
+            final ComplexFunction left = new ComplexFunction("s", "x", List.of(
+                    term(constant(0), new RationalFunction(constant(1), x(), "r", "x")),
+                    term(new NaturalLogFunction("l", "x", x()))));
+            assertEquals("{e^2}", solve(left, constant(2)).toString());
         }
 
         @Test
