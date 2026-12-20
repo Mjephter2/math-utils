@@ -61,7 +61,9 @@ class ExactIntegralTests {
             "cos(x); 0; 1; none",
             "ln(x); 1; 2; none",
             "ln(x); 2; 1; none",
-            "1/(x^2 + 1); 0; 1; none",
+            "1/(x^2 + 1); 0; 1; π/4",
+            "1/(x^2 + 1); -1; 1; π/2",
+            "1/(x^2 + 1); 1; 2; none",
             // equal bounds
             "sin(x); 0; 0; 0",
             // not defined on the whole interval

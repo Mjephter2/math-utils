@@ -94,6 +94,13 @@ class ExactDomainAndRangeTests {
             "3e^(x^2 + 1); [3e, ∞)",
             "abs(-e^(x^2 + 1)); [e, ∞)",
             "e^(-x^2); (0, 1]",
+            // angles of arctan
+            "arctan(x); (-π/2, π/2)",
+            "arctan(x^2); [0, π/2)",
+            "arctan(x^2 + 1); [π/4, π/2)",
+            "arctan(-x^2 - 1); (-π/2, -π/4]",
+            "2 arctan(x); (-π, π)",
+            "arctan(x^2) + 1; [1, (π + 2)/2)",
             // no exact bound for the exponent
             "e^(pi x^2 + 1); [e, ∞)"})
     void rangesAreExact(final String function, final String expected) {

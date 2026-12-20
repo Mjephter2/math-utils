@@ -106,8 +106,19 @@ class ExactValueAtTests {
             "sin(x); 1; none",
             "sin(sqrt(x)); 2; none",
             "arctan(x); 0; 0",
-            "arctan(x); 1; none",
-            "arctan(sqrt(x)); 2; none"})
+            "arctan(x); 1; π/4",
+            "arctan(x); -1; -π/4",
+            "arctan(sqrt(x)); 3; π/3",
+            "arctan(sqrt(x)/3); 3; π/6",
+            "arctan(-sqrt(x)); 3; -π/3",
+            "arctan(x); 2; none",
+            "arctan(sqrt(x)); 2; none",
+            "4 arctan(x); 1; π",
+            "arctan(x) + 1; 1; (π + 4)/4",
+            // constants that are multiples of π or e
+            "pi; 0; π",
+            "pi/2; 0; π/2",
+            "3e; 0; 3e"})
     void valuesAreExactWherePossible(final String function, final String x, final String expected) {
         assertEquals(expected, valueAt(Functions.parseUnivariate(function), x));
     }
@@ -203,6 +214,12 @@ class ExactValueAtTests {
     }
 
     @Test
+    void aConstantThatIsAComplicatedMultipleOfPiHasNoExactValue() {
+        // 617π/5000: the denominator is too large to tell it from a decimal that only looks like one
+        assertEquals(Optional.empty(), new ConstantFunction("c", 0.1234 * Math.PI).exactValueAt(ExactNumber.ZERO));
+    }
+
+    @Test
     void largeFunctionsAreWorkedOutQuickly() {
         final StringBuilder sum = new StringBuilder("sqrt(x)");
         for (int k = 1; k < 200; k++) {
@@ -213,6 +230,18 @@ class ExactValueAtTests {
             assertEquals("1", valueAt(Functions.parseUnivariate("x^500"), "-1"));
             assertEquals(Math.pow(0.5, 500), Functions.parseUnivariate("x^500").exactValueAt(ExactNumber.fraction(1, 2))
                     .orElseThrow().doubleValue(), 1e-160);
+        });
+    }
+
+    @Test
+    void largeSumsOfAnglesAreWorkedOutQuickly() {
+        final StringBuilder sum = new StringBuilder("arctan(x)");
+        for (int k = 1; k < 200; k++) {
+            sum.append(" + arctan(x)");
+        }
+        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> {
+            assertEquals("50π", valueAt(Functions.parseUnivariate(sum.toString()), "1"));
+            assertEquals("-50π", valueAt(Functions.parseUnivariate(sum.toString()), "-1"));
         });
     }
 }

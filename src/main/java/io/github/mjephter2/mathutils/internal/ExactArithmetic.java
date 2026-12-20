@@ -4,6 +4,7 @@ import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.ExactPower;
 import io.github.mjephter2.mathutils.core.ExactValue;
 
+import java.math.BigInteger;
 import java.util.Optional;
 
 /**
@@ -12,6 +13,9 @@ import java.util.Optional;
  * √2 + √3 (two different square roots) or e² · √2 (a power times a square root).
  */
 public final class ExactArithmetic {
+
+    /** The largest denominator of the fraction a constant is of π or e. */
+    private static final long LARGEST_CONSTANT_DENOMINATOR = 1000;
 
     private ExactArithmetic() {
     }
@@ -26,6 +30,29 @@ public final class ExactArithmetic {
             throw new IllegalArgumentException("An exact number is needed");
         }
         return x;
+    }
+
+    /**
+     * {@return a constant's exact value: the fraction it is ({@link ExactNumber#recognize(double)}),
+     * or a fraction with a denominator up to {@value #LARGEST_CONSTANT_DENOMINATOR} times π or e,
+     * such as π/2 for 1.5707963267948966; nothing for any other number}
+     * @param value the constant
+     */
+    public static Optional<ExactValue> constant(final double value) {
+        final Optional<ExactNumber> fraction = ExactNumber.recognize(value);
+        if (fraction.isPresent()) {
+            return Optional.of(fraction.get());
+        }
+        final Optional<ExactNumber> ofPi = simpleFraction(value / Math.PI);
+        if (ofPi.isPresent()) {
+            return Optional.of(ExactPower.pi().multiply(ofPi.get()));
+        }
+        return simpleFraction(value / Math.E).map(q -> ((ExactPower) ExactPower.exp(ExactNumber.ONE)).multiply(q));
+    }
+
+    private static Optional<ExactNumber> simpleFraction(final double value) {
+        return ExactNumber.recognize(value)
+                .filter(q -> q.denominator().compareTo(BigInteger.valueOf(LARGEST_CONSTANT_DENOMINATOR)) <= 0);
     }
 
     /**
