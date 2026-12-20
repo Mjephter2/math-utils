@@ -1,6 +1,7 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.combinations;
 
 import io.github.mjephter2.mathutils.internal.ExactArithmetic;
+import io.github.mjephter2.mathutils.internal.ExactLimits;
 import java.util.Optional;
 import io.github.mjephter2.mathutils.core.ExactValue;
 import java.util.Map;
@@ -305,6 +306,16 @@ public final class RationalFunction implements UnivariateFunction {
         final Optional<ExactValue> top = this.numerator.exactValueAt(x);
         final Optional<ExactValue> bottom = this.denominator.exactValueAt(x);
         return top.isPresent() && bottom.isPresent() ? ExactArithmetic.divide(top.get(), bottom.get()) : Optional.empty();
+    }
+
+    /**
+     * {@return the exact limit at the point: the numerator's value over the denominator's, or, while
+     * both are 0 there, the same for their derivatives (L'Hôpital's rule), such as 2 for
+     * (x² - 1)/(x - 1) at 1 or 1 for sin(x)/x at 0}
+     */
+    @Override
+    public Optional<ExactValue> exactLimit(final ExactNumber point) {
+        return ExactLimits.agreeing(this, point, () -> ExactLimits.quotient(this.numerator, this.denominator, point));
     }
 
     @Override
