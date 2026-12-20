@@ -21,6 +21,7 @@ import io.github.mjephter2.mathutils.core.RealSet;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.TreeMap;
 
 import static io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType.COSECANT;
 import static io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType.COSINE;
@@ -117,16 +118,34 @@ public final class TrigonometricFunction implements UnivariateFunction {
         final List<ExactValue> known = new ArrayList<>(this.innerFunction.exactDomainValues(window).values());
         if (this.trigonometricFunctionType != SINE && this.trigonometricFunctionType != COSINE
                 && this.innerFunction instanceof PolynomialFunction polynomial && polynomial.getDegree() == 1) {
-            known.addAll(exactGaps(polynomial, window));
+            final boolean half = this.trigonometricFunctionType == TANGENT || this.trigonometricFunctionType == SECANT;
+            known.addAll(exactAngles(polynomial, window, half));
         }
         return ExactBounds.valuesOf(domain, known);
     }
 
     /**
-     * {@return the x of each gap in the window, where the linear inner function a·x + b is an odd
-     * multiple of π/2 (tan, sec) or a multiple of π (cot, csc), when a and b are known exactly}
+     * {@inheritDoc} sin and tan are 0 where the angle is a multiple of π, and cos and cot where it is
+     * an odd multiple of π/2; for a linear angle a·x + b with a and b known exactly these are given
+     * exactly, such as π for sin x or π/4 for cos(2x). sec and csc are never 0.
      */
-    private List<ExactValue> exactGaps(final PolynomialFunction linear, final Range window) {
+    @Override
+    public Map<Double, ExactValue> exactZerosIn(final Range window) {
+        final Map<Double, ExactValue> zeros = new TreeMap<>();
+        if (this.trigonometricFunctionType != SECANT && this.trigonometricFunctionType != COSECANT
+                && this.innerFunction instanceof PolynomialFunction polynomial && polynomial.getDegree() == 1) {
+            final boolean half = this.trigonometricFunctionType == COSINE || this.trigonometricFunctionType == COTANGENT;
+            exactAngles(polynomial, window, half).forEach(x -> zeros.put(x.doubleValue(), x));
+        }
+        return zeros;
+    }
+
+    /**
+     * {@return each x in the window where the linear a·x + b is an odd multiple of π/2 (when half is
+     * set) or a multiple of π, when a and b are known exactly}
+     * @throws IllegalArgumentException when there are more than {@value #MAX_ASYMPTOTES} of them
+     */
+    private List<ExactValue> exactAngles(final PolynomialFunction linear, final Range window, final boolean half) {
         double slope = 0;
         double intercept = 0;
         for (final PolynomialTerm term : linear.getTerms()) {
@@ -141,10 +160,12 @@ public final class TrigonometricFunction implements UnivariateFunction {
         if (a.isEmpty() || b.isEmpty()) {
             return List.of();
         }
-        final boolean half = this.trigonometricFunctionType == TANGENT || this.trigonometricFunctionType == SECANT;
         final RealSet angles = linear.getRange(window);
         final long first = (long) Math.ceil((angles.infimum() - (half ? HALF_PI : 0)) / Math.PI);
         final long last = (long) Math.floor((angles.supremum() - (half ? HALF_PI : 0)) / Math.PI);
+        if (last - first + 1 > MAX_ASYMPTOTES) {
+            throw new IllegalArgumentException(this + " has more than " + MAX_ASYMPTOTES + " special points in " + window);
+        }
         final List<ExactValue> gaps = new ArrayList<>();
         for (long k = first; k <= last; k++) {
             // the angle is (2k + 1)π/2 or kπ
