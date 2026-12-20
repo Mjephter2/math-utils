@@ -251,9 +251,22 @@ public final class PolynomialFunction implements UnivariateFunction {
      * solved from the quadratic one up, in a loop rather than by recursion, which would overflow
      * the stack for a polynomial of high degree. Each derivative is scaled so its largest
      * coefficient is 1, which keeps its roots and stops the coefficients from growing past the
-     * range of a double.
+     * range of a double. A polynomial with no constant term is xᵐ·q(x): 0 is a root, exactly, and
+     * the others are the roots of q.
      */
     private static List<Double> realRoots(final double[] c) {
+        if (c[0] == 0) {
+            int lowest = 0;
+            while (c[lowest] == 0) {
+                lowest++;
+            }
+            final double[] quotient = new double[c.length - lowest];
+            System.arraycopy(c, lowest, quotient, 0, quotient.length);
+            final List<Double> roots = new ArrayList<>(realRoots(quotient));
+            roots.add(0.0);
+            roots.sort(Double::compare);
+            return roots;
+        }
         final int degree = c.length - 1;
         if (degree <= 2) {
             return lowDegreeRoots(c);
