@@ -112,6 +112,7 @@ text with only the parentheses it needs, such as `2*x*(x + 1)^(-1)` for `2x(x+1)
 ### Sets
 
 ```java
+import io.github.mjephter2.mathutils.parser.SetExpressions;
 import io.github.mjephter2.mathutils.sets.FiniteSet;
 
 FiniteSet<Integer> a = FiniteSet.of(1, 2, 3);
@@ -137,6 +138,14 @@ big.powerSetSize();                // 2^100, as a BigInteger
 
 `FiniteSet` and `RealSet` (sets of real numbers such as [0, 1) ∪ {2}) share the same
 operations through the `MathSet` interface.
+
+`SetExpressions` reads set expressions written as text and works them out step by step:
+
+```java
+SetExpressions.evaluate("A = {1, 2, 3}; B = {3, 4}; C = {4, 5}; A ∩ (B ∪ C)");   // {3}
+SetExpressions.evaluate("U = {1, 2, 3, 4}; A = {1, 2}; A' × {a}");              // {(3, a), (4, a)}
+SetExpressions.evaluateWithSteps("A = {1, 2}; P(A)").steps();                   // 𝒫(A) = {∅, {1}, {2}, {1, 2}}
+```
 
 ### Counting and primes
 
