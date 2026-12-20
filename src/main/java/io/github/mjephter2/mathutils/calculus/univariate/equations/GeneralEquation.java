@@ -11,11 +11,13 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.
 import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.LogFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.NaturalLogFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.RationalFunction;
 import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.core.Latex;
+import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.steps.Solution;
 import io.github.mjephter2.mathutils.steps.Step;
 
@@ -67,10 +69,14 @@ public final class GeneralEquation implements Equation {
         if (left.isPresent() && right.isPresent()) {
             return new PolynomialEquation(left.get(), right.get()).solve();
         }
+        final Optional<ZeroProduct> product = zeroProduct(left, right, varName);
+        if (product.isPresent()) {
+            return product.get().solve();
+        }
         final Optional<GeneralEquation> isolated = isolated(varName);
         final Optional<FractionEquation> fraction = fraction(left, right, varName);
         if (isolated.isPresent()) {
-            return isolated.get().solve();
+            return whereDefined(isolated.get().solve());
         } else if (fraction.isPresent()) {
             return fraction.get().solve();
         } else if (this.leftSide instanceof LogFunction log) {
@@ -107,6 +113,10 @@ public final class GeneralEquation implements Equation {
      * </ul>
      * When numbers are moved to the other side first, the steps start with
      * {@code equation.isolate}, giving the logarithm, square root or fraction alone on the left.
+     * When one side is 0 and the other a product, such as 2x·e^(x² + 1), the one step is
+     * {@code equation.zeroProduct}, giving the solutions; when the other side is a sum whose terms
+     * share a power, such as e^(-x) - x·e^(-x), the steps are {@code equation.commonPower}, giving
+     * the polynomial left once the power is taken out (1 - x = 0), then that polynomial's steps.
      * @return the solution and its steps
      * @throws UnsupportedOperationException when {@link #solve()} does
      */
@@ -126,13 +136,30 @@ public final class GeneralEquation implements Equation {
         } else if (this.leftSide.equals(this.rightSide)) {
             return new Solution<>(answer, List.of());
         }
+        final Optional<ZeroProduct> product = zeroProduct(left, right, varName);
+        if (product.isPresent()) {
+            final PolynomialFunction rest = product.get().afterCommonPower();
+            final List<Step> steps = new ArrayList<>();
+            if (rest != null) {
+                final PolynomialFunction zero = PolynomialFunction.constant(0, "z", varName);
+                steps.add(Step.of("equation.commonPower", rest.toLatex() + " = 0"));
+                steps.addAll(polynomialSteps(rest, zero));
+            } else {
+                steps.add(Step.of("equation.zeroProduct", Latex.variable(varName) + " \\in " + pointsLatex(answer)));
+            }
+            return new Solution<>(answer, steps);
+        }
         final Optional<GeneralEquation> isolated = isolated(varName);
         if (isolated.isPresent()) {
             final GeneralEquation alone = isolated.get();
             final List<Step> steps = new ArrayList<>();
             steps.add(Step.of("equation.isolate", sideLatex(alone.leftSide, varName) + " = "
                     + Latex.number(((ConstantFunction) alone.rightSide).getValue())));
-            steps.addAll(alone.solveWithSteps().steps());
+            final Solution<EquationSolution> aloneSolution = alone.solveWithSteps();
+            steps.addAll(aloneSolution.steps());
+            if (!aloneSolution.result().equals(answer)) {
+                steps.add(Step.of("equation.whereDefined", Latex.variable(varName) + " \\in " + pointsLatex(answer)));
+            }
             return new Solution<>(answer, steps);
         }
         final Optional<FractionEquation> fraction = fraction(left, right, varName);
@@ -151,13 +178,31 @@ public final class GeneralEquation implements Equation {
     }
 
     /** {@return the function as a polynomial when it is a polynomial, a constant, or a product of those} */
-    private static Optional<PolynomialFunction> asPolynomial(final UnivariateFunction function, final String varName) {
+    static Optional<PolynomialFunction> asPolynomial(final UnivariateFunction function, final String varName) {
         if (function instanceof PolynomialFunction polynomial) {
             return Optional.of(polynomial);
         } else if (function instanceof ConstantFunction constant) {
             return Optional.of(PolynomialFunction.constant(constant.getValue(), constant.getFuncName(), varName));
         } else if (function instanceof CompositeFunction product) {
             return product.asPolynomial();
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * {@return the side that is not 0 as a product to solve one factor at a time, when the other
+     * side is 0 and it is a product, a power, a fraction whose numerator is not a polynomial, or a
+     * sum whose terms share a power}
+     * @param left the left side as a polynomial, when it is one
+     * @param right the right side as a polynomial, when it is one
+     * @param varName the variable of the equation
+     */
+    private Optional<ZeroProduct> zeroProduct(final Optional<PolynomialFunction> left,
+                                              final Optional<PolynomialFunction> right, final String varName) {
+        if (right.isPresent() && right.get().isZeroFunction()) {
+            return ZeroProduct.of(this.leftSide, varName);
+        } else if (left.isPresent() && left.get().isZeroFunction()) {
+            return ZeroProduct.of(this.rightSide, varName);
         }
         return Optional.empty();
     }
@@ -250,14 +295,123 @@ public final class GeneralEquation implements Equation {
                 ? sum.getFunctions() : List.of(side);
         double number = 0;
         for (final UnivariateFunction term : terms) {
-            final Optional<PolynomialFunction> polynomial = asPolynomial(term, varName);
-            if (polynomial.isPresent() && polynomial.get().getDegree() == 0) {
-                number += polynomial.get().evaluate(0.0);
+            final Optional<Double> value = numberValueOf(term, varName);
+            if (value.isPresent()) {
+                number += value.get();
             } else {
                 variableTerms.add(term);
             }
         }
         return number;
+    }
+
+    /**
+     * {@return the number a term equals wherever it is defined: a constant, or a product of
+     * polynomials and fractions of polynomials whose variable parts cancel, such as x·(1/x) = 1}
+     * @param term the term
+     * @param varName the variable of the equation
+     */
+    private static Optional<Double> numberValueOf(final UnivariateFunction term, final String varName) {
+        final Optional<PolynomialFunction> polynomial = asPolynomial(term, varName);
+        if (polynomial.isPresent()) {
+            return polynomial.get().getDegree() == 0 ? Optional.of(polynomial.get().evaluate(0.0)) : Optional.empty();
+        }
+        if (!(term instanceof CompositeFunction product)) {
+            return Optional.empty();
+        }
+        final List<UnivariateFunction> others = new ArrayList<>();
+        others.addAll(product.getRadicalFactors());
+        others.addAll(product.getExponentialFunctions());
+        others.addAll(product.getTrigonometricFunctions());
+        others.addAll(product.getOthers());
+        if (!others.isEmpty()) {
+            return Optional.empty();
+        }
+        PolynomialFunction top = PolynomialFunction.constant(1, "p", varName);
+        PolynomialFunction bottom = PolynomialFunction.constant(1, "q", varName);
+        for (final ConstantFunction constant : product.getConstantFunctions()) {
+            top = top.multiplyBy(PolynomialFunction.constant(constant.getValue(), "c", varName));
+        }
+        for (final PolynomialFunction factor : product.getPolynomialFactors()) {
+            top = top.multiplyBy(factor);
+        }
+        for (final RationalFunction fraction : product.getRationalFunctions()) {
+            final Optional<PolynomialFunction> numerator = asPolynomial(fraction.getNumerator(), varName);
+            final Optional<PolynomialFunction> denominator = asPolynomial(fraction.getDenominator(), varName);
+            if (numerator.isEmpty() || denominator.isEmpty()) {
+                return Optional.empty();
+            }
+            top = top.multiplyBy(numerator.get());
+            bottom = bottom.multiplyBy(denominator.get());
+        }
+        // top / bottom is a number c exactly when top - c·bottom is the zero polynomial
+        if (top.isZeroFunction() || top.getDegree() != bottom.getDegree()) {
+            return top.isZeroFunction() ? Optional.of(0.0) : Optional.empty();
+        }
+        final double ratio = leadingCoefficient(top) / leadingCoefficient(bottom);
+        final PolynomialFunction difference =
+                top.subtract(bottom.multiplyBy(PolynomialFunction.constant(ratio, "c", varName)));
+        return difference.isZeroFunction() ? Optional.of(ratio) : Optional.empty();
+    }
+
+    /** {@return the coefficient of the highest power of a polynomial that is not zero} */
+    private static double leadingCoefficient(final PolynomialFunction polynomial) {
+        double coefficient = 0;
+        for (final PolynomialTerm term : polynomial.getTerms()) {
+            if (term.getExponent() == polynomial.getDegree()) {
+                coefficient += term.getCoefficient();
+            }
+        }
+        return coefficient;
+    }
+
+    /**
+     * {@return the solution with only the roots and intervals where both sides are defined}
+     * @param solution the solution of an equation with the same variable
+     */
+    private EquationSolution whereDefined(final EquationSolution solution) {
+        final Optional<RealSet> domain = domain();
+        if (!solution.intervals().isEmpty()) {
+            return domain.map(set -> EquationSolution.everywhereOn(solution.intervals().intersection(set)))
+                    .orElse(solution);
+        }
+        final Map<ExactValue, Integer> exact = new LinkedHashMap<>();
+        final Map<Double, Integer> approximate = new TreeMap<>();
+        solution.roots().forEach((root, multiplicity) -> {
+            final boolean defined = domain.map(set -> set.contains(root))
+                    .orElseGet(() -> Double.isFinite(this.leftSide.evaluate(root) - this.rightSide.evaluate(root)));
+            if (defined) {
+                final ExactValue value = solution.exactValues().get(root);
+                if (value != null) {
+                    exact.put(value, multiplicity);
+                } else {
+                    approximate.put(root, multiplicity);
+                }
+            }
+        });
+        return EquationSolution.ofExactValuesAndRoots(exact, approximate);
+    }
+
+    /** {@return where both sides are defined, or empty when a side cannot work out its domain} */
+    private Optional<RealSet> domain() {
+        try {
+            return Optional.of(this.leftSide.getDomain().intersection(this.rightSide.getDomain()));
+        } catch (UnsupportedOperationException e) {
+            return Optional.empty();
+        }
+    }
+
+    /** {@return the roots of a solution as a LaTeX set, each written exactly when it is known exactly} */
+    private static String pointsLatex(final EquationSolution solution) {
+        if (solution.roots().isEmpty()) {
+            return "\\varnothing";
+        }
+        final List<String> points = new ArrayList<>();
+        solution.roots().keySet().forEach(root -> {
+            final ExactValue exact = solution.exactValues().get(root);
+            points.add(exact != null ? exact.toLatex() : Latex.number(root));
+        });
+        return "\\{" + String.join(", ", points) + "\\}";
     }
 
     /**
