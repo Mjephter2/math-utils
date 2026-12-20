@@ -177,14 +177,47 @@ public final class GeneralEquation implements Equation {
         return SquareRootEquation.builder().leftSide(root).rightSide(this.leftSide).build().solveWithSteps();
     }
 
-    /** {@return the function as a polynomial when it is a polynomial, a constant, or a product of those} */
+    /**
+     * {@return the function as a polynomial when it is a polynomial, a constant, a product of those,
+     * or a sum of those}
+     */
     static Optional<PolynomialFunction> asPolynomial(final UnivariateFunction function, final String varName) {
         if (function instanceof PolynomialFunction polynomial) {
             return Optional.of(polynomial);
         } else if (function instanceof ConstantFunction constant) {
             return Optional.of(PolynomialFunction.constant(constant.getValue(), constant.getFuncName(), varName));
         } else if (function instanceof CompositeFunction product) {
-            return product.asPolynomial();
+            final Optional<PolynomialFunction> direct = product.asPolynomial();
+            if (direct.isPresent() || !product.getRadicalFactors().isEmpty() || !product.getExponentialFunctions().isEmpty()
+                    || !product.getRationalFunctions().isEmpty() || !product.getTrigonometricFunctions().isEmpty()) {
+                return direct;
+            }
+            // products inside the product, such as x·(1·x)
+            PolynomialFunction total = PolynomialFunction.constant(1, "p", varName);
+            for (final ConstantFunction constant : product.getConstantFunctions()) {
+                total = total.multiplyBy(PolynomialFunction.constant(constant.getValue(), "p", varName));
+            }
+            for (final PolynomialFunction polynomial : product.getPolynomialFactors()) {
+                total = total.multiplyBy(polynomial);
+            }
+            for (final UnivariateFunction other : product.getOthers()) {
+                final Optional<PolynomialFunction> polynomial = asPolynomial(other, varName);
+                if (polynomial.isEmpty()) {
+                    return Optional.empty();
+                }
+                total = total.multiplyBy(polynomial.get());
+            }
+            return Optional.of(total);
+        } else if (function instanceof ComplexFunction sum) {
+            PolynomialFunction total = PolynomialFunction.constant(0, "p", varName);
+            for (final CompositeFunction term : sum.getFunctions()) {
+                final Optional<PolynomialFunction> polynomial = asPolynomial(term, varName);
+                if (polynomial.isEmpty()) {
+                    return Optional.empty();
+                }
+                total = total.add(polynomial.get());
+            }
+            return Optional.of(total);
         }
         return Optional.empty();
     }
