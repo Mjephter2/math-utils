@@ -245,18 +245,53 @@ public final class PolynomialFunction implements UnivariateFunction {
         return evaluate(c, bound);
     }
 
-    /** realRoots on coefficients indexed by exponent, with a nonzero leading coefficient. */
+    /**
+     * realRoots on coefficients indexed by exponent, with a nonzero leading coefficient. The roots
+     * of each derivative bound the monotonic pieces of the one before it, so the derivatives are
+     * solved from the quadratic one up, in a loop rather than by recursion, which would overflow
+     * the stack for a polynomial of high degree. Each derivative is scaled so its largest
+     * coefficient is 1, which keeps its roots and stops the coefficients from growing past the
+     * range of a double.
+     */
     private static List<Double> realRoots(final double[] c) {
         final int degree = c.length - 1;
-        final List<Double> roots = new ArrayList<>();
-        if (degree == 0) {
-            return roots;
+        if (degree <= 2) {
+            return lowDegreeRoots(c);
         }
+        // derivatives[k] is the k-th derivative, of degree degree - k
+        final double[][] derivatives = new double[degree - 1][];
+        derivatives[0] = c;
+        for (int k = 1; k < degree - 1; k++) {
+            derivatives[k] = scaledDerivative(derivatives[k - 1]);
+        }
+        List<Double> roots = lowDegreeRoots(derivatives[degree - 2]);
+        for (int k = degree - 3; k >= 0; k--) {
+            roots = rootsBetween(derivatives[k], roots);
+        }
+        return roots;
+    }
+
+    /** {@return the derivative, scaled so its largest coefficient in size is 1} */
+    private static double[] scaledDerivative(final double[] c) {
+        final double[] derivative = new double[c.length - 1];
+        double largest = 0;
+        for (int i = 1; i < c.length; i++) {
+            derivative[i - 1] = i * c[i];
+            largest = Math.max(largest, Math.abs(derivative[i - 1]));
+        }
+        for (int i = 0; i < derivative.length; i++) {
+            derivative[i] /= largest;
+        }
+        return derivative;
+    }
+
+    /** {@return the roots of a polynomial of degree 0, 1 or 2, by the exact formulas} */
+    private static List<Double> lowDegreeRoots(final double[] c) {
+        final int degree = c.length - 1;
+        final List<Double> roots = new ArrayList<>();
         if (degree == 1) {
             roots.add(-c[0] / c[1] + 0.0);
-            return roots;
-        }
-        if (degree == 2) {
+        } else if (degree == 2) {
             final double discriminant = c[1] * c[1] - 4 * c[2] * c[0];
             if (discriminant == 0) {
                 roots.add(-c[1] / (2 * c[2]) + 0.0);
@@ -268,13 +303,17 @@ public final class PolynomialFunction implements UnivariateFunction {
                 roots.add(c[0] / q + 0.0);
             }
             roots.sort(Double::compare);
-            return roots;
         }
+        return roots;
+    }
 
-        final double[] derivative = new double[degree];
-        for (int i = 1; i <= degree; i++) {
-            derivative[i - 1] = i * c[i];
-        }
+    /**
+     * {@return the roots of a polynomial of degree 3 or more, given the roots of its derivative:
+     * at most one in each piece between neighbouring critical points, found by bisection, plus
+     * the critical points where the polynomial is also 0}
+     */
+    private static List<Double> rootsBetween(final double[] c, final List<Double> criticalPoints) {
+        final int degree = c.length - 1;
         // Every root is within 2·max |cᵢ / cₙ|^(1/(n - i)) of 0 (Fujiwara's bound), which, unlike
         // 1 + max |cᵢ / cₙ|, is about the size of the roots: x³ + 10¹²⁰ gives 2·10⁴⁰, not 10¹²⁰,
         // whose cube would overflow
@@ -287,9 +326,10 @@ public final class PolynomialFunction implements UnivariateFunction {
             bound = 1;
         }
 
+        final List<Double> roots = new ArrayList<>();
         final List<Double> points = new ArrayList<>();
         points.add(-bound);
-        points.addAll(realRoots(derivative));
+        points.addAll(criticalPoints);
         points.add(bound);
         for (int i = 0; i < points.size(); i++) {
             final double point = points.get(i);
