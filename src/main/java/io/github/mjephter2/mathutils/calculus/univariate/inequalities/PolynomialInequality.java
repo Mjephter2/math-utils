@@ -150,7 +150,7 @@ public final class PolynomialInequality implements Inequality {
             final double value = this.leftSide.evaluate(point) + 0.0;
             final boolean kept = holds(Math.signum(value));
             final Map<String, String> values = new LinkedHashMap<>();
-            values.put("interval", Latex.set(RealSet.of(Range.open(previous, next))));
+            values.put("interval", openInterval(previous, next));
             values.put("point", Latex.number(point));
             values.put("value", Latex.number(value));
             steps.add(Step.of(kept ? "inequality.testKept" : "inequality.testDropped",
@@ -242,5 +242,16 @@ public final class PolynomialInequality implements Inequality {
     @Override
     public String toString() {
         return this.getLeftSide().formula() + " " + this.getType().getSymbol() + " " + this.getRightSide().formula();
+    }
+
+    /**
+     * {@return the open interval between two neighbouring roots, written as plain text for an
+     * explanation, such as {@code (-∞, -2)}, {@code (-2, 2)} or {@code (-∞, ∞)}}
+     * @param from the lower end, or negative infinity
+     * @param to the upper end, or positive infinity
+     */
+    private static String openInterval(final double from, final double to) {
+        return "(" + (Double.isInfinite(from) ? "-\u221e" : Latex.number(from)) + ", "
+                + (Double.isInfinite(to) ? "\u221e" : Latex.number(to)) + ")";
     }
 }

@@ -52,9 +52,9 @@ class PolynomialInequalityStepsTests {
     void lessThanKeepsTheIntervalBetweenTheRoots() {
         assertEquals(List.of(
                 ROOTS_OF_X_SQUARED_MINUS_4,
-                Step.of("inequality.testDropped", "x = -3: \\quad 5 \\ge 0", test("(-\\infty, -2)", "-3", "5")),
+                Step.of("inequality.testDropped", "x = -3: \\quad 5 \\ge 0", test("(-∞, -2)", "-3", "5")),
                 Step.of("inequality.testKept", "x = 0: \\quad -4 < 0", test("(-2, 2)", "0", "-4")),
-                Step.of("inequality.testDropped", "x = 3: \\quad 5 \\ge 0", test("(2, \\infty)", "3", "5")),
+                Step.of("inequality.testDropped", "x = 3: \\quad 5 \\ge 0", test("(2, ∞)", "3", "5")),
                 Step.of("inequality.rootsDropped", "0 \\ge 0"),
                 Step.of("inequality.interval", "x \\in (-2, 2)")),
                 steps(InequalityType.LESS_THAN, polynomial(1, 0, -4), polynomial(0)).steps());
@@ -64,9 +64,9 @@ class PolynomialInequalityStepsTests {
     void greaterThanOrEqualToKeepsTheOuterIntervalsAndTheRoots() {
         assertEquals(List.of(
                 ROOTS_OF_X_SQUARED_MINUS_4,
-                Step.of("inequality.testKept", "x = -3: \\quad 5 \\ge 0", test("(-\\infty, -2)", "-3", "5")),
+                Step.of("inequality.testKept", "x = -3: \\quad 5 \\ge 0", test("(-∞, -2)", "-3", "5")),
                 Step.of("inequality.testDropped", "x = 0: \\quad -4 < 0", test("(-2, 2)", "0", "-4")),
-                Step.of("inequality.testKept", "x = 3: \\quad 5 \\ge 0", test("(2, \\infty)", "3", "5")),
+                Step.of("inequality.testKept", "x = 3: \\quad 5 \\ge 0", test("(2, ∞)", "3", "5")),
                 Step.of("inequality.rootsKept", "0 \\ge 0"),
                 Step.of("inequality.interval", "x \\in (-\\infty, -2] \\cup [2, \\infty)")),
                 steps(InequalityType.GREATER_THAN_OR_EQUAL_TO, polynomial(1, 0, -4), polynomial(0)).steps());
@@ -100,12 +100,12 @@ class PolynomialInequalityStepsTests {
     void aPolynomialWithoutRealRootsIsTestedOnceOnTheWholeLine() {
         assertEquals(List.of(
                 Step.of("inequality.noRoots", "x^{2} + 1 \\ne 0"),
-                Step.of("inequality.testKept", "x = 0: \\quad 1 > 0", test("\\mathbb{R}", "0", "1")),
+                Step.of("inequality.testKept", "x = 0: \\quad 1 > 0", test("(-∞, ∞)", "0", "1")),
                 Step.of("inequality.interval", "x \\in \\mathbb{R}")),
                 steps(InequalityType.GREATER_THAN, polynomial(1, 0, 1), polynomial(0)).steps());
         assertEquals(List.of(
                 Step.of("inequality.noRoots", "x^{2} + 1 \\ne 0"),
-                Step.of("inequality.testDropped", "x = 0: \\quad 1 \\ge 0", test("\\mathbb{R}", "0", "1")),
+                Step.of("inequality.testDropped", "x = 0: \\quad 1 \\ge 0", test("(-∞, ∞)", "0", "1")),
                 Step.of("inequality.interval", "x \\in \\varnothing")),
                 steps(InequalityType.LESS_THAN, polynomial(1, 0, 1), polynomial(0)).steps());
     }
@@ -114,8 +114,8 @@ class PolynomialInequalityStepsTests {
     void aDoubleRootSplitsTheLineInTwo() {
         assertEquals(List.of(
                 Step.of("inequality.roots", "x^{2} - 2x + 1 = 0 \\iff x \\in \\{1\\}", Map.of("roots", "1")),
-                Step.of("inequality.testDropped", "x = 0: \\quad 1 \\ge 0", test("(-\\infty, 1)", "0", "1")),
-                Step.of("inequality.testDropped", "x = 2: \\quad 1 \\ge 0", test("(1, \\infty)", "2", "1")),
+                Step.of("inequality.testDropped", "x = 0: \\quad 1 \\ge 0", test("(-∞, 1)", "0", "1")),
+                Step.of("inequality.testDropped", "x = 2: \\quad 1 \\ge 0", test("(1, ∞)", "2", "1")),
                 Step.of("inequality.rootsDropped", "0 \\ge 0"),
                 Step.of("inequality.interval", "x \\in \\varnothing")),
                 steps(InequalityType.LESS_THAN, polynomial(1, -2, 1), polynomial(0)).steps());

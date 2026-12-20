@@ -95,12 +95,10 @@ class ExplanationsTests {
         final Set<String> used = new TreeSet<>();
         for (final Step step : stepsOfEveryRule()) {
             used.add(step.rule());
-            // Values may be LaTeX with braces, such as \mathbb{R}; the wording around them has none left
-            String wording = Explanations.of(step);
-            for (final String value : step.values().values()) {
-                wording = wording.replace(value, "");
-            }
-            assertFalse(wording.contains("{"), step.rule());
+            // Explanations are plain text: every placeholder is filled and no LaTeX is left in them
+            final String explanation = Explanations.of(step);
+            assertFalse(explanation.contains("{"), step.rule());
+            assertFalse(explanation.contains("\\"), step.rule() + ": " + explanation);
         }
         assertEquals(new TreeSet<>(Explanations.rules()), used);
     }
