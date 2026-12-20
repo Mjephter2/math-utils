@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.combinations;
 
+import io.github.mjephter2.mathutils.internal.CalculusRange;
 import io.github.mjephter2.mathutils.internal.Domains;
 import io.github.mjephter2.mathutils.internal.Zeros;
 import io.github.mjephter2.mathutils.internal.ExactArithmetic;
@@ -57,30 +58,34 @@ public final class RationalFunction implements UnivariateFunction {
     /**
      * {@return where both the numerator and the denominator are defined, minus the zeros of the
      * denominator} Those zeros are found for a polynomial or constant denominator (see
-     * {@link PolynomialFunction#realRoots}); a denominator that is 0 everywhere leaves an empty
-     * domain.
-     * @throws UnsupportedOperationException when the denominator is any other kind of function
+     * {@link PolynomialFunction#realRoots}), and for any other denominator whose equation
+     * denominator = 0 can be solved exactly, so e^x as a denominator takes nothing out
+     * and ln(x) takes out x = 1. A denominator that is 0 everywhere leaves an empty domain.
+     * @throws UnsupportedOperationException when the zeros of the denominator cannot be found
      */
     public RealSet getDomain() {
-        final List<Double> zeros;
+        final RealSet zeros;
         if (this.denominator instanceof ConstantFunction) {
             if (((ConstantFunction) this.denominator).getValue() == 0) {
                 return RealSet.of();
             }
-            zeros = List.of();
+            zeros = RealSet.of();
         } else if (this.denominator instanceof PolynomialFunction) {
             if (((PolynomialFunction) this.denominator).isZeroFunction()) {
                 return RealSet.of();
             }
-            zeros = PolynomialFunction.realRoots((PolynomialFunction) this.denominator);
+            zeros = RealSet.of(PolynomialFunction.realRoots((PolynomialFunction) this.denominator).stream()
+                    .map(Range::singleton).toList());
         } else {
-            throw new UnsupportedOperationException("getDomain needs the zeros of the denominator, which are only found"
-                    + " for polynomial and constant denominators, not " + this.denominator.getFuncType());
+            zeros = Domains.zerosOf(this.denominator).orElseThrow(() -> new UnsupportedOperationException(
+                    "getDomain needs the zeros of the denominator, which are only found for polynomial and constant"
+                    + " denominators, or when denominator = 0 can be solved exactly, not "
+                    + this.denominator.getFuncType()));
         }
 
         return this.numerator.getDomain()
                 .intersection(this.denominator.getDomain())
-                .difference(RealSet.of(zeros.stream().map(Range::singleton).toList()));
+                .difference(zeros);
     }
 
     /** {@inheritDoc} The gaps the numerator or the denominator has in the window are taken out too. */
@@ -117,9 +122,10 @@ public final class RationalFunction implements UnivariateFunction {
         final double[] p = polynomialCoefficients(this.numerator);
         final double[] q = polynomialCoefficients(this.denominator);
         if (p == null || q == null) {
-            throw new UnsupportedOperationException("getRange is only implemented for polynomial and constant"
-                    + " numerators and denominators, not " + this.numerator.getFuncType()
-                    + " / " + this.denominator.getFuncType());
+            return CalculusRange.of(this).map(CalculusRange.Result::range).orElseThrow(() ->
+                    new UnsupportedOperationException("getRange is only implemented for polynomial and constant"
+                    + " numerators and denominators, or when the slope's zeros can be solved exactly, not "
+                    + this.numerator.getFuncType() + " / " + this.denominator.getFuncType()));
         }
         if (q.length == 0) {
             return RealSet.of();
@@ -137,6 +143,19 @@ public final class RationalFunction implements UnivariateFunction {
             values.add(valuesOn(part, p, q, turningPoints));
         }
         return RealSet.of(values);
+    }
+
+    /**
+     * {@inheritDoc} When the numerator or denominator is not a polynomial, the range is worked out
+     * from the turning points, whose exact values are kept: ln(x)/x has the range (-∞, e^(-1)].
+     */
+    @Override
+    public Map<Double, ExactValue> exactRangeValues() {
+        if (polynomialCoefficients(this.numerator) == null || polynomialCoefficients(this.denominator) == null) {
+            return CalculusRange.of(this).map(CalculusRange.Result::exactValues).orElseThrow(() ->
+                    new UnsupportedOperationException("getRange is not known for " + this));
+        }
+        return ExactBounds.valuesOf(getRange(), List.of());
     }
 
     /**

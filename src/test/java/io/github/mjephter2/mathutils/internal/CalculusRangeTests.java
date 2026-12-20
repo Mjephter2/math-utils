@@ -43,6 +43,12 @@ class CalculusRangeTests {
             "(x + 1) ln(x + 1); [-e^(-1), ∞)",
             // a domain in two parts: (-∞, 2e^(-1)] and [-2e^(-1), ∞) together
             "x ln(x^2); (-∞, ∞)",
+            // quotients, from the zeros of the numerator of the slope, f'g - fg'
+            "ln(x)/x; (-∞, e^(-1)]",
+            "x/e^x; (-∞, e^(-1)]",
+            "(x^2 + 1)/e^x; (0, ∞)",
+            "e^x/x; (-∞, 0) ∪ [e, ∞)",
+            "x/ln(x); (-∞, 0) ∪ [e, ∞)",
             // a number added to a product
             "x e^(-x) + 1; (-∞, e^(-1) + 1]"})
     void rangesOfProductsAreExact(final String function, final String expected) {
@@ -73,7 +79,7 @@ class CalculusRangeTests {
 
     @Test
     void rangesStayUnknownWhenTheTurningPointsCannotBeSolvedExactly() {
-        for (final String text : new String[] {"x sin(x)", "e^x sin(x)", "ln(x)/x", "x sqrt(x)"}) {
+        for (final String text : new String[] {"x sin(x)", "e^x sin(x)", "1/ln(x)", "x sqrt(x)"}) {
             final UnivariateFunction function = Functions.parseUnivariate(text);
             assertThrows(UnsupportedOperationException.class, function::getRange, text);
             assertThrows(UnsupportedOperationException.class, function::exactRangeValues, text);

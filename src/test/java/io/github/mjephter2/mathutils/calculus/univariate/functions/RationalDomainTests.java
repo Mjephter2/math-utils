@@ -10,6 +10,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.TestRanges;
 import io.github.mjephter2.mathutils.core.RealSet;
+import io.github.mjephter2.mathutils.parser.Functions;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -162,6 +163,16 @@ public class RationalDomainTests {
             assertEquals(RealSet.of(Range.greaterThan(2)),
                     quotient(new SquareRootFunction("r", "x", polynomial(1, -2)), polynomial(1, -2)).getDomain());
         }
+    }
+
+    @Test
+    void denominatorsWhoseZerosCanBeSolvedAreTakenOut() {
+        // ln x is 0 at x = 1 and only defined for x > 0; e^x is never 0
+        final NaturalLogFunction lnX = new NaturalLogFunction("l", "x", polynomial(1, 0));
+        assertEquals(RealSet.of(Range.open(0, 1), Range.greaterThan(1)), quotient(constant(1), lnX).getDomain());
+        assertEquals(RealSet.of(Range.all()), quotient(constant(1), Functions.parseUnivariate("e^x")).getDomain());
+        // x·e^x is 0 only at x = 0
+        assertEquals(RealSet.of(TestRanges.allExcept(0.0)), quotient(constant(1), Functions.parseUnivariate("x e^x")).getDomain());
     }
 
     @Test
