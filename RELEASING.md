@@ -73,6 +73,20 @@ Without a required reviewer the publish job starts as soon as the build passes.
 
 Once you trust the pipeline, you can set `<autoPublish>true</autoPublish>` in `pom.xml`.
 
+## API compatibility check
+
+Every build compares the new jar with a published release, set by `japicmp.baseline.version` in
+`pom.xml`, using japicmp (Java API Compatibility). It fails if a public or protected class, method
+or field in an exported package was removed or changed in a way that breaks code written or
+compiled against that release. The `internal` package is not checked. The report is in
+`target/japicmp/api-compatibility.html`, and CI keeps it as the `api-compatibility-report` artifact.
+
+- **Minor and patch releases** (1.1.0, 1.0.1): leave the baseline at `1.0.0`. Adding classes, methods
+  and default methods passes; removing or changing them fails.
+- **Breaking changes** wait for the next major release (2.0.0). When that work starts, add
+  `<japicmp.skip>true</japicmp.skip>` to the `pom.xml` properties. Once 2.0.0 is published, set
+  `japicmp.baseline.version` to `2.0.0` and remove the skip, so 2.x is checked against 2.0.0.
+
 ## Publishing from your own machine (optional)
 
 Add the token to `~/.m2/settings.xml`:

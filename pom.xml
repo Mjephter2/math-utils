@@ -67,6 +67,9 @@
         <coverage.minimum.lines>1.00</coverage.minimum.lines>
         <coverage.minimum.branches>1.00</coverage.minimum.branches>
         <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
+        <japicmp-maven-plugin.version>1.0.0</japicmp-maven-plugin.version>
+        <!-- Published release whose public API every build must stay compatible with (see RELEASING.md). -->
+        <japicmp.baseline.version>1.0.0</japicmp.baseline.version>
     </properties>
 
     <dependencyManagement>
@@ -194,6 +197,45 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
                 <version>${maven-jar-plugin.version}</version>
+            </plugin>
+            <!--
+                API compatibility check: japicmp (Java API Compatibility) compares the jar this build makes with
+                the published ${japicmp.baseline.version} release and fails `mvn verify` if any public class,
+                method or field was removed or changed in a way that breaks code compiled or written against it.
+                The internal package is not public API, so it is left out.
+                Report: target/japicmp/api-compatibility.html
+            -->
+            <plugin>
+                <groupId>com.github.siom79.japicmp</groupId>
+                <artifactId>japicmp-maven-plugin</artifactId>
+                <version>${japicmp-maven-plugin.version}</version>
+                <executions>
+                    <execution>
+                        <id>api-compatibility</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>cmp</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <oldVersion>
+                        <dependency>
+                            <groupId>${project.groupId}</groupId>
+                            <artifactId>${project.artifactId}</artifactId>
+                            <version>${japicmp.baseline.version}</version>
+                            <type>jar</type>
+                        </dependency>
+                    </oldVersion>
+                    <parameter>
+                        <onlyModified>true</onlyModified>
+                        <breakBuildOnBinaryIncompatibleModifications>true</breakBuildOnBinaryIncompatibleModifications>
+                        <breakBuildOnSourceIncompatibleModifications>true</breakBuildOnSourceIncompatibleModifications>
+                        <excludes>
+                            <exclude>io.github.mjephter2.mathutils.internal</exclude>
+                        </excludes>
+                    </parameter>
+                </configuration>
             </plugin>
         </plugins>
     </build>
