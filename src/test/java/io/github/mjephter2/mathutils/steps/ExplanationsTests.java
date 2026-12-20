@@ -6,6 +6,8 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -82,6 +84,17 @@ class ExplanationsTests {
             assertFalse(Explanations.of(step).contains("{"), step.rule());
         }
         assertEquals(new TreeSet<>(Explanations.rules()), used);
+    }
+
+    @Test
+    void theMessageFileIsWrittenInAscii() throws IOException {
+        try (InputStream in = Explanations.class.getResourceAsStream("explanations.properties")) {
+            final byte[] bytes = in.readAllBytes();
+            assertTrue(bytes.length > 0);
+            for (final byte b : bytes) {
+                assertTrue(b >= 0, "found a byte outside ASCII");
+            }
+        }
     }
 
     @Test

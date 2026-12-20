@@ -50,15 +50,16 @@ public final class Explanations {
         final Map<String, String> values = step.values();
         final Matcher matcher = PLACEHOLDER.matcher(text);
         final StringBuilder explained = new StringBuilder();
+        int copied = 0;
         while (matcher.find()) {
             final String value = values.get(matcher.group(1));
             if (value == null) {
                 throw new IllegalArgumentException("The rule " + step.rule() + " needs the value "
                         + matcher.group(1));
             }
-            matcher.appendReplacement(explained, Matcher.quoteReplacement(value));
+            explained.append(text, copied, matcher.start()).append(value);
+            copied = matcher.end();
         }
-        matcher.appendTail(explained);
-        return explained.toString();
+        return explained.append(text, copied, text.length()).toString();
     }
 }
