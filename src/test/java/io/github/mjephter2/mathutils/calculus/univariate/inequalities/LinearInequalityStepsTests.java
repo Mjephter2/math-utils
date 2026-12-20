@@ -44,8 +44,8 @@ class LinearInequalityStepsTests {
         final Solution<RealSet> solution = steps(InequalityType.LESS_THAN, polynomial(3, 1), polynomial(1, 4));
         assertEquals(List.of(
                 Step.of("inequality.collect", "2x < 3"),
-                Step.of("inequality.divide", "x < 1.5", Map.of("a", "2")),
-                Step.of("inequality.interval", "x \\in (-\\infty, 1.5)")), solution.steps());
+                Step.of("inequality.divide", "x < \\frac{3}{2}", Map.of("a", "2")),
+                Step.of("inequality.interval", "x \\in (-\\infty, \\frac{3}{2})")), solution.steps());
         assertEquals(new LinearInequality(InequalityType.LESS_THAN, polynomial(3, 1), polynomial(1, 4)).solve(),
                 solution.result());
     }

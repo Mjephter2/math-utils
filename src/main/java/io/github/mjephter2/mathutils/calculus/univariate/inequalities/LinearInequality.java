@@ -3,6 +3,7 @@ package io.github.mjephter2.mathutils.calculus.univariate.inequalities;
 
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
@@ -12,6 +13,7 @@ import io.github.mjephter2.mathutils.steps.Step;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.logging.Logger;
 
 /**
@@ -59,6 +61,7 @@ public final class LinearInequality implements Inequality {
      *   <li>EQUAL_TO is an equation rather than an inequality: it is solved as one (the single
      *   point constant / slope, every x or none when the slope is 0) and a warning is logged.</li>
      * </ul>
+     * The bound constant / slope is worked out exactly; {@link #exactValues()} gives its exact value.
      */
     @Override
     public RealSet solve() {
@@ -81,7 +84,7 @@ public final class LinearInequality implements Inequality {
             return holds ? RealSet.all() : RealSet.empty();
         }
 
-        final double bound = constant / slope + 0.0;
+        final double bound = exactBound().map(ExactNumber::doubleValue).orElse(constant / slope) + 0.0;
         // Dividing by a negative slope flips the inequality (= and ≠ have no direction to flip)
         final InequalityType solvedType = slope < 0
                 && this.type != InequalityType.NOT_EQUAL_TO && this.type != InequalityType.EQUAL_TO
@@ -95,6 +98,33 @@ public final class LinearInequality implements Inequality {
             case NOT_EQUAL_TO -> RealSet.ofValues(bound).complement();
             case EQUAL_TO -> RealSet.ofValues(bound);
         };
+    }
+
+    /**
+     * {@return the exact value of the bound of {@link #solve()}'s answer, keyed by the bound as it
+     * appears there, such as 1/3 for 3x &gt; 1; empty when the variable cancels out, or when a
+     * coefficient is NaN (not a number) or infinite} The answer can be written with these values by
+     * {@link RealSet#toString(Map)} and {@link Latex#set(RealSet, Map)}.
+     */
+    public Map<Double, ExactNumber> exactValues() {
+        return exactBound().map(bound -> Map.of(bound.doubleValue() + 0.0, bound)).orElse(Map.of());
+    }
+
+    /**
+     * {@return constant / slope, worked out exactly, when the slope is not 0 and both are finite, and the sides
+     * do not stand for the same slope} */
+    private Optional<ExactNumber> exactBound() {
+        final double slope = coefficient(this.leftSide, 1) - coefficient(this.rightSide, 1);
+        final double constant = coefficient(this.rightSide, 0) - coefficient(this.leftSide, 0);
+        if (slope == 0 || !Double.isFinite(slope) || !Double.isFinite(constant)) {
+            return Optional.empty();
+        }
+        final ExactNumber exactSlope = ExactNumber.of(coefficient(this.leftSide, 1))
+                .subtract(ExactNumber.of(coefficient(this.rightSide, 1)));
+        final ExactNumber exactConstant = ExactNumber.of(coefficient(this.rightSide, 0))
+                .subtract(ExactNumber.of(coefficient(this.leftSide, 0)));
+        // Sides such as 0.30000000000000004x and 0.3x stand for the same slope: leave those to the doubles.
+        return exactSlope.signum() == 0 ? Optional.empty() : Optional.of(exactConstant.divide(exactSlope));
     }
 
     /**
@@ -131,10 +161,11 @@ public final class LinearInequality implements Inequality {
                     && this.type != InequalityType.NOT_EQUAL_TO;
             final InequalityType solvedType = flips ? InequalityType.reverse(this.type) : this.type;
             steps.add(Step.of(flips ? "inequality.divideAndFlip" : "inequality.divide",
-                    x + " " + symbol(solvedType) + " " + Latex.number(constant / slope),
-                    Map.of("a", Latex.number(slope))));
+                    x + " " + symbol(solvedType) + " " + exactBound().map(ExactNumber::toLatex)
+                            .orElseGet(() -> Latex.number(constant / slope)),
+                    Map.of("a", Latex.plainNumber(slope))));
         }
-        steps.add(Step.of("inequality.interval", x + " \\in " + Latex.set(answer)));
+        steps.add(Step.of("inequality.interval", x + " \\in " + Latex.set(answer, exactValues())));
         return new Solution<>(answer, steps);
     }
 

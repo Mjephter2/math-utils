@@ -3,6 +3,7 @@ package io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.EquationSolution;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.steps.Solution;
 import io.github.mjephter2.mathutils.steps.Step;
 
@@ -123,19 +124,19 @@ public final class QuadraticEquation extends PolynomialEquation {
                 + factor(a) + " \\cdot " + factor(c) + " = " + discriminant.toLatex(),
                 values("Δ", discriminant)));
 
-        final String twoA = number(2 * a);
+        final String twoA = Latex.number(2 * a);
         final List<ExactNumber> roots = exactRoots(left).keySet().stream()
                 .sorted((first, second) -> Double.compare(first.doubleValue(), second.doubleValue()))
                 .toList();
         if (discriminant.signum() < 0) {
             steps.add(Step.of("quadratic.noRealRoots", "\\Delta < 0 \\Rightarrow " + x + " \\in \\varnothing"));
         } else if (discriminant.signum() == 0) {
-            steps.add(Step.of("quadratic.doubleRoot", x + " = \\frac{-b}{2a} = \\frac{" + number(-b) + "}{"
+            steps.add(Step.of("quadratic.doubleRoot", x + " = \\frac{-b}{2a} = \\frac{" + Latex.number(-b) + "}{"
                     + twoA + "} = " + roots.get(0).toLatex()));
         } else {
             final String radical = "\\sqrt{" + discriminant.toLatex() + "}";
             steps.add(Step.of("quadratic.formula", x + " = \\frac{-b \\pm \\sqrt{\\Delta}}{2a} = \\frac{"
-                    + number(-b) + " \\pm " + radical + "}{" + twoA + "}"));
+                    + Latex.number(-b) + " \\pm " + radical + "}{" + twoA + "}"));
             final String simplified = discriminant.sqrt().orElseThrow().toLatex();
             if (!simplified.equals(radical)) {
                 steps.add(Step.of("quadratic.simplifyRoot", radical + " = " + simplified));

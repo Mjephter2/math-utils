@@ -2,7 +2,10 @@ package io.github.mjephter2.mathutils.calculus.univariate.inequalities;
 
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.RealSet;
+
+import java.util.Map;
 
 /**
  * An inequality between any two univariate functions. Only inequalities between two
@@ -19,6 +22,19 @@ public final class GeneralInequality implements Inequality {
         // If both sides are polynomials, solve as a polynomial inequality
         if (leftSide instanceof PolynomialFunction left && rightSide instanceof PolynomialFunction right) {
             return new PolynomialInequality(type, left, right).solve();
+        }
+        throw new UnsupportedOperationException("Unimplemented solver for provided inputs: " + this);
+    }
+
+    /**
+     * {@return the exact value of each finite bound of {@link #solve()}'s answer that has one,
+     * keyed by the bound as it appears there, as {@link PolynomialInequality#exactValues()} gives
+     * them, such as -√2 and √2 for x² &lt; 2}
+     * @throws UnsupportedOperationException when a side is not a polynomial, as {@link #solve()} does
+     */
+    public Map<Double, ExactNumber> exactValues() {
+        if (leftSide instanceof PolynomialFunction left && rightSide instanceof PolynomialFunction right) {
+            return new PolynomialInequality(type, left, right).exactValues();
         }
         throw new UnsupportedOperationException("Unimplemented solver for provided inputs: " + this);
     }
