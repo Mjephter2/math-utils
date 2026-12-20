@@ -5,6 +5,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.Qu
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.InequalityType;
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.LinearInequality;
+import io.github.mjephter2.mathutils.calculus.univariate.inequalities.PolynomialInequality;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import org.junit.jupiter.api.Test;
 
@@ -50,7 +51,12 @@ class ExplanationsTests {
                     new double[]{0, 1})) {
                 steps.addAll(new LinearInequality(type, polynomial(left), polynomial(3)).solveWithSteps().steps());
             }
+            for (final double[] left : List.of(new double[]{1, 0, -4}, new double[]{1, 0, 1})) {
+                steps.addAll(new PolynomialInequality(type, polynomial(left), polynomial(0)).solveWithSteps().steps());
+            }
         }
+        steps.addAll(new PolynomialInequality(InequalityType.LESS_THAN_OR_EQUAL_TO, polynomial(1, 0, 0), polynomial(4))
+                .solveWithSteps().steps());
         return steps;
     }
 
@@ -89,7 +95,12 @@ class ExplanationsTests {
         final Set<String> used = new TreeSet<>();
         for (final Step step : stepsOfEveryRule()) {
             used.add(step.rule());
-            assertFalse(Explanations.of(step).contains("{"), step.rule());
+            // Values may be LaTeX with braces, such as \mathbb{R}; the wording around them has none left
+            String wording = Explanations.of(step);
+            for (final String value : step.values().values()) {
+                wording = wording.replace(value, "");
+            }
+            assertFalse(wording.contains("{"), step.rule());
         }
         assertEquals(new TreeSet<>(Explanations.rules()), used);
     }
