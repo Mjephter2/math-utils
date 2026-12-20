@@ -139,6 +139,12 @@ public final class ComplexFunction implements UnivariateFunction {
     /** {@return the sum of every part's exact value, when each has one and they can be added exactly} */
     @Override
     public Optional<ExactValue> exactValueAt(final ExactNumber x) {
+        return exactValueAt((ExactValue) ExactArithmetic.checked(x));
+    }
+
+    /** {@return the sum of every part's exact value at x, when each has one and they can be added exactly} */
+    @Override
+    public Optional<ExactValue> exactValueAt(final ExactValue x) {
         ExactArithmetic.checked(x);
         Optional<ExactValue> sum = Optional.of(ExactNumber.ZERO);
         for (final CompositeFunction part : this.functions) {

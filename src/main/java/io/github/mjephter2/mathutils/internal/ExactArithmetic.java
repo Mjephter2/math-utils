@@ -33,6 +33,18 @@ public final class ExactArithmetic {
     }
 
     /**
+     * {@return x itself, checked}
+     * @param x the exact value a function is asked for its value at
+     * @throws IllegalArgumentException when x is null
+     */
+    public static ExactValue checked(final ExactValue x) {
+        if (x == null) {
+            throw new IllegalArgumentException("An exact value is needed");
+        }
+        return x;
+    }
+
+    /**
      * {@return a constant's exact value: the fraction it is ({@link ExactNumber#recognize(double)}),
      * or a fraction with a denominator up to {@value #LARGEST_CONSTANT_DENOMINATOR} times π or e,
      * such as π/2 for 1.5707963267948966; nothing for any other number}
@@ -94,12 +106,17 @@ public final class ExactArithmetic {
     }
 
     /**
-     * {@return a / b, when b is not 0 and the quotient can be held exactly}
+     * {@return a / b, when b is not 0 and the quotient can be held exactly; a power b such as e^2
+     * divides when it is a multiple of the power alone}
      * @param a an exact value
      * @param b an exact value
      */
     public static Optional<ExactValue> divide(final ExactValue a, final ExactValue b) {
-        if (b.signum() == 0 || !(b instanceof ExactNumber y)) {
+        if (b instanceof ExactPower power) {
+            return power.reciprocal().flatMap(inverse -> multiply(a, inverse));
+        }
+        final ExactNumber y = (ExactNumber) b;
+        if (y.signum() == 0) {
             return Optional.empty();
         }
         if (a instanceof ExactPower power) {

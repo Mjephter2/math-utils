@@ -2,8 +2,8 @@ package io.github.mjephter2.mathutils.core;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
-import java.util.Optional;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * A number (a + b·B^k) / d with whole numbers a, b and d, written exactly with a power that has
@@ -47,6 +47,45 @@ public final class ExactPower implements ExactValue {
         this.constant = constant;
         this.coefficient = coefficient;
         this.denominator = denominator;
+    }
+
+    /**
+     * {@return k when this value is exactly e^k, so that ln of it is k: e^(-1) gives -1, while
+     * 2e^3, e^3 + 1 and 2^(1/2) give nothing}
+     */
+    public Optional<ExactNumber> naturalLogarithm() {
+        return this.base == null && !this.pi ? plainExponent() : Optional.empty();
+    }
+
+    /**
+     * {@return k when this value is exactly b^k for the given fraction base b, so that log_b of it is
+     * k: 2^(1/3) with base 2 gives 1/3, while 2^(1/3) with base 3 and e^2 give nothing}
+     * @param base the base b of the logarithm
+     */
+    public Optional<ExactNumber> logarithm(final ExactNumber base) {
+        return base != null && base.equals(this.base) ? plainExponent() : Optional.empty();
+    }
+
+    /**
+     * {@return 1 divided by this value, when it is a multiple of the power alone: 1/(2e^3) is
+     * e^(-3)/2, while e^3 + 1 gives nothing}
+     */
+    public Optional<ExactValue> reciprocal() {
+        if (this.constant.signum() != 0) {
+            return Optional.empty();
+        }
+        final ExactNumber negated = this.exponent.negate();
+        final ExactValue power = this.pi ? piPower(negated) : this.base == null ? exp(negated) : power(this.base, negated);
+        final ExactNumber factor = ExactNumber.of(new BigDecimal(this.denominator))
+                .divide(ExactNumber.of(new BigDecimal(this.coefficient)));
+        // B^(-k) is never a fraction, since B^k is not one
+        return Optional.of(((ExactPower) power).multiply(factor));
+    }
+
+    /** {@return the exponent k, when this value is the power B^k alone} */
+    private Optional<ExactNumber> plainExponent() {
+        return this.constant.signum() == 0 && this.coefficient.equals(this.denominator)
+                ? Optional.of(this.exponent) : Optional.empty();
     }
 
     /** {@return (a + b·B^k) / d in lowest terms, for a positive d} */

@@ -128,6 +128,22 @@ public interface UnivariateFunction extends MultivariateFunction {
     }
 
     /**
+     * {@return the value of the function at an exact x that may be a power, such as e^(-1), worked
+     * out exactly, such as -e^(-1) for x·ln(x) at e^(-1) or e^(-2) for x² there} An x that is an
+     * {@link ExactNumber} gives {@link #exactValueAt(ExactNumber)}. At a power, polynomials,
+     * logarithms of base e or of a fraction, constants, and their sums, products and quotients are
+     * worked out, when the result can be held exactly (e² + e cannot); by default nothing is known.
+     * @param x the value of the variable; never null
+     * @throws IllegalArgumentException when x is null
+     */
+    default Optional<ExactValue> exactValueAt(final ExactValue x) {
+        if (x == null) {
+            throw new IllegalArgumentException("An exact value is needed");
+        }
+        return x instanceof ExactNumber number ? exactValueAt(number) : Optional.empty();
+    }
+
+    /**
      * The value of the function at x: NaN where it is not defined, or ±∞ at some singularities.
      * A constant has the same value at every x.
      * @param x the value of the variable

@@ -781,6 +781,27 @@ public final class PolynomialFunction implements UnivariateFunction {
         return Optional.of(value);
     }
 
+    /**
+     * {@return the value at x worked out exactly, when every coefficient is known exactly and the
+     * terms can be added exactly: 2x² + 1 at e gives 2e² + 1, while x² + x at e gives nothing}
+     */
+    @Override
+    public Optional<ExactValue> exactValueAt(final ExactValue x) {
+        if (ExactArithmetic.checked(x) instanceof ExactNumber number) {
+            return exactValueAt(number);
+        }
+        Optional<ExactValue> sum = Optional.of(ExactNumber.ZERO);
+        for (final PolynomialTerm term : this.terms) {
+            Optional<ExactValue> value = ExactNumber.recognize(term.getCoefficient()).map(ExactValue.class::cast);
+            for (int i = 0; i < term.getExponent(); i++) {
+                value = value.flatMap(so -> ExactArithmetic.multiply(so, x));
+            }
+            final Optional<ExactValue> termValue = value;
+            sum = sum.flatMap(so -> termValue.flatMap(t -> ExactArithmetic.add(so, t)));
+        }
+        return sum;
+    }
+
     @Override
     public double evaluate(final double x) {
         double value = 0.0;
