@@ -1,0 +1,107 @@
+package io.github.mjephter2.mathutils.steps;
+
+import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.LinearEquation;
+import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.QuadraticEquation;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ExplanationsTests {
+
+    private static PolynomialFunction polynomial(final double... coefficientsHighToLow) {
+        final List<PolynomialTerm> terms = new ArrayList<>();
+        final int degree = coefficientsHighToLow.length - 1;
+        for (int i = 0; i < coefficientsHighToLow.length; i++) {
+            terms.add(new PolynomialTerm(coefficientsHighToLow[i], "x", degree - i));
+        }
+        return new PolynomialFunction(terms, "p", "x");
+    }
+
+    /** Every step of a set of equations that between them use every rule. */
+    private static List<Step> stepsOfEveryRule() {
+        final List<Step> steps = new ArrayList<>();
+        final PolynomialFunction zero = polynomial(0);
+        for (final double[] left : List.of(new double[]{3, 1}, new double[]{1, 0}, new double[]{5},
+                new double[]{0})) {
+            steps.addAll(new LinearEquation(polynomial(left), zero).solveWithSteps().steps());
+        }
+        steps.addAll(new LinearEquation(polynomial(3, 1), polynomial(1, 5)).solveWithSteps().steps());
+        for (final double[] left : List.of(new double[]{2, 3, -2}, new double[]{1, -2, 1}, new double[]{1, 0, 1})) {
+            steps.addAll(new QuadraticEquation(polynomial(left), zero).solveWithSteps().steps());
+        }
+        return steps;
+    }
+
+    @Test
+    void valuesArePutIn() {
+        assertEquals("Divide both sides by the coefficient 2.",
+                Explanations.of(Step.of("linear.divide", "x = 2", Map.of("a", "2"))));
+        final Map<String, String> values = new LinkedHashMap<>();
+        values.put("a", "2");
+        values.put("b", "3");
+        values.put("c", "-2");
+        assertEquals("Read the coefficients of ax² + bx + c = 0: a = 2, b = 3 and c = -2.",
+                Explanations.of(Step.of("quadratic.coefficients", "", values)));
+    }
+
+    @Test
+    void valuesWithUnicodeNames() {
+        assertEquals("Take the + and − signs in turn: the solutions are 0.5 and -2.",
+                Explanations.of(Step.of("quadratic.roots", "", Map.of("x₁", "0.5", "x₂", "-2"))));
+    }
+
+    @Test
+    void valuesWithDollarSignsAndBackslashesAreKeptAsTheyAre() {
+        assertEquals("Divide both sides by the coefficient $\\pi.",
+                Explanations.of(Step.of("linear.divide", "", Map.of("a", "$\\pi"))));
+    }
+
+    @Test
+    void wordingWithNoValues() {
+        assertEquals("This is never true, so there is no solution.",
+                Explanations.of(Step.of("equation.neverTrue", "x \\in \\varnothing")));
+    }
+
+    @Test
+    void everyRuleTheSolversUseIsExplained() {
+        final Set<String> used = new TreeSet<>();
+        for (final Step step : stepsOfEveryRule()) {
+            used.add(step.rule());
+            assertFalse(Explanations.of(step).contains("{"), step.rule());
+        }
+        assertEquals(new TreeSet<>(Explanations.rules()), used);
+    }
+
+    @Test
+    void theRulesCannotBeChanged() {
+        assertThrows(UnsupportedOperationException.class, () -> Explanations.rules().add("x"));
+        assertTrue(Explanations.rules().contains("linear.divide"));
+    }
+
+    @Test
+    void anUnknownRuleThrows() {
+        assertThrows(IllegalArgumentException.class, () -> Explanations.of(Step.of("no.such.rule", "")));
+    }
+
+    @Test
+    void aMissingValueThrows() {
+        assertThrows(IllegalArgumentException.class, () -> Explanations.of(Step.of("linear.divide", "x = 2")));
+    }
+
+    @Test
+    void aMissingStepThrows() {
+        assertThrows(IllegalArgumentException.class, () -> Explanations.of(null));
+    }
+}
