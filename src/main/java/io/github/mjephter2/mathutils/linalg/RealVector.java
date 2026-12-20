@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.linalg;
 
+import io.github.mjephter2.mathutils.internal.NumberUtils;
 import io.github.mjephter2.mathutils.internal.StringUtils;
 
 import java.util.ArrayList;
@@ -166,9 +167,9 @@ public final class RealVector {
         final int otherExponent = Math.getExponent(other.maxAbs());
         double scaledSum = 0.0;
         for (int i = 0; i < this.entries.length; i++) {
-            scaledSum += Math.scalb(this.entries[i], -thisExponent) * Math.scalb(other.entries[i], -otherExponent);
+            scaledSum += NumberUtils.scalb(this.entries[i], -thisExponent) * NumberUtils.scalb(other.entries[i], -otherExponent);
         }
-        return finite(Math.scalb(scaledSum, thisExponent + otherExponent), "The dot product") + 0.0;
+        return finite(NumberUtils.scalb(scaledSum, thisExponent + otherExponent), "The dot product") + 0.0;
     }
 
     /**
@@ -189,7 +190,7 @@ public final class RealVector {
         }
         // Squares overflowed or underflowed: scale by a power of two (exact), then scale back.
         final int exponent = Math.getExponent(maxAbs());
-        return finite(Math.scalb(scaledNorm(exponent), exponent), "The norm");
+        return finite(NumberUtils.scalb(scaledNorm(exponent), exponent), "The norm");
     }
 
     /**
@@ -205,7 +206,7 @@ public final class RealVector {
         final double scaledNorm = scaledNorm(exponent);
         final double[] unit = new double[dimension()];
         for (int i = 0; i < unit.length; i++) {
-            unit[i] = Math.scalb(this.entries[i], -exponent) / scaledNorm + 0.0;
+            unit[i] = NumberUtils.scalb(this.entries[i], -exponent) / scaledNorm + 0.0;
         }
         return new RealVector(unit);
     }
@@ -303,7 +304,7 @@ public final class RealVector {
     private double scaledNorm(final int exponent) {
         double sumOfSquares = 0.0;
         for (final double entry : this.entries) {
-            final double scaled = Math.scalb(entry, -exponent);
+            final double scaled = NumberUtils.scalb(entry, -exponent);
             sumOfSquares += scaled * scaled;
         }
         return Math.sqrt(sumOfSquares);

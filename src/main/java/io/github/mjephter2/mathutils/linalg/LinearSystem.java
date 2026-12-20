@@ -3,6 +3,7 @@ package io.github.mjephter2.mathutils.linalg;
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
 import io.github.mjephter2.mathutils.core.Variable;
+import io.github.mjephter2.mathutils.internal.NumberUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -153,7 +154,7 @@ public final class LinearSystem {
             for (int j = 0; j < n; j++) {
                 augmented[i][j] = this.coefficients.get(i, j);
             }
-            augmented[i][n] = Math.scalb(this.constants.get(i), shift);
+            augmented[i][n] = NumberUtils.scalb(this.constants.get(i), shift);
         }
         final RowReduction reduction = new RowReduction(Matrix.of(augmented));
         final int rank = reduction.rank();
@@ -165,7 +166,7 @@ public final class LinearSystem {
         for (int r = 0; r < rank; r++) {
             final int column = reduction.pivotColumn(r);
             isPivot[column] = true;
-            values[column] = Math.scalb(reduction.entry(r, n), -shift) + 0.0;
+            values[column] = NumberUtils.scalb(reduction.entry(r, n), -shift) + 0.0;
             if (!Double.isFinite(values[column])) {
                 throw new ArithmeticException("The solution overflows a double");
             }

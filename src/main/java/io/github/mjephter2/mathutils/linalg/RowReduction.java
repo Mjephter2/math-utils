@@ -1,5 +1,7 @@
 package io.github.mjephter2.mathutils.linalg;
 
+import io.github.mjephter2.mathutils.internal.NumberUtils;
+
 /**
  * Gauss–Jordan elimination of a matrix to reduced row echelon form, with partial pivoting.
  *
@@ -34,7 +36,7 @@ final class RowReduction {
         for (int i = 0; i < this.rows; i++) {
             double rowSum = 0.0;
             for (int j = 0; j < this.columns; j++) {
-                a[i * this.columns + j] = Math.scalb(matrix.get(i, j), -exponent);
+                a[i * this.columns + j] = NumberUtils.scalb(matrix.get(i, j), -exponent);
                 rowSum += Math.abs(a[i * this.columns + j]);
             }
             largestRowSum = Math.max(largestRowSum, rowSum);

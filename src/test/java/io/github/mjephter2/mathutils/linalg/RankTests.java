@@ -98,6 +98,14 @@ class RankTests {
         }
 
         @Test
+        void tinyMatrixWithZeroEntriesKeepsThem() {
+            // the largest entry is far below 1, so the reduction scales every entry up by a large power of two
+            final Matrix tiny = Matrix.of(new double[][] {{1e-200, 0.0}, {0.0, 0.0}});
+            assertEquals(1, tiny.rank());
+            assertEquals(Matrix.of(new double[][] {{1.0, 0.0}, {0.0, 0.0}}), tiny.reducedRowEchelonForm());
+        }
+
+        @Test
         void zeroMatrixHasRankZero() {
             assertEquals(0, Matrix.zero(3, 4).rank());
             assertEquals(0, Matrix.zero(1, 1).rank());

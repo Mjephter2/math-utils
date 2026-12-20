@@ -1,5 +1,7 @@
 package io.github.mjephter2.mathutils.linalg;
 
+import io.github.mjephter2.mathutils.internal.NumberUtils;
+
 /**
  * The LU (lower–upper) decomposition of a square matrix A with partial pivoting:
  * P · A = L · U, where P is a permutation matrix (rows of the identity, reordered),
@@ -135,16 +137,16 @@ public final class LUDecomposition {
                 return 0.0;
             }
             final int diagonalExponent = Math.getExponent(diagonal);
-            mantissa *= Math.scalb(diagonal, -diagonalExponent);
+            mantissa *= NumberUtils.scalb(diagonal, -diagonalExponent);
             exponent += diagonalExponent;
             final int mantissaExponent = Math.getExponent(mantissa);
-            mantissa = Math.scalb(mantissa, -mantissaExponent);
+            mantissa = NumberUtils.scalb(mantissa, -mantissaExponent);
             exponent += mantissaExponent;
         }
         if (exponent > Double.MAX_EXPONENT) {
             throw new ArithmeticException("The determinant overflows a double");
         }
-        return Math.scalb(mantissa, (int) Math.max(exponent, Double.MIN_EXPONENT - 64)) + 0.0;
+        return NumberUtils.scalb(mantissa, (int) Math.max(exponent, Double.MIN_EXPONENT - 64)) + 0.0;
     }
 
     /**
