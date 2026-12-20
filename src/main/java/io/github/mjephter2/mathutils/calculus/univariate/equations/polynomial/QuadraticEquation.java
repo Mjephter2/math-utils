@@ -66,7 +66,8 @@ public final class QuadraticEquation extends PolynomialEquation {
      *   <li>then, by the sign of Δ: {@code quadratic.noRealRoots} when Δ &lt; 0;
      *   {@code quadratic.doubleRoot} when Δ = 0, giving x = -b / 2a; or
      *   {@code quadratic.formula}, the quadratic formula with the numbers put in, followed by
-     *   {@code quadratic.roots}, the two roots, larger first (values {@code x₁}, {@code x₂}),
+     *   {@code quadratic.roots}, the two roots, smaller first as the answer lists them
+     *   (values {@code x₁}, {@code x₂}),
      *   when Δ &gt; 0.</li>
      * </ol>
      * Without an x² term the equation is linear, and the steps after the first are those of
@@ -103,8 +104,8 @@ public final class QuadraticEquation extends PolynomialEquation {
             final double smaller = Math.min((-b + Math.sqrt(discriminant)) / (2 * a), (-b - Math.sqrt(discriminant)) / (2 * a));
             steps.add(Step.of("quadratic.formula", x + " = \\frac{-b \\pm \\sqrt{\\Delta}}{2a} = \\frac{"
                     + Latex.number(-b) + " \\pm \\sqrt{" + Latex.number(discriminant) + "}}{" + twoA + "}"));
-            steps.add(Step.of("quadratic.roots", x + " = " + Latex.number(larger) + " \\text{ or } " + x + " = "
-                    + Latex.number(smaller), values("x₁", larger, "x₂", smaller)));
+            steps.add(Step.of("quadratic.roots", x + " = " + Latex.number(smaller) + " \\text{ or } " + x + " = "
+                    + Latex.number(larger), values("x₁", smaller, "x₂", larger)));
         }
         return new Solution<>(solve(), steps);
     }

@@ -109,8 +109,8 @@ class ExplanationsTests {
 
     @Test
     void valuesWithUnicodeNames() {
-        assertEquals("Take the + and − signs in turn: the solutions are 0.5 and -2.",
-                Explanations.of(Step.of("quadratic.roots", "", Map.of("x₁", "0.5", "x₂", "-2"))));
+        assertEquals("The two solutions, from smallest to largest, are -2 and 0.5.",
+                Explanations.of(Step.of("quadratic.roots", "", Map.of("x₁", "-2", "x₂", "0.5"))));
     }
 
     @Test
