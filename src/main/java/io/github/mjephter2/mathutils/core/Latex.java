@@ -1,6 +1,8 @@
 package io.github.mjephter2.mathutils.core;
 
 import java.math.BigDecimal;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -24,14 +26,38 @@ public final class Latex {
 
     /**
      * {@return a number written as LaTeX: in full, without an exponent or a trailing .0, such as
-     * {@code "2"}, {@code "0.5"} or {@code "-3"}}
+     * {@code "2"}, {@code "0.5"} or {@code "-3"}} A double whose decimal runs to more than 15
+     * significant digits and which stands for a simple fraction, as {@link ExactNumber#of(double)}
+     * reads it, is written as that fraction: 1.0 / 3 is {@code \frac{1}{3}}.
      * @param value the number; must be finite
      * @throws IllegalArgumentException when the number is NaN (not a number) or infinite
      */
     public static String number(final double value) {
+        return fraction(value).map(ExactNumber::toLatex).orElseGet(() -> decimal(value));
+    }
+
+    /**
+     * {@return a number written as plain text, the way {@link #number(double)} writes it as LaTeX,
+     * such as {@code "0.5"}, {@code "-3"} or {@code "1/3"}}
+     * @param value the number; must be finite
+     * @throws IllegalArgumentException when the number is NaN (not a number) or infinite
+     */
+    public static String plainNumber(final double value) {
+        return fraction(value).map(ExactNumber::toString).orElseGet(() -> decimal(value));
+    }
+
+    /** {@return the simple fraction a long decimal stands for, or nothing for a short decimal or no such fraction} */
+    private static Optional<ExactNumber> fraction(final double value) {
         if (!Double.isFinite(value)) {
             throw new IllegalArgumentException("Only a finite number can be written: " + value);
         }
+        if (value == 0 || BigDecimal.valueOf(value).stripTrailingZeros().precision() <= 15) {
+            return Optional.empty();
+        }
+        return ExactNumber.nearbyFraction(value);
+    }
+
+    private static String decimal(final double value) {
         return value == 0 ? "0" : BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
     }
 
@@ -72,6 +98,20 @@ public final class Latex {
      * @throws NullPointerException when the set is null
      */
     public static String set(final RealSet set) {
+        return set(set, Map.of());
+    }
+
+    /**
+     * {@return a set of real numbers written as LaTeX as {@link #set(RealSet)} writes it, with each
+     * bound that has an exact value written exactly, such as {@code (-\sqrt{2}, \sqrt{2})}}
+     * @param set the set; never null
+     * @param exactValues the exact value of each bound that has one, keyed by the bound; never null
+     * @throws NullPointerException when the set or the map is null
+     */
+    public static String set(final RealSet set, final Map<Double, ExactNumber> exactValues) {
+        if (exactValues == null) {
+            throw new NullPointerException("The exact values cannot be null");
+        }
         if (set.isEmpty()) {
             return "\\varnothing";
         }
@@ -84,20 +124,22 @@ public final class Latex {
                 text.append(" \\cup ");
             }
             if (interval.getLowerBound() == interval.getUpperBound()) {
-                text.append("\\{").append(number(interval.getLowerBound())).append("\\}");
+                text.append("\\{").append(bound(interval.getLowerBound(), exactValues)).append("\\}");
             } else {
-                text.append(interval.isIncludeLowerBound() ? "[" : "(").append(bound(interval.getLowerBound()))
-                        .append(", ").append(bound(interval.getUpperBound()))
+                text.append(interval.isIncludeLowerBound() ? "[" : "(")
+                        .append(bound(interval.getLowerBound(), exactValues))
+                        .append(", ").append(bound(interval.getUpperBound(), exactValues))
                         .append(interval.isIncludeUpperBound() ? "]" : ")");
             }
         }
         return text.toString();
     }
 
-    private static String bound(final double bound) {
+    private static String bound(final double bound, final Map<Double, ExactNumber> exactValues) {
         if (Double.isInfinite(bound)) {
             return bound > 0 ? "\\infty" : "-\\infty";
         }
-        return number(bound);
+        final ExactNumber exact = exactValues.get(bound + 0.0);
+        return exact != null ? exact.toLatex() : number(bound);
     }
 }

@@ -3,6 +3,7 @@ package io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.EquationSolution;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.steps.Solution;
 import io.github.mjephter2.mathutils.steps.Step;
@@ -89,7 +90,7 @@ public final class LinearEquation extends PolynomialEquation {
         final double c = coefficient(left, 0);
         if (a == 0) {
             if (steps.isEmpty()) {
-                steps.add(Step.of("linear.noVariable", number(c) + " = 0"));
+                steps.add(Step.of("linear.noVariable", Latex.number(c) + " = 0"));
             }
             steps.add(c == 0
                     ? Step.of("equation.alwaysTrue", variable + " \\in \\mathbb{R}")
@@ -98,7 +99,7 @@ public final class LinearEquation extends PolynomialEquation {
         }
         if (c != 0) {
             steps.add(Step.of(c > 0 ? "linear.moveConstant" : "linear.addConstant",
-                    term(a, variable) + " = " + number(-c), values("c", Math.abs(c))));
+                    term(a, variable) + " = " + Latex.number(-c), values("c", Math.abs(c))));
         }
         if (a != 1) {
             steps.add(Step.of("linear.divide", variable + " = " + root(a, c).toLatex(), values("a", a)));

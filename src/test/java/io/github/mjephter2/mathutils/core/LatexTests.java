@@ -5,6 +5,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.Map;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -44,6 +46,44 @@ class LatexTests {
     @ValueSource(doubles = {Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY})
     void nonFiniteNumbersThrow(final double value) {
         assertThrows(IllegalArgumentException.class, () -> Latex.number(value));
+        assertThrows(IllegalArgumentException.class, () -> Latex.plainNumber(value));
+    }
+
+    @Test
+    void aLongDecimalThatStandsForAFractionIsWrittenAsIt() {
+        assertEquals("\\frac{1}{3}", Latex.number(1.0 / 3));
+        assertEquals("-\\frac{2}{3}", Latex.number(-2.0 / 3));
+        assertEquals("\\frac{3}{10}", Latex.number(0.1 + 0.2));
+        assertEquals("1/3", Latex.plainNumber(1.0 / 3));
+        assertEquals("-2/3", Latex.plainNumber(-2.0 / 3));
+    }
+
+    @Test
+    void shortDecimalsAndLongDecimalsWithoutAFractionStayDecimals() {
+        assertEquals("0.333", Latex.number(0.333));
+        assertEquals("0.333", Latex.plainNumber(0.333));
+        assertEquals("3.141592653589793", Latex.number(Math.PI));
+        assertEquals("3.141592653589793", Latex.plainNumber(Math.PI));
+        assertEquals("0", Latex.plainNumber(-0.0));
+        assertEquals("-3", Latex.plainNumber(-3));
+    }
+
+    @Test
+    void setsWithExactBounds() {
+        final ExactNumber root2 = ExactNumber.of(2L).sqrt().orElseThrow();
+        final Map<Double, ExactNumber> exact = Map.of(-Math.sqrt(2), root2.negate(), Math.sqrt(2), root2,
+                1.0 / 3, ExactNumber.fraction(1, 3));
+        assertEquals("(-\\sqrt{2}, \\sqrt{2})", Latex.set(RealSet.of(Range.open(-Math.sqrt(2), Math.sqrt(2))), exact));
+        assertEquals("(-\\infty, -\\sqrt{2}] \\cup \\{\\frac{1}{3}\\} \\cup [2, \\infty)", Latex.set(RealSet.of(
+                Range.atMost(-Math.sqrt(2)), Range.closed(1.0 / 3, 1.0 / 3), Range.atLeast(2)), exact));
+        assertEquals("\\varnothing", Latex.set(RealSet.empty(), exact));
+        assertEquals("\\mathbb{R}", Latex.set(RealSet.all(), exact));
+        assertThrows(NullPointerException.class, () -> Latex.set(RealSet.all(), null));
+    }
+
+    @Test
+    void aBoundOfNegativeZeroFindsTheExactValueOfZero() {
+        assertEquals("(0, 1)", Latex.set(RealSet.of(Range.open(-0.0, 1)), Map.of(0.0, ExactNumber.ZERO)));
     }
     @Test
     void setsInIntervalNotation() {

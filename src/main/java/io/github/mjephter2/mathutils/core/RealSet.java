@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 /**
  * An immutable set of real numbers: a union of intervals and single values, such as
@@ -278,26 +279,41 @@ public final class RealSet implements MathSet<Double, RealSet> {
      */
     @Override
     public String toString() {
+        return toString(Map.of());
+    }
+
+    /**
+     * {@return the set written as {@link #toString()} writes it, with each bound that has an exact
+     * value written exactly, such as {@code (-√2, √2)} or {@code [1/3, ∞)}}
+     * @param exactValues the exact value of each bound that has one, keyed by the bound; never null
+     * @throws NullPointerException when the map is null
+     */
+    public String toString(final Map<Double, ExactNumber> exactValues) {
+        if (exactValues == null) {
+            throw new NullPointerException("The exact values cannot be null");
+        }
         if (this.intervals.isEmpty()) {
             return "∅";
         }
-        return this.intervals.stream().map(RealSet::print).collect(StringUtils.joining(" ∪ "));
+        return this.intervals.stream().map(interval -> print(interval, exactValues))
+                .collect(StringUtils.joining(" ∪ "));
     }
 
-    private static String print(final Range interval) {
+    private static String print(final Range interval, final Map<Double, ExactNumber> exactValues) {
         if (interval.getLowerBound() == interval.getUpperBound()) {
-            return "{" + printBound(interval.getLowerBound()) + "}";
+            return "{" + printBound(interval.getLowerBound(), exactValues) + "}";
         }
-        return (interval.isIncludeLowerBound() ? "[" : "(") + printBound(interval.getLowerBound()) + ", "
-                + printBound(interval.getUpperBound()) + (interval.isIncludeUpperBound() ? "]" : ")");
+        return (interval.isIncludeLowerBound() ? "[" : "(") + printBound(interval.getLowerBound(), exactValues) + ", "
+                + printBound(interval.getUpperBound(), exactValues) + (interval.isIncludeUpperBound() ? "]" : ")");
     }
 
-    private static String printBound(final double bound) {
+    private static String printBound(final double bound, final Map<Double, ExactNumber> exactValues) {
         if (bound == Double.POSITIVE_INFINITY) {
             return "∞";
         } else if (bound == Double.NEGATIVE_INFINITY) {
             return "-∞";
         }
-        return Double.toString(bound + 0.0);
+        final ExactNumber exact = exactValues.get(bound + 0.0);
+        return exact != null ? exact.toString() : Double.toString(bound + 0.0);
     }
 }

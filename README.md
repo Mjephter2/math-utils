@@ -82,7 +82,10 @@ Functions.parseEquation("x^2 = 2").solve();               // {-√2, √2}: exac
 Functions.parseEquation("3x = 1").solve();                // {1/3}
 
 GeneralInequality inequality = Functions.parseInequality("2x + 1 < 5");
-inequality.solve();                                       // (-∞, 2)
+inequality.solve();                                       // (-∞, 2.0)
+inequality.solve().toString(inequality.exactValues());    // (-∞, 2): bounds written exactly
+GeneralInequality square = Functions.parseInequality("x^2 < 2");
+square.solve().toString(square.exactValues());            // (-√2, √2)
 ```
 
 The text can use numbers, variables (one letter, optionally followed by digits or a subscript,

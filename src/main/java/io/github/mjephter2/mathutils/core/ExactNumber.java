@@ -151,9 +151,10 @@ public final class ExactNumber {
 
     /**
      * {@return the fraction with the smallest denominator, up to {@link #LARGEST_DENOMINATOR},
-     * within two units in the last place of the value, found from the value's continued fraction}
+     * within two units in the last place of the value, found from the value's continued fraction;
+     * nothing for a value of a trillion or more}
      */
-    private static Optional<ExactNumber> nearbyFraction(final double value) {
+    static Optional<ExactNumber> nearbyFraction(final double value) {
         final double tolerance = 2 * Math.ulp(value);
         final double magnitude = Math.abs(value);
         if (magnitude >= 1e12) {
