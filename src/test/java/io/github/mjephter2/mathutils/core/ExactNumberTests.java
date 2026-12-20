@@ -10,6 +10,7 @@ import java.math.MathContext;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -57,6 +58,25 @@ class ExactNumberTests {
         assertEquals(Optional.of(ExactNumber.fraction(3, 10)), ExactNumber.recognize(0.1 + 0.2));
         assertEquals(Optional.of(ExactNumber.ZERO), ExactNumber.recognize(-0.0));
         assertEquals(Optional.of(ExactNumber.of(1_000_000_000_000_000_000L)), ExactNumber.recognize(1e18));
+    }
+
+    @Test
+    void aDecimalOfThirteenToFifteenDigitsThatIsAFractionsDoubleIsThatFraction() {
+        // 1/51 and 1/73 have doubles whose shortest decimals have 15 digits
+        assertEquals("1/51", ExactNumber.of(1.0 / 51).toString());
+        assertEquals("-1/73", ExactNumber.of(-1.0 / 73).toString());
+        assertEquals("1234567890123/10000000000000", ExactNumber.of(0.1234567890123).toString());
+        assertEquals("24691357802469/200000000000000", ExactNumber.of(0.123456789012345).toString());
+    }
+
+    @Test
+    void everyUnitFractionUpToTenThousandIsRecognized() {
+        assertTimeoutPreemptively(java.time.Duration.ofSeconds(5), () -> {
+            for (int k = 2; k <= 10_000; k++) {
+                assertEquals(Optional.of(ExactNumber.fraction(1, k)), ExactNumber.recognize(1.0 / k), "1/" + k);
+                assertEquals(Optional.of(ExactNumber.fraction(-1, k)), ExactNumber.recognize(-1.0 / k), "-1/" + k);
+            }
+        });
     }
 
     @Test

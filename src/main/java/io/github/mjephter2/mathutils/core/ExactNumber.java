@@ -22,6 +22,9 @@ public final class ExactNumber implements ExactValue {
     /** The digits a decimal can have and still be read as written by {@link #of(double)}. */
     private static final int WRITTEN_DIGITS = 15;
 
+    /** The digits from which a decimal is read as the simple fraction whose double it is, when it is one. */
+    private static final int FRACTION_DIGITS = 13;
+
     /** The largest denominator {@link #of(double)} looks for in a long decimal. */
     private static final long LARGEST_DENOMINATOR = 1_000_000;
 
@@ -105,7 +108,8 @@ public final class ExactNumber implements ExactValue {
      * {@return the number a double stands for, read the way a person would write it}
      *
      * <p>A double whose shortest decimal has at most 15 significant digits is that decimal, so
-     * 0.1 is 1/10 and 2.5 is 5/2. A longer decimal is usually the result of a sum or a division
+     * 0.1 is 1/10 and 2.5 is 5/2, unless it has 13 or more and is the double of a fraction with a
+     * denominator up to a million, as 0.0196078431372549 is of 1/51. A longer decimal is usually the result of a sum or a division
      * that the double could not hold exactly, so it is read as the fraction with the smallest
      * denominator, up to a million, that lies within two units in the last place of it:
      * 0.3333333333333333 is 1/3 and 0.30000000000000004 is 3/10. When there is no such fraction,
@@ -125,7 +129,8 @@ public final class ExactNumber implements ExactValue {
 
     /**
      * {@return the number a double stands for when that can be told, read as {@link #of(double)}
-     * reads it: a decimal with at most 15 significant digits, or a longer one within two units in
+     * reads it: a decimal with at most 15 significant digits (or the fraction a decimal of 13 to 15
+     * digits stands for, as 0.0196078431372549 does for 1/51), or a longer one within two units in
      * the last place of a simple fraction; nothing for any other long decimal, such as
      * 7.3890560989306495 for e² or 3.141592653589793 for π, which the double only approximates,
      * and nothing for NaN (not a number) or an infinite double} Solvers use it to work exactly only
@@ -140,7 +145,14 @@ public final class ExactNumber implements ExactValue {
             return Optional.of(ZERO);
         }
         final BigDecimal decimal = BigDecimal.valueOf(value).stripTrailingZeros();
-        return decimal.precision() > WRITTEN_DIGITS ? nearbyFraction(value) : Optional.of(ofDecimal(decimal));
+        if (decimal.precision() > WRITTEN_DIGITS) {
+            return nearbyFraction(value);
+        }
+        // A decimal of 13 to 15 digits that is a simple fraction's double, such as 0.0196078431372549
+        // for 1/51, is that fraction
+        final Optional<ExactNumber> fraction = decimal.precision() >= FRACTION_DIGITS ? nearbyFraction(value)
+                : Optional.empty();
+        return Optional.of(fraction.orElseGet(() -> ofDecimal(decimal)));
     }
 
     /**
