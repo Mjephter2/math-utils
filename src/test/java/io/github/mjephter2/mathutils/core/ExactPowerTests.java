@@ -1,0 +1,195 @@
+package io.github.mjephter2.mathutils.core;
+
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ExactPowerTests {
+
+    private static final ExactNumber TWO = ExactNumber.of(2);
+    private static final ExactNumber THIRD = ExactNumber.fraction(1, 3);
+
+    private static ExactPower ePower(final long exponent) {
+        return (ExactPower) ExactPower.exp(ExactNumber.of(exponent));
+    }
+
+    @Test
+    void ePowersAreWrittenWithTheirExponent() {
+        assertEquals("e^2", ePower(2).toString());
+        assertEquals("e^{2}", ePower(2).toLatex());
+        assertEquals("e^(-1)", ePower(-1).toString());
+        assertEquals("e^{-1}", ePower(-1).toLatex());
+        assertEquals("e^(1/3)", ExactPower.exp(THIRD).toString());
+        assertEquals("e^{\\frac{1}{3}}", ExactPower.exp(THIRD).toLatex());
+        assertEquals(Math.exp(2), ePower(2).doubleValue());
+    }
+
+    @Test
+    void eToThePowerZeroIsOne() {
+        assertEquals(ExactNumber.ONE, ExactPower.exp(ExactNumber.ZERO));
+    }
+
+    @Test
+    void powersWithAnExactFormGiveAnExactNumber() {
+        assertEquals(ExactNumber.of(8), ExactPower.power(TWO, ExactNumber.of(3)));
+        assertEquals(ExactNumber.fraction(1, 8), ExactPower.power(TWO, ExactNumber.of(-3)));
+        assertEquals(ExactNumber.of(2), ExactPower.power(ExactNumber.of(4), ExactNumber.fraction(1, 2)));
+        assertEquals("2√2", ExactPower.power(ExactNumber.of(8), ExactNumber.fraction(1, 2)).toString());
+        assertEquals("√2/4", ExactPower.power(TWO, ExactNumber.fraction(-3, 2)).toString());
+        assertEquals(ExactNumber.ONE, ExactPower.power(TWO, ExactNumber.ZERO));
+        assertEquals(ExactNumber.ONE, ExactPower.power(ExactNumber.ONE, THIRD));
+    }
+
+    @Test
+    void eToThePowerOneIsWrittenAsE() {
+        assertEquals("e", ePower(1).toString());
+        assertEquals("e", ePower(1).toLatex());
+        assertEquals("(e - 1)/2", ePower(1).add(ExactNumber.of(-1)).divide(TWO).toString());
+        assertEquals("\\frac{e - 1}{2}", ePower(1).add(ExactNumber.of(-1)).divide(TWO).toLatex());
+        assertEquals("3e", ePower(1).multiply(ExactNumber.of(3)).toString());
+    }
+
+    @Test
+    void aFractionalRootOfTheBaseGivesAFraction() {
+        assertEquals(ExactNumber.of(2), ExactPower.power(ExactNumber.of(8), THIRD));
+        assertEquals(ExactNumber.fraction(4, 9), ExactPower.power(ExactNumber.fraction(8, 27), ExactNumber.fraction(2, 3)));
+        assertEquals(ExactNumber.fraction(1, 4), ExactPower.power(ExactNumber.of(8), ExactNumber.fraction(-2, 3)));
+        assertEquals("(8/9)^(1/3)", ExactPower.power(ExactNumber.fraction(8, 9), THIRD).toString());
+        assertEquals("(9/8)^(1/3)", ExactPower.power(ExactNumber.fraction(9, 8), THIRD).toString());
+        assertEquals("8^(1/65)", ExactPower.power(ExactNumber.of(8), ExactNumber.fraction(1, 65)).toString());
+        assertEquals("8^(65/3)", ExactPower.power(ExactNumber.of(8), ExactNumber.fraction(65, 3)).toString());
+    }
+
+    @Test
+    void aRootOfAVeryLargeBaseIsFoundQuickly() {
+        final ExactNumber huge = ExactNumber.of(new BigDecimal("1" + "0".repeat(600)));
+        assertTimeoutPreemptively(java.time.Duration.ofSeconds(1), () -> assertEquals(
+                ExactNumber.of(new BigDecimal("1" + "0".repeat(10))),
+                ExactPower.power(huge, ExactNumber.fraction(1, 60))));
+    }
+
+    @Test
+    void otherPowersStayPowers() {
+        assertEquals("2^(1/3)", ExactPower.power(TWO, THIRD).toString());
+        assertEquals("2^{\\frac{1}{3}}", ExactPower.power(TWO, THIRD).toLatex());
+        assertEquals("(3/2)^(1/3)", ExactPower.power(ExactNumber.fraction(3, 2), THIRD).toString());
+        assertEquals("\\left(\\frac{3}{2}\\right)^{\\frac{1}{3}}",
+                ExactPower.power(ExactNumber.fraction(3, 2), THIRD).toLatex());
+        assertEquals(Math.cbrt(2), ExactPower.power(TWO, THIRD).doubleValue(), 1e-15);
+    }
+
+    @Test
+    void aLargeWholeExponentStaysAPower() {
+        assertEquals("2^65", ExactPower.power(TWO, ExactNumber.of(65)).toString());
+        assertEquals("2^(-65)", ExactPower.power(TWO, ExactNumber.of(-65)).toString());
+        assertEquals("2^(131/2)", ExactPower.power(TWO, ExactNumber.fraction(131, 2)).toString());
+    }
+
+    @Test
+    void theLargestWholeExponentIsWorkedOutQuickly() {
+        assertTimeoutPreemptively(java.time.Duration.ofSeconds(1), () -> {
+            final ExactValue power = ExactPower.power(ExactNumber.fraction(999_999, 1_000_000), ExactNumber.of(-64));
+            assertTrue(power instanceof ExactNumber);
+            assertEquals(Math.pow(0.999999, -64), power.doubleValue(), 1e-12);
+        });
+    }
+
+    @Test
+    void addingAFractionKeepsThePowerFirst() {
+        assertEquals("e^2 + 1", ePower(2).add(ExactNumber.ONE).toString());
+        assertEquals("e^{2} + 1", ePower(2).add(ExactNumber.ONE).toLatex());
+        assertEquals("e^2 - 1", ePower(2).add(ExactNumber.of(-1)).toString());
+        assertEquals(ePower(2), ePower(2).add(ExactNumber.ONE).add(ExactNumber.of(-1)));
+    }
+
+    @Test
+    void dividingGivesAFraction() {
+        final ExactPower half = ePower(3).add(ExactNumber.of(-1)).divide(TWO);
+        assertEquals("(e^3 - 1)/2", half.toString());
+        assertEquals("\\frac{e^{3} - 1}{2}", half.toLatex());
+        assertEquals((Math.exp(3) - 1) / 2, half.doubleValue(), 1e-14);
+        assertEquals("e^2/3", ePower(2).divide(ExactNumber.of(3)).toString());
+        assertEquals("\\frac{e^{2}}{3}", ePower(2).divide(ExactNumber.of(3)).toLatex());
+    }
+
+    @Test
+    void aNegativeCoefficientPutsTheWholeNumberFirst() {
+        final ExactValue negative = ePower(2).multiply(ExactNumber.of(-1));
+        assertEquals("-e^2", negative.toString());
+        assertEquals("-e^{2}", negative.toLatex());
+        assertEquals("1 - e^2", ((ExactPower) negative).add(ExactNumber.ONE).toString());
+        assertEquals("1 - e^{2}", ((ExactPower) negative).add(ExactNumber.ONE).toLatex());
+        assertEquals("(1 - e^2)/3", ((ExactPower) negative).add(ExactNumber.ONE).divide(ExactNumber.of(3)).toString());
+        assertEquals("-e^2/3", ((ExactPower) negative).divide(ExactNumber.of(3)).toString());
+        assertEquals("-\\frac{e^{2}}{3}", ((ExactPower) negative).divide(ExactNumber.of(3)).toLatex());
+        assertEquals(-1, negative.signum());
+    }
+
+    @Test
+    void aCoefficientIsWrittenBeforeThePower() {
+        assertEquals("3e^2", ePower(2).multiply(ExactNumber.of(3)).toString());
+        assertEquals("3e^{2}", ePower(2).multiply(ExactNumber.of(3)).toLatex());
+        final ExactValue scaled = ExactPower.power(TWO, THIRD) instanceof ExactPower power ? power.multiply(ExactNumber.of(3)) : null;
+        assertEquals("3·2^(1/3)", scaled.toString());
+        assertEquals("3 \\cdot 2^{\\frac{1}{3}}", scaled.toLatex());
+    }
+
+    @Test
+    void timesZeroIsZero() {
+        assertEquals(ExactNumber.ZERO, ePower(2).multiply(ExactNumber.ZERO));
+    }
+
+    @Test
+    void aPowerIsNeverAFraction() {
+        assertFalse(ePower(2).isRational());
+        assertEquals(1, ePower(2).signum());
+    }
+
+    @Test
+    void equalPowersAreEqual() {
+        assertEquals(ePower(2), ePower(2));
+        assertEquals(ePower(2).hashCode(), ePower(2).hashCode());
+        assertNotEquals(ePower(2), ePower(3));
+        assertNotEquals(ePower(2), ePower(2).add(ExactNumber.ONE));
+        assertNotEquals(ePower(2), ePower(2).multiply(TWO));
+        assertNotEquals(ePower(2), ePower(2).divide(TWO));
+        assertNotEquals(ExactPower.power(TWO, THIRD), ExactPower.exp(THIRD));
+        assertNotEquals(ExactPower.power(TWO, THIRD), ExactPower.power(ExactNumber.of(3), THIRD));
+        assertNotEquals(ePower(2), "e^2");
+    }
+
+    @Test
+    void onlyFractionsAreAccepted() {
+        final ExactNumber root = TWO.sqrt().orElseThrow();
+        assertThrows(IllegalArgumentException.class, () -> ExactPower.exp(null));
+        assertThrows(IllegalArgumentException.class, () -> ExactPower.exp(root));
+        assertThrows(IllegalArgumentException.class, () -> ExactPower.power(root, TWO));
+        assertThrows(IllegalArgumentException.class, () -> ExactPower.power(TWO, root));
+        assertThrows(IllegalArgumentException.class, () -> ExactPower.power(ExactNumber.ZERO, THIRD));
+        assertThrows(IllegalArgumentException.class, () -> ExactPower.power(ExactNumber.of(-2), THIRD));
+        assertThrows(IllegalArgumentException.class, () -> ePower(2).add(root));
+        assertThrows(IllegalArgumentException.class, () -> ePower(2).multiply(null));
+        assertThrows(IllegalArgumentException.class, () -> ePower(2).divide(root));
+        assertThrows(ArithmeticException.class, () -> ePower(2).divide(ExactNumber.ZERO));
+    }
+
+    @Test
+    void aVeryLargeCoefficientIsKeptInFull() {
+        final ExactNumber huge = ExactNumber.of(new BigDecimal("1" + "0".repeat(200)));
+        final ExactPower big = ePower(2).add(huge);
+        assertEquals("e^2 + 1" + "0".repeat(200), big.toString());
+    }
+
+    @Test
+    void approximationsOfPowersAreRounded() {
+        assertEquals("e^2 ≈ 7.3891", Latex.approximate(ePower(2)));
+        assertEquals("e^{2} \\approx 7.3891", Latex.approximateLatex(ePower(2)));
+    }
+}

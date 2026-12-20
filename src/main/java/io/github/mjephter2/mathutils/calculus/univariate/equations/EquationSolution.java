@@ -1,6 +1,7 @@
 package io.github.mjephter2.mathutils.calculus.univariate.equations;
 
 import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.internal.StringUtils;
 
@@ -22,8 +23,8 @@ import java.util.TreeMap;
  * A solution has roots or intervals, not both. An equation with no solution has no roots and
  * empty intervals.
  *
- * <p>A root can also carry its {@linkplain #exactRoots() exact value}, such as 1/3 or √2, when the
- * solver worked it out exactly. {@link #toString()} then shows that value instead of the decimal.
+ * <p>A root can also carry its {@linkplain #exactValues() exact value}, such as 1/3, √2 or e², when
+ * the solver worked it out exactly. {@link #toString()} then shows that value instead of the decimal.
  */
 public final class EquationSolution {
 
@@ -31,13 +32,21 @@ public final class EquationSolution {
             RealSet.empty());
 
     private final SortedMap<Double, Integer> roots;
+    private final SortedMap<Double, ExactValue> exactValues;
     private final SortedMap<Double, ExactNumber> exactRoots;
     private final RealSet intervals;
 
-    private EquationSolution(final SortedMap<Double, Integer> roots, final SortedMap<Double, ExactNumber> exactRoots,
+    private EquationSolution(final SortedMap<Double, Integer> roots, final SortedMap<Double, ExactValue> exactValues,
                              final RealSet intervals) {
         this.roots = Collections.unmodifiableSortedMap(roots);
-        this.exactRoots = Collections.unmodifiableSortedMap(exactRoots);
+        this.exactValues = Collections.unmodifiableSortedMap(exactValues);
+        final SortedMap<Double, ExactNumber> numbers = new TreeMap<>();
+        exactValues.forEach((root, value) -> {
+            if (value instanceof ExactNumber number) {
+                numbers.put(root, number);
+            }
+        });
+        this.exactRoots = Collections.unmodifiableSortedMap(numbers);
         this.intervals = intervals;
     }
 
@@ -84,11 +93,24 @@ public final class EquationSolution {
      * double, or a multiplicity is null or below 1
      */
     public static EquationSolution ofExactRoots(final Map<ExactNumber, Integer> roots) {
+        return ofExactValues(roots);
+    }
+
+    /**
+     * The solution made of the given exact roots, each with its multiplicity, as
+     * {@link #ofExactRoots(Map)} makes it, where a root can also be a power such as e²
+     * ({@link io.github.mjephter2.mathutils.core.ExactPower}).
+     * @param roots each exact root mapped to its multiplicity
+     * @return the solution made of these roots alone
+     * @throws IllegalArgumentException when the map is null, a root is null or too large for a
+     * double, or a multiplicity is null or below 1
+     */
+    public static EquationSolution ofExactValues(final Map<? extends ExactValue, Integer> roots) {
         if (roots == null) {
             throw new IllegalArgumentException("The roots cannot be null");
         }
         final Map<Double, Integer> approximate = new TreeMap<>();
-        final SortedMap<Double, ExactNumber> exact = new TreeMap<>();
+        final SortedMap<Double, ExactValue> exact = new TreeMap<>();
         roots.forEach((root, multiplicity) -> {
             if (root == null) {
                 throw new IllegalArgumentException("A root cannot be null");
@@ -140,6 +162,16 @@ public final class EquationSolution {
     }
 
     /**
+     * The exact values of the roots the solver worked out exactly, as {@link #exactRoots()} gives
+     * them, together with roots that are powers, such as e² or (e³ - 1)/2.
+     * @return each such root, as a key of {@link #roots()}, mapped to its exact value; empty when no
+     * root is known exactly; the map cannot be changed
+     */
+    public Map<Double, ExactValue> exactValues() {
+        return this.exactValues;
+    }
+
+    /**
      * {@return the values where every x solves the equation (empty when there are none)}
      */
     public RealSet intervals() {
@@ -178,9 +210,9 @@ public final class EquationSolution {
     }
 
     /**
-     * @return the roots, each written exactly when its {@linkplain #exactRoots() exact value} is
+     * @return the roots, each written exactly when its {@linkplain #exactValues() exact value} is
      * known and as a double otherwise, and followed by its multiplicity when above 1, such as
-     * {@code {-√2, 1/3 (×2)}} or {@code {-2.0, 0.0 (×2)}}, or else the intervals, such as {@code [1.0, ∞)}; {@code ∅} when
+     * {@code {-√2, 1/3 (×2)}}, {@code {e^2}} or {@code {-2.0, 0.0 (×2)}}, or else the intervals, such as {@code [1.0, ∞)}; {@code ∅} when
      * nothing solves the equation
      */
     @Override
@@ -190,7 +222,7 @@ public final class EquationSolution {
         }
         return this.roots.entrySet().stream()
                 .map(root -> {
-                    final ExactNumber exact = this.exactRoots.get(root.getKey());
+                    final ExactValue exact = this.exactValues.get(root.getKey());
                     final String value = exact != null ? exact.toString() : root.getKey().toString();
                     return root.getValue() == 1 ? value : value + " (×" + root.getValue() + ")";
                 })

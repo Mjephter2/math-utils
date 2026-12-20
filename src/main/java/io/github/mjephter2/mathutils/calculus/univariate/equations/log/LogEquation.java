@@ -11,9 +11,12 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.
 import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.LogFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.NaturalLogFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.InequalityType;
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.PolynomialInequality;
 import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.core.ExactPower;
+import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.steps.Solution;
 import io.github.mjephter2.mathutils.steps.Step;
@@ -98,7 +101,12 @@ public class LogEquation implements Equation {
                 }
             }
         });
-        return exactRoots.size() == roots.size() ? EquationSolution.ofExactRoots(exactRoots)
+        if (exactRoots.size() == roots.size()) {
+            return EquationSolution.ofExactRoots(exactRoots);
+        }
+        // Only a body of degree 1 gets here with a power root, and its one candidate is always kept
+        final Optional<ExactValue> powerRoot = powerRoot(body);
+        return powerRoot.isPresent() ? EquationSolution.ofExactValues(Map.of(powerRoot.get(), 1))
                 : EquationSolution.ofRoots(roots);
     }
 
@@ -147,10 +155,20 @@ public class LogEquation implements Equation {
             final Map<String, String> values = new LinkedHashMap<>();
             values.put("base", baseText);
             values.put("exponent", logOfWhole ? logText(natural, base, power) : Latex.plainNumber(exponent));
-            values.put("power", Latex.plainNumber(power));
+            final Optional<ExactValue> exactPower = logOfWhole ? Optional.empty() : exactPower();
+            final String powerLatex;
+            if (exactPower.isPresent() && !(exactPower.get() instanceof ExactNumber)) {
+                // A power such as e² has no simpler exact form, so it is given rounded
+                values.put("power", Latex.about(power));
+                powerLatex = " \\approx " + Latex.rounded(power);
+            } else {
+                final ExactValue exactValue = exactPower.orElse(null);
+                values.put("power", exactValue != null ? exactValue.toString() : Latex.plainNumber(power));
+                powerLatex = " = " + (exactValue != null ? exactValue.toLatex() : Latex.number(power));
+            }
             final String exponentLatex = logOfWhole ? logLatex(natural, base, power) : Latex.number(exponent);
             steps.add(Step.of("logEquation.undoLog", body.toLatex() + " = " + baseText + "^{"
-                    + exponentLatex + "} = " + Latex.number(power), values));
+                    + exponentLatex + "}" + powerLatex, values));
         }
 
         if (body.subtract(other).isZeroFunction()) {
@@ -161,61 +179,117 @@ public class LogEquation implements Equation {
 
         final PolynomialEquation bodies = new PolynomialEquation(body, other);
         final EquationSolution bodySolution = bodies.solve();
-        final Map<Double, ExactNumber> exact = bodySolution.exactRoots();
-        final List<Double> candidates = bodySolution.roots().keySet().stream().sorted().toList();
-        final List<Step> bodySteps = bodies.getDegree() <= 2
-                ? new QuadraticEquation(body, other).solveWithSteps().steps()
+        final Optional<ExactValue> powerRoot = bodySolution.exactRoots().isEmpty() ? powerRoot(body) : Optional.empty();
+        final List<Double> candidates = powerRoot.isPresent() ? List.copyOf(answer.roots().keySet())
+                : bodySolution.roots().keySet().stream().sorted().toList();
+        final Map<Double, ExactValue> exact = powerRoot.isPresent() ? answer.exactValues() : bodySolution.exactValues();
+        final List<Step> bodySteps = powerRoot.isPresent() ? powerRootSteps(body, x, powerRoot.get())
+                : bodies.getDegree() <= 2 ? new QuadraticEquation(body, other).solveWithSteps().steps()
                 : List.of();
         steps.add(new Step("logEquation.solveBodies", x + " \\in " + pointSet(candidates, exact), Map.of(),
                 bodySteps));
 
         for (final double candidate : candidates) {
-            final Optional<ExactNumber> exactBody = exactBody(body, exact.get(candidate));
+            final Optional<ExactValue> exactBody = exact.get(candidate) instanceof ExactNumber number
+                    ? exactBody(body, number).map(ExactValue.class::cast)
+                    : exactPower().filter(power -> exact.containsKey(candidate));
             final Map<String, String> values = new LinkedHashMap<>();
             values.put("variable", varName);
             final String candidateLatex;
-            final String bodyLatex;
+            final double bodyValue = exactBody.map(ExactValue::doubleValue).orElseGet(() -> body.evaluate(candidate));
             final boolean kept;
             if (exactBody.isPresent()) {
-                final double bodyValue = exactBody.get().doubleValue();
                 values.put("candidate", Latex.approximate(exact.get(candidate)));
-                values.put("body", Latex.about(bodyValue));
                 candidateLatex = " = " + Latex.approximateLatex(exact.get(candidate));
-                bodyLatex = Latex.rounded(bodyValue);
                 kept = exactBody.get().signum() > 0;
             } else {
-                final double bodyValue = body.evaluate(candidate);
                 values.put("candidate", Latex.about(candidate));
-                values.put("body", Latex.about(bodyValue));
                 candidateLatex = (Latex.isShort(candidate) ? " = " : " \\approx ") + Latex.rounded(candidate);
-                bodyLatex = Latex.rounded(bodyValue);
                 kept = holdsAt(candidate);
             }
-            steps.add(Step.of(kept ? "logEquation.checkKept" : "logEquation.checkUndefined",
-                    x + candidateLatex + ": \\quad " + bodyLatex + (kept ? " > 0" : " \\le 0"), values));
+            if (!kept) {
+                values.put("body", Latex.about(bodyValue));
+                steps.add(Step.of("logEquation.checkUndefined",
+                        x + candidateLatex + ": \\quad " + Latex.rounded(bodyValue) + " \\le 0", values));
+                continue;
+            }
+            // Both sides of the original equation at the candidate: the left logarithm of p's value, and the
+            // right side, which is c, or the same logarithm of q's value
+            final String[] left = logOf(exactBody.<Object>map(value -> value).orElse(bodyValue));
+            final boolean exactly = exactBody.isPresent();
+            final String[] right;
+            if (this.rightSide instanceof LogFunction) {
+                right = logOf(exact.get(candidate) instanceof ExactNumber number
+                        ? other.evaluateExactly(number) : (Object) other.evaluate(candidate));
+            } else {
+                right = rightSideText();
+            }
+            // An exact candidate solves p = b^c with b^c known exactly, so c is known exactly too
+            final boolean equal = exactly;
+            values.put("check", left[0] + (equal ? " = " : " \u2248 ") + right[0]);
+            steps.add(Step.of("logEquation.checkKept",
+                    x + candidateLatex + ": \\quad " + left[1] + (equal ? " = " : " \\approx ") + right[1], values));
         }
         steps.add(Step.of("logEquation.solutions",
-                x + " \\in " + pointSet(answer.roots().keySet().stream().sorted().toList(), answer.exactRoots())));
+                x + " \\in " + pointSet(answer.roots().keySet().stream().sorted().toList(), answer.exactValues())));
         return new Solution<>(answer, steps);
+    }
+
+    /**
+     * {@return the left logarithm of a value, as plain text and as LaTeX, such as ln(e^2) and
+     * \ln\left(e^{2}\right)} A double is written rounded.
+     */
+    private String[] logOf(final Object value) {
+        final boolean natural = this.leftSide instanceof NaturalLogFunction;
+        final double base = this.leftSide.getBase();
+        final String name = logName(natural, base);
+        final String latexName = natural ? "\\ln" : base == 10 ? "\\log" : "\\log_{" + Latex.number(base) + "}";
+        if (value instanceof ExactValue exactValue) {
+            return new String[] {name + "(" + exactValue + ")",
+                    latexName + "\\left(" + exactValue.toLatex() + "\\right)"};
+        }
+        final String rounded = Latex.rounded((Double) value);
+        return new String[] {name + "(" + rounded + ")", latexName + "\\left(" + rounded + "\\right)"};
+    }
+
+    /**
+     * {@return the constant right side c as plain text and as LaTeX: as the logarithm of a whole
+     * number (ln(4)) or a fraction when it is one, otherwise rounded}
+     */
+    private String[] rightSideText() {
+        final double c = asPolynomial(this.rightSide, this.leftSide.getVarName()).evaluate(0.0);
+        final double base = this.leftSide.getBase();
+        final double power = power(base, c);
+        final Optional<ExactNumber> exponent = ExactNumber.recognize(c);
+        if (exponent.isPresent()) {
+            return new String[] {exponent.get().toString(), exponent.get().toLatex()};
+        }
+        // c is the logarithm of b^c, such as ln(4) or ln(5/2), when b^c is known exactly
+        return ExactNumber.recognize(power).map(this::logOf)
+                .orElseGet(() -> new String[] {Latex.rounded(c), Latex.rounded(c)});
     }
 
     /** {@return the logarithm of a whole number as plain text, such as ln(4), log(4) or log₂(4)} */
     private static String logText(final boolean natural, final double base, final double number) {
-        final String argument = "(" + Latex.number(number) + ")";
+        return logName(natural, base) + "(" + Latex.number(number) + ")";
+    }
+
+    /** {@return the name of a logarithm as plain text: ln, log for base 10, log₂, or log_2.5} */
+    private static String logName(final boolean natural, final double base) {
         if (natural) {
-            return "ln" + argument;
+            return "ln";
         } else if (base == 10) {
-            return "log" + argument;
+            return "log";
         }
         final String baseText = Latex.number(base);
         final StringBuilder subscript = new StringBuilder();
         for (final char digit : baseText.toCharArray()) {
             if (!Character.isDigit(digit)) {
-                return "log_" + baseText + argument;
+                return "log_" + baseText;
             }
             subscript.append((char) ('\u2080' + (digit - '0')));
         }
-        return "log" + subscript + argument;
+        return "log" + subscript;
     }
 
     /** {@return the logarithm of a whole number as LaTeX, such as \ln 4, \log 4 or \log_{2} 4} */
@@ -239,12 +313,85 @@ public class LogEquation implements Equation {
      * {@return a finite set of numbers written as LaTeX, such as \{-1, 2\} or \{-\sqrt{2}\}, or
      * \varnothing; a number is written exactly when its exact value is known}
      */
-    private static String pointSet(final List<Double> points, final Map<Double, ExactNumber> exact) {
+    private static String pointSet(final List<Double> points, final Map<Double, ? extends ExactValue> exact) {
         if (points.isEmpty()) {
             return "\\varnothing";
         }
         return points.stream().map(point -> exact.containsKey(point) ? exact.get(point).toLatex() : Latex.number(point))
                 .collect(Collectors.joining(", ", "\\{", "\\}"));
+    }
+
+    /**
+     * {@return b^c worked out exactly, for log_b(p) = c with b and c known exactly (see
+     * {@link ExactNumber#recognize(double)}), such as e², 2^(1/3) or √2; nothing for a right side
+     * that is a logarithm, or when b or c is not known exactly}
+     */
+    private Optional<ExactValue> exactPower() {
+        if (this.rightSide instanceof LogFunction) {
+            return Optional.empty();
+        }
+        final String varName = this.leftSide.getVarName();
+        final Optional<ExactNumber> exponent = ExactNumber.recognize(asPolynomial(this.rightSide, varName).evaluate(0.0));
+        if (exponent.isEmpty()) {
+            return Optional.empty();
+        }
+        if (this.leftSide instanceof NaturalLogFunction) {
+            return Optional.of(ExactPower.exp(exponent.get()));
+        }
+        return ExactNumber.recognize(this.leftSide.getBase()).map(base -> ExactPower.power(base, exponent.get()));
+    }
+
+    /**
+     * {@return the root of a·x + k = b^c, for a body a·x + k of degree 1 known exactly:
+     * x = (b^c - k) / a; nothing when the body has another degree, or a, k, b or c is not known
+     * exactly}
+     */
+    private Optional<ExactValue> powerRoot(final PolynomialFunction body) {
+        if (body.getDegree() != 1) {
+            return Optional.empty();
+        }
+        final Optional<ExactNumber> slope = ExactNumber.recognize(coefficient(body, 1));
+        final Optional<ExactNumber> intercept = ExactNumber.recognize(coefficient(body, 0));
+        final Optional<ExactValue> power = exactPower();
+        if (slope.isEmpty() || intercept.isEmpty() || power.isEmpty()) {
+            return Optional.empty();
+        }
+        if (power.get() instanceof ExactNumber number) {
+            return Optional.of(number.subtract(intercept.get()).divide(slope.get()));
+        }
+        return Optional.of(((ExactPower) power.get()).add(intercept.get().negate()).divide(slope.get()));
+    }
+
+    /**
+     * {@return the steps solving a·x + k = b^c for x, written with b^c exactly: k moved to the right
+     * ({@code linear.moveConstant} or {@code linear.addConstant}, when k is not 0), then both sides
+     * divided by a ({@code linear.divide}, when a is not 1)}
+     */
+    private static List<Step> powerRootSteps(final PolynomialFunction body, final String x, final ExactValue root) {
+        final ExactNumber slope = ExactNumber.of(coefficient(body, 1));
+        final ExactNumber intercept = ExactNumber.of(coefficient(body, 0));
+        final List<Step> steps = new ArrayList<>();
+        if (intercept.signum() != 0) {
+            final ExactValue right = root instanceof ExactNumber number ? number.multiply(slope)
+                    : ((ExactPower) root).multiply(slope);
+            final PolynomialFunction term = body.subtract(PolynomialFunction.constant(coefficient(body, 0), "k",
+                    body.getVarName()));
+            steps.add(Step.of(intercept.signum() > 0 ? "linear.moveConstant" : "linear.addConstant",
+                    term.toLatex() + " = " + right.toLatex(),
+                    Map.of("c", (intercept.signum() < 0 ? intercept.negate() : intercept).toString())));
+        }
+        if (!slope.equals(ExactNumber.ONE)) {
+            steps.add(Step.of("linear.divide", x + " = " + root.toLatex(), Map.of("a", slope.toString())));
+        }
+        return steps;
+    }
+
+    /** {@return the sum of the coefficients of the polynomial's terms with the given exponent} */
+    private static double coefficient(final PolynomialFunction polynomial, final int exponent) {
+        return polynomial.getTerms().stream()
+                .filter(term -> term.getExponent() == exponent)
+                .mapToDouble(PolynomialTerm::getCoefficient)
+                .sum();
     }
 
     /**

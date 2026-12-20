@@ -64,18 +64,18 @@ class ExactRadicalAndLogRootsTests {
 
     @Test
     void aRootThatIsOnlyApproximatelyKnownStaysADecimal() {
-        // e² is 7.3890560989306495 as a double, not a fraction
-        final EquationSolution solution = Functions.parseEquation("ln(x) = 2").solve();
-        assertEquals("{7.3890560989306495}", solution.toString());
-        assertTrue(solution.exactRoots().isEmpty());
+        // e^π has an exponent that is no fraction, so it is worked out as a double
+        final EquationSolution solution = Functions.parseEquation("ln(x) = pi").solve();
+        assertEquals("{23.140692632779263}", solution.toString());
+        assertTrue(solution.exactValues().isEmpty());
         assertEquals(List.of(
-                Step.of("logEquation.undoLog", "x = e^{2} = 7.3890560989306495",
-                        values("base", "e", "exponent", "2", "power", "7.3890560989306495")),
-                Step.of("logEquation.solveBodies", "x \\in \\{7.3890560989306495\\}"),
-                Step.of("logEquation.checkKept", "x \\approx 7.3891: \\quad 7.3891 > 0",
-                        values("variable", "x", "candidate", "about 7.3891", "body", "about 7.3891")),
-                Step.of("logEquation.solutions", "x \\in \\{7.3890560989306495\\}")),
-                logSteps("ln(x) = 2").stream().map(step -> new Step(step.rule(), step.latex(), step.values(), List.of()))
+                Step.of("logEquation.undoLog", "x = e^{3.141592653589793} = 23.140692632779263",
+                        values("base", "e", "exponent", "3.141592653589793", "power", "23.140692632779263")),
+                Step.of("logEquation.solveBodies", "x \\in \\{23.140692632779263\\}"),
+                Step.of("logEquation.checkKept", "x \\approx 23.1407: \\quad \\ln\\left(23.1407\\right) \\approx 3.1416",
+                        values("variable", "x", "candidate", "about 23.1407", "check", "ln(23.1407) ≈ 3.1416")),
+                Step.of("logEquation.solutions", "x \\in \\{23.140692632779263\\}")),
+                logSteps("ln(x) = pi").stream().map(step -> new Step(step.rule(), step.latex(), step.values(), List.of()))
                         .toList());
     }
 
@@ -160,8 +160,8 @@ class ExactRadicalAndLogRootsTests {
     void theLogarithmCandidatesAreExactAndCheckedWithRoundedValues() {
         final List<Step> steps = logSteps("ln(x^2 - 1) = ln(1)");
         assertEquals("x \\in \\{-\\sqrt{2}, \\sqrt{2}\\}", steps.get(1).latex());
-        assertEquals(Step.of("logEquation.checkKept", "x = -\\sqrt{2} \\approx -1.4142: \\quad 1 > 0",
-                values("variable", "x", "candidate", "-√2 ≈ -1.4142", "body", "1")), steps.get(2));
+        assertEquals(Step.of("logEquation.checkKept", "x = -\\sqrt{2} \\approx -1.4142: \\quad \\ln\\left(1\\right) = 0",
+                values("variable", "x", "candidate", "-√2 ≈ -1.4142", "check", "ln(1) = 0")), steps.get(2));
         assertEquals(Step.of("logEquation.solutions", "x \\in \\{-\\sqrt{2}, \\sqrt{2}\\}"), steps.get(4));
     }
 
