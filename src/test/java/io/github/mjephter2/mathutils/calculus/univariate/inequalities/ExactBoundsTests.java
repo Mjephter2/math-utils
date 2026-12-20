@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -17,10 +18,11 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests that linear and quadratic inequalities give their bounds exactly, as fractions and square roots.
+ * Tests that polynomial inequalities give their bounds exactly, as fractions, square roots and other roots.
  */
 class ExactBoundsTests {
 
@@ -131,12 +133,53 @@ class ExactBoundsTests {
         assertEquals(1, inequality.solve().getIntervals().size());
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = ';', value = {
+            "(x - 1)(x - 2)(x - 3) <= 0; (-∞, 1] ∪ [2, 3]",
+            "(x - 1)(x - 2)(x - 3) > 0; (1, 2) ∪ (3, ∞)",
+            "x^3 - 2x > 0; (-√2, 0) ∪ (√2, ∞)",
+            "x^3 < 2; (-∞, 2^(1/3))",
+            "x^4 - 5x^2 + 6 <= 0; [-√3, -√2] ∪ [√2, √3]",
+            "(3x - 1)(x^2 - 2) >= 0; [-√2, 1/3] ∪ [√2, ∞)",
+            "(x - 1)^2 (x + 2) < 0; (-∞, -2)",
+            "x^4 + 1 > 0; (-∞, ∞)"})
+    void higherDegreesGiveExactBounds(final String inequality, final String expected) {
+        assertEquals(expected, exactAnswer(inequality));
+    }
+
     @Test
-    void aHigherDegreeHasNoExactValues() {
-        final PolynomialInequality cubic = new PolynomialInequality(InequalityType.GREATER_THAN, polynomial(1, 0, -2, 0),
-                polynomial(0));
-        assertTrue(cubic.exactValues().isEmpty());
-        assertEquals(2, cubic.solve().getIntervals().size());
+    void aHigherDegreeRootWithNoExactFormStaysADecimal() {
+        // x^5 - x - 1 has one real root, about 1.1673, with no exact form here
+        final GeneralInequality inequality = Functions.parseInequality("x^5 - x - 1 > 0");
+        assertTrue(inequality.exactValues().isEmpty());
+        assertEquals(1, inequality.solve().getIntervals().size());
+        assertEquals(1.1673039782614187, inequality.solve().getIntervals().get(0).getLowerBound(), 1e-12);
+        final List<Step> steps = new PolynomialInequality(InequalityType.GREATER_THAN,
+                polynomial(1, 0, 0, 0, -1, -1), polynomial(0)).solveWithSteps().steps();
+        assertTrue(steps.stream().anyMatch(step -> step.latex().contains("1.1673")), steps.toString());
+        assertTrue(steps.stream().anyMatch(step -> String.valueOf(step.values().get("roots")).startsWith("1.1673")),
+                steps.toString());
+    }
+
+    @Test
+    void theHigherDegreeStepsShowTheExactRoots() {
+        final List<Step> steps = new PolynomialInequality(InequalityType.LESS_THAN_OR_EQUAL_TO,
+                polynomial(1, -6, 11, -6), polynomial(0)).solveWithSteps().steps();
+        assertTrue(steps.stream().anyMatch(step -> "1, 2, 3".equals(step.values().get("roots"))), steps.toString());
+        assertTrue(steps.stream().anyMatch(step -> "(2, 3)".equals(step.values().get("interval"))), steps.toString());
+    }
+
+    @Test
+    void manyRootsAreFoundExactlyAndQuickly() {
+        final StringBuilder product = new StringBuilder("(x - 1)");
+        for (int k = 2; k <= 12; k++) {
+            product.append("(x - ").append(k).append(")");
+        }
+        assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
+            final GeneralInequality inequality = Functions.parseInequality(product + " < 0");
+            assertEquals("(1, 2) ∪ (3, 4) ∪ (5, 6) ∪ (7, 8) ∪ (9, 10) ∪ (11, 12)",
+                    inequality.solve().toString(inequality.exactValues()));
+        });
     }
 
     @Test
