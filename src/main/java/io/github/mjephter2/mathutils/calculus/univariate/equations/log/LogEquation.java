@@ -22,11 +22,14 @@ import io.github.mjephter2.mathutils.steps.Solution;
 import io.github.mjephter2.mathutils.steps.Step;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import java.util.stream.Collectors;
 
 /**
@@ -104,10 +107,14 @@ public class LogEquation implements Equation {
         if (exactRoots.size() == roots.size()) {
             return EquationSolution.ofExactRoots(exactRoots);
         }
-        // Only a body of degree 1 gets here with a power root, and its one candidate is always kept
-        final Optional<ExactValue> powerRoot = powerRoot(body);
-        return powerRoot.isPresent() ? EquationSolution.ofExactValues(Map.of(powerRoot.get(), 1))
-                : EquationSolution.ofRoots(roots);
+        // Only a body a·x + k or a·xⁿ gets power roots, and they are always kept, since there p = b^c > 0
+        final List<ExactValue> powerRoots = powerRoots(body);
+        if (powerRoots.isEmpty()) {
+            return EquationSolution.ofRoots(roots);
+        }
+        final Map<ExactValue, Integer> exactValues = new HashMap<>();
+        powerRoots.forEach(root -> exactValues.put(root, 1));
+        return EquationSolution.ofExactValues(exactValues);
     }
 
     /**
@@ -179,11 +186,12 @@ public class LogEquation implements Equation {
 
         final PolynomialEquation bodies = new PolynomialEquation(body, other);
         final EquationSolution bodySolution = bodies.solve();
-        final Optional<ExactValue> powerRoot = bodySolution.exactRoots().isEmpty() ? powerRoot(body) : Optional.empty();
-        final List<Double> candidates = powerRoot.isPresent() ? List.copyOf(answer.roots().keySet())
+        final boolean powers = bodySolution.exactRoots().size() < bodySolution.roots().size()
+                && !powerRoots(body).isEmpty();
+        final List<Double> candidates = powers ? List.copyOf(answer.roots().keySet())
                 : bodySolution.roots().keySet().stream().sorted().toList();
-        final Map<Double, ExactValue> exact = powerRoot.isPresent() ? answer.exactValues() : bodySolution.exactValues();
-        final List<Step> bodySteps = powerRoot.isPresent() ? powerRootSteps(body, x, powerRoot.get())
+        final Map<Double, ExactValue> exact = powers ? answer.exactValues() : bodySolution.exactValues();
+        final List<Step> bodySteps = powers ? powerRootSteps(body, x, answer.exactValues().values())
                 : bodies.getDegree() <= 2 ? new QuadraticEquation(body, other).solveWithSteps().steps()
                 : List.of();
         steps.add(new Step("logEquation.solveBodies", x + " \\in " + pointSet(candidates, exact), Map.of(),
@@ -331,9 +339,12 @@ public class LogEquation implements Equation {
             return Optional.empty();
         }
         final String varName = this.leftSide.getVarName();
-        final Optional<ExactNumber> exponent = ExactNumber.recognize(asPolynomial(this.rightSide, varName).evaluate(0.0));
+        final double exponentValue = asPolynomial(this.rightSide, varName).evaluate(0.0);
+        final Optional<ExactNumber> exponent = ExactNumber.recognize(exponentValue);
         if (exponent.isEmpty()) {
-            return Optional.empty();
+            // A right side such as ln(4) is no fraction, but b^c is then the whole number 4
+            final double power = power(this.leftSide.getBase(), exponentValue);
+            return power == Math.rint(power) ? Optional.of(ExactNumber.of(power)) : Optional.empty();
         }
         if (this.leftSide instanceof NaturalLogFunction) {
             return Optional.of(ExactPower.exp(exponent.get()));
@@ -342,46 +353,107 @@ public class LogEquation implements Equation {
     }
 
     /**
-     * {@return the root of a·x + k = b^c, for a body a·x + k of degree 1 known exactly:
-     * x = (b^c - k) / a; nothing when the body has another degree, or a, k, b or c is not known
-     * exactly}
+     * {@return the roots of p = b^c worked out exactly, for log_b(p) = c with b and c known exactly
+     * and a body p known exactly that is a·x + k (x = (b^c - k) / a) or a·xⁿ with a = rⁿ for a
+     * fraction r (x = b^(c/n) / r, and its negative too for an even n), in increasing order; empty
+     * for any other body, or when a, k, b or c is not known exactly} Called only once p = b^c has
+     * real roots, so a·xⁿ with an even n has a positive a.
      */
-    private Optional<ExactValue> powerRoot(final PolynomialFunction body) {
-        if (body.getDegree() != 1) {
-            return Optional.empty();
-        }
-        final Optional<ExactNumber> slope = ExactNumber.recognize(coefficient(body, 1));
-        final Optional<ExactNumber> intercept = ExactNumber.recognize(coefficient(body, 0));
+    private List<ExactValue> powerRoots(final PolynomialFunction body) {
         final Optional<ExactValue> power = exactPower();
-        if (slope.isEmpty() || intercept.isEmpty() || power.isEmpty()) {
-            return Optional.empty();
+        final int degree = body.getDegree();
+        final Optional<ExactNumber> lead = ExactNumber.recognize(coefficient(body, degree));
+        if (power.isEmpty() || lead.isEmpty()) {
+            return List.of();
         }
-        if (power.get() instanceof ExactNumber number) {
-            return Optional.of(number.subtract(intercept.get()).divide(slope.get()));
+        if (degree == 1) {
+            final Optional<ExactNumber> intercept = ExactNumber.recognize(coefficient(body, 0));
+            return intercept.map(k -> List.of(divide(add(power.get(), k.negate()), lead.get()))).orElse(List.of());
         }
-        return Optional.of(((ExactPower) power.get()).add(intercept.get().negate()).divide(slope.get()));
+        if (IntStream.range(0, degree).anyMatch(k -> coefficient(body, k) != 0)) {
+            return List.of();
+        }
+        final boolean even = degree % 2 == 0;
+        final Optional<ExactNumber> r = rationalRoot(lead.get(), degree);
+        if (r.isEmpty()) {
+            return List.of();
+        }
+        final ExactValue root = divide(root(power.get(), degree), r.get());
+        if (!even) {
+            return List.of(root);
+        }
+        return List.of(divide(root, ExactNumber.of(-1)), root);
+    }
+
+    /** {@return the n-th root of b^c, known exactly: the n-th root of a fraction, or else b^(c/n)} */
+    private ExactValue root(final ExactValue power, final int n) {
+        if (power.isRational()) {
+            return ExactPower.power((ExactNumber) power, ExactNumber.fraction(1, n));
+        }
+        final ExactNumber exponent = ExactNumber.recognize(asPolynomial(this.rightSide, this.leftSide.getVarName())
+                .evaluate(0.0)).orElseThrow().divide(ExactNumber.of(n));
+        return this.leftSide instanceof NaturalLogFunction ? ExactPower.exp(exponent)
+                : ExactPower.power(ExactNumber.recognize(this.leftSide.getBase()).orElseThrow(), exponent);
     }
 
     /**
-     * {@return the steps solving a·x + k = b^c for x, written with b^c exactly: k moved to the right
-     * ({@code linear.moveConstant} or {@code linear.addConstant}, when k is not 0), then both sides
-     * divided by a ({@code linear.divide}, when a is not 1)}
+     * {@return the fraction r with rⁿ = a, its sign that of a for an odd n; nothing when there is
+     * no such fraction}
      */
-    private static List<Step> powerRootSteps(final PolynomialFunction body, final String x, final ExactValue root) {
-        final ExactNumber slope = ExactNumber.of(coefficient(body, 1));
-        final ExactNumber intercept = ExactNumber.of(coefficient(body, 0));
-        final List<Step> steps = new ArrayList<>();
-        if (intercept.signum() != 0) {
-            final ExactValue right = root instanceof ExactNumber number ? number.multiply(slope)
-                    : ((ExactPower) root).multiply(slope);
-            final PolynomialFunction term = body.subtract(PolynomialFunction.constant(coefficient(body, 0), "k",
-                    body.getVarName()));
-            steps.add(Step.of(intercept.signum() > 0 ? "linear.moveConstant" : "linear.addConstant",
-                    term.toLatex() + " = " + right.toLatex(),
-                    Map.of("c", (intercept.signum() < 0 ? intercept.negate() : intercept).toString())));
+    private static Optional<ExactNumber> rationalRoot(final ExactNumber a, final int n) {
+        final ExactValue magnitude = ExactPower.power(a.signum() < 0 ? a.negate() : a, ExactNumber.fraction(1, n));
+        if (!magnitude.isRational()) {
+            return Optional.empty();
         }
-        if (!slope.equals(ExactNumber.ONE)) {
-            steps.add(Step.of("linear.divide", x + " = " + root.toLatex(), Map.of("a", slope.toString())));
+        final ExactNumber r = (ExactNumber) magnitude;
+        return Optional.of(a.signum() < 0 ? r.negate() : r);
+    }
+
+    private static ExactValue add(final ExactValue value, final ExactNumber fraction) {
+        return value instanceof ExactNumber number ? number.add(fraction) : ((ExactPower) value).add(fraction);
+    }
+
+    private static ExactValue divide(final ExactValue value, final ExactNumber fraction) {
+        return value instanceof ExactNumber number ? number.divide(fraction) : ((ExactPower) value).divide(fraction);
+    }
+
+    /**
+     * {@return the steps solving p = b^c for x, written with b^c exactly} For p = a·x + k: k moved to
+     * the right ({@code linear.moveConstant} or {@code linear.addConstant}, when k is not 0), then
+     * both sides divided by a ({@code linear.divide}, when a is not 1). For p = a·xⁿ: both sides
+     * divided by a ({@code linear.divide}, when a is not 1), then the n-th root taken
+     * ({@code power.oddRoot}, or {@code power.evenRoot} giving ± for an even n; value {@code root},
+     * such as "square root").
+     */
+    private List<Step> powerRootSteps(final PolynomialFunction body, final String x, final Collection<ExactValue> roots) {
+        final int degree = body.getDegree();
+        final ExactNumber lead = ExactNumber.of(coefficient(body, degree));
+        final ExactValue largest = roots.stream().max(Comparator.comparingDouble(ExactValue::doubleValue)).orElseThrow();
+        final List<Step> steps = new ArrayList<>();
+        if (degree == 1) {
+            final ExactNumber intercept = ExactNumber.of(coefficient(body, 0));
+            if (intercept.signum() != 0) {
+                final PolynomialFunction term = body.subtract(PolynomialFunction.constant(coefficient(body, 0), "k",
+                        body.getVarName()));
+                steps.add(Step.of(intercept.signum() > 0 ? "linear.moveConstant" : "linear.addConstant",
+                        term.toLatex() + " = " + add(exactPower().orElseThrow(), intercept.negate()).toLatex(),
+                        Map.of("c", (intercept.signum() < 0 ? intercept.negate() : intercept).toString())));
+            }
+            if (!lead.equals(ExactNumber.ONE)) {
+                steps.add(Step.of("linear.divide", x + " = " + largest.toLatex(), Map.of("a", lead.toString())));
+            }
+            return steps;
+        }
+        final String xn = x + "^{" + degree + "}";
+        if (!lead.equals(ExactNumber.ONE)) {
+            steps.add(Step.of("linear.divide", xn + " = " + divide(exactPower().orElseThrow(), lead).toLatex(),
+                    Map.of("a", lead.toString())));
+        }
+        final String name = degree == 2 ? "square root" : degree == 3 ? "cube root" : degree + "th root";
+        if (degree % 2 == 0) {
+            steps.add(Step.of("power.evenRoot", x + " = \\pm " + largest.toLatex(), Map.of("root", name)));
+        } else {
+            steps.add(Step.of("power.oddRoot", x + " = " + largest.toLatex(), Map.of("root", name)));
         }
         return steps;
     }
