@@ -13,6 +13,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.inequalities.Polynomial
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.core.NumberStrings;
+import io.github.mjephter2.mathutils.linalg.Matrix;
 import io.github.mjephter2.mathutils.parser.Functions;
 import org.junit.jupiter.api.Test;
 
@@ -102,6 +103,13 @@ class ExplanationsTests {
         steps.addAll(NumberStrings.gcdWithSteps("0", "5").steps());
         steps.addAll(NumberStrings.gcdWithSteps("15").steps());
         steps.addAll(NumberStrings.gcdWithSteps("9", "4", "100").steps());
+        // Row reduction with a column without a pivot, a swap, a scaling, a subtraction and an addition,
+        // whose row operations are substeps of the pivot steps
+        for (final Step step : Matrix.of(new double[]{0, 0, 2, -4}, new double[]{0, 0, 0, 0},
+                new double[]{0, 3, -1, 1}, new double[]{0, 6, 1, 2}).reducedRowEchelonFormWithSteps().steps()) {
+            steps.add(step);
+            steps.addAll(step.substeps());
+        }
         return steps;
     }
 
