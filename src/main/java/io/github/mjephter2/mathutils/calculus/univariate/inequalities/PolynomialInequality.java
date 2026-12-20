@@ -2,11 +2,17 @@ package io.github.mjephter2.mathutils.calculus.univariate.inequalities;
 
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
+import io.github.mjephter2.mathutils.steps.Solution;
+import io.github.mjephter2.mathutils.steps.Step;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
 
@@ -21,6 +27,7 @@ public final class PolynomialInequality implements Inequality {
     private final PolynomialFunction rightSide;
     private final InequalityType type;
     private final int degree;
+    private final boolean givenRightSideIsZero;
 
     /**
      * The inequality left (type) right, stored as left - right (type) 0.
@@ -35,6 +42,7 @@ public final class PolynomialInequality implements Inequality {
         }
 
         this.type = type;
+        this.givenRightSideIsZero = rightSide.isZeroFunction();
         // Move everything to the left side: left - right (type) 0. The polynomials passed in are unchanged.
         this.leftSide = leftSide.subtract(rightSide);
         this.rightSide = rightSide.subtract(rightSide);
@@ -97,6 +105,81 @@ public final class PolynomialInequality implements Inequality {
         return RealSet.of(result);
     }
 
+    /**
+     * Solves the inequality as {@link #solve()} does and records each step, written as LaTeX.
+     * Degree 0 and 1 give the steps of {@link LinearInequality#solveWithSteps()}. A higher
+     * degree gives these steps, each named by its rule:
+     * <ol>
+     *   <li>{@code inequality.moveTermsLeft}: every term is moved to the left, giving
+     *   p(x) (type) 0; left out when the right side was already 0;</li>
+     *   <li>{@code inequality.roots}: the real roots of p (value {@code roots}), or
+     *   {@code inequality.noRoots} when it has none;</li>
+     *   <li>{@code inequality.testKept} or {@code inequality.testDropped}, once for each interval
+     *   between neighbouring roots: p is evaluated at a point inside it (values
+     *   {@code interval}, {@code point} and {@code value}), and the interval is kept when that
+     *   value satisfies the inequality;</li>
+     *   <li>{@code inequality.rootsKept} or {@code inequality.rootsDropped}, when p has roots:
+     *   p is 0 at the roots, which they satisfy only for &le;, &ge; and =;</li>
+     *   <li>{@code inequality.interval}: the answer in interval notation.</li>
+     * </ol>
+     * @return the solution and its steps
+     */
+    public Solution<RealSet> solveWithSteps() {
+        if (this.degree <= 1) {
+            return new LinearInequality(this.type, this.leftSide, this.rightSide).solveWithSteps();
+        }
+        final String x = Latex.variable(this.leftSide.getVarName());
+        final RealSet answer = solve();
+        final List<Double> roots = PolynomialFunction.realRoots(this.leftSide);
+        final List<Step> steps = new ArrayList<>();
+        if (!this.givenRightSideIsZero) {
+            steps.add(Step.of("inequality.moveTermsLeft",
+                    this.leftSide.toLatex() + " " + LinearInequality.symbol(this.type) + " 0"));
+        }
+        if (roots.isEmpty()) {
+            steps.add(Step.of("inequality.noRoots", this.leftSide.toLatex() + " \\ne 0"));
+        } else {
+            final String rootList = roots.stream().map(Latex::number).collect(Collectors.joining(", "));
+            steps.add(Step.of("inequality.roots", this.leftSide.toLatex() + " = 0 \\iff " + x
+                    + " \\in \\{" + rootList + "\\}", Map.of("roots", rootList)));
+        }
+        double previous = Double.NEGATIVE_INFINITY;
+        for (int i = 0; i <= roots.size(); i++) {
+            final double next = i < roots.size() ? roots.get(i) : Double.POSITIVE_INFINITY;
+            final double point = pointInside(previous, next);
+            final double value = this.leftSide.evaluate(point) + 0.0;
+            final boolean kept = holds(Math.signum(value));
+            final Map<String, String> values = new LinkedHashMap<>();
+            values.put("interval", Latex.set(RealSet.of(Range.open(previous, next))));
+            values.put("point", Latex.number(point));
+            values.put("value", Latex.number(value));
+            steps.add(Step.of(kept ? "inequality.testKept" : "inequality.testDropped",
+                    x + " = " + values.get("point") + ": \\quad " + Latex.number(value) + " "
+                            + LinearInequality.symbol(kept ? this.type : negation(this.type)) + " 0",
+                    values));
+            previous = next;
+        }
+        if (!roots.isEmpty()) {
+            final boolean kept = holds(0);
+            steps.add(Step.of(kept ? "inequality.rootsKept" : "inequality.rootsDropped",
+                    "0 " + LinearInequality.symbol(kept ? this.type : negation(this.type)) + " 0"));
+        }
+        steps.add(Step.of("inequality.interval", x + " \\in " + Latex.set(answer)));
+        return new Solution<>(answer, steps);
+    }
+
+    /** {@return the type that holds exactly when the given one does not} */
+    private static InequalityType negation(final InequalityType type) {
+        return switch (type) {
+            case LESS_THAN -> InequalityType.GREATER_THAN_OR_EQUAL_TO;
+            case LESS_THAN_OR_EQUAL_TO -> InequalityType.GREATER_THAN;
+            case GREATER_THAN -> InequalityType.LESS_THAN_OR_EQUAL_TO;
+            case GREATER_THAN_OR_EQUAL_TO -> InequalityType.LESS_THAN;
+            case EQUAL_TO -> InequalityType.NOT_EQUAL_TO;
+            case NOT_EQUAL_TO -> InequalityType.EQUAL_TO;
+        };
+    }
+
     /** {@return whether a value of left - right with this sign (-1, 0 or 1) satisfies the inequality} */
     private boolean holds(final double sign) {
         return switch (this.type) {
@@ -109,16 +192,23 @@ public final class PolynomialInequality implements Inequality {
         };
     }
 
-    /** {@return a point strictly between two neighbouring roots, either of which may be infinite} */
+    /**
+     * {@return a point strictly between two neighbouring roots, either of which may be infinite}
+     * It is a whole number when one sits well inside, so that the steps are easy to follow:
+     * 0 for the whole line, the whole number 1 to 2 below or above the one finite root, or
+     * the midpoint rounded to a whole number when that stays in the middle half of the gap.
+     */
     private static double pointInside(final double low, final double high) {
         if (Double.isInfinite(low) && Double.isInfinite(high)) {
             return 0;
         } else if (Double.isInfinite(low)) {
-            return high - 1;
+            return Math.floor(high) - 1;
         } else if (Double.isInfinite(high)) {
-            return low + 1;
+            return Math.ceil(low) + 1;
         }
-        return (low + high) / 2;
+        final double middle = (low + high) / 2;
+        final double rounded = Math.rint(middle);
+        return Math.abs(rounded - middle) <= (high - low) / 4 ? rounded + 0.0 : middle;
     }
 
     /**

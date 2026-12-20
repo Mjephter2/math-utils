@@ -139,7 +139,7 @@ public final class LinearInequality implements Inequality {
     }
 
     /** {@return the sign of a type written as LaTeX} */
-    private static String symbol(final InequalityType type) {
+    static String symbol(final InequalityType type) {
         return switch (type) {
             case LESS_THAN -> "<";
             case LESS_THAN_OR_EQUAL_TO -> "\\le";
