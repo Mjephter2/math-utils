@@ -88,7 +88,7 @@ class QuadraticEquationStepsTests {
         final Solution<EquationSolution> solution = steps(polynomial(1, 1), polynomial(3));
         assertEquals(List.of(
                 Step.of("equation.moveTermsLeft", "x - 2 = 0"),
-                Step.of("linear.moveConstant", "x = 2", Map.of("c", "-2"))), solution.steps());
+                Step.of("linear.addConstant", "x = 2", Map.of("c", "2"))), solution.steps());
         assertEquals(EquationSolution.ofRoots(Map.of(2.0, 1)), solution.result());
     }
 

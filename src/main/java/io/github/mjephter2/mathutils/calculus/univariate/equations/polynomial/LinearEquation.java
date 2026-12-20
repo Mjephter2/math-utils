@@ -49,8 +49,10 @@ public final class LinearEquation extends PolynomialEquation {
      * <ol>
      *   <li>{@code equation.moveTermsLeft}: every term moves to the left, giving a·x + c = 0,
      *   unless the right side was already 0;</li>
-     *   <li>{@code linear.moveConstant}: c moves to the right, giving a·x = -c, when a and c are
-     *   not 0 (value {@code c});</li>
+     *   <li>{@code linear.moveConstant} (c subtracted from both sides, when c &gt; 0) or
+     *   {@code linear.addConstant} (-c added to both sides, when c &lt; 0): c moves to the right,
+     *   giving a·x = -c, when a is not 0 (value {@code c}, the number subtracted or added, which
+     *   is never negative);</li>
      *   <li>{@code linear.divide}: both sides are divided by a, giving x = -c/a, when a is not 1
      *   (value {@code a}).</li>
      * </ol>
@@ -86,7 +88,8 @@ public final class LinearEquation extends PolynomialEquation {
             return;
         }
         if (c != 0) {
-            steps.add(Step.of("linear.moveConstant", term(a, variable) + " = " + Latex.number(-c), values("c", c)));
+            steps.add(Step.of(c > 0 ? "linear.moveConstant" : "linear.addConstant",
+                    term(a, variable) + " = " + Latex.number(-c), values("c", Math.abs(c))));
         }
         if (a != 1) {
             steps.add(Step.of("linear.divide", variable + " = " + Latex.number(-c / a), values("a", a)));
