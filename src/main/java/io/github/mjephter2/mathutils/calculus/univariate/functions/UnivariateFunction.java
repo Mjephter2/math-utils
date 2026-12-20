@@ -260,6 +260,18 @@ public interface UnivariateFunction extends MultivariateFunction {
      * @throws IllegalArgumentException when a bound is null
      */
     default Optional<ExactValue> exactIntegral(final ExactNumber lowerBound, final ExactNumber upperBound) {
+        return exactIntegral((ExactValue) lowerBound, (ExactValue) upperBound);
+    }
+
+    /**
+     * {@return the definite integral over [a, b] worked out exactly, as
+     * {@link #exactIntegral(ExactNumber, ExactNumber)} does, for bounds that may also be powers or
+     * multiples of π, such as 2 for sin x over [0, π] or 1/2 for cos x over [0, π/6]}
+     * @param lowerBound a; never null
+     * @param upperBound b; never null
+     * @throws IllegalArgumentException when a bound is null
+     */
+    default Optional<ExactValue> exactIntegral(final ExactValue lowerBound, final ExactValue upperBound) {
         if (lowerBound == null || upperBound == null) {
             throw new IllegalArgumentException("Exact bounds are needed");
         }

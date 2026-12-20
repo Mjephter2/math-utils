@@ -18,6 +18,8 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 
+import java.math.BigInteger;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
@@ -358,19 +360,76 @@ public final class TrigonometricFunction implements UnivariateFunction {
         return (tangent ? Math.tan(angle) : 1 / Math.tan(angle)) + 0.0;
     }
 
-    /**
-     * {@return the exact value where the angle is exactly 0: 0 for sine and tangent, 1 for cosine
-     * and secant; nothing elsewhere, since an angle known exactly here is a fraction or a power,
-     * and those are never multiples of π/2 other than 0}
-     */
+    /** {@return the exact value at x, as {@link #exactValueAt(ExactValue)} gives it} */
     @Override
     public Optional<ExactValue> exactValueAt(final ExactNumber x) {
-        ExactArithmetic.checked(x);
-        final Optional<ExactValue> angle = this.innerFunction.exactValueAt(x);
-        if (angle.isEmpty() || angle.get().signum() != 0) {
+        return exactValueAt((ExactValue) ExactArithmetic.checked(x));
+    }
+
+    /**
+     * {@return the exact value where the angle is exactly r·π for a fraction r whose denominator
+     * is 1, 2, 3, 4 or 6, such as 1/2 for sin x at π/6, √3 for tan x at π/3 or -√2/2 for cos x at
+     * 3π/4; nothing at other angles, or where the function is not defined, such as tan x at π/2}
+     */
+    @Override
+    public Optional<ExactValue> exactValueAt(final ExactValue x) {
+        final Optional<ExactValue> angle = this.innerFunction.exactValueAt(ExactArithmetic.checked(x));
+        final Optional<ExactNumber> multiple = angle.flatMap(value -> value instanceof ExactPower power
+                ? power.piMultiple() : value.signum() == 0 ? Optional.of(ExactNumber.ZERO) : Optional.empty());
+        if (multiple.isEmpty()) {
             return Optional.empty();
         }
-        return ExactNumber.recognize(evaluateAtQuarterTurn(0)).map(ExactValue.class::cast);
+        final Optional<ExactNumber> sine = sineOfPiTimes(multiple.get());
+        if (sine.isEmpty()) {
+            return Optional.empty();
+        }
+        final ExactNumber sin = sine.get();
+        // cos(rπ) = sin((r + 1/2)π), and r + 1/2 has a denominator of 1, 2, 3, 4 or 6 whenever r has
+        final ExactNumber cos = sineOfPiTimes(multiple.get().add(ExactNumber.fraction(1, 2))).orElseThrow();
+        return switch (this.trigonometricFunctionType) {
+            case SINE -> Optional.of(sin);
+            case COSINE -> Optional.of(cos);
+            case TANGENT -> ExactArithmetic.divide(sin, cos);
+            case SECANT -> ExactArithmetic.divide(ExactNumber.ONE, cos);
+            case COSECANT -> ExactArithmetic.divide(ExactNumber.ONE, sin);
+            case COTANGENT -> ExactArithmetic.divide(cos, sin);
+        };
+    }
+
+    /**
+     * {@return sin(r·π) exactly, when the fraction r has a denominator of 1, 2, 3, 4 or 6}
+     * The angle is brought into [0, 2) turns of π, then to its reference angle in [0, 1/2].
+     */
+    private static Optional<ExactNumber> sineOfPiTimes(final ExactNumber r) {
+        final ExactNumber half = ExactNumber.fraction(1, 2);
+        // taking away the even part of r's whole number (rounded toward 0) leaves r mod 2 in (-2, 2)
+        final BigInteger turns = r.wholePart().divide(r.denominator());
+        ExactNumber reduced = r.subtract(ExactNumber.of(new BigDecimal(turns.subtract(turns.mod(BigInteger.TWO)))));
+        if (reduced.signum() < 0) {
+            reduced = reduced.add(ExactNumber.of(2));
+        }
+        final boolean negative = reduced.subtract(ExactNumber.ONE).signum() >= 0;
+        if (negative) {
+            reduced = reduced.subtract(ExactNumber.ONE);
+        }
+        final ExactNumber reference = reduced.subtract(half).signum() > 0 ? ExactNumber.ONE.subtract(reduced) : reduced;
+        final Optional<ExactNumber> value = firstQuadrantSine(reference);
+        return negative ? value.map(ExactNumber::negate) : value;
+    }
+
+    /** {@return sin(t·π) for t of 0, 1/6, 1/4, 1/3 or 1/2} */
+    private static Optional<ExactNumber> firstQuadrantSine(final ExactNumber t) {
+        final ExactNumber half = ExactNumber.fraction(1, 2);
+        if (t.signum() == 0) {
+            return Optional.of(ExactNumber.ZERO);
+        } else if (t.equals(ExactNumber.fraction(1, 6))) {
+            return Optional.of(half);
+        } else if (t.equals(ExactNumber.fraction(1, 4))) {
+            return ExactNumber.of(2).sqrt().map(root -> root.multiply(half));
+        } else if (t.equals(ExactNumber.fraction(1, 3))) {
+            return ExactNumber.of(3).sqrt().map(root -> root.multiply(half));
+        }
+        return t.equals(half) ? Optional.of(ExactNumber.ONE) : Optional.empty();
     }
 
     @Override
