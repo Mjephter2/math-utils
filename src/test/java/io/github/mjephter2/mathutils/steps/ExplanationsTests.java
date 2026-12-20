@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.steps;
 
+import io.github.mjephter2.mathutils.calculus.univariate.equations.SquareRootEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.LinearEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.QuadraticEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
@@ -7,6 +8,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.inequalities.Inequality
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.LinearInequality;
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.PolynomialInequality;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -34,6 +36,10 @@ class ExplanationsTests {
         return new PolynomialFunction(terms, "p", "x");
     }
 
+    private static SquareRootFunction sqrt(final PolynomialFunction body) {
+        return new SquareRootFunction("r", "x", body);
+    }
+
     /** Every step of a set of equations and inequalities that between them use every rule. */
     private static List<Step> stepsOfEveryRule() {
         final List<Step> steps = new ArrayList<>();
@@ -57,6 +63,14 @@ class ExplanationsTests {
         }
         steps.addAll(new PolynomialInequality(InequalityType.LESS_THAN_OR_EQUAL_TO, polynomial(1, 0, 0), polynomial(4))
                 .solveWithSteps().steps());
+        for (final PolynomialFunction right : List.of(polynomial(1, 0), polynomial(1, 0, 0))) {
+            steps.addAll(SquareRootEquation.builder().leftSide(sqrt(polynomial(1, 2))).rightSide(right).build()
+                    .solveWithSteps().steps());
+        }
+        steps.addAll(SquareRootEquation.builder().leftSide(sqrt(polynomial(1, -5))).rightSide(sqrt(polynomial(-1, 1)))
+                .build().solveWithSteps().steps());
+        steps.addAll(SquareRootEquation.builder().leftSide(sqrt(polynomial(1, 0, 0))).rightSide(polynomial(1, 0))
+                .build().solveWithSteps().steps());
         return steps;
     }
 
