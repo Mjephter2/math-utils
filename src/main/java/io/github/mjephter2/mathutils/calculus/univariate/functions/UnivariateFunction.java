@@ -8,6 +8,7 @@ import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.internal.ExactArithmetic;
 import io.github.mjephter2.mathutils.internal.ExactBounds;
+import io.github.mjephter2.mathutils.internal.ExactExtremes;
 import io.github.mjephter2.mathutils.internal.ExactLimits;
 import io.github.mjephter2.mathutils.internal.NumericIntegration;
 import io.github.mjephter2.mathutils.internal.NumericLimit;
@@ -304,4 +305,47 @@ public interface UnivariateFunction extends MultivariateFunction {
      * @param range the range to search
      */
     double getMinValue(final Range range);
+
+    /**
+     * {@return the largest value of the function over its domain, exactly, such as 9/4 for
+     * 2 + x - x² or 1 for sin(x); nothing when the largest value is infinite, not known, or has no
+     * exact form here} It is the exact top bound of the range ({@link #exactRangeValues()}) that
+     * {@link #getMaxValue()} names.
+     */
+    default Optional<ExactValue> exactMaxValue() {
+        return ExactExtremes.overDomain(this, true);
+    }
+
+    /**
+     * {@return the largest value of the function over a range, exactly, such as 2 for x³ - 3x on
+     * [-2, 2] or 1/2 for x/(x² + 1) on [0, 5]; nothing when it is infinite, not known, or has no
+     * exact form here} The value must agree with {@link #getMaxValue(Range)}; candidates are the
+     * exact values at the ends of the range and at the turning points (where the derivative is 0,
+     * when it is a polynomial or the function is a quotient of polynomials), and the exact bounds
+     * of {@link #getRange()}.
+     * @param range the range to search; never null
+     * @throws IllegalArgumentException when the range is null
+     */
+    default Optional<ExactValue> exactMaxValue(final Range range) {
+        return ExactExtremes.onRange(this, range, true);
+    }
+
+    /**
+     * {@return the smallest value of the function over its domain, exactly, such as -1/3 for
+     * 3x² - 2x; nothing when it is infinite, not known, or has no exact form here} See
+     * {@link #exactMaxValue()}.
+     */
+    default Optional<ExactValue> exactMinValue() {
+        return ExactExtremes.overDomain(this, false);
+    }
+
+    /**
+     * {@return the smallest value of the function over a range, exactly; nothing when it is
+     * infinite, not known, or has no exact form here} See {@link #exactMaxValue(Range)}.
+     * @param range the range to search; never null
+     * @throws IllegalArgumentException when the range is null
+     */
+    default Optional<ExactValue> exactMinValue(final Range range) {
+        return ExactExtremes.onRange(this, range, false);
+    }
 }
