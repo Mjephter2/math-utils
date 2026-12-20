@@ -370,17 +370,15 @@ public final class GeneralEquation implements Equation {
      * @param solution the solution of an equation with the same variable
      */
     private EquationSolution whereDefined(final EquationSolution solution) {
-        final Optional<RealSet> domain = domain();
+        // the sides of an equation that is isolated are made of parts whose domains are known
+        final RealSet domain = this.leftSide.getDomain().intersection(this.rightSide.getDomain());
         if (!solution.intervals().isEmpty()) {
-            return domain.map(set -> EquationSolution.everywhereOn(solution.intervals().intersection(set)))
-                    .orElse(solution);
+            return EquationSolution.everywhereOn(solution.intervals().intersection(domain));
         }
         final Map<ExactValue, Integer> exact = new LinkedHashMap<>();
         final Map<Double, Integer> approximate = new TreeMap<>();
         solution.roots().forEach((root, multiplicity) -> {
-            final boolean defined = domain.map(set -> set.contains(root))
-                    .orElseGet(() -> Double.isFinite(this.leftSide.evaluate(root) - this.rightSide.evaluate(root)));
-            if (defined) {
+            if (domain.contains(root)) {
                 final ExactValue value = solution.exactValues().get(root);
                 if (value != null) {
                     exact.put(value, multiplicity);
@@ -390,15 +388,6 @@ public final class GeneralEquation implements Equation {
             }
         });
         return EquationSolution.ofExactValuesAndRoots(exact, approximate);
-    }
-
-    /** {@return where both sides are defined, or empty when a side cannot work out its domain} */
-    private Optional<RealSet> domain() {
-        try {
-            return Optional.of(this.leftSide.getDomain().intersection(this.rightSide.getDomain()));
-        } catch (UnsupportedOperationException e) {
-            return Optional.empty();
-        }
     }
 
     /** {@return the roots of a solution as a LaTeX set, each written exactly when it is known exactly} */

@@ -277,11 +277,19 @@ public class CombinationMaxMinTests {
         }
 
         @Test
-        void fractionWithoutAnExactRangeThrows() {
-            // ln x / x has no exact range
-            final RationalFunction f = quotient(ln(polynomial(1, 0)), polynomial(1, 0));
+        void fractionWithoutAKnownRangeThrows() {
+            // 1 / ln x: the slope -1/x · 1/ln(x)² has no zeros the solver can show
+            final RationalFunction f = quotient(polynomial(1), ln(polynomial(1, 0)));
             assertThrows(UnsupportedOperationException.class, f::getMaxValue);
             assertThrows(UnsupportedOperationException.class, f::getMinValue);
+        }
+
+        @Test
+        void fractionOfALogarithmHasItsTurningPointAsMaximum() {
+            // ln x / x turns at x = e, where it is 1/e, and goes to -∞ as x goes to 0
+            final RationalFunction f = quotient(ln(polynomial(1, 0)), polynomial(1, 0));
+            assertEquals(Math.exp(-1), f.getMaxValue(), 1e-12);
+            assertEquals(Double.NEGATIVE_INFINITY, f.getMinValue());
         }
     }
 

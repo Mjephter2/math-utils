@@ -5,6 +5,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.N
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.TestRanges;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests for {@link RationalFunction#getRange()}: the exact values of p / q for polynomial and
@@ -191,17 +193,30 @@ public class RationalRangeTests {
         }
 
         @Test
-        void nonPolynomialNumeratorThrows() {
-            // ln x / x
+        void nonPolynomialNumeratorUsesItsTurningPoints() {
+            // ln x / x: (-∞, 1/e], from the turning point at x = e
             final UnivariateFunction lnX = new NaturalLogFunction("l", "x", polynomial(1, 0));
-            assertThrows(UnsupportedOperationException.class, () -> quotient(lnX, polynomial(1, 0)).getRange());
+            assertEquals(RealSet.of(new Range(Double.NEGATIVE_INFINITY, Math.exp(-1), false, true)),
+                    quotient(lnX, polynomial(1, 0)).getRange());
         }
 
         @Test
-        void nonPolynomialDenominatorThrows() {
-            // x / ln x
+        void nonPolynomialDenominatorUsesItsTurningPoints() {
+            // x / ln x: below 0 on (0, 1), and [e, ∞) on (1, ∞) from the turning point at x = e
             final UnivariateFunction lnX = new NaturalLogFunction("l", "x", polynomial(1, 0));
-            assertThrows(UnsupportedOperationException.class, () -> quotient(polynomial(1, 0), lnX).getRange());
+            final RealSet range = quotient(polynomial(1, 0), lnX).getRange();
+            assertEquals(2, range.getIntervals().size());
+            assertEquals(new Range(Double.NEGATIVE_INFINITY, 0, false, false), range.getIntervals().get(0));
+            assertEquals(Math.E, range.getIntervals().get(1).getLowerBound(), 1e-12);
+            assertTrue(range.getIntervals().get(1).isIncludeLowerBound());
+        }
+
+        @Test
+        void slopeWithoutSolvableZerosThrows() {
+            // 1 / ln x
+            final UnivariateFunction lnX = new NaturalLogFunction("l", "x", polynomial(1, 0));
+            assertThrows(UnsupportedOperationException.class, () -> quotient(polynomial(1), lnX).getRange());
+            assertThrows(UnsupportedOperationException.class, () -> quotient(polynomial(1), lnX).exactRangeValues());
         }
     }
 }

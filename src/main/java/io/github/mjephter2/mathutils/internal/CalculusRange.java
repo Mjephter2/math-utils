@@ -6,11 +6,15 @@ import io.github.mjephter2.mathutils.calculus.univariate.equations.EquationSolut
 import io.github.mjephter2.mathutils.calculus.univariate.equations.GeneralEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.ComplexFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.CompositeFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.RationalFunction;
 import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 
 import java.util.ArrayList;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -24,7 +28,8 @@ import java.util.Optional;
  * its turning point at x = 1 and its limits -∞ and 0, and x·ln(x) has [-e^(-1), ∞).
  *
  * <p>The turning points come from solving f'(x) = 0 exactly with {@link GeneralEquation}, which
- * gives every solution or throws, so none are missed.
+ * gives every solution or throws, so none are missed. For a quotient f/g only the numerator of
+ * its derivative, f'g - fg', is set to 0, so ln(x)/x turns where 1 - ln(x) = 0, at x = e.
  */
 public final class CalculusRange {
 
@@ -56,7 +61,7 @@ public final class CalculusRange {
     public static Optional<Result> of(final UnivariateFunction function) {
         final EquationSolution turning;
         try {
-            turning = GeneralEquation.builder().leftSide(function.derivative())
+            turning = GeneralEquation.builder().leftSide(slopeZeros(function))
                     .rightSide(new ConstantFunction("zero", 0)).build().solve();
         } catch (UnsupportedOperationException | ArithmeticException e) {
             return Optional.empty();
@@ -74,6 +79,25 @@ public final class CalculusRange {
             return Optional.empty();
         }
         return Optional.of(new Result(RealSet.of(parts), known));
+    }
+
+    /**
+     * {@return a function that is 0 exactly where the slope of the function is 0, inside its domain:
+     * f' itself, or for a quotient f/g the numerator f'g - fg' of its derivative, since the
+     * denominator g² is never 0 inside the domain}
+     */
+    private static UnivariateFunction slopeZeros(final UnivariateFunction function) {
+        if (!(function instanceof RationalFunction quotient)) {
+            return function.derivative();
+        }
+        final UnivariateFunction f = quotient.getNumerator();
+        final UnivariateFunction g = quotient.getDenominator();
+        final String varName = function.getVarName();
+        return ComplexFunction.builder().funcName("f'g - fg'").varName(varName)
+                .functions(new LinkedList<>(List.of(
+                        new CompositeFunction("f'g", List.of(f.derivative(), g)),
+                        new CompositeFunction("-fg'", List.of(new ConstantFunction("-1", -1), f, g.derivative())))))
+                .build();
     }
 
     /** A value the function takes, or a limit it only comes near. */

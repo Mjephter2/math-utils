@@ -1,5 +1,8 @@
 package io.github.mjephter2.mathutils.internal;
 
+import io.github.mjephter2.mathutils.calculus.univariate.equations.EquationSolution;
+import io.github.mjephter2.mathutils.calculus.univariate.equations.GeneralEquation;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.core.Range;
@@ -9,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Works out where a function made of other functions is defined within a window.
@@ -52,5 +56,20 @@ public final class Domains {
             known.addAll(part.exactDomainValues(window).values());
         }
         return ExactBounds.valuesOf(function.getDomain(window), known);
+    }
+
+    /**
+     * {@return every x where the function is 0, found by solving f(x) = 0 exactly: e^x never is,
+     * and ln(x) is at x = 1; nothing when the equation cannot be solved exactly}
+     * @param function the function
+     */
+    public static Optional<RealSet> zerosOf(final UnivariateFunction function) {
+        try {
+            final EquationSolution zeros = GeneralEquation.builder().leftSide(function)
+                    .rightSide(new ConstantFunction("zero", 0)).build().solve();
+            return Optional.of(zeros.solutionSet());
+        } catch (UnsupportedOperationException e) {
+            return Optional.empty();
+        }
     }
 }

@@ -1,5 +1,7 @@
 package io.github.mjephter2.mathutils.calculus.univariate.equations;
 
+import io.github.mjephter2.mathutils.core.Range;
+import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.ComplexFunction;
@@ -266,11 +268,11 @@ public class ZeroProductTests {
             final ComplexFunction left = new ComplexFunction("s", "x", List.of(product(lnOfOne),
                     product(new ConstantFunction("c", 1))));
             assertEquals("(-∞, ∞)", equation(left, new ConstantFunction("c", 1)).solve().toString());
-            // x·(1/x) is 1 wherever it is defined; its domain is not worked out here, so the
-            // solution is left as it is
+            // x·(1/x) is 1 wherever it is defined, which is everywhere but x = 0
             final CompositeFunction reciprocal = product(x(), new RationalFunction(one(), product(x()), "f", "x"));
             final ComplexFunction withReciprocal = new ComplexFunction("s", "x", List.of(product(lnOfOne), reciprocal));
-            assertEquals("(-∞, ∞)", equation(withReciprocal, new ConstantFunction("c", 1)).solve().toString());
+            assertEquals(RealSet.of(Range.lessThan(0), Range.greaterThan(0)),
+                    equation(withReciprocal, new ConstantFunction("c", 1)).solve().solutionSet());
         }
     }
 
