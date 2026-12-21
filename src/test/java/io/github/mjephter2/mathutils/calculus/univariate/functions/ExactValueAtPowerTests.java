@@ -87,7 +87,9 @@ class ExactValueAtPowerTests {
         assertEquals("e^(1 + 2√2)", valueAt(Functions.parseUnivariate("exp(2x + 1)"), root));
         assertEquals("e^(-√2)", valueAt(Functions.parseUnivariate("exp(-x)"), root));
         assertEquals("1", valueAt(Functions.parseUnivariate("exp(x^2 - 2)"), root));
-        assertEquals("none", valueAt(Functions.parseUnivariate("2^x"), root));
+        assertEquals("2^(√2)", valueAt(Functions.parseUnivariate("2^x"), root));
+        assertEquals("2^(2√2)", valueAt(Functions.parseUnivariate("4^x"), root));
+        assertEquals("none", valueAt(Functions.parseUnivariate("pi^x"), root));
         assertEquals("√2", valueAt(Functions.parseUnivariate("exp(ln(x))"), root));
         assertEquals("1/2", valueAt(Functions.parseUnivariate("exp(-2ln(x))"), root));
         final ExactValue power = ExactPower.exp(root);

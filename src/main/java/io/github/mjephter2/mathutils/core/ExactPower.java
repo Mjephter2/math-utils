@@ -207,23 +207,29 @@ public final class ExactPower implements ExactValue {
     }
 
     /**
-     * {@return a positive fraction B to a fractional power k, as an {@link ExactNumber} when it has
-     * one (for k = m/q with m and q up to {@value #LARGEST_WHOLE_EXPONENT} in size: q is 1 or 2,
-     * or B has a fractional q-th root, as in 4^(1/2) = 2, 8^(1/2) = 2√2 or (8/27)^(2/3) = 4/9),
-     * otherwise as the power B^k}
+     * {@return a positive fraction B to an exact power k, as an {@link ExactNumber} when it has
+     * one (for a fraction k = m/q with m and q up to {@value #LARGEST_WHOLE_EXPONENT} in size: q is
+     * 1 or 2, or B has a fractional q-th root, as in 4^(1/2) = 2, 8^(1/2) = 2√2 or
+     * (8/27)^(2/3) = 4/9), otherwise as the power B^k, with the smallest base, as 10^(√2) or
+     * 2^(2√2) for 4^(√2)}
      * @param base the base B; must be a positive fraction
-     * @param exponent the exponent k; must be a fraction
+     * @param exponent the exponent k: a fraction, or a number with a square root such as √2
      * @throws IllegalArgumentException when the base is null, not a fraction or not positive, or
-     * the exponent is null or not a fraction
+     * the exponent is null
      */
     public static ExactValue power(final ExactNumber base, final ExactNumber exponent) {
         requireFraction(base, "base");
-        requireFraction(exponent, "exponent");
+        if (exponent == null) {
+            throw new IllegalArgumentException("The exponent must be a number, not null");
+        }
         if (base.signum() <= 0) {
             throw new IllegalArgumentException("A power needs a positive base, not " + base);
         }
         if (exponent.signum() == 0 || base.equals(ExactNumber.ONE)) {
             return ExactNumber.ONE;
+        }
+        if (!exponent.isRational()) {
+            return smallestBase(base, exponent);
         }
         final BigInteger top = exponent.numerator();
         final BigInteger bottom = exponent.denominator();
@@ -372,8 +378,14 @@ public final class ExactPower implements ExactValue {
         }
         final ExactPower low = this.exponent.doubleValue() < other.exponent.doubleValue() ? this : other;
         final ExactPower high = low == this ? other : this;
-        final ExactNumber shift = high.exponent.subtract(low.exponent);
-        if (!shift.denominator().equals(BigInteger.ONE)
+        final ExactNumber shift;
+        try {
+            shift = high.exponent.subtract(low.exponent);
+        } catch (final ArithmeticException differentRoots) {
+            // 2^(√2) and 2^(√3) differ by √3 - √2, which is no ExactNumber
+            return Optional.empty();
+        }
+        if (!shift.isRational() || !shift.denominator().equals(BigInteger.ONE)
                 || shift.numerator().compareTo(BigInteger.valueOf(LARGEST_WHOLE_EXPONENT)) > 0) {
             return Optional.empty();
         }

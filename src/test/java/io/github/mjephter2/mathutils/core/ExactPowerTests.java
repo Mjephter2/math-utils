@@ -172,7 +172,6 @@ class ExactPowerTests {
         final ExactNumber root = TWO.sqrt().orElseThrow();
         assertThrows(IllegalArgumentException.class, () -> ExactPower.exp(null));
         assertThrows(IllegalArgumentException.class, () -> ExactPower.power(root, TWO));
-        assertThrows(IllegalArgumentException.class, () -> ExactPower.power(TWO, root));
         assertThrows(IllegalArgumentException.class, () -> ExactPower.power(ExactNumber.ZERO, THIRD));
         assertThrows(IllegalArgumentException.class, () -> ExactPower.power(ExactNumber.of(-2), THIRD));
         assertThrows(IllegalArgumentException.class, () -> ePower(2).add(root));
@@ -410,5 +409,33 @@ class ExactPowerTests {
             // the sign flips once per round, so after an even number of rounds it is positive again
             assertEquals("e^(√1000003)", power.toString());
         });
+    }
+
+    @Test
+    void fractionsCanBeRaisedToANumberWithASquareRoot() {
+        final ExactNumber root = TWO.sqrt().orElseThrow();
+        final ExactPower ten = (ExactPower) ExactPower.power(ExactNumber.of(10), root);
+        assertEquals("10^(√2)", ten.toString());
+        assertEquals("10^{\\sqrt{2}}", ten.toLatex());
+        assertEquals(Math.pow(10, Math.sqrt(2)), ten.doubleValue(), 1e-12);
+        assertEquals("2^(2√2)", ExactPower.power(ExactNumber.of(4), root).toString());
+        assertEquals("(3/2)^(-3√2)", ExactPower.power(ExactNumber.fraction(27, 8), root.negate()).toString());
+        assertEquals(ExactNumber.ONE, ExactPower.power(ExactNumber.ONE, root));
+        assertEquals(Optional.of(root), ten.logarithm(ExactNumber.of(10)));
+        assertEquals("10^(-√2)", ten.reciprocal().orElseThrow().toString());
+        assertEquals("10^(√2/2)", ten.root(2).orElseThrow().toString());
+        assertEquals("10^(2√2)", ten.multiplyPower(ten).orElseThrow().toString());
+        assertThrows(IllegalArgumentException.class, () -> ExactPower.power(TWO, null));
+    }
+
+    @Test
+    void powersOfAFractionWithSquareRootsInTheExponentAreAddedOnlyWhenTheyDifferByAWholeNumber() {
+        final ExactNumber root = TWO.sqrt().orElseThrow();
+        final ExactPower low = (ExactPower) ExactPower.power(TWO, root);
+        final ExactPower high = (ExactPower) ExactPower.power(TWO, root.add(ExactNumber.ONE));
+        assertEquals("3·2^(√2)", low.addPower(high).orElseThrow().toString());
+        assertEquals(Optional.empty(), low.addPower((ExactPower) ExactPower.power(TWO, ExactNumber.of(3).sqrt().orElseThrow())));
+        assertEquals(Optional.empty(), low.addPower((ExactPower) ExactPower.power(TWO, root.add(root))));
+        assertEquals(Optional.empty(), low.addPower((ExactPower) ExactPower.power(TWO, THIRD)));
     }
 }

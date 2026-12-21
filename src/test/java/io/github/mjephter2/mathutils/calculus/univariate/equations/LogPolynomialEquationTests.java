@@ -2,6 +2,8 @@ package io.github.mjephter2.mathutils.calculus.univariate.equations;
 
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.CompositeFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.LogFunction;
 import io.github.mjephter2.mathutils.parser.Functions;
 import io.github.mjephter2.mathutils.steps.Step;
 import org.junit.jupiter.api.Test;
@@ -64,22 +66,38 @@ class LogPolynomialEquationTests {
             "ln(x^2)^2 = 2; {-e^(√2/2), -e^(-√2/2), e^(-√2/2), e^(√2/2)}",
             "ln(4x^2)^2 = 2; {-e^(√2/2)/2, -e^(-√2/2)/2, e^(-√2/2)/2, e^(√2/2)/2}",
             "ln(8x^3)^2 = 2; {e^(-√2/3)/2, e^(√2/3)/2}",
-            "ln(-8x^3)^2 = 2; {-e^(√2/3)/2, -e^(-√2/3)/2}"})
-    void valuesOfTheLogarithmWithSquareRootsGivePowersOfE(final String equation, final String solution) {
+            "ln(-8x^3)^2 = 2; {-e^(√2/3)/2, -e^(-√2/3)/2}",
+            "log(x)^2 = 2; {10^(-√2), 10^(√2)}",
+            "log(x)^2 = 2log(x) + 1; {10^(1 - √2), 10^(1 + √2)}",
+            "log(2x + 1)^2 = 3; {(10^(-√3) - 1)/2, (10^(√3) - 1)/2}",
+            "log(x^2)^2 = 2; {-10^(√2/2), -10^(-√2/2), 10^(-√2/2), 10^(√2/2)}"})
+    void valuesOfTheLogarithmWithSquareRootsGivePowersOfTheBase(final String equation, final String solution) {
         final EquationSolution solved = Functions.parseEquation(equation).solve();
         assertEquals(solution, solved.toString());
         solved.exactValues().forEach((root, exact) -> assertEquals(root, exact.doubleValue(), 1e-12));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"log(x)^2 = 2", "ln(x^2 + 1)^2 = 2", "ln(2x^2)^2 = 2", "ln(x^3 + x)^2 = 2",
+    @ValueSource(strings = {"ln(x^2 + 1)^2 = 2", "ln(2x^2)^2 = 2", "ln(x^3 + x)^2 = 2",
             "ln(pi x)^2 = 2", "ln(x + pi)^2 = 2",
-            "log(x)^2 = 2log(x) + 1", "ln(x)^3 = 2"})
+            "log(x^2 + 1)^2 = 2", "ln(x)^3 = 2"})
     void otherBodiesOrBasesGiveDecimalsWhenTheLogarithmHasASquareRoot(final String equation) {
         final EquationSolution solution = Functions.parseEquation(equation).solve();
         assertTrue(solution.exactValues().isEmpty(), equation);
         assertTrue(!solution.roots().isEmpty(), equation);
         solution.roots().keySet().forEach(root -> assertTrue(Double.isFinite(root), equation));
+    }
+
+    @Test
+    void aBaseThatIsNoFractionGivesDecimalsWhenTheLogarithmHasASquareRoot() {
+        final LogFunction log = LogFunction.builder().funcName("l").varName("x").base(Math.PI)
+                .body(Functions.parseUnivariate("x")).build();
+        final UnivariateFunction square = new CompositeFunction("s", List.of(log, log));
+        final EquationSolution solution = GeneralEquation.builder().leftSide(square)
+                .rightSide(new ConstantFunction("c", 2)).build().solve();
+        assertTrue(solution.exactValues().isEmpty(), solution.toString());
+        assertEquals(2, solution.roots().size());
+        solution.roots().keySet().forEach(x -> assertEquals(2, Math.pow(Math.log(x) / Math.log(Math.PI), 2), 1e-9));
     }
 
     @Test
