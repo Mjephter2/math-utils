@@ -2,12 +2,15 @@ package io.github.mjephter2.mathutils.calculus.univariate.equations;
 
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.CompositeFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.parser.Functions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import java.time.Duration;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -53,7 +56,9 @@ class SquareRootPowersTests {
             "sqrt(x) - x; (-∞, 1/4]",
             "x - 2sqrt(x); [-1, ∞)",
             "x sqrt(x); [0, ∞)",
-            "x/sqrt(x); (0, ∞)"})
+            "x/sqrt(x); (0, ∞)",
+            "sqrt(x) + 1/x; [3·2^(-2/3), ∞)",
+            "sqrt(x) + 2/x^2; [10·2^(-12/5), ∞)"})
     void exactRanges(final String function, final String expected) {
         assertEquals(expected, rangeOf(function));
     }
@@ -76,6 +81,32 @@ class SquareRootPowersTests {
     @Test
     void aRootLeftWithANumberIsIsolated() {
         assertEquals("{1/4}", zerosOf(Functions.parseUnivariate("sqrt(x) - 1/2")));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = ';', value = {
+            "x sqrt(x) - 2; {2^(2/3)}",
+            "0.5x sqrt(x) - 1; {2^(2/3)}",
+            "x^2 sqrt(x) - 3; {3^(2/5)}",
+            "2 - x sqrt(x); {2^(2/3)}",
+            "x sqrt(x) + 2; ∅"})
+    void aPowerOfXTimesARootEqualToANumberIsSquared(final String function, final String expected) {
+        assertEquals(expected, zerosOf(Functions.parseUnivariate(function)));
+    }
+
+    @Test
+    void otherProductsEqualToANumberAreNotSquared() {
+        assertThrows(UnsupportedOperationException.class, () -> zerosOf(Functions.parseUnivariate("(x^2 + 1) sqrt(x) - 2")));
+        assertThrows(UnsupportedOperationException.class, () -> zerosOf(Functions.parseUnivariate("x sqrt(x + 1) - 2")));
+        assertThrows(UnsupportedOperationException.class, () -> zerosOf(Functions.parseUnivariate("x sin(x) - 2")));
+        assertThrows(UnsupportedOperationException.class, () -> zerosOf(Functions.parseUnivariate("ln(x) sqrt(x) - 2")));
+        assertThrows(UnsupportedOperationException.class, () -> zerosOf(Functions.parseUnivariate("sqrt(x + 1) sqrt(x) - 2")));
+        assertThrows(UnsupportedOperationException.class, () -> zerosOf(Functions.parseUnivariate("x sin(x) ln(x) - 2")));
+        // (x² + 1)·√x = 2: the polynomial in front has more than one term
+        final CompositeFunction product = new CompositeFunction("f", List.of(Functions.parseUnivariate("x^2 + 1"),
+                new SquareRootFunction("r", "x", Functions.parseUnivariate("x"))));
+        assertThrows(UnsupportedOperationException.class,
+                () -> GeneralEquation.builder().leftSide(product).rightSide(new ConstantFunction("c", 2)).build().solve());
     }
 
     @Test

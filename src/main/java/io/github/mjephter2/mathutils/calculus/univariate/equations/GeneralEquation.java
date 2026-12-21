@@ -26,6 +26,7 @@ import io.github.mjephter2.mathutils.steps.Step;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.LinkedList;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
@@ -328,10 +329,36 @@ public final class GeneralEquation implements Equation {
         // products inside the product, such as 1·(1·e^x), count as their factors
         final List<UnivariateFunction> factors = new ArrayList<>();
         final double coefficient = ZeroProduct.flatten(product, factors);
-        if (factors.size() != 1 || coefficient == 0) {
+        if (coefficient == 0) {
             return Optional.empty();
         }
-        return Optional.of(new GeneralEquation(factors.get(0), new ConstantFunction("c", number / coefficient)));
+        if (factors.size() == 2) {
+            return powerTimesRoot(factors, number / coefficient, varName);
+        }
+        return factors.size() != 1 ? Optional.empty()
+                : Optional.of(new GeneralEquation(factors.get(0), new ConstantFunction("c", number / coefficient)));
+    }
+
+    /**
+     * {@return a·x^k·√x = c, k ≥ 1, as x^(2k + 1) = (c/a)·|c/a|: where x ≥ 0 and so √x is defined,
+     * both sides of the original have the sign of c/a, and squaring them gives this; a c/a below 0
+     * gives a root below 0, which is then left out as √x is not defined there} For example
+     * x·√x = 2 becomes x³ = 4.
+     * @param factors the two factors, a·x^k and then √x, as {@link ZeroProduct#flatten} lists them
+     * @param number the number c
+     * @param varName the variable of the equation
+     */
+    private static Optional<GeneralEquation> powerTimesRoot(final List<UnivariateFunction> factors, final double number,
+            final String varName) {
+        if (!ZeroProduct.isRootOfVariable(factors.get(1), varName)
+                || !(factors.get(0) instanceof PolynomialFunction power) || power.getTerms().size() != 1) {
+            return Optional.empty();
+        }
+        final PolynomialTerm term = power.getTerms().get(0);
+        final double target = number / term.getCoefficient();
+        final PolynomialFunction odd = new PolynomialFunction(new LinkedList<>(List.of(
+                new PolynomialTerm(1, varName, 2 * term.getExponent() + 1))), "p", varName);
+        return Optional.of(new GeneralEquation(odd, new ConstantFunction("c", target * Math.abs(target))));
     }
 
     /** {@return whether the power's base is above 0 and not 1, so that it takes each positive value once} */

@@ -199,6 +199,25 @@ public final class ExactPower implements ExactValue {
                 return wholePower(root, top.intValueExact());
             }
         }
+        return smallestBase(base, exponent);
+    }
+
+    /**
+     * {@return B^k written with the smallest base: when B is a whole power r^j of a fraction r, as
+     * 4 = 2² or 8/27 = (2/3)³, the power r^(jk), so 4^(1/3) is written 2^(2/3), and 2^65 to the
+     * power 1/65 is 2}
+     */
+    private static ExactValue smallestBase(final ExactNumber base, final ExactNumber exponent) {
+        final int largest = Math.max(base.numerator().bitLength(), base.denominator().bitLength());
+        for (int j = largest; j >= 2; j--) {
+            final BigInteger rootTop = wholeRoot(base.numerator(), j);
+            final BigInteger rootBottom = wholeRoot(base.denominator(), j);
+            if (rootTop.pow(j).equals(base.numerator()) && rootBottom.pow(j).equals(base.denominator())) {
+                final ExactNumber root = ExactNumber.of(new BigDecimal(rootTop)).divide(ExactNumber.of(new BigDecimal(rootBottom)));
+                // the largest such j leaves a root r that is not a whole power itself
+                return power(root, exponent.multiply(ExactNumber.of(j)));
+            }
+        }
         return new ExactPower(base, exponent, BigInteger.ZERO, BigInteger.ONE, BigInteger.ONE);
     }
 
@@ -253,7 +272,7 @@ public final class ExactPower implements ExactValue {
      */
     public Optional<ExactValue> addPower(final ExactPower other) {
         if (!samePower(other)) {
-            return Optional.empty();
+            return addShiftedPower(other);
         }
         // (a + bP)/d + (p + qP)/r = (ar + pd + (br + qd)P)/(dr)
         final BigInteger a = this.constant.multiply(other.denominator).add(other.constant.multiply(this.denominator));
@@ -286,6 +305,36 @@ public final class ExactPower implements ExactValue {
     /** {@return whether the other number has the same power B^k} */
     private boolean samePower(final ExactPower other) {
         return sameBase(other) && this.exponent.equals(other.exponent);
+    }
+
+    /**
+     * {@return this number plus another whose power of the same fraction B has an exponent that
+     * differs by a whole number n, written with the lower power P: B^(k + n) is B^n·P and B^n is a
+     * fraction, as 2^(1/3) + 2^(-2/3) = 3·2^(-2/3); nothing for powers of e or π, or exponents that
+     * differ by more than a whole number}
+     */
+    private Optional<ExactValue> addShiftedPower(final ExactPower other) {
+        if (!sameBase(other) || this.base == null) {
+            return Optional.empty();
+        }
+        final ExactPower low = this.exponent.doubleValue() < other.exponent.doubleValue() ? this : other;
+        final ExactPower high = low == this ? other : this;
+        final ExactNumber shift = high.exponent.subtract(low.exponent);
+        if (!shift.denominator().equals(BigInteger.ONE)
+                || shift.numerator().compareTo(BigInteger.valueOf(LARGEST_WHOLE_EXPONENT)) > 0) {
+            return Optional.empty();
+        }
+        final ExactNumber factor = wholePower(this.base, shift.numerator().intValueExact());
+        final ExactNumber coefficient = low.fraction(low.coefficient).add(high.fraction(high.coefficient).multiply(factor));
+        final ExactNumber number = low.fraction(low.constant).add(high.fraction(high.constant));
+        final ExactPower power = new ExactPower(this.base, low.exponent, BigInteger.ZERO, BigInteger.ONE, BigInteger.ONE);
+        final ExactValue scaled = power.multiply(coefficient);
+        return Optional.of(scaled instanceof ExactPower result ? result.add(number) : number);
+    }
+
+    /** {@return a whole number over this number's denominator, as a fraction} */
+    private ExactNumber fraction(final BigInteger value) {
+        return ExactNumber.of(new BigDecimal(value)).divide(ExactNumber.of(new BigDecimal(this.denominator)));
     }
 
     /** {@return whether the other number has the same base B} */
