@@ -79,7 +79,7 @@ class CalculusRangeTests {
 
     @Test
     void rangesStayUnknownWhenTheTurningPointsCannotBeSolvedExactly() {
-        for (final String text : new String[] {"x sin(x)", "e^x sin(x)", "1/ln(x)", "x sqrt(x)"}) {
+        for (final String text : new String[] {"x sin(x)", "e^x sin(x)", "1/ln(x)", "sqrt(x) + 1/x"}) {
             final UnivariateFunction function = Functions.parseUnivariate(text);
             assertThrows(UnsupportedOperationException.class, function::getRange, text);
             assertThrows(UnsupportedOperationException.class, function::exactRangeValues, text);

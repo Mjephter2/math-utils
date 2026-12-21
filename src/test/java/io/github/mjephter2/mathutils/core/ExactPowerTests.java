@@ -252,4 +252,25 @@ class ExactPowerTests {
         assertEquals(pi.hashCode(), ExactPower.piPower(ExactNumber.ONE).hashCode());
         assertThrows(IllegalArgumentException.class, () -> ExactPower.piPower(null));
     }
+
+    @Test
+    void rootsOfPowers() {
+        final ExactPower square = (ExactPower) ExactPower.exp(ExactNumber.of(-2));
+        assertEquals("e^(-1)", square.root(2).orElseThrow().toString());
+        assertEquals("e^(-2)", square.root(1).orElseThrow().toString());
+        assertEquals("2e^(3/2)", ((ExactPower) ((ExactPower) ExactPower.exp(ExactNumber.of(3))).multiply(ExactNumber.of(4))).root(2).orElseThrow().toString());
+        assertEquals("2^(1/6)", ((ExactPower) ExactPower.power(ExactNumber.of(2), ExactNumber.fraction(1, 3))).root(2)
+                .orElseThrow().toString());
+        assertEquals("π^(1/2)", ExactPower.pi().root(2).orElseThrow().toString());
+    }
+
+    @Test
+    void rootsThatAreNotPowers() {
+        final ExactPower e = (ExactPower) ExactPower.exp(ExactNumber.ONE);
+        assertEquals(Optional.empty(), e.add(ExactNumber.ONE).root(2));
+        assertEquals(Optional.empty(), ((ExactPower) e.multiply(ExactNumber.of(2))).root(2));
+        assertEquals(Optional.empty(), ((ExactPower) e.multiply(ExactNumber.of(4))).root(3));
+        assertEquals(Optional.empty(), ((ExactPower) e.multiply(ExactNumber.of(-1))).root(2));
+        assertEquals(Optional.empty(), e.root(0));
+    }
 }

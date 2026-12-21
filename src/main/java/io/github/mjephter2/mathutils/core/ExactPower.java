@@ -50,6 +50,30 @@ public final class ExactPower implements ExactValue {
     }
 
     /**
+     * {@return the n-th root of this number when it is a power times a fraction with no number
+     * added, c·B^k, and the root of c is a fraction (any c for n = 1, a square for n = 2, else only
+     * c = 1): √(e^(-2)) is e^(-1), √(4e^3) is 2e^(3/2) and the cube root of 2^(1/2) is 2^(1/6);
+     * nothing for a number such as e² + 1, 2e or -e}
+     * @param n the root index, 1 or more
+     */
+    public Optional<ExactValue> root(final int n) {
+        if (n < 1 || this.constant.signum() != 0 || this.coefficient.signum() < 0) {
+            return Optional.empty();
+        }
+        final ExactNumber scale = ExactNumber.of(new java.math.BigDecimal(this.coefficient))
+                .divide(ExactNumber.of(new java.math.BigDecimal(this.denominator)));
+        final Optional<ExactNumber> scaleRoot = n == 1 || scale.equals(ExactNumber.ONE) ? Optional.of(scale)
+                : n == 2 ? scale.sqrt().filter(ExactNumber::isRational) : Optional.empty();
+        if (scaleRoot.isEmpty()) {
+            return Optional.empty();
+        }
+        final ExactNumber k = this.exponent.divide(ExactNumber.of(n));
+        final ExactValue power = this.base != null ? power(this.base, k) : this.pi ? piPower(k) : exp(k);
+        // the root of a power is a power again: had it been a number, this power would be one too
+        return Optional.of(((ExactPower) power).multiply(scaleRoot.get()));
+    }
+
+    /**
      * {@return k when this value is exactly e^k, so that ln of it is k: e^(-1) gives -1, while
      * 2e^3, e^3 + 1 and 2^(1/2) give nothing}
      */

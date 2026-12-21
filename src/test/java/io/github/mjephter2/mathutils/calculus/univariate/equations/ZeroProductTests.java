@@ -291,6 +291,8 @@ public class ZeroProductTests {
             assertThrows(UnsupportedOperationException.class,
                     () -> Functions.parseEquation("ln(x) + x*(sin(x)/x) = 0").solve());
             assertThrows(UnsupportedOperationException.class,
+                    () -> Functions.parseEquation("ln(x) + x*(sin(x)/(x + 1)) = 0").solve());
+            assertThrows(UnsupportedOperationException.class,
                     () -> Functions.parseEquation("ln(x) + x*(x/sin(x)) = 0").solve());
         }
 
