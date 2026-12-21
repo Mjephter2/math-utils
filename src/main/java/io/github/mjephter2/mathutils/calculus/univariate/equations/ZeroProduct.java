@@ -7,6 +7,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.CompositeFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.ExponentialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.RationalFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.LogFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.RadicalFunction;
@@ -167,15 +168,17 @@ final class ZeroProduct {
             lowest = Math.min(lowest, shifts.get(i) + powerOfVariable(termFactors.get(i)));
         }
         final Optional<ExponentialFunction> sharedPower = sharedPower(termFactors, varName);
+        final Optional<LogFunction> sharedLog = sharedLog(termFactors);
         final boolean rewritten = multipliedOut || shifts.stream().anyMatch(shift -> shift != 0)
                 || combined(sum.getFunctions()).size() < sum.getFunctions().size();
-        if (lowest == 0 && sharedPower.isEmpty() && !rewritten) {
+        if (lowest == 0 && sharedPower.isEmpty() && sharedLog.isEmpty() && !rewritten) {
             return Optional.empty();
         }
         final List<CompositeFunction> restTerms = new ArrayList<>();
         for (int i = 0; i < termFactors.size(); i++) {
             final List<UnivariateFunction> factors = new ArrayList<>(termFactors.get(i));
             sharedPower.ifPresent(power -> divideByPower(factors, power, varName));
+            sharedLog.ifPresent(factors::remove);
             final int toTake = lowest - shifts.get(i);
             if (toTake < 0) {
                 factors.add(monomial(-toTake, varName));
@@ -187,6 +190,7 @@ final class ZeroProduct {
             parts.add(monomial(lowest, varName));
         }
         sharedPower.ifPresent(parts::add);
+        sharedLog.ifPresent(parts::add);
         parts.add(new ComplexFunction("rest", varName, combined(restTerms)));
         return Optional.of(new ZeroProduct(whole, parts, null));
     }
@@ -312,6 +316,16 @@ final class ZeroProduct {
             return Optional.empty();
         }
         return first;
+    }
+
+    /**
+     * {@return a logarithm that every term has as a factor, such as ln(x) in ln(x)² + 2ln(x), which
+     * is then ln(x)·(ln(x) + 2)}
+     */
+    private static Optional<LogFunction> sharedLog(final List<List<UnivariateFunction>> termFactors) {
+        return termFactors.get(0).stream().filter(LogFunction.class::isInstance).map(LogFunction.class::cast)
+                .filter(log -> termFactors.stream().allMatch(factors -> factors.contains(log)))
+                .findFirst();
     }
 
     /** {@return the first factor that is a power of the base with a polynomial exponent} */

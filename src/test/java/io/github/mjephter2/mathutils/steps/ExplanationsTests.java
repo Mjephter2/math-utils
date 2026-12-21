@@ -102,6 +102,8 @@ class ExplanationsTests {
         steps.addAll(Functions.solveEquationWithSteps("(x^4)^(1/4) = x").steps());
         // A power of x times an even root, raised and checked against the original
         steps.addAll(Functions.solveEquationWithSteps("x sqrt(x) = 2").steps());
+        // A polynomial in a logarithm
+        steps.addAll(Functions.solveEquationWithSteps("ln(x)^2 - 3ln(x) + 2 = 0").steps());
         // Taking a root is a substep of solving the logarithm's body
         steps.addAll(Functions.solveEquationWithSteps("ln(x^2) = 1").steps().get(1).substeps());
         steps.addAll(Functions.solveEquationWithSteps("ln(x^3) = 2").steps().get(1).substeps());
