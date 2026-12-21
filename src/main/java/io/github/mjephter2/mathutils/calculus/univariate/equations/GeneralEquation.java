@@ -83,8 +83,11 @@ public final class GeneralEquation implements Equation {
             return product.get().solve();
         }
         final Optional<GeneralEquation> isolated = isolated(varName);
+        final Optional<PowerRootEquation> powerRoot = powerRoot(varName);
         final Optional<FractionEquation> fraction = fraction(left, right, varName);
-        if (isolated.isPresent()) {
+        if (powerRoot.isPresent()) {
+            return powerRoot.get().solve();
+        } else if (isolated.isPresent()) {
             return whereDefined(isolated.get().solve());
         } else if (fraction.isPresent()) {
             return fraction.get().solve();
@@ -169,6 +172,10 @@ public final class GeneralEquation implements Equation {
                 steps.add(Step.of("equation.zeroProduct", Latex.variable(varName) + " \\in " + pointsLatex(answer)));
             }
             return new Solution<>(answer, steps);
+        }
+        final Optional<PowerRootEquation> powerRoot = powerRoot(varName);
+        if (powerRoot.isPresent()) {
+            return new Solution<>(answer, powerRoot.get().steps(answer));
         }
         final Optional<GeneralEquation> isolated = isolated(varName);
         if (isolated.isPresent()) {
@@ -328,6 +335,30 @@ public final class GeneralEquation implements Equation {
      * when the equation is not of this kind
      */
     private Optional<GeneralEquation> isolated(final String varName) {
+        return isolatedFactors(varName).filter(alone -> alone.factors().size() == 1)
+                .map(alone -> new GeneralEquation(alone.factors().get(0), new ConstantFunction("c", alone.number())));
+    }
+
+    /**
+     * {@return the equation as a power of x times a root of a power of x equal to a number, such as
+     * x·∛x = 16, when it is one once its numbers are moved to the other side}
+     * @param varName the variable of the equation
+     */
+    private Optional<PowerRootEquation> powerRoot(final String varName) {
+        return isolatedFactors(varName).filter(alone -> alone.factors().size() == 2)
+                .flatMap(alone -> PowerRootEquation.of(alone.factors(), alone.number(), varName));
+    }
+
+    /** The factors of the one term with the variable in it, and the number that their product must equal. */
+    private record IsolatedFactors(List<UnivariateFunction> factors, double number) { }
+
+    /**
+     * {@return the one term with the variable in it as its factors, with every number moved to the
+     * other side and the term's own number divided out, when a side is a sum or a product and, of
+     * all the terms on both sides, exactly one has the variable in it}
+     * @param varName the variable of the equation
+     */
+    private Optional<IsolatedFactors> isolatedFactors(final String varName) {
         if (!(this.leftSide instanceof ComplexFunction || this.leftSide instanceof CompositeFunction)
                 && !(this.rightSide instanceof ComplexFunction || this.rightSide instanceof CompositeFunction)) {
             return Optional.empty();
@@ -342,7 +373,7 @@ public final class GeneralEquation implements Equation {
         final double number = leftCount == 1 ? rightNumber - leftNumber : leftNumber - rightNumber;
         final UnivariateFunction term = variableTerms.get(0);
         if (!(term instanceof CompositeFunction product)) {
-            return Optional.of(new GeneralEquation(term, new ConstantFunction("c", number)));
+            return Optional.of(new IsolatedFactors(List.of(term), number));
         }
         // products inside the product, such as 1·(1·e^x), count as their factors
         final List<UnivariateFunction> factors = new ArrayList<>();
@@ -350,33 +381,7 @@ public final class GeneralEquation implements Equation {
         if (coefficient == 0) {
             return Optional.empty();
         }
-        if (factors.size() == 2) {
-            return powerTimesRoot(factors, number / coefficient, varName);
-        }
-        return factors.size() != 1 ? Optional.empty()
-                : Optional.of(new GeneralEquation(factors.get(0), new ConstantFunction("c", number / coefficient)));
-    }
-
-    /**
-     * {@return a·x^k·√x = c, k ≥ 1, as x^(2k + 1) = (c/a)·|c/a|: where x ≥ 0 and so √x is defined,
-     * both sides of the original have the sign of c/a, and squaring them gives this; a c/a below 0
-     * gives a root below 0, which is then left out as √x is not defined there} For example
-     * x·√x = 2 becomes x³ = 4.
-     * @param factors the two factors, a·x^k and then √x, as {@link ZeroProduct#flatten} lists them
-     * @param number the number c
-     * @param varName the variable of the equation
-     */
-    private static Optional<GeneralEquation> powerTimesRoot(final List<UnivariateFunction> factors, final double number,
-            final String varName) {
-        if (!ZeroProduct.rootPowerOfVariable(factors.get(1), varName).filter(root -> root[0] == 1 && root[1] == 2).isPresent()
-                || !(factors.get(0) instanceof PolynomialFunction power) || power.getTerms().size() != 1) {
-            return Optional.empty();
-        }
-        final PolynomialTerm term = power.getTerms().get(0);
-        final double target = number / term.getCoefficient();
-        final PolynomialFunction odd = new PolynomialFunction(new LinkedList<>(List.of(
-                new PolynomialTerm(1, varName, 2 * term.getExponent() + 1))), "p", varName);
-        return Optional.of(new GeneralEquation(odd, new ConstantFunction("c", target * Math.abs(target))));
+        return Optional.of(new IsolatedFactors(factors, number / coefficient));
     }
 
     /** {@return whether the power's base is above 0 and not 1, so that it takes each positive value once} */
@@ -713,6 +718,126 @@ public final class GeneralEquation implements Equation {
         static String rootLatex(final RadicalFunction root, final String varName) {
             return "\\sqrt[" + (int) root.getRootIndex() + "]{" + asPolynomial(root.getBody(), varName).orElseThrow().toLatex()
                     + "}";
+        }
+    }
+
+    /**
+     * A power of x times a root of a power of x equal to a number, x^k·ⁿ√(x^m) = c,
+     * solved by raising both sides to the nth power: x^(k·n + m) = cⁿ. An odd n takes each value
+     * once, so every solution of the raised equation solves the original; for an even n only the
+     * solutions that make the original true are kept, as raising -c and c gives the same cⁿ.
+     * For example x·∛x = 16 becomes x⁴ = 4096, whose solutions -8 and 8 both solve it, and
+     * x·√x = 2 becomes x³ = 4.
+     */
+    private static final class PowerRootEquation {
+
+        private static final double TOLERANCE = 1e-9;
+        /** The largest cⁿ worked with as a polynomial equation: above 2^53 not every whole number is a double. */
+        private static final double MAX_RAISED = 0x1p53;
+
+        private final int power;
+        private final RadicalFunction root;
+        private final int index;
+        private final double number;
+        private final PolynomialFunction raised;
+        private final PolynomialFunction raisedNumber;
+        private final String varName;
+
+        private PowerRootEquation(final int power, final RadicalFunction root, final int[] rootPower, final double number,
+                final String varName) {
+            this.power = power;
+            this.root = root;
+            this.index = rootPower[1];
+            this.number = number;
+            this.varName = varName;
+            this.raised = new PolynomialFunction(new LinkedList<>(List.of(
+                    new PolynomialTerm(1, varName, power * this.index + rootPower[0]))), "p", varName);
+            this.raisedNumber = PolynomialFunction.constant(number, "c", varName).power(this.index);
+        }
+
+        /**
+         * {@return the equation a·x^k·ⁿ√(x^m) = c as x^k·ⁿ√(x^m) = c/a, when the two factors are a
+         * power of x (a one-term polynomial), in either order, and a root of a power of x}
+         * @param factors the two factors, as {@link ZeroProduct#flatten} lists them
+         * @param number the number c that their product equals
+         * @param varName the variable of the equation
+         */
+        static Optional<PowerRootEquation> of(final List<UnivariateFunction> factors, final double number,
+                final String varName) {
+            for (int i = 0; i < 2; i++) {
+                final UnivariateFunction first = factors.get(i);
+                final UnivariateFunction second = factors.get(1 - i);
+                final Optional<int[]> rootPower = ZeroProduct.rootPowerOfVariable(second, varName);
+                if (rootPower.isPresent() && first instanceof PolynomialFunction monomial
+                        && monomial.getTerms().size() == 1) {
+                    final PolynomialTerm term = monomial.getTerms().get(0);
+                    final double target = RootEquation.snapped(
+                            PolynomialFunction.constant(number / term.getCoefficient(), "c", varName)).evaluate(0.0);
+                    return Optional.of(new PowerRootEquation(term.getExponent(), (RadicalFunction) second,
+                            rootPower.get(), target, varName));
+                }
+            }
+            return Optional.empty();
+        }
+
+        /** {@return whether x^k·ⁿ√(x^m) at the candidate is the number, so the candidate solves the original} */
+        private boolean solvesOriginal(final double candidate) {
+            final double value = Math.pow(candidate, this.power) * this.root.evaluate(candidate);
+            return Math.abs(value - this.number) <= TOLERANCE * Math.max(1, Math.abs(this.number));
+        }
+
+        /** {@return whether cⁿ is small enough to solve x^(k·n + m) = cⁿ as a polynomial equation} */
+        private boolean raisable() {
+            return Math.abs(this.raisedNumber.evaluate(0.0)) <= MAX_RAISED;
+        }
+
+        EquationSolution solve() {
+            if (!raisable()) {
+                // x is |c|^(1/(k + m/n)) or its negative, worked out without the huge cⁿ
+                final double size = Math.pow(Math.abs(this.number),
+                        (double) this.index / this.raised.getDegree());
+                final Map<Double, Integer> roots = new TreeMap<>();
+                for (final double candidate : new double[] {-size, size}) {
+                    if (solvesOriginal(candidate)) {
+                        roots.put(candidate, 1);
+                    }
+                }
+                return EquationSolution.ofExactValuesAndRoots(Map.of(), roots);
+            }
+            final EquationSolution candidates = new PolynomialEquation(this.raised, this.raisedNumber).solve();
+            final Map<ExactValue, Integer> exact = new LinkedHashMap<>();
+            final Map<Double, Integer> approximate = new TreeMap<>();
+            candidates.roots().forEach((candidate, multiplicity) -> {
+                if (solvesOriginal(candidate)) {
+                    final ExactValue value = candidates.exactValues().get(candidate);
+                    if (value != null) {
+                        exact.put(value, multiplicity);
+                    } else {
+                        approximate.put(candidate, multiplicity);
+                    }
+                }
+            });
+            return EquationSolution.ofExactValuesAndRoots(exact, approximate);
+        }
+
+        List<Step> steps(final EquationSolution answer) {
+            final boolean even = this.index % 2 == 0;
+            final List<Step> steps = new ArrayList<>();
+            final String x = Latex.variable(this.varName);
+            final String powerLatex = this.power == 1 ? x : x + "^{" + this.power + "}";
+            final String body = asPolynomial(this.root.getBody(), this.varName).orElseThrow().toLatex();
+            final String rootLatex = this.index == 2 ? "\\sqrt{" + body + "}" : "\\sqrt[" + this.index + "]{" + body + "}";
+            steps.add(Step.of("equation.isolate", powerLatex + " " + rootLatex + " = " + Latex.number(this.number)));
+            if (!raisable()) {
+                return steps;
+            }
+            steps.add(Step.of(even ? "rootEquation.raiseEven" : "rootEquation.raiseOdd",
+                    this.raised.toLatex() + " = " + this.raisedNumber.toLatex(), Map.of("index", String.valueOf(this.index))));
+            steps.addAll(polynomialSteps(this.raised, this.raisedNumber));
+            if (even) {
+                steps.add(Step.of("powerRootEquation.solutions", x + " \\in " + pointsLatex(answer)));
+            }
+            return steps;
         }
     }
 

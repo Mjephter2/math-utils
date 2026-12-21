@@ -79,8 +79,6 @@ class CubeRootPowersTests {
     void rootsOfOtherBodiesAreNotTakenOut() {
         final UnivariateFunction slope = Functions.parseUnivariate("(2x)^(1/3) - x").derivative();
         assertThrows(UnsupportedOperationException.class, () -> zerosOf(slope));
-        assertThrows(UnsupportedOperationException.class, () -> Functions.parseEquation("x x^(1/3) = 16").solve());
-        assertThrows(UnsupportedOperationException.class, () -> Functions.parseEquation("x x^(3/2) = 4").solve());
     }
 
     @Test
