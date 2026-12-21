@@ -10,6 +10,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.L
 import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.NaturalLogFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.RadicalFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.specials.AbsoluteValueFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.ArcTangentFunction;
@@ -34,6 +35,8 @@ final class UnivariateBuilder extends TreeFold<UnivariateFunction> {
 
     /** The largest whole power of a function that is not a polynomial, built as a product. */
     static final int MAX_PRODUCT_POWER = 1000;
+    /** the largest root a fractional exponent can take: x^(1/100) is read, x^(1/101) is not */
+    static final int MAX_ROOT_INDEX = 100;
 
     private final String input;
     private final String variable;
@@ -195,11 +198,12 @@ final class UnivariateBuilder extends TreeFold<UnivariateFunction> {
         if (n == 0) {
             return constant(1);
         }
-        if (n == 0.5) {
-            return new SquareRootFunction(NAME, variable, base);
+        if (n != Math.rint(n)) {
+            return rootPower(node, base, n);
         }
-        if (n != Math.rint(n) || Math.abs(n) > Integer.MAX_VALUE) {
-            throw unsupported(node, "a power of a variable needs a whole-number exponent or 0.5");
+        if (Math.abs(n) > Integer.MAX_VALUE) {
+            throw unsupported(node, "a power of a variable needs a whole-number exponent of at most "
+                    + Integer.MAX_VALUE);
         }
         final int whole = (int) Math.abs(n);
         final UnivariateFunction positive;
@@ -223,6 +227,32 @@ final class UnivariateBuilder extends TreeFold<UnivariateFunction> {
         }
         return RationalFunction.builder().funcName(NAME).varName(variable).numerator(polynomial(constant(1)))
                 .denominator(positive).build();
+    }
+
+    /**
+     * {@return base^(p/q) as the qth root of base^p, the real root: x^(1/3) is ∛x, x^(2/3) is ∛(x²) and
+     * x^(-1/2) is 1/√x} The exponent must be a fraction whose denominator q is at most
+     * {@link #MAX_ROOT_INDEX}, in lowest terms.
+     */
+    private UnivariateFunction rootPower(final BinaryOperation node, final UnivariateFunction base, final double n) {
+        for (int q = 2; q <= MAX_ROOT_INDEX; q++) {
+            final double p = Math.rint(n * q);
+            if (p / q == n) {
+                final UnivariateFunction body = constantPower(node, base, Math.abs(p));
+                final UnivariateFunction root = q == 2 ? new SquareRootFunction(NAME, variable, body)
+                        : RadicalFunction.builder().funcName(NAME).varName(variable).rootIndex(q).body(body).build();
+                if (p > 0) {
+                    return root;
+                }
+                if (isZero(body)) {
+                    throw new ParseException("Division by zero", input, node.start());
+                }
+                return RationalFunction.builder().funcName(NAME).varName(variable)
+                        .numerator(polynomial(constant(1))).denominator(root).build();
+            }
+        }
+        throw unsupported(node, "a power of a variable needs a whole-number exponent or a fraction with a denominator"
+                + " of at most " + MAX_ROOT_INDEX);
     }
 
     /** p^n by repeated squaring */

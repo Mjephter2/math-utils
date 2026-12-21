@@ -95,7 +95,8 @@ parentheses, and the functions `sin cos tan sec csc cot arctan exp ln log sqrt a
 written side by side are multiplied: `2x`, `3sin(x)`, `(x + 1)(x - 1)` and `xy` all work.
 `parse` reads any expression into a `MultivariateFunction`; `parseUnivariate` builds the
 one-variable types (polynomials, trigonometric functions and so on) so their exact derivatives
-and integrals apply.
+and integrals apply. There, a fraction power is a real root: `x^(1/3)` is the cube root of x (also
+for x < 0) and `x^(2/3)` is the cube root of x².
 
 Text that isn't valid throws a `ParseException` that says what is wrong and where:
 
