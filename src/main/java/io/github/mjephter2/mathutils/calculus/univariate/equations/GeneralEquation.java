@@ -368,7 +368,7 @@ public final class GeneralEquation implements Equation {
      */
     private static Optional<GeneralEquation> powerTimesRoot(final List<UnivariateFunction> factors, final double number,
             final String varName) {
-        if (!ZeroProduct.isRootOfVariable(factors.get(1), varName)
+        if (!ZeroProduct.rootPowerOfVariable(factors.get(1), varName).filter(root -> root[0] == 1 && root[1] == 2).isPresent()
                 || !(factors.get(0) instanceof PolynomialFunction power) || power.getTerms().size() != 1) {
             return Optional.empty();
         }
