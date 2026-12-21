@@ -6,10 +6,14 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFun
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.ComplexFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.CompositeFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.LogFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.NaturalLogFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.core.ExactPower;
 import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.core.Latex;
+import io.github.mjephter2.mathutils.internal.ExactArithmetic;
 import io.github.mjephter2.mathutils.steps.Step;
 
 import java.util.ArrayList;
@@ -19,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.stream.IntStream;
 
 /**
  * An equation that is a polynomial of degree 2 or more in one logarithm L, such as
@@ -114,9 +119,16 @@ final class LogPolynomialEquation {
         values.roots().forEach((value, multiplicity) -> {
             final EquationSolution solutions = GeneralEquation.builder().leftSide(this.log)
                     .rightSide(new ConstantFunction("c", value)).build().solve();
+            final ExactValue logValue = values.exactValues().get(value);
+            final boolean withRoot = logValue != null && !logValue.isRational();
+            final List<ExactValue> powers = withRoot && logValue instanceof ExactNumber r ? powerRoots(r) : List.of();
             solutions.roots().forEach((root, rootMultiplicity) -> {
                 multiplicities.merge(root, multiplicity * rootMultiplicity, Integer::sum);
-                final ExactValue exact = solutions.exactValues().get(root);
+                // the logarithm equation only sees the decimal of a value r with a square root, so
+                // its exact values for such r are guesses from that decimal: only powers of e count
+                final ExactValue exact = withRoot ? powers.stream()
+                        .filter(candidate -> close(candidate.doubleValue(), root)).findFirst().orElse(null)
+                        : solutions.exactValues().get(root);
                 if (exact != null) {
                     exactValues.putIfAbsent(root, exact);
                 }
@@ -132,6 +144,53 @@ final class LogPolynomialEquation {
             }
         });
         return EquationSolution.ofExactValuesAndRoots(exact, approximate);
+    }
+
+    /**
+     * {@return the solutions of ln(p) = r for a value r of the logarithm with a square root, such
+     * as √2 or (-3 + √5)/2, as powers of e: x = (e^r - b)/a for a body p = a·x + b, and
+     * x = ±e^(r/n)/s for a body p = a·xⁿ with a = sⁿ for a fraction s (the negative one only for an
+     * even n); empty when the logarithm is not the natural one, or the body has another form}
+     * @param r the exact value of the logarithm, a number with a square root
+     */
+    private List<ExactValue> powerRoots(final ExactNumber r) {
+        if (!(this.log instanceof NaturalLogFunction)) {
+            return List.of();
+        }
+        final PolynomialFunction body = GeneralEquation.asPolynomial(this.log.getBody(), this.log.getVarName()).orElseThrow();
+        final int degree = body.getDegree();
+        final Optional<ExactNumber> lead = ExactNumber.recognize(coefficient(body, degree));
+        if (lead.isEmpty()) {
+            return List.of();
+        }
+        if (degree == 1) {
+            return ExactNumber.recognize(coefficient(body, 0))
+                    .flatMap(b -> ExactArithmetic.add(ExactPower.exp(r), b.negate()))
+                    .flatMap(top -> ExactArithmetic.divide(top, lead.get()))
+                    .map(List::of).orElse(List.of());
+        }
+        if (IntStream.range(0, degree).anyMatch(k -> coefficient(body, k) != 0)) {
+            return List.of();
+        }
+        // a·xⁿ = e^r: x = e^(r/n)/s for a = sⁿ, so only a whose n-th root is a fraction
+        final ExactValue scale = ExactPower.power(lead.get().signum() < 0 ? lead.get().negate() : lead.get(), ExactNumber.fraction(1, degree));
+        if (!scale.isRational() || degree % 2 == 0 && lead.get().signum() < 0) {
+            return List.of();
+        }
+        final ExactNumber s = lead.get().signum() < 0 ? ((ExactNumber) scale).negate() : (ExactNumber) scale;
+        final ExactPower root = ((ExactPower) ExactPower.exp(r.divide(ExactNumber.of(degree)))).divide(s);
+        return degree % 2 == 0 ? List.of(root.divide(ExactNumber.of(-1)), root) : List.of(root);
+    }
+
+    /** {@return the coefficient of x^k in the polynomial} */
+    private static double coefficient(final PolynomialFunction polynomial, final int k) {
+        return polynomial.getTerms().stream().filter(term -> term.getExponent() == k)
+                .mapToDouble(PolynomialTerm::getCoefficient).sum();
+    }
+
+    /** {@return whether the exact value's double and the numeric root agree to about 1e-9} */
+    private static boolean close(final double exact, final double root) {
+        return Math.abs(exact - root) <= 1e-9 * Math.max(1, Math.abs(root));
     }
 
     /** {@return the solutions of the polynomial equation in u, the values the logarithm must take} */

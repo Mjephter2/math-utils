@@ -171,7 +171,6 @@ class ExactPowerTests {
     void onlyFractionsAreAccepted() {
         final ExactNumber root = TWO.sqrt().orElseThrow();
         assertThrows(IllegalArgumentException.class, () -> ExactPower.exp(null));
-        assertThrows(IllegalArgumentException.class, () -> ExactPower.exp(root));
         assertThrows(IllegalArgumentException.class, () -> ExactPower.power(root, TWO));
         assertThrows(IllegalArgumentException.class, () -> ExactPower.power(TWO, root));
         assertThrows(IllegalArgumentException.class, () -> ExactPower.power(ExactNumber.ZERO, THIRD));
@@ -366,5 +365,50 @@ class ExactPowerTests {
                 .multiplyRoot(ExactNumber.of(3).sqrt().orElseThrow()).orElseThrow();
         assertEquals("3√3·2^(-2/3)", rootThreeTwo.addPower(lower).orElseThrow().toString());
         assertEquals(Optional.empty(), rootThreeTwo.addPower((ExactPower) ExactPower.power(ExactNumber.of(2), ExactNumber.fraction(-2, 3))));
+    }
+
+    @Test
+    void eCanBeRaisedToANumberWithASquareRoot() {
+        final ExactNumber root = TWO.sqrt().orElseThrow();
+        final ExactNumber golden = ExactNumber.of(-3).add(ExactNumber.of(5).sqrt().orElseThrow()).divide(TWO);
+        final ExactPower power = (ExactPower) ExactPower.exp(root);
+        final ExactPower goldenPower = (ExactPower) ExactPower.exp(golden);
+        assertEquals("e^(√2)", power.toString());
+        assertEquals("e^{\\sqrt{2}}", power.toLatex());
+        assertEquals("e^(-√2)", ExactPower.exp(root.negate()).toString());
+        assertEquals("e^((-3 + √5)/2)", goldenPower.toString());
+        assertEquals("e^{\\frac{-3 + \\sqrt{5}}{2}}", goldenPower.toLatex());
+        assertEquals(Math.exp(Math.sqrt(2)), power.doubleValue(), 1e-12);
+        assertEquals(Math.exp((-3 + Math.sqrt(5)) / 2), goldenPower.doubleValue(), 1e-12);
+        assertEquals(Optional.of(root), power.naturalLogarithm());
+        assertEquals(Optional.of(golden), goldenPower.naturalLogarithm());
+        assertEquals("e^(-√2)", power.reciprocal().orElseThrow().toString());
+        assertEquals("e^(√2/2)", power.root(2).orElseThrow().toString());
+        assertEquals("e^(2√2)", power.multiplyPower(power).orElseThrow().toString());
+        assertEquals(ExactNumber.ONE, power.multiplyPower((ExactPower) ExactPower.exp(root.negate())).orElseThrow());
+        assertEquals("(3e^(√2) + 1)/2", ((ExactPower) power.multiply(ExactNumber.of(3))).add(ExactNumber.ONE).divide(TWO).toString());
+        assertEquals(ExactPower.exp(root), ExactPower.exp(TWO.sqrt().orElseThrow()));
+        assertNotEquals(ExactPower.exp(root), ExactPower.exp(golden));
+    }
+
+    @Test
+    void powersOfEWhoseExponentsHoldDifferentSquareRootsAreNotMultiplied() {
+        final ExactPower rootTwo = (ExactPower) ExactPower.exp(TWO.sqrt().orElseThrow());
+        final ExactPower rootThree = (ExactPower) ExactPower.exp(ExactNumber.of(3).sqrt().orElseThrow());
+        assertEquals(Optional.empty(), rootTwo.multiplyPower(rootThree));
+        assertEquals("e^(2 + √2)", rootTwo.multiplyPower(ePower(2)).orElseThrow().toString());
+    }
+
+    @Test
+    void largeSquareRootsInTheExponentAreQuick() {
+        assertTimeoutPreemptively(java.time.Duration.ofSeconds(5), () -> {
+            ExactPower power = (ExactPower) ExactPower.exp(ExactNumber.of(1_000_003).sqrt().orElseThrow());
+            for (int i = 0; i < 1000; i++) {
+                final ExactPower square = (ExactPower) power.multiplyPower(power).orElseThrow();
+                power = (ExactPower) ((ExactPower) square.reciprocal().orElseThrow()).root(2).orElseThrow();
+            }
+            // the sign flips once per round, so after an even number of rounds it is positive again
+            assertEquals("e^(√1000003)", power.toString());
+        });
     }
 }

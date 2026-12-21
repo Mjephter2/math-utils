@@ -81,6 +81,24 @@ class ExactValueAtPowerTests {
     }
 
     @Test
+    void powersOfEWithASquareRootInTheExponent() {
+        final ExactNumber root = ExactNumber.of(2).sqrt().orElseThrow();
+        assertEquals("e^(√2)", valueAt(Functions.parseUnivariate("exp(x)"), root));
+        assertEquals("e^(1 + 2√2)", valueAt(Functions.parseUnivariate("exp(2x + 1)"), root));
+        assertEquals("e^(-√2)", valueAt(Functions.parseUnivariate("exp(-x)"), root));
+        assertEquals("1", valueAt(Functions.parseUnivariate("exp(x^2 - 2)"), root));
+        assertEquals("none", valueAt(Functions.parseUnivariate("2^x"), root));
+        assertEquals("√2", valueAt(Functions.parseUnivariate("exp(ln(x))"), root));
+        assertEquals("1/2", valueAt(Functions.parseUnivariate("exp(-2ln(x))"), root));
+        final ExactValue power = ExactPower.exp(root);
+        assertEquals("e^(√2)", valueAt(Functions.parseUnivariate("exp(ln(x))"), power));
+        assertEquals("e^(-2√2)", valueAt(Functions.parseUnivariate("exp(-2ln(x))"), power));
+        assertEquals("2e^(2√2)", valueAt(Functions.parseUnivariate("x^2 ln(x)^2"), power));
+        assertEquals("√2", valueAt(Functions.parseUnivariate("ln(x)"), power));
+        assertEquals("none", valueAt(Functions.parseUnivariate("exp(x)"), power));
+    }
+
+    @Test
     void numbersGiveTheSameValueAsBefore() {
         for (final String function : List.of("x^2 + 1/3", "ln(x)", "log(x)", "x ln(x)", "1/(x - 1)", "sqrt(x)", "exp(x)")) {
             final UnivariateFunction parsed = Functions.parseUnivariate(function);
