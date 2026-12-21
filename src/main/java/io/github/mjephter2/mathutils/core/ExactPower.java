@@ -173,13 +173,16 @@ public final class ExactPower implements ExactValue {
     }
 
     /**
-     * {@return e to a fractional power: {@link ExactNumber#ONE} for the power 0, otherwise the power
-     * e^k}
-     * @param exponent the exponent k; must be a fraction
-     * @throws IllegalArgumentException when the exponent is null or not a fraction
+     * {@return e to an exact power: {@link ExactNumber#ONE} for the power 0, otherwise the power
+     * e^k, where k is a fraction such as 3/2 or a number with a square root such as √2 or
+     * (-3 + √5)/2}
+     * @param exponent the exponent k
+     * @throws IllegalArgumentException when the exponent is null
      */
     public static ExactValue exp(final ExactNumber exponent) {
-        requireFraction(exponent, "exponent");
+        if (exponent == null) {
+            throw new IllegalArgumentException("The exponent must be a number, not null");
+        }
         return exponent.signum() == 0 ? ExactNumber.ONE
                 : new ExactPower(null, exponent, BigInteger.ZERO, BigInteger.ONE, BigInteger.ONE);
     }
@@ -338,7 +341,13 @@ public final class ExactPower implements ExactValue {
         if (!sameBase(other) || this.constant.signum() != 0 || other.constant.signum() != 0 || hasRoot() || other.hasRoot()) {
             return Optional.empty();
         }
-        final ExactNumber exponentSum = this.exponent.add(other.exponent);
+        final ExactNumber exponentSum;
+        try {
+            exponentSum = this.exponent.add(other.exponent);
+        } catch (final ArithmeticException differentRoots) {
+            // e^√2 · e^√3 has the exponent √2 + √3, which is no ExactNumber
+            return Optional.empty();
+        }
         final ExactValue power = this.pi ? piPower(exponentSum)
                 : this.base == null ? exp(exponentSum) : power(this.base, exponentSum);
         final ExactNumber factor = ExactNumber.of(new BigDecimal(this.coefficient.multiply(other.coefficient)))

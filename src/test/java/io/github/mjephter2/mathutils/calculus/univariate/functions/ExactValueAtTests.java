@@ -68,7 +68,7 @@ class ExactValueAtTests {
             "exp(x); 2; e^2",
             "exp(2x + 1); 1; e^3",
             "exp(x/2); 1; e^(1/2)",
-            "exp(sqrt(x)); 2; none",
+            "exp(sqrt(x)); 2; e^(√2)",
             "exp(x) + 1; 1; e + 1",
             "x * exp(x); 2; 2e^2",
             "exp(x) / 2; 3; e^3/2",

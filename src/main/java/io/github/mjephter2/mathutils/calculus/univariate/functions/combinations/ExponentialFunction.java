@@ -114,31 +114,26 @@ public final class ExponentialFunction implements UnivariateFunction {
     public Map<Double, ExactValue> exactRangeValues() {
         final List<ExactValue> known = new ArrayList<>();
         for (final ExactValue bound : this.exponent.exactRangeValues().values()) {
-            if (bound.isRational()) {
-                powerOf((ExactNumber) bound).ifPresent(known::add);
-            }
+            powerOf(bound).ifPresent(known::add);
         }
         return ExactBounds.valuesOf(getRange(), known);
     }
 
     /**
      * {@return b^k for the exponent's exact value k, when k is a fraction and the base b is e or a
-     * positive fraction: e² for eˣ at 2, √2 for 2ˣ at 1/2}
+     * positive fraction, or k is a number with a square root and the base is e: e² for eˣ at 2, √2
+     * for 2ˣ at 1/2, e^(√2) for eˣ at √2; e to an exponent that works out to k·ln(r) is r^k, so
+     * e^(ln(x)) at √2 is √2}
      */
     @Override
     public Optional<ExactValue> exactValueAt(final ExactNumber x) {
         ExactArithmetic.checked(x);
-        final Optional<ExactValue> exponent = this.exponent.exactValueAt(x).filter(ExactValue::isRational);
-        if (exponent.isEmpty()) {
-            return Optional.empty();
-        }
-        return powerOf((ExactNumber) exponent.get());
+        return this.exponent.exactValueAt(x).flatMap(this::powerOf);
     }
 
     /**
-     * {@return the exact value at x, as {@link #exactValueAt(ExactNumber)} gives it for a number;
-     * for a logarithm, e to an exponent that works out to k·ln(r) is r^k, so e^x at ln(2) is 2 and
-     * e^(-2x) at ln(2) is 1/4}
+     * {@return the exact value at x, as {@link #exactValueAt(ExactNumber)} gives it: e^x at ln(2)
+     * is 2 and e^(-2x) at ln(2) is 1/4}
      */
     @Override
     public Optional<ExactValue> exactValueAt(final ExactValue x) {
@@ -146,19 +141,23 @@ public final class ExponentialFunction implements UnivariateFunction {
             return exactValueAt(number);
         }
         ExactArithmetic.checked(x);
-        final Optional<ExactValue> exponent = this.exponent.exactValueAt(x);
-        if (exponent.isPresent() && exponent.get() instanceof ExactLogarithm logarithm && this.base == Math.E) {
-            return logarithm.exp();
-        }
-        return exponent.filter(ExactValue::isRational).flatMap(value -> powerOf((ExactNumber) value));
+        return this.exponent.exactValueAt(x).flatMap(this::powerOf);
     }
 
-    /** {@return the base to a fractional power k, when the base is e or a positive fraction} */
-    private Optional<ExactValue> powerOf(final ExactNumber k) {
-        if (this.base == Math.E) {
-            return Optional.of(ExactPower.exp(k));
+    /**
+     * {@return the base to the power k, when k is a fraction and the base is e or a positive
+     * fraction, k is a number with a square root and the base is e, or k is a logarithm k·ln(r)
+     * and the base is e}
+     */
+    private Optional<ExactValue> powerOf(final ExactValue k) {
+        if (this.base == Math.E && k instanceof ExactLogarithm logarithm) {
+            return logarithm.exp();
         }
-        return ExactNumber.recognize(this.base).map(base -> ExactPower.power(base, k));
+        if (this.base == Math.E && k instanceof ExactNumber number) {
+            return Optional.of(ExactPower.exp(number));
+        }
+        return k.isRational() ? ExactNumber.recognize(this.base).map(base -> ExactPower.power(base, (ExactNumber) k))
+                : Optional.empty();
     }
 
     @Override

@@ -53,12 +53,49 @@ class LogPolynomialEquationTests {
         assertEquals(solution, solved(equation));
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = ';', value = {
+            "ln(x)^2 = 2; {e^(-√2), e^(√2)}",
+            "ln(x)^2 + 3ln(x) + 1 = 0; {e^((-3 - √5)/2), e^((-3 + √5)/2)}",
+            "ln(x)^2 = 2ln(x) + 1; {e^(1 - √2), e^(1 + √2)}",
+            "ln(x)^4 = 4; {e^(-√2), e^(√2)}",
+            "ln(2x + 1)^2 = 3; {(e^(-√3) - 1)/2, (e^(√3) - 1)/2}",
+            "ln(-x + 1)^2 = 2; {1 - e^(√2), 1 - e^(-√2)}",
+            "ln(x^2)^2 = 2; {-e^(√2/2), -e^(-√2/2), e^(-√2/2), e^(√2/2)}",
+            "ln(4x^2)^2 = 2; {-e^(√2/2)/2, -e^(-√2/2)/2, e^(-√2/2)/2, e^(√2/2)/2}",
+            "ln(8x^3)^2 = 2; {e^(-√2/3)/2, e^(√2/3)/2}",
+            "ln(-8x^3)^2 = 2; {-e^(√2/3)/2, -e^(-√2/3)/2}"})
+    void valuesOfTheLogarithmWithSquareRootsGivePowersOfE(final String equation, final String solution) {
+        final EquationSolution solved = Functions.parseEquation(equation).solve();
+        assertEquals(solution, solved.toString());
+        solved.exactValues().forEach((root, exact) -> assertEquals(root, exact.doubleValue(), 1e-12));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"log(x)^2 = 2", "ln(x^2 + 1)^2 = 2", "ln(2x^2)^2 = 2", "ln(x^3 + x)^2 = 2",
+            "ln(pi x)^2 = 2", "ln(x + pi)^2 = 2",
+            "log(x)^2 = 2log(x) + 1", "ln(x)^3 = 2"})
+    void otherBodiesOrBasesGiveDecimalsWhenTheLogarithmHasASquareRoot(final String equation) {
+        final EquationSolution solution = Functions.parseEquation(equation).solve();
+        assertTrue(solution.exactValues().isEmpty(), equation);
+        assertTrue(!solution.roots().isEmpty(), equation);
+        solution.roots().keySet().forEach(root -> assertTrue(Double.isFinite(root), equation));
+    }
+
     @Test
-    void valuesOfTheLogarithmThatAreNotFractionsGiveDecimals() {
-        final EquationSolution solution = Functions.parseEquation("ln(x)^2 = 2").solve();
-        assertEquals(2, solution.roots().size());
-        assertTrue(solution.exactValues().isEmpty());
-        solution.roots().keySet().forEach(root -> assertEquals(2, Math.pow(Math.log(root), 2), 1e-12));
+    void valuesOfTheLogarithmKnownOnlyAsDecimalsGiveDecimalsThatSolveTheEquation() {
+        // u³ - 3u + 1 = 0 has three roots that are no fractions or square roots
+        final EquationSolution solution = Functions.parseEquation("ln(x)^3 - 3ln(x) + 1 = 0").solve();
+        assertEquals(3, solution.roots().size());
+        solution.roots().keySet().forEach(x -> {
+            final double u = Math.log(x);
+            assertEquals(0, u * u * u - 3 * u + 1, 1e-9);
+        });
+    }
+
+    @Test
+    void aNegativeTimesAnEvenPowerHasNoLogarithm() {
+        assertEquals("∅", solved("ln(-4x^2)^2 = 2"));
     }
 
     @ParameterizedTest
@@ -119,15 +156,9 @@ class LogPolynomialEquationTests {
     void bendsOfPowersTimesLogarithmsAreFoundToo() {
         assertEquals("{e^(-1)}", zerosOf(Functions.parseUnivariate("x ln(x)^2").derivative().derivative()));
         assertEquals("{e}", zerosOf(Functions.parseUnivariate("ln(x)^2").derivative().derivative()));
-        // u² + 3u - 1 = 0 for x²·ln(x)²: the values of ln(x) are not fractions, so x is a decimal
-        final EquationSolution bends = GeneralEquation.builder()
-                .leftSide(Functions.parseUnivariate("x^2 ln(x)^2").derivative().derivative())
-                .rightSide(new ConstantFunction("z", 0)).build().solve();
-        assertEquals(2, bends.roots().size());
-        bends.roots().keySet().forEach(x -> {
-            final double u = Math.log(x);
-            assertEquals(0, u * u + 3 * u + 1, 1e-9);
-        });
+        // u² + 3u + 1 = 0 for x²·ln(x)², so ln(x) = (-3 ± √5)/2
+        assertEquals("{e^((-3 - √5)/2), e^((-3 + √5)/2)}",
+                zerosOf(Functions.parseUnivariate("x^2 ln(x)^2").derivative().derivative()));
     }
 
     @ParameterizedTest
