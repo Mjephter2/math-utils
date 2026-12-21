@@ -125,6 +125,14 @@ class LimitsTests {
     }
 
     @Test
+    void findsTheLimitOfASumOfPowersOfEWhoseFarValuesAreInfinityMinusInfinity() {
+        assertEquals(Double.POSITIVE_INFINITY, atInfinity("e^(2x) - 2e^x", End.RIGHT));
+        assertEquals(0.0, atInfinity("e^(2x) - 2e^x", End.LEFT));
+        assertEquals(Double.NEGATIVE_INFINITY, atInfinity("e^x - e^(2x)", End.RIGHT));
+        assertEquals(Double.POSITIVE_INFINITY, atInfinity("x e^x - e^x", End.RIGHT));
+    }
+
+    @Test
     void findsNoLimitAtAnEndWhereFarValuesAreNotAllTheSameInfinity() {
         final UnivariateFunction flipping = new StubFunction(
                 x -> x < 1e5 ? Double.POSITIVE_INFINITY : Double.NEGATIVE_INFINITY, RealSet.all(), null);

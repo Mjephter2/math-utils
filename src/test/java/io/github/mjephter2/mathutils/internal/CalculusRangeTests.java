@@ -53,6 +53,11 @@ class CalculusRangeTests {
             "1/ln(x); (-∞, 0) ∪ (0, ∞)",
             "2/(ln(x) + 1); (-∞, 0) ∪ (0, ∞)",
             "1/ln(x)^2; (0, ∞)",
+            // sums of powers of e whose far values are ∞ - ∞ in doubles
+            "e^(2x) - 2e^x; [-1, ∞)",
+            "e^(2x) - e^x; [-1/4, ∞)",
+            "x e^x - e^x; [-1, ∞)",
+            "e^(2x) - 4e^x + 3; [-1, ∞)",
             // a number added to a product
             "x e^(-x) + 1; (-∞, e^(-1) + 1]"})
     void rangesOfProductsAreExact(final String function, final String expected) {
