@@ -9,6 +9,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.
 import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.LogFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.NaturalLogFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.RadicalFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.specials.AbsoluteValueFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.ArcTangentFunction;
@@ -268,6 +269,63 @@ class UnivariateParsingTests {
         }
 
         @Test
+        void fractionPowerIsTheRealRootOfAWholePower() {
+            final RadicalFunction cubeRoot = assertInstanceOf(RadicalFunction.class, parse("x^(1/3)"));
+            assertEquals(3.0, cubeRoot.getRootIndex());
+            assertEquals(-2.0, cubeRoot.evaluate(-8.0), TOLERANCE);
+            final RadicalFunction twoThirds = assertInstanceOf(RadicalFunction.class, parse("x^(2/3)"));
+            assertEquals(3.0, twoThirds.getRootIndex());
+            assertEquals(4.0, twoThirds.evaluate(-8.0), TOLERANCE);
+            assertEquals(2.0, parse("(x + 1)^(1/3)").evaluate(7.0), TOLERANCE);
+            assertEquals(-1.0, parse("sin(x)^(1/3)").evaluate(-Math.PI / 2), TOLERANCE);
+        }
+
+        @Test
+        void fractionWithDenominatorTwoIsASquareRoot() {
+            assertEquals(8.0, assertInstanceOf(SquareRootFunction.class, parse("x^1.5")).evaluate(4.0), TOLERANCE);
+            assertEquals(8.0, assertInstanceOf(SquareRootFunction.class, parse("x^(3/2)")).evaluate(4.0), TOLERANCE);
+            assertEquals(3.0, assertInstanceOf(SquareRootFunction.class, parse("x^(2/4)")).evaluate(9.0), TOLERANCE);
+            assertTrue(Double.isNaN(parse("x^(3/2)").evaluate(-4.0)));
+        }
+
+        @Test
+        void negativeFractionPowerIsOneOverTheRoot() {
+            final RationalFunction f = assertInstanceOf(RationalFunction.class, parse("x^(-1/3)"));
+            assertInstanceOf(RadicalFunction.class, f.getDenominator());
+            assertEquals(0.5, f.evaluate(8.0), TOLERANCE);
+            assertEquals(0.25, parse("x^-0.5").evaluate(16.0), TOLERANCE);
+            assertEquals(0.25, parse("x^(-2/3)").evaluate(8.0), TOLERANCE);
+        }
+
+        @Test
+        void negativeFractionPowerOfZeroThrows() {
+            final ParseException e = error("(x - x)^(-1/3)");
+            assertEquals(0, e.getIndex());
+            assertTrue(e.getMessage().startsWith("Division by zero"));
+        }
+
+        @Test
+        void largestRootIndexAndLargePowersUnderARoot() {
+            final RadicalFunction f = assertInstanceOf(RadicalFunction.class, parse("x^(1/100)"));
+            assertEquals(100.0, f.getRootIndex());
+            assertEquals(2.0, f.evaluate(Math.pow(2, 100)), TOLERANCE);
+            final double expected = Math.pow(1.001, 99_999.0 / 100);
+            assertEquals(expected, parse("x^(99999/100)").evaluate(1.001), 1e-9 * expected);
+            assertEquals(1.0, parse("sin(x)^(1000/3)").evaluate(Math.PI / 2), TOLERANCE);
+        }
+
+        @Test
+        void writtenFractionPowersAreReadBack() {
+            for (final String text : new String[] {"x^(1/3)", "(x^2 - 2)^(1/5)", "x^(-1/3)"}) {
+                final UnivariateFunction f = parse(text);
+                final UnivariateFunction again = parse(FormulaWriter.text(f));
+                for (final double x : new double[] {-3.5, 2.0, 7.25}) {
+                    assertEquals(f.evaluate(x), again.evaluate(x), TOLERANCE);
+                }
+            }
+        }
+
+        @Test
         void positiveConstantToAFunction() {
             final ExponentialFunction f = assertInstanceOf(ExponentialFunction.class, parse("2^x"));
             assertEquals(2.0, f.getBase());
@@ -282,7 +340,7 @@ class UnivariateParsingTests {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = {"x^x", "(-2)^x", "0^x", "x^1.5", "sin(x)^(1/3)", "x^3000000000", "sin(x)^1001"})
+        @ValueSource(strings = {"x^x", "(-2)^x", "0^x", "x^0.123", "x^(1/101)", "sin(x)^(1003/3)", "x^3000000000", "sin(x)^1001"})
         void powersThatOneVariableTypesCannotHoldThrow(final String text) {
             final ParseException e = error(text);
             assertEquals(0, e.getIndex());

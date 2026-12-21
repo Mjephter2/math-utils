@@ -95,10 +95,12 @@ public final class Functions {
      * with constants folded. The function's variable is the one in the text, or x when there is
      * none, and every part of it is named "f".
      *
-     * <p>Powers are limited to what the one-variable types hold: a whole-number power, or the
-     * power 0.5 (a square root), of any function, where the power of a function that is not a
-     * polynomial is at most {@value UnivariateBuilder#MAX_PRODUCT_POWER}, and a positive constant
-     * raised to any function. {@link #parse} reads any power.
+     * <p>Powers are limited to what the one-variable types hold: a whole-number power, or a
+     * fraction power p/q with q at most {@value UnivariateBuilder#MAX_ROOT_INDEX} (the real qth root
+     * of the pth power, so x^(1/3) is ∛x, defined for x &lt; 0 too, and x^(-1/2) is 1/√x), of any
+     * function, where the whole power of a function that is not a polynomial is at most
+     * {@value UnivariateBuilder#MAX_PRODUCT_POWER}, and a positive constant raised to any function.
+     * {@link #parse} reads any power.
      * @param text the text to parse
      * @throws NullPointerException when the text is null
      * @throws ParseException when the text is not a valid expression, has more than one variable,
