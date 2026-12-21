@@ -65,8 +65,8 @@ class ExactPowerTests {
         assertEquals(ExactNumber.fraction(1, 4), ExactPower.power(ExactNumber.of(8), ExactNumber.fraction(-2, 3)));
         assertEquals("(8/9)^(1/3)", ExactPower.power(ExactNumber.fraction(8, 9), THIRD).toString());
         assertEquals("(9/8)^(1/3)", ExactPower.power(ExactNumber.fraction(9, 8), THIRD).toString());
-        assertEquals("8^(1/65)", ExactPower.power(ExactNumber.of(8), ExactNumber.fraction(1, 65)).toString());
-        assertEquals("8^(65/3)", ExactPower.power(ExactNumber.of(8), ExactNumber.fraction(65, 3)).toString());
+        assertEquals("2^(3/65)", ExactPower.power(ExactNumber.of(8), ExactNumber.fraction(1, 65)).toString());
+        assertEquals("2^65", ExactPower.power(ExactNumber.of(8), ExactNumber.fraction(65, 3)).toString());
     }
 
     @Test
@@ -272,5 +272,45 @@ class ExactPowerTests {
         assertEquals(Optional.empty(), ((ExactPower) e.multiply(ExactNumber.of(4))).root(3));
         assertEquals(Optional.empty(), ((ExactPower) e.multiply(ExactNumber.of(-1))).root(2));
         assertEquals(Optional.empty(), e.root(0));
+    }
+
+    @Test
+    void powersAreWrittenWithTheSmallestBase() {
+        assertEquals("2^(2/3)", ExactPower.power(ExactNumber.of(4), ExactNumber.fraction(1, 3)).toString());
+        assertEquals("(2/3)^(2/3)", ExactPower.power(ExactNumber.fraction(4, 9), ExactNumber.fraction(1, 3)).toString());
+        assertEquals("2^(5/7)", ExactPower.power(ExactNumber.of(32), ExactNumber.fraction(1, 7)).toString());
+        assertEquals("12^(1/3)", ExactPower.power(ExactNumber.of(12), ExactNumber.fraction(1, 3)).toString());
+        // a root too deep to be tried first, which the smallest base shows is a whole number
+        assertEquals(ExactNumber.of(2), ExactPower.power(ExactNumber.of(new java.math.BigDecimal(java.math.BigInteger.TWO.pow(65))),
+                ExactNumber.fraction(1, 65)));
+        assertEquals(ExactPower.power(ExactNumber.of(2), ExactNumber.fraction(2, 3)),
+                ExactPower.power(ExactNumber.of(4), ExactNumber.fraction(1, 3)));
+    }
+
+    @Test
+    void powersWhoseExponentsDifferByAWholeNumberAreAdded() {
+        final ExactPower cubeRoot = (ExactPower) ExactPower.power(ExactNumber.of(2), ExactNumber.fraction(1, 3));
+        final ExactPower lower = (ExactPower) ExactPower.power(ExactNumber.of(2), ExactNumber.fraction(-2, 3));
+        final ExactPower higher = (ExactPower) ExactPower.power(ExactNumber.of(2), ExactNumber.fraction(4, 3));
+        // 2^(1/3) + 2^(-2/3) = (2 + 1)·2^(-2/3)
+        assertEquals("3·2^(-2/3)", cubeRoot.addPower(lower).orElseThrow().toString());
+        assertEquals("3·2^(-2/3)", lower.addPower(cubeRoot).orElseThrow().toString());
+        assertEquals(Math.cbrt(2) + Math.pow(2, -2.0 / 3),
+                cubeRoot.addPower(lower).orElseThrow().doubleValue(), 1e-12);
+        // (2^(1/3) + 1) + 2^(4/3) = 3·2^(1/3) + 1
+        assertEquals("3·2^(1/3) + 1", cubeRoot.add(ExactNumber.ONE).addPower(higher).orElseThrow().toString());
+        // 2·2^(1/3) - 2^(4/3) = 0
+        assertEquals(ExactNumber.ZERO, ((ExactPower) cubeRoot.multiply(ExactNumber.of(2)))
+                .addPower((ExactPower) higher.multiply(ExactNumber.of(-1))).orElseThrow());
+    }
+
+    @Test
+    void powersWhoseExponentsDoNotDifferByAWholeNumberAreNotAdded() {
+        final ExactPower cubeRoot = (ExactPower) ExactPower.power(ExactNumber.of(2), ExactNumber.fraction(1, 3));
+        assertEquals(Optional.empty(), cubeRoot.addPower((ExactPower) ExactPower.power(ExactNumber.of(2), ExactNumber.fraction(1, 5))));
+        assertEquals(Optional.empty(), cubeRoot.addPower((ExactPower) ExactPower.power(ExactNumber.of(3), ExactNumber.fraction(4, 3))));
+        assertEquals(Optional.empty(), cubeRoot.addPower((ExactPower) ExactPower.power(ExactNumber.of(2), ExactNumber.fraction(3001, 3))));
+        final ExactPower e = (ExactPower) ExactPower.exp(ExactNumber.ONE);
+        assertEquals(Optional.empty(), e.addPower((ExactPower) ExactPower.exp(ExactNumber.of(2))));
     }
 }

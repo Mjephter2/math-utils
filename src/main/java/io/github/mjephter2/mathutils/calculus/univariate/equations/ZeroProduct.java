@@ -206,7 +206,7 @@ final class ZeroProduct {
     }
 
     /** {@return whether the function is √x itself} */
-    private static boolean isRootOfVariable(final UnivariateFunction function, final String varName) {
+    static boolean isRootOfVariable(final UnivariateFunction function, final String varName) {
         return function instanceof SquareRootFunction root
                 && GeneralEquation.asPolynomial(root.getBody(), varName).filter(body -> body.getTerms().size() == 1)
                 .map(body -> body.getTerms().get(0))
