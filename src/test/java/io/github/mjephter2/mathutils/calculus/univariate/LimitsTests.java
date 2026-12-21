@@ -222,4 +222,38 @@ class LimitsTests {
         assertThrows(NullPointerException.class, () -> Limits.atInfinity(null, End.LEFT));
         assertThrows(NullPointerException.class, () -> Limits.atInfinity(function, null));
     }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = ';', value = {
+            "x^(1/3) ln(x)", "x^(1/5) ln(x)", "2x^(1/3) ln(x) ln(x)", "x^(1/100) ln(x)", "x^2 ln(x)",
+            "x^(2/3) x^(1/3) ln(x)", "3x", "x^(1/3)", "-x^(1/4) log(x)"})
+    void powersOfXTimesLogarithmsHaveTheLimit0AtZeroFromTheRight(final String function) {
+        assertEquals(0.0, right(function, 0));
+    }
+
+    @Test
+    void otherProductsAtZeroAreLeftToTheOtherRules() {
+        // the power of x is not above 0, or a factor is not a power or logarithm of x
+        assertEquals(Double.NEGATIVE_INFINITY, right("x^(-1/3) ln(x)", 0));
+        assertEquals(Double.NEGATIVE_INFINITY, right("ln(x)", 0));
+        assertEquals(0.0, right("x sin(x)", 0), TOLERANCE);
+        assertEquals(0.0, right("(x + 1)^(1/3) x ln(x + 1)", 0), TOLERANCE);
+        assertEquals(0.0, right("x^(1/3) ln(2x)", 0), TOLERANCE);
+        assertEquals(1.0, right("(1/x) x", 0), TOLERANCE);
+        assertEquals(Math.cbrt(-2), left("x^(1/3) - x^(1/3) + (x - 2)^(1/3)", 0), TOLERANCE);
+        // at other points and from the left the product is worked out as before
+        assertEquals(Math.cbrt(8) * Math.log(8), right("x^(1/3) ln(x)", 8), TOLERANCE);
+        assertEquals(0.0, left("x^(1/3)", 0));
+        assertEquals(0.0, left("-2x^(2/3) x", 0));
+        assertThrows(ArithmeticException.class, () -> left("x^(1/4)", 0));
+        assertThrows(ArithmeticException.class, () -> left("x^(1/3) ln(-x) ln(x)", 0));
+        assertThrows(ArithmeticException.class, () -> left("x^(1/3) ln(x)", 0));
+        // roots and logarithms of other bodies
+        assertThrows(ArithmeticException.class, () -> right("sin(x)^(1/3) ln(x)", 0));
+        assertEquals(0.0, right("x ln(sin(x))", 0), TOLERANCE);
+        assertEquals(0.0, right("x ln(x^2)", 0), TOLERANCE);
+        assertEquals(0.0, right("x ln(x + x^2)", 0), TOLERANCE);
+        assertEquals(0.0, right("x (x + x^2)^(1/3)", 0), TOLERANCE);
+        assertEquals(0.0, right("x^2 (-x)^(1/3)", 0), TOLERANCE);
+    }
 }
