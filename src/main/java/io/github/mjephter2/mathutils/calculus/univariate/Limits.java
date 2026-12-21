@@ -1,13 +1,21 @@
 package io.github.mjephter2.mathutils.calculus.univariate;
 
+import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.CompositeFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.RationalFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.LogFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.RadicalFunction;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.internal.ExponentialSums;
 import io.github.mjephter2.mathutils.internal.NumericLimit;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Objects;
 import java.util.OptionalDouble;
 import java.util.function.DoubleUnaryOperator;
@@ -152,6 +160,12 @@ public final class Limits {
         if (!Double.isFinite(point)) {
             throw new IllegalArgumentException("The point must be finite, got " + point);
         }
+        // from the left, x^p·ln(x)^k is only defined without logarithms, and then at a real odd root
+        final Optional<PowerAndLogs> product = point == 0 ? powerTimesLogs(function) : Optional.empty();
+        if (product.filter(found -> found.power() > 0 && !(left && found.logs())).isPresent()
+                && (!left || Double.isFinite(function.evaluate(-Double.MIN_NORMAL)))) {
+            return 0.0;
+        }
         if (hopital < MAX_HOPITAL) {
             final OptionalDouble rule = byHopital(function, point, left, hopital);
             if (rule.isPresent()) {
@@ -196,6 +210,60 @@ public final class Limits {
         } catch (ArithmeticException | UnsupportedOperationException e) {
             return OptionalDouble.empty();
         }
+    }
+
+    /** The power p of x and whether there are logarithms of x in a product x^p·ln(x)^k. */
+    record PowerAndLogs(double power, boolean logs) {
+    }
+
+    /**
+     * {@return the power of x in a product of numbers, powers of x (such as 2x³), roots of powers of x
+     * (such as ∛(x²)) and logarithms of x, when the function is such a product: x^p·ln(x)^k} With p
+     * above 0 its limit at 0 is 0, as a power of x shrinks faster than any power of ln(x) grows,
+     * which the numeric limit is too slow to show for ∛x·ln(x), or even for ∛x.
+     */
+    static Optional<PowerAndLogs> powerTimesLogs(final UnivariateFunction function) {
+        if (function instanceof ConstantFunction) {
+            return Optional.of(new PowerAndLogs(0, false));
+        } else if (function instanceof PolynomialFunction polynomial) {
+            return monomial(polynomial).map(term -> new PowerAndLogs(term.getExponent(), false));
+        } else if (function instanceof RadicalFunction root) {
+            return root.getBody() instanceof PolynomialFunction body
+                    ? monomial(body).filter(term -> term.getCoefficient() > 0)
+                    .map(term -> new PowerAndLogs(term.getExponent() / root.getRootIndex(), false))
+                    : Optional.empty();
+        } else if (function instanceof LogFunction log) {
+            return log.getBody() instanceof PolynomialFunction body
+                    ? monomial(body).filter(term -> term.getExponent() == 1 && term.getCoefficient() > 0)
+                    .map(term -> new PowerAndLogs(0, true))
+                    : Optional.empty();
+        } else if (function instanceof CompositeFunction product) {
+            final List<UnivariateFunction> factors = new ArrayList<>();
+            factors.addAll(product.getConstantFunctions());
+            factors.addAll(product.getPolynomialFactors());
+            factors.addAll(product.getRadicalFactors());
+            factors.addAll(product.getRationalFunctions());
+            factors.addAll(product.getExponentialFunctions());
+            factors.addAll(product.getTrigonometricFunctions());
+            factors.addAll(product.getOthers());
+            double total = 0;
+            boolean logs = false;
+            for (final UnivariateFunction factor : factors) {
+                final Optional<PowerAndLogs> part = powerTimesLogs(factor);
+                if (part.isEmpty()) {
+                    return Optional.empty();
+                }
+                total += part.get().power();
+                logs |= part.get().logs();
+            }
+            return Optional.of(new PowerAndLogs(total, logs));
+        }
+        return Optional.empty();
+    }
+
+    /** {@return the polynomial's one term, when it has exactly one} */
+    private static Optional<PolynomialTerm> monomial(final PolynomialFunction polynomial) {
+        return polynomial.getTerms().size() == 1 ? Optional.of(polynomial.getTerms().get(0)) : Optional.empty();
     }
 
     /**
