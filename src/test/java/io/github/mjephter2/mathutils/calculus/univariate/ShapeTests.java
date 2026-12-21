@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.function.DoubleUnaryOperator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -221,5 +222,47 @@ class ShapeTests {
         assertPoints(List.of(), inflections("x^(2/3)", -8, 8));
         // the gap need not be in view
         assertPieces(List.of(new Piece<>(1.0, 8.0, Bend.DOWN)), bends("x^(1/3)", 1, 8));
+    }
+
+    @Test
+    void absoluteValuesFallThenRiseAroundTheirCorners() {
+        assertPieces(List.of(new Piece<>(-5.0, 0.0, Trend.FALLING), new Piece<>(0.0, 5.0, Trend.RISING)),
+                Shape.trendsIn(Functions.parseUnivariate("abs(x)"), -5, 5));
+        assertPieces(List.of(new Piece<>(-3.0, -2.0, Trend.FALLING), new Piece<>(-2.0, 0.0, Trend.RISING),
+                        new Piece<>(0.0, 2.0, Trend.FALLING), new Piece<>(2.0, 3.0, Trend.RISING)),
+                Shape.trendsIn(Functions.parseUnivariate("abs(x^2 - 4)"), -3, 3));
+    }
+
+    @Test
+    void cornersAreNotInflectionPoints() {
+        assertPieces(List.of(new Piece<>(-3.0, -2.0, Bend.UP), new Piece<>(-2.0, 2.0, Bend.DOWN),
+                        new Piece<>(2.0, 3.0, Bend.UP)),
+                Shape.bendsIn(Functions.parseUnivariate("abs(x^2 - 4)"), -3, 3));
+        assertPoints(List.of(), inflections("abs(x^2 - 4)", -3, 3));
+    }
+
+    @Test
+    void findsInflectionPointsWhereTheTangentIsVerticalOrTheSlopeIsOnlyUndefinedOnPaper() {
+        // x^(1/3) has a vertical tangent at 0; the slope 2|x|·x/|x| of x|x| is 0 from both sides
+        assertPoints(List.of(0.0), inflections("x^(1/3)", -1, 1));
+        assertPoints(List.of(0.0), inflections("x abs(x)", -1, 1));
+    }
+
+    private static List<Double> inflectionsWithSlope(final DoubleUnaryOperator slopeValues) {
+        final UnivariateFunction bend = new StubFunction(x -> x, RealSet.all(), null);
+        final UnivariateFunction slope = new StubFunction(slopeValues, RealSet.all(), bend) {
+            @Override
+            public RealSet getDomain(final Range window) {
+                return RealSet.of(Range.closedOpen(window.getLowerBound(), 0), Range.openClosed(0, window.getUpperBound()));
+            }
+        };
+        return Shape.inflectionsIn(new StubFunction(x -> x * x * x, RealSet.all(), slope), -1, 1);
+    }
+
+    @Test
+    void keepsAnInflectionPointWhereAOneSidedSlopeIsInfiniteOrCannotBeFound() {
+        assertPoints(List.of(0.0), inflectionsWithSlope(x -> Double.NaN));
+        assertPoints(List.of(0.0), inflectionsWithSlope(x -> x < 0 ? 1 : 1 / x));
+        assertPoints(List.of(), inflectionsWithSlope(x -> x < 0 ? 1 : 2));
     }
 }

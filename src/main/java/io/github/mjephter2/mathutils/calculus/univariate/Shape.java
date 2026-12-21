@@ -25,6 +25,9 @@ import java.util.TreeSet;
  */
 public final class Shape {
 
+    /** Relative difference above which two one-sided slopes count as different. */
+    private static final double CORNER_TOLERANCE = 1e-6;
+
     private Shape() {
     }
 
@@ -90,8 +93,11 @@ public final class Shape {
 
     /**
      * {@return the inflection points of a function in [from, to], smallest first: the x values
-     * where its graph changes from bending up to bending down or back, and that are in its domain}
-     * For x³ that is 0; x⁴ has none, as it bends up on both sides of 0.
+     * where its graph changes from bending up to bending down or back, that are in its domain and
+     * where the graph has a tangent line}
+     * For x³ that is 0; x⁴ has none, as it bends up on both sides of 0. A corner, where the slopes
+     * from the left and from the right are different numbers, has no tangent line, so |x² − 4| has no
+     * inflection points at ±2; x^(1/3) has one at 0, where its tangent is vertical.
      * @param function the function
      * @param from the start of the interval
      * @param to the end of the interval, greater than from
@@ -102,11 +108,13 @@ public final class Shape {
     public static List<Double> inflectionsIn(final UnivariateFunction function, final double from, final double to) {
         final List<Piece<Bend>> bends = bendsIn(function, from, to);
         final RealSet domain = domainOf(function, from, to);
+        final UnivariateFunction slope = function.derivative();
+        final RealSet slopeDomain = domainOf(slope, from, to);
         final List<Double> points = new ArrayList<>();
         for (int i = 1; i < bends.size(); i++) {
             final double x = bends.get(i).from();
             if (bends.get(i - 1).to() == x && bends.get(i - 1).kind() != bends.get(i).kind()
-                    && domain.contains(x)) {
+                    && domain.contains(x) && (slopeDomain.contains(x) || !isCorner(slope, x))) {
                 points.add(x);
             }
         }
@@ -181,6 +189,22 @@ public final class Shape {
      * {@return the function's domain within [from, to], or all of [from, to] when it cannot work its
      * domain out}
      */
+    /**
+     * {@return whether the slopes from the left and from the right of x are different numbers}
+     */
+    private static boolean isCorner(final UnivariateFunction slope, final double x) {
+        final double left;
+        final double right;
+        try {
+            left = Limits.left(slope, x);
+            right = Limits.right(slope, x);
+        } catch (ArithmeticException e) {
+            return false;
+        }
+        return Double.isFinite(left) && Double.isFinite(right)
+                && Math.abs(left - right) > CORNER_TOLERANCE * Math.max(1, Math.abs(left) + Math.abs(right));
+    }
+
     private static RealSet domainOf(final UnivariateFunction function, final double from, final double to) {
         try {
             return function.getDomain(Range.closed(from, to));
