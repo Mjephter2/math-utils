@@ -191,6 +191,28 @@ class LimitsTests {
     }
 
     @Test
+    void findsZeroOverZeroLimitsFromTheSlopesOfTheParts() {
+        // x/√x is √x, whose limit at 0 is 0 exactly
+        assertEquals(0.0, right("x/sqrt(x)", 0));
+        assertEquals(1.0, right("sin(x)/x", 0), TOLERANCE);
+        assertEquals(1.0, left("sin(x)/x", 0), TOLERANCE);
+        // two steps: (1 - cos x)/x² → sin(x)/(2x) → cos(x)/2
+        assertEquals(0.5, right("(1 - cos(x))/x^2", 0), TOLERANCE);
+        // four steps, more than are taken: the numeric limit of what is left gives 1/24
+        assertEquals(1.0 / 24, right("(e^x - 1 - x - x^2/2 - x^3/6)/x^4", 0), 1e-6);
+        // a numerator going to 0 over a denominator that does not
+        assertEquals(0.0, right("x/(x + 1)", 0));
+    }
+
+    @Test
+    void findsNoLimitAtAnEndForQuotientsWhosePartsDoNotGiveOne() {
+        // the denominator does not grow without bound
+        assertThrows(ArithmeticException.class, () -> atInfinity("sin(x)/(1 + 1/x)", End.RIGHT));
+        // the numerator grows without bound too
+        assertThrows(ArithmeticException.class, () -> atInfinity("(2x^2 + x^2 sin(x))/(x^2 + 1)", End.RIGHT));
+    }
+
+    @Test
     void refusesInputsThatAreNotValid() {
         final UnivariateFunction function = Functions.parseUnivariate("1/x");
         assertThrows(IllegalArgumentException.class, () -> Limits.left(function, Double.NaN));

@@ -52,7 +52,8 @@ class SquareRootPowersTests {
             "2sqrt(x) - ln(x); [2, ∞)",
             "sqrt(x) - x; (-∞, 1/4]",
             "x - 2sqrt(x); [-1, ∞)",
-            "x sqrt(x); [0, ∞)"})
+            "x sqrt(x); [0, ∞)",
+            "x/sqrt(x); (0, ∞)"})
     void exactRanges(final String function, final String expected) {
         assertEquals(expected, rangeOf(function));
     }

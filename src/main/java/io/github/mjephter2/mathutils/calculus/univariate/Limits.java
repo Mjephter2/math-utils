@@ -21,7 +21,8 @@ import java.util.function.ToDoubleFunction;
  * <p>Limits are worked out numerically, so they are accurate to about 1e-9, and a limit closer to
  * 0 than that is 0. A quotient whose numerator has a finite limit and whose denominator grows
  * without bound has the limit 0, even where it gets there too slowly to see numerically, as
- * 1/ln(x) does at 0 and at +∞. A limit may be {@code Double.POSITIVE_INFINITY} or
+ * 1/ln(x) does at 0 and at +∞. At a point where both parts of a quotient go to 0, the limit is
+ * that of the quotient of their slopes (l'Hôpital's rule), so x/√x has the limit 0 at 0 exactly. A limit may be {@code Double.POSITIVE_INFINITY} or
  * {@code Double.NEGATIVE_INFINITY} when f(x) grows without bound one way.
  */
 public final class Limits {
@@ -139,17 +140,26 @@ public final class Limits {
     }
 
     private static double oneSided(final UnivariateFunction function, final double point, final boolean left) {
+        return oneSided(function, point, left, 0);
+    }
+
+    /** How many times l'Hôpital's rule is applied in a row before the numeric limit is used as it is. */
+    private static final int MAX_HOPITAL = 3;
+
+    private static double oneSided(final UnivariateFunction function, final double point, final boolean left,
+            final int hopital) {
         Objects.requireNonNull(function, "function");
         if (!Double.isFinite(point)) {
             throw new IllegalArgumentException("The point must be finite, got " + point);
         }
-        final DoubleUnaryOperator f = defined(function, x -> x);
-        final double limit;
-        try {
-            limit = left ? NumericLimit.leftLimit(f, point) : NumericLimit.rightLimit(f, point);
-        } catch (ArithmeticException e) {
-            return ofQuotient(function, part -> oneSided(part, point, left)).orElseThrow(() -> e);
+        if (hopital < MAX_HOPITAL) {
+            final OptionalDouble rule = byHopital(function, point, left, hopital);
+            if (rule.isPresent()) {
+                return rule.getAsDouble();
+            }
         }
+        final DoubleUnaryOperator f = defined(function, x -> x);
+        final double limit = left ? NumericLimit.leftLimit(f, point) : NumericLimit.rightLimit(f, point);
         // Where f is defined at the point and the numeric limit is within its accuracy of f(a), f
         // is continuous from that side and f(a) is the limit itself; this removes the error the
         // numeric method leaves for a root such as √x at 0.
@@ -158,6 +168,34 @@ public final class Limits {
             return rounded(value);
         }
         return rounded(limit);
+    }
+
+    /**
+     * {@return the limit of a quotient p/q at a point where p and q both have the limit 0, as the
+     * limit of p'/q' (l'Hôpital's rule), when that limit is found; nothing otherwise} For x/√x at
+     * 0 this gives the limit of 2√x, which is 0 exactly, where the numeric limit of x/√x itself is
+     * only near 0.
+     */
+    private static OptionalDouble byHopital(final UnivariateFunction function, final double point, final boolean left,
+            final int hopital) {
+        if (!(function instanceof RationalFunction quotient)) {
+            return OptionalDouble.empty();
+        }
+        try {
+            final double top = oneSided(quotient.getNumerator(), point, left, MAX_HOPITAL);
+            final double bottom = oneSided(quotient.getDenominator(), point, left, MAX_HOPITAL);
+            if (Double.isFinite(top) && Double.isInfinite(bottom)) {
+                return OptionalDouble.of(0.0);
+            }
+            if (top != 0 || bottom != 0) {
+                return OptionalDouble.empty();
+            }
+            final RationalFunction slopes = new RationalFunction(quotient.getNumerator().derivative(),
+                    quotient.getDenominator().derivative(), quotient.getFuncName(), quotient.getVarName());
+            return OptionalDouble.of(oneSided(slopes, point, left, hopital + 1));
+        } catch (ArithmeticException | UnsupportedOperationException e) {
+            return OptionalDouble.empty();
+        }
     }
 
     /**
