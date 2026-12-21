@@ -277,6 +277,8 @@ MultivariateDerivatives.hessian(f, xAndY, RealVector.of(0, 0));      // [[0.0, 1
 MultivariateDerivatives.directionalDerivative(g, xAndY, RealVector.of(1, 2), RealVector.of(1, 1));
                                                                      // 4.9497… = 7 / √2
 MultivariateIntegrals.doubleIntegral(xy, x, 0, 1, y, 0, 2);          // 1.0
+MultivariateIntegrals.exactDoubleIntegral(Functions.parse("x^2 + y^2"), x, ExactNumber.ZERO, ExactNumber.ONE,
+        y, ExactNumber.ZERO, ExactNumber.ONE);                       // Optional[2/3], for polynomials
 ```
 
 `CriticalPoints` finds where the gradient of a function of two variables is zero inside a box,
