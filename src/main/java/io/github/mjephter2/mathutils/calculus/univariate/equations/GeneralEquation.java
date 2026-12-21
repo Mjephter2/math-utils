@@ -6,6 +6,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.Po
 import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.QuadraticEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.specials.AbsoluteValueFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.ComplexFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.CompositeFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.LogFunction;
@@ -85,6 +86,10 @@ public final class GeneralEquation implements Equation {
         final Optional<LogPolynomialEquation> logPolynomial = LogPolynomialEquation.of(this.leftSide, this.rightSide, varName);
         if (logPolynomial.isPresent()) {
             return logPolynomial.get().solve();
+        }
+        final Optional<AbsoluteValueEquation> absolute = AbsoluteValueEquation.of(this.leftSide, this.rightSide, varName);
+        if (absolute.isPresent()) {
+            return absolute.get().solve();
         }
         final Optional<GeneralEquation> isolated = isolated(varName);
         final Optional<PowerRootEquation> powerRoot = powerRoot(varName);
@@ -180,6 +185,10 @@ public final class GeneralEquation implements Equation {
         final Optional<LogPolynomialEquation> logPolynomial = LogPolynomialEquation.of(this.leftSide, this.rightSide, varName);
         if (logPolynomial.isPresent()) {
             return new Solution<>(answer, logPolynomial.get().steps(answer, varName));
+        }
+        final Optional<AbsoluteValueEquation> absolute = AbsoluteValueEquation.of(this.leftSide, this.rightSide, varName);
+        if (absolute.isPresent()) {
+            return absolute.get().solveWithSteps(varName);
         }
         final Optional<PowerRootEquation> powerRoot = powerRoot(varName);
         if (powerRoot.isPresent()) {
@@ -574,12 +583,18 @@ public final class GeneralEquation implements Equation {
     }
 
     /**
-     * {@return a logarithm, square root, power or fraction whose parts are polynomials, written as LaTeX}
+     * {@return a polynomial, or a logarithm, square root, power, fraction or absolute value whose
+     * parts are polynomials, written as LaTeX}
      * @param side the function, which {@link #solve()} has already accepted
      * @param varName the variable of the equation
      */
     static String sideLatex(final UnivariateFunction side, final String varName) {
-        if (side instanceof LogFunction log) {
+        final Optional<PolynomialFunction> polynomial = asPolynomial(side, varName);
+        if (polynomial.isPresent()) {
+            return polynomial.get().toLatex();
+        } else if (side instanceof AbsoluteValueFunction absolute) {
+            return "\\left|" + sideLatex(absolute.getInnerFunction(), varName) + "\\right|";
+        } else if (side instanceof LogFunction log) {
             final String body = asPolynomial(log.getBody(), varName).orElseThrow().toLatex();
             final String name = log instanceof NaturalLogFunction ? "\\ln"
                     : log.getBase() == 10 ? "\\log" : "\\log_{" + Latex.number(log.getBase()) + "}";

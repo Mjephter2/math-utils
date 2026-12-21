@@ -8,6 +8,7 @@ import io.github.mjephter2.mathutils.core.RealSet;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.TreeSet;
 
 /**
  * Local maxima and minima (peaks and valleys) of functions of one variable.
@@ -16,7 +17,8 @@ import java.util.Objects;
  * + at a minimum. The derivative is taken exactly (symbolically) and its roots are found with
  * {@link RootFinding#rootsIn}, so the same limits apply: two extrema closer together than one of
  * its steps can be missed. Where the derivative is 0 but keeps its sign, as for x³ at 0, there is
- * no extremum. A corner where the derivative is not defined, as for |x| at 0, is not reported.
+ * no extremum. A corner where the function is defined but the derivative is not, as |x| at 0 or
+ * x^(2/3) at 0, counts too when the derivative has opposite signs on its two sides.
  */
 public final class Extrema {
 
@@ -53,10 +55,15 @@ public final class Extrema {
     public static List<Extremum> localIn(final UnivariateFunction function, final double from, final double to) {
         Objects.requireNonNull(function, "function");
         final UnivariateFunction derivative = function.derivative();
-        final List<Double> criticalPoints = RootFinding.rootsIn(derivative, from, to);
         // Far enough from a critical point to read the derivative's sign on each side, and well
         // inside the step RootFinding.rootsIn found it in.
         final double offset = (to - from) / RootFinding.SCAN_STEPS / 100;
+        final TreeSet<Double> criticalPoints = new TreeSet<>(RootFinding.rootsIn(derivative, from, to));
+        for (final double corner : corners(derivative, from, to)) {
+            // a root of the derivative found next to the corner is the same point
+            criticalPoints.removeIf(root -> Math.abs(root - corner) < offset);
+            criticalPoints.add(corner);
+        }
         final RealSet domain = function.getDomain(Range.closed(from, to));
         final List<Extremum> extrema = new ArrayList<>();
         for (final double x : criticalPoints) {
@@ -76,6 +83,29 @@ public final class Extrema {
             }
         }
         return extrema;
+    }
+
+    /**
+     * {@return the ends of the derivative's domain pieces strictly inside (from, to) that the
+     * derivative leaves out, such as 0 for the derivative x/|x| of |x|; none when the derivative's
+     * domain is not known}
+     */
+    private static List<Double> corners(final UnivariateFunction derivative, final double from, final double to) {
+        final RealSet slopeDomain;
+        try {
+            slopeDomain = derivative.getDomain(Range.closed(from, to));
+        } catch (UnsupportedOperationException e) {
+            return List.of();
+        }
+        final List<Double> corners = new ArrayList<>();
+        for (final Range interval : slopeDomain.getIntervals()) {
+            for (final double end : new double[] {interval.getLowerBound(), interval.getUpperBound()}) {
+                if (end > from && end < to && !slopeDomain.contains(end)) {
+                    corners.add(end);
+                }
+            }
+        }
+        return corners;
     }
 
     /** {@return the sign of f(x): -1, 0 or 1, or NaN where f is not defined there} */

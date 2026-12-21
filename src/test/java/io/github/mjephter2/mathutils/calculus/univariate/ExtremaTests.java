@@ -112,6 +112,58 @@ class ExtremaTests {
     }
 
     @Test
+    void findsCornersWhereTheSlopeIsNotDefinedButChangesSign() {
+        assertExtrema(List.of(new Extremum(0, 0, Kind.MINIMUM)), extrema("abs(x)", -5, 5));
+        assertExtrema(List.of(new Extremum(-2, 0, Kind.MINIMUM), new Extremum(0, 4, Kind.MAXIMUM),
+                new Extremum(2, 0, Kind.MINIMUM)), extrema("abs(x^2 - 4)", -5, 5));
+        assertExtrema(List.of(new Extremum(0, 0, Kind.MINIMUM)), extrema("x^(2/3)", -5, 5));
+        assertExtrema(List.of(new Extremum(1, 3, Kind.MAXIMUM)), extrema("3 - abs(x - 1)", -5, 5));
+    }
+
+    @Test
+    void findsNoExtremumAtACornerWhereTheSlopeKeepsItsSign() {
+        // x + |x| / 2 rises on both sides of 0, and the cube root rises through 0 with no slope there
+        assertExtrema(List.of(), extrema("x + abs(x)/2", -5, 5));
+        assertExtrema(List.of(), extrema("x^(1/3)", -5, 5));
+        // a corner at an end of the interval is not inside it
+        assertExtrema(List.of(), extrema("abs(x)", 0, 5));
+    }
+
+    @Test
+    void findsNoCornersWhenTheDomainOfTheSlopeIsNotKnown() {
+        final UnivariateFunction slope = new StubFunction(x -> x < 0 ? -1 : 1, RealSet.all(), null) {
+            @Override
+            public RealSet getDomain(final Range window) {
+                throw new UnsupportedOperationException("domain not known");
+            }
+        };
+        assertExtrema(List.of(), Extrema.localIn(new StubFunction(Math::abs, RealSet.all(), slope), -1, 1));
+    }
+
+    @Test
+    void findsNoCornerAtAnEndThatTheDomainOfTheSlopeContains() {
+        final UnivariateFunction slope = new StubFunction(x -> 3 * x * x, RealSet.all(), null) {
+            @Override
+            public RealSet getDomain(final Range window) {
+                return RealSet.of(Range.closed(0, window.getUpperBound()));
+            }
+        };
+        assertExtrema(List.of(), Extrema.localIn(new StubFunction(x -> x * x * x, RealSet.all(), slope), -1, 1));
+    }
+
+    @Test
+    void findsTheOneValleyAmongManyCornersQuickly() {
+        assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
+            // |x - 1| + |x - 2| + ... + |x - 41| has 41 corners; only the middle one, 21, is a valley
+            final StringBuilder sum = new StringBuilder("abs(x - 1)");
+            for (int k = 2; k <= 41; k++) {
+                sum.append(" + abs(x - ").append(k).append(")");
+            }
+            assertExtrema(List.of(new Extremum(21, 420, Kind.MINIMUM)), extrema(sum.toString(), 0, 50));
+        });
+    }
+
+    @Test
     void handlesAFunctionWithManyExtremaQuickly() {
         assertTimeoutPreemptively(Duration.ofSeconds(5), () -> {
             final List<Extremum> extrema = extrema("sin(x)", 0, 1000);
