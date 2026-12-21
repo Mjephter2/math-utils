@@ -147,14 +147,17 @@ final class LogPolynomialEquation {
     }
 
     /**
-     * {@return the solutions of ln(p) = r for a value r of the logarithm with a square root, such
-     * as √2 or (-3 + √5)/2, as powers of e: x = (e^r - b)/a for a body p = a·x + b, and
-     * x = ±e^(r/n)/s for a body p = a·xⁿ with a = sⁿ for a fraction s (the negative one only for an
-     * even n); empty when the logarithm is not the natural one, or the body has another form}
+     * {@return the solutions of log_B(p) = r for a value r of the logarithm with a square root,
+     * such as √2 or (-3 + √5)/2, as powers of the base B (e, or a fraction such as 10): x = (B^r - b)/a
+     * for a body p = a·x + b, and x = ±B^(r/n)/s for a body p = a·xⁿ with a = sⁿ for a fraction s
+     * (the negative one only for an even n); empty when the base is no fraction, or the body has
+     * another form}
      * @param r the exact value of the logarithm, a number with a square root
      */
     private List<ExactValue> powerRoots(final ExactNumber r) {
-        if (!(this.log instanceof NaturalLogFunction)) {
+        final Optional<ExactNumber> base = this.log instanceof NaturalLogFunction ? Optional.empty()
+                : ExactNumber.recognize(this.log.getBase());
+        if (!(this.log instanceof NaturalLogFunction) && base.isEmpty()) {
             return List.of();
         }
         final PolynomialFunction body = GeneralEquation.asPolynomial(this.log.getBody(), this.log.getVarName()).orElseThrow();
@@ -165,21 +168,26 @@ final class LogPolynomialEquation {
         }
         if (degree == 1) {
             return ExactNumber.recognize(coefficient(body, 0))
-                    .flatMap(b -> ExactArithmetic.add(ExactPower.exp(r), b.negate()))
+                    .flatMap(b -> ExactArithmetic.add(power(base, r), b.negate()))
                     .flatMap(top -> ExactArithmetic.divide(top, lead.get()))
                     .map(List::of).orElse(List.of());
         }
         if (IntStream.range(0, degree).anyMatch(k -> coefficient(body, k) != 0)) {
             return List.of();
         }
-        // a·xⁿ = e^r: x = e^(r/n)/s for a = sⁿ, so only a whose n-th root is a fraction
+        // a·xⁿ = B^r: x = B^(r/n)/s for a = sⁿ, so only a whose n-th root is a fraction
         final ExactValue scale = ExactPower.power(lead.get().signum() < 0 ? lead.get().negate() : lead.get(), ExactNumber.fraction(1, degree));
         if (!scale.isRational() || degree % 2 == 0 && lead.get().signum() < 0) {
             return List.of();
         }
         final ExactNumber s = lead.get().signum() < 0 ? ((ExactNumber) scale).negate() : (ExactNumber) scale;
-        final ExactPower root = ((ExactPower) ExactPower.exp(r.divide(ExactNumber.of(degree)))).divide(s);
+        final ExactPower root = ((ExactPower) power(base, r.divide(ExactNumber.of(degree)))).divide(s);
         return degree % 2 == 0 ? List.of(root.divide(ExactNumber.of(-1)), root) : List.of(root);
+    }
+
+    /** {@return B^k for an exponent k with a square root: e^k when there is no fraction base B} */
+    private static ExactValue power(final Optional<ExactNumber> base, final ExactNumber k) {
+        return base.map(b -> ExactPower.power(b, k)).orElseGet(() -> ExactPower.exp(k));
     }
 
     /** {@return the coefficient of x^k in the polynomial} */

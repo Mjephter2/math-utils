@@ -121,8 +121,8 @@ public final class ExponentialFunction implements UnivariateFunction {
 
     /**
      * {@return b^k for the exponent's exact value k, when k is a fraction and the base b is e or a
-     * positive fraction, or k is a number with a square root and the base is e: e² for eˣ at 2, √2
-     * for 2ˣ at 1/2, e^(√2) for eˣ at √2; e to an exponent that works out to k·ln(r) is r^k, so
+     * positive fraction, or k is a number with a square root: e² for eˣ at 2, √2 for 2ˣ at 1/2,
+     * e^(√2) for eˣ at √2, 2^(√2) for 2ˣ at √2; e to an exponent that works out to k·ln(r) is r^k, so
      * e^(ln(x)) at √2 is √2}
      */
     @Override
@@ -145,9 +145,8 @@ public final class ExponentialFunction implements UnivariateFunction {
     }
 
     /**
-     * {@return the base to the power k, when k is a fraction and the base is e or a positive
-     * fraction, k is a number with a square root and the base is e, or k is a logarithm k·ln(r)
-     * and the base is e}
+     * {@return the base to the power k, when k is a fraction or a number with a square root and
+     * the base is e or a positive fraction, or k is a logarithm k·ln(r) and the base is e}
      */
     private Optional<ExactValue> powerOf(final ExactValue k) {
         if (this.base == Math.E && k instanceof ExactLogarithm logarithm) {
@@ -156,7 +155,7 @@ public final class ExponentialFunction implements UnivariateFunction {
         if (this.base == Math.E && k instanceof ExactNumber number) {
             return Optional.of(ExactPower.exp(number));
         }
-        return k.isRational() ? ExactNumber.recognize(this.base).map(base -> ExactPower.power(base, (ExactNumber) k))
+        return k instanceof ExactNumber number ? ExactNumber.recognize(this.base).map(base -> ExactPower.power(base, number))
                 : Optional.empty();
     }
 
