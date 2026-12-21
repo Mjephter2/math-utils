@@ -313,9 +313,19 @@ public class RadicalFunction implements UnivariateFunction {
      */
     @Override
     public UnivariateFunction integral() {
-        final double slope = PolynomialFunction.linearSlope(this.body).orElseThrow(() -> new UnsupportedOperationException(
-                "Indefinite integral of a radical is only implemented for a linear body (ax + b)"));
         final String name = "∫" + this.funcName;
+        if (this.body instanceof PolynomialFunction power && power.getTerms().size() == 1
+                && power.getTerms().get(0).getExponent() > 1) {
+            // ∫ ⁿ√(c·x^m) dx = n/(m + n) · x · ⁿ√(c·x^m), as x·x^(m/n) has the slope (1 + m/n)·x^(m/n)
+            final int m = power.getTerms().get(0).getExponent();
+            return new CompositeFunction(name, List.of(
+                    PolynomialFunction.constant(rootIndex / (m + rootIndex), name, this.varName),
+                    new PolynomialFunction(new LinkedList<>(List.of(new PolynomialTerm(1, this.varName, 1))), name,
+                            this.varName),
+                    this));
+        }
+        final double slope = PolynomialFunction.linearSlope(this.body).orElseThrow(() -> new UnsupportedOperationException(
+                "Indefinite integral of a radical is only implemented for a linear body (ax + b) or a power c·x^m"));
         if (slope == 0) {
             final double value = this.evaluate(0.0);
             if (Double.isNaN(value)) {

@@ -223,7 +223,11 @@ public class RadicalFunctionTests {
                 .body(innerFunc)
                 .build();
 
-        assertThrows(UnsupportedOperationException.class, () -> func.integral());
+        // ∫ ∛(2x²) dx = (3/5)·x·∛(2x²)
+        assertEquals(0.6 * 2 * Math.cbrt(8), func.integral().evaluate(2), 1e-12);
+        final RadicalFunction sumBody = RadicalFunction.builder().funcName("f").varName("x").rootIndex(3)
+                .body(innerFunc.add(PolynomialFunction.constant(1, "c", "x"))).build();
+        assertThrows(UnsupportedOperationException.class, () -> sumBody.integral());
         // The definite integral now has a numeric fallback; see DefiniteIntegralFallbackTests.
     }
 

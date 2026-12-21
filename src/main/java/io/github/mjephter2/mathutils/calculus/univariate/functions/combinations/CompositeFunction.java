@@ -1,5 +1,7 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.combinations;
 
+import io.github.mjephter2.mathutils.internal.RootPowerIntegrals;
+
 import io.github.mjephter2.mathutils.internal.CalculusRange;
 import io.github.mjephter2.mathutils.internal.Domains;
 import io.github.mjephter2.mathutils.internal.Zeros;
@@ -444,6 +446,9 @@ public final class CompositeFunction implements UnivariateFunction {
      *   polynomial and integrated.</li>
      *   <li>One factor is of another type, g, and the rest multiply to a constant c (constant
      *   factors, or polynomials of degree 0): ∫c·g = c·∫g, using g's own indefinite integral.</li>
+     *   <li>A polynomial P times a root of one term c·x^m, R = ⁿ√(c·x^m): each term a·x^k of P gives
+     *   a·x^(k + 1)·R / (k + 1 + m/n), so ∫∛x·(x - 4) = (3/7)x²∛x - 3x∛x; and P times Q/R, for a
+     *   polynomial Q, as in {@link RationalFunction#integral()}.</li>
      *   <li>Integration by parts, every inner function linear (ax + b) and P a polynomial of
      *   degree 1 or more (constant factors scale the result):
      *   <ul>
@@ -491,6 +496,21 @@ public final class CompositeFunction implements UnivariateFunction {
             final double scale = constant * polynomial.evaluate(0.0);
             final UnivariateFunction antiderivative = others.get(0).integral();
             return new CompositeFunction(name, List.of(PolynomialFunction.constant(scale, name, variable), antiderivative));
+        }
+        final PolynomialFunction scaled = polynomial.multiplyBy(PolynomialFunction.constant(constant, name, variable));
+        if (others.size() == 1 && others.get(0) instanceof RadicalFunction root) {
+            final Optional<UnivariateFunction> rootPower = RootPowerIntegrals.ofProduct(scaled, root, name);
+            if (rootPower.isPresent()) {
+                return (CompositeFunction) rootPower.get();
+            }
+        }
+        if (others.size() == 1 && others.get(0) instanceof RationalFunction quotient
+                && quotient.getNumerator() instanceof PolynomialFunction top
+                && quotient.getDenominator() instanceof RadicalFunction root) {
+            final Optional<UnivariateFunction> rootPower = RootPowerIntegrals.ofQuotient(scaled.multiplyBy(top), root, name);
+            if (rootPower.isPresent()) {
+                return new CompositeFunction(name, List.of(rootPower.get()));
+            }
         }
         if (others.size() == 1 && isLinearExponentialOrSineOrCosine(others.get(0))) {
             return tabularIntegral(polynomial, constant, others.get(0), name, variable);
