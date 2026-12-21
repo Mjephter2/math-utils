@@ -12,7 +12,10 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.L
 import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.NaturalLogFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.RadicalFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.inequalities.InequalityType;
+import io.github.mjephter2.mathutils.calculus.univariate.inequalities.PolynomialInequality;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.RationalFunction;
 import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.ExactLogarithm;
@@ -39,6 +42,9 @@ import java.util.TreeMap;
  *   <li>a logarithm on either side: {@link LogEquation}, which solves log = constant and
  *   log = log of the same base;</li>
  *   <li>a square root on either side: {@link SquareRootEquation};</li>
+ *   <li>a cube root or other nth root of a polynomial on either side, and a polynomial or the
+ *   same root of a polynomial on the other: both sides are raised to the nth power, so ∛x = 2 gives
+ *   8; for an even n only the solutions where the side without the root is 0 or more are kept;</li>
  *   <li>a fraction of polynomials on one side and a polynomial or constant on the other:
  *   both sides are multiplied by the denominator, the polynomial equation left is solved, and
  *   any solution that makes the denominator 0 is thrown out.</li>
@@ -90,6 +96,8 @@ public final class GeneralEquation implements Equation {
             return SquareRootEquation.builder().leftSide(root).rightSide(this.rightSide).build().solve();
         } else if (this.rightSide instanceof SquareRootFunction root) {
             return SquareRootEquation.builder().leftSide(root).rightSide(this.leftSide).build().solve();
+        } else if (rootEquation(varName).isPresent()) {
+            return rootEquation(varName).get().solve();
         } else if (this.leftSide instanceof ExponentialFunction power && hasPositiveBase(power) && right.filter(side -> side.getDegree() <= 0).isPresent()) {
             return powerEquals(power, right.get().evaluate(0.0));
         } else if (this.rightSide instanceof ExponentialFunction power && hasPositiveBase(power) && left.filter(side -> side.getDegree() <= 0).isPresent()) {
@@ -111,6 +119,12 @@ public final class GeneralEquation implements Equation {
      *   steps;</li>
      *   <li>a logarithm: the steps of {@link LogEquation#solveWithSteps()};</li>
      *   <li>a square root: the steps of {@link SquareRootEquation#solveWithSteps()};</li>
+     *   <li>an nth root, n &ge; 3: {@code rootEquation.raiseOdd} or {@code rootEquation.raiseEven}
+     *   (value {@code index}, the n), giving both sides raised to the nth power; then the steps of
+     *   that polynomial equation, as for polynomials; then, for an even n,
+     *   {@code rootEquation.solutions}, giving the solutions kept. When the raised equation holds
+     *   for every x, the step after the first is {@code rootEquation.identity}, giving where the
+     *   original holds;</li>
      *   <li>a fraction: {@code fractionEquation.clearDenominator}, giving both sides multiplied by
      *   the denominator; the steps of the polynomial equation left, as for polynomials; then, when
      *   a solution makes the denominator 0, {@code fractionEquation.excluded} for each such
@@ -181,6 +195,10 @@ public final class GeneralEquation implements Equation {
         }
         if (this.rightSide instanceof SquareRootFunction root) {
             return SquareRootEquation.builder().leftSide(root).rightSide(this.leftSide).build().solveWithSteps();
+        }
+        final Optional<RootEquation> root = rootEquation(varName);
+        if (root.isPresent()) {
+            return new Solution<>(answer, root.get().steps(answer));
         }
         // solve() has already turned away every other pair, so a power equals a number
         return powerSteps(answer, varName);
@@ -557,10 +575,145 @@ public final class GeneralEquation implements Equation {
             return "\\sqrt{" + asPolynomial(root.getBody(), varName).orElseThrow().toLatex() + "}";
         } else if (side instanceof ExponentialFunction power) {
             return powerLatex(power, varName);
+        } else if (side instanceof RadicalFunction root) {
+            return RootEquation.rootLatex(root, varName);
         }
         final RationalFunction fraction = (RationalFunction) side;
         return "\\frac{" + asPolynomial(fraction.getNumerator(), varName).orElseThrow().toLatex() + "}{"
                 + asPolynomial(fraction.getDenominator(), varName).orElseThrow().toLatex() + "}";
+    }
+
+    /**
+     * {@return the equation as an nth root of a polynomial, n &ge; 3, equal to a polynomial or to the
+     * same root of a polynomial, when it is one}
+     */
+    private Optional<RootEquation> rootEquation(final String varName) {
+        // a square root on either side has already gone to SquareRootEquation
+        final boolean rootOnLeft = this.leftSide instanceof RadicalFunction;
+        final UnivariateFunction rootSide = rootOnLeft ? this.leftSide : this.rightSide;
+        final UnivariateFunction other = rootOnLeft ? this.rightSide : this.leftSide;
+        if (!(rootSide instanceof RadicalFunction root)) {
+            return Optional.empty();
+        }
+        final Optional<PolynomialFunction> body = asPolynomial(root.getBody(), varName);
+        if (body.isEmpty()) {
+            return Optional.empty();
+        }
+        final int index = (int) root.getRootIndex();
+        final Optional<PolynomialFunction> otherPolynomial = asPolynomial(other, varName).map(RootEquation::snapped);
+        if (otherPolynomial.isPresent()) {
+            return Optional.of(new RootEquation(root, body.get(), otherPolynomial.get().power(index),
+                    otherPolynomial.get(), varName));
+        }
+        if (other instanceof RadicalFunction otherRoot && otherRoot.getRootIndex() == root.getRootIndex()) {
+            return asPolynomial(otherRoot.getBody(), varName)
+                    .map(otherBody -> new RootEquation(root, body.get(), otherBody, body.get(), varName));
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * An nth root of a polynomial p, n &ge; 3, equal to a polynomial q, solved as p = qⁿ; or equal to
+     * the nth root of a polynomial r, solved as p = r. An odd root takes each value once, so every
+     * solution of the raised equation solves the original. An even root is never negative, so only
+     * the solutions where q (or p, for two roots) is 0 or more are kept.
+     */
+    private static final class RootEquation {
+
+        private static final double TOLERANCE = 1e-9;
+
+        private final RadicalFunction root;
+        private final PolynomialFunction body;
+        private final PolynomialFunction raised;
+        private final PolynomialFunction mustBeNonNegative;
+        private final String varName;
+        private final boolean even;
+
+        RootEquation(final RadicalFunction root, final PolynomialFunction body, final PolynomialFunction raised,
+                final PolynomialFunction mustBeNonNegative, final String varName) {
+            this.root = root;
+            this.body = body;
+            this.raised = raised;
+            this.mustBeNonNegative = mustBeNonNegative;
+            this.varName = varName;
+            this.even = root.getRootIndex() % 2 == 0;
+        }
+
+        EquationSolution solve() {
+            if (this.body.subtract(this.raised).isZeroFunction()) {
+                return EquationSolution.everywhereOn(this.even ? nonNegative() : RealSet.all());
+            }
+            final EquationSolution candidates = new PolynomialEquation(this.body, this.raised).solve();
+            if (!this.even) {
+                return candidates;
+            }
+            final Map<ExactValue, Integer> exact = new LinkedHashMap<>();
+            final Map<Double, Integer> approximate = new TreeMap<>();
+            candidates.roots().forEach((candidate, multiplicity) -> {
+                final ExactValue value = candidates.exactValues().get(candidate);
+                if (kept(candidate, candidates.exactRoots().get(candidate))) {
+                    if (value != null) {
+                        exact.put(value, multiplicity);
+                    } else {
+                        approximate.put(candidate, multiplicity);
+                    }
+                }
+            });
+            return EquationSolution.ofExactValuesAndRoots(exact, approximate);
+        }
+
+        /** {@return whether a solution of the raised equation keeps the side without the root at 0 or more} */
+        private boolean kept(final double candidate, final ExactNumber exact) {
+            if (exact != null) {
+                return this.mustBeNonNegative.evaluateExactly(exact).signum() >= 0;
+            }
+            final double value = this.mustBeNonNegative.evaluate(candidate);
+            return value >= -TOLERANCE * Math.max(1, Math.abs(candidate));
+        }
+
+        /** {@return where the side that must not be negative is 0 or more} */
+        private RealSet nonNegative() {
+            return new PolynomialInequality(InequalityType.GREATER_THAN_OR_EQUAL_TO, this.mustBeNonNegative,
+                    PolynomialFunction.constant(0, "zero", this.varName)).solve();
+        }
+
+        List<Step> steps(final EquationSolution answer) {
+            final int index = (int) this.root.getRootIndex();
+            final List<Step> steps = new ArrayList<>();
+            final String x = Latex.variable(this.varName);
+            steps.add(Step.of(this.even ? "rootEquation.raiseEven" : "rootEquation.raiseOdd",
+                    this.body.toLatex() + " = " + this.raised.toLatex(), Map.of("index", String.valueOf(index))));
+            if (this.body.subtract(this.raised).isZeroFunction()) {
+                steps.add(Step.of("rootEquation.identity", x + " \\in " + Latex.set(answer.solutionSet())));
+                return steps;
+            }
+            steps.addAll(polynomialSteps(this.body, this.raised));
+            if (this.even) {
+                steps.add(Step.of("rootEquation.solutions", x + " \\in " + pointsLatex(answer)));
+            }
+            return steps;
+        }
+
+        /**
+         * {@return the polynomial, or the number it is when it is a number known exactly as a fraction:
+         * a number worked out as 5/(5/3) can come out an ulp or two from 3, and raising it to the nth
+         * power would carry that error into the solutions}
+         */
+        static PolynomialFunction snapped(final PolynomialFunction polynomial) {
+            if (polynomial.getDegree() > 0) {
+                return polynomial;
+            }
+            final double value = polynomial.evaluate(0.0);
+            return ExactNumber.recognize(value).filter(ExactNumber::isRational)
+                    .map(number -> PolynomialFunction.constant(number.doubleValue(), "c", polynomial.getVarName()))
+                    .orElse(polynomial);
+        }
+
+        /** {@return the root with its polynomial body written as LaTeX, such as \sqrt[3]{x + 1}} */
+        static String rootLatex(final RadicalFunction root, final String varName) {
+            return "\\sqrt[" + (int) root.getRootIndex() + "]{" + asPolynomial(root.getBody(), varName).orElseThrow().toLatex()
+                    + "}";
+        }
     }
 
     /**
