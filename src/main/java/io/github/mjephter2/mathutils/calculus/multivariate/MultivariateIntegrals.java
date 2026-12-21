@@ -1,7 +1,9 @@
 package io.github.mjephter2.mathutils.calculus.multivariate;
 
 import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
+import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.Variable;
+import io.github.mjephter2.mathutils.internal.ExactPolynomials;
 import io.github.mjephter2.mathutils.internal.NumericIntegration;
 import io.github.mjephter2.mathutils.linalg.RealVector;
 
@@ -11,6 +13,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
@@ -53,6 +56,75 @@ public final class MultivariateIntegrals {
     private static final Set<String> ANNOUNCED = Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     private MultivariateIntegrals() {
+    }
+
+    /**
+     * {@return the exact double integral of the function over [x0, x1] × [y0, y1], or nothing when
+     * it cannot be worked out exactly} It is worked out when the function is a polynomial in x and y
+     * with coefficients that are known exactly, such as x^2 - y^2 or (x + y/3)^2 (see
+     * {@link ExactPolynomials#of}), term by term: c·x^a·y^b integrates to
+     * c·(x1^(a+1) - x0^(a+1))/(a+1)·(y1^(b+1) - y0^(b+1))/(b+1). It also gives nothing when the
+     * answer would hold two different square roots, such as bounds √2 and √3.
+     * @param function the function to integrate
+     * @param x the first variable
+     * @param x0 the lower bound of x
+     * @param x1 the upper bound of x
+     * @param y the second variable
+     * @param y0 the lower bound of y
+     * @param y1 the upper bound of y
+     * @throws NullPointerException when an argument is null
+     * @throws IllegalArgumentException when x and y are the same variable, or the function has a
+     * variable other than x and y
+     */
+    public static Optional<ExactNumber> exactDoubleIntegral(final MultivariateFunction function,
+                                                            final Variable x, final ExactNumber x0,
+                                                            final ExactNumber x1, final Variable y,
+                                                            final ExactNumber y0, final ExactNumber y1) {
+        Objects.requireNonNull(function, "function");
+        Objects.requireNonNull(x, "x");
+        Objects.requireNonNull(y, "y");
+        Objects.requireNonNull(x0, "x0");
+        Objects.requireNonNull(x1, "x1");
+        Objects.requireNonNull(y0, "y0");
+        Objects.requireNonNull(y1, "y1");
+        if (x.equals(y)) {
+            throw new IllegalArgumentException("The variable " + x.getName() + " is listed twice");
+        }
+        for (final Variable variable : function.getVariables()) {
+            if (!variable.equals(x) && !variable.equals(y)) {
+                throw new IllegalArgumentException(function.getFuncName() + " depends on " + variable.getName()
+                        + ", which is not integrated over");
+            }
+        }
+        final Optional<Map<Map<Variable, Integer>, ExactNumber>> polynomial = ExactPolynomials.of(function);
+        if (polynomial.isEmpty()) {
+            return Optional.empty();
+        }
+        try {
+            ExactNumber sum = ExactNumber.ZERO;
+            for (final Map.Entry<Map<Variable, Integer>, ExactNumber> term : polynomial.get().entrySet()) {
+                sum = sum.add(term.getValue()
+                        .multiply(powerIntegral(x0, x1, term.getKey().getOrDefault(x, 0)))
+                        .multiply(powerIntegral(y0, y1, term.getKey().getOrDefault(y, 0))));
+            }
+            return Optional.of(sum);
+        } catch (ArithmeticException e) {
+            // Two different square roots, such as from bounds √2 and √3.
+            return Optional.empty();
+        }
+    }
+
+    /** {@return the integral of t^a from t0 to t1: (t1^(a+1) - t0^(a+1))/(a+1)} */
+    private static ExactNumber powerIntegral(final ExactNumber t0, final ExactNumber t1, final int a) {
+        return power(t1, a + 1).subtract(power(t0, a + 1)).divide(ExactNumber.of(a + 1));
+    }
+
+    private static ExactNumber power(final ExactNumber base, final int n) {
+        ExactNumber result = ExactNumber.ONE;
+        for (int k = 0; k < n; k++) {
+            result = result.multiply(base);
+        }
+        return result;
     }
 
     /**
