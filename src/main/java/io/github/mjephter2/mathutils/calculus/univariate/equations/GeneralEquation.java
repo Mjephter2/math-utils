@@ -82,6 +82,10 @@ public final class GeneralEquation implements Equation {
         if (product.isPresent()) {
             return product.get().solve();
         }
+        final Optional<LogPolynomialEquation> logPolynomial = LogPolynomialEquation.of(this.leftSide, this.rightSide, varName);
+        if (logPolynomial.isPresent()) {
+            return logPolynomial.get().solve();
+        }
         final Optional<GeneralEquation> isolated = isolated(varName);
         final Optional<PowerRootEquation> powerRoot = powerRoot(varName);
         final Optional<FractionEquation> fraction = fraction(left, right, varName);
@@ -172,6 +176,10 @@ public final class GeneralEquation implements Equation {
                 steps.add(Step.of("equation.zeroProduct", Latex.variable(varName) + " \\in " + pointsLatex(answer)));
             }
             return new Solution<>(answer, steps);
+        }
+        final Optional<LogPolynomialEquation> logPolynomial = LogPolynomialEquation.of(this.leftSide, this.rightSide, varName);
+        if (logPolynomial.isPresent()) {
+            return new Solution<>(answer, logPolynomial.get().steps(answer, varName));
         }
         final Optional<PowerRootEquation> powerRoot = powerRoot(varName);
         if (powerRoot.isPresent()) {
@@ -315,7 +323,7 @@ public final class GeneralEquation implements Equation {
     }
 
     /** {@return the steps of a polynomial equation: those of a linear or quadratic equation, none for a higher degree} */
-    private static List<Step> polynomialSteps(final PolynomialFunction left, final PolynomialFunction right) {
+    static List<Step> polynomialSteps(final PolynomialFunction left, final PolynomialFunction right) {
         final int degree = new PolynomialEquation(left, right).getDegree();
         if (degree <= 1) {
             return new LinearEquation(left, right).solveWithSteps().steps();
@@ -461,7 +469,7 @@ public final class GeneralEquation implements Equation {
      * @param term the term
      * @param varName the variable of the equation
      */
-    private static Optional<Double> numberValueOf(final UnivariateFunction term, final String varName) {
+    static Optional<Double> numberValueOf(final UnivariateFunction term, final String varName) {
         final Optional<PolynomialFunction> polynomial = asPolynomial(term, varName);
         if (polynomial.isPresent()) {
             return polynomial.get().getDegree() == 0 ? Optional.of(polynomial.get().evaluate(0.0)) : Optional.empty();
@@ -541,7 +549,7 @@ public final class GeneralEquation implements Equation {
     }
 
     /** {@return the roots of a solution as a LaTeX set, each written exactly when it is known exactly} */
-    private static String pointsLatex(final EquationSolution solution) {
+    static String pointsLatex(final EquationSolution solution) {
         if (solution.roots().isEmpty()) {
             return "\\varnothing";
         }
@@ -570,7 +578,7 @@ public final class GeneralEquation implements Equation {
      * @param side the function, which {@link #solve()} has already accepted
      * @param varName the variable of the equation
      */
-    private static String sideLatex(final UnivariateFunction side, final String varName) {
+    static String sideLatex(final UnivariateFunction side, final String varName) {
         if (side instanceof LogFunction log) {
             final String body = asPolynomial(log.getBody(), varName).orElseThrow().toLatex();
             final String name = log instanceof NaturalLogFunction ? "\\ln"
