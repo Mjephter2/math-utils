@@ -278,6 +278,9 @@ class UnivariateParsingTests {
             assertEquals(4.0, twoThirds.evaluate(-8.0), TOLERANCE);
             assertEquals(2.0, parse("(x + 1)^(1/3)").evaluate(7.0), TOLERANCE);
             assertEquals(-1.0, parse("sin(x)^(1/3)").evaluate(-Math.PI / 2), TOLERANCE);
+            assertEquals(32.0, parse("x^(5/3)").evaluate(8.0), 1e-12);
+            assertEquals(-128.0, parse("x^(7/3)").evaluate(-8.0), 1e-12);
+            assertEquals(1.0 / 32, parse("x^(-5/3)").evaluate(8.0), 1e-12);
         }
 
         @Test
@@ -312,6 +315,18 @@ class UnivariateParsingTests {
             final double expected = Math.pow(1.001, 99_999.0 / 100);
             assertEquals(expected, parse("x^(99999/100)").evaluate(1.001), 1e-9 * expected);
             assertEquals(1.0, parse("sin(x)^(1000/3)").evaluate(Math.PI / 2), TOLERANCE);
+        }
+
+        @Test
+        void everyFractionInLowestTermsIsReadWithItsDenominatorAsTheRoot() {
+            for (int q = 2; q <= UnivariateBuilder.MAX_ROOT_INDEX; q++) {
+                for (int p = 1; p <= 200; p++) {
+                    if (java.math.BigInteger.valueOf(p).gcd(java.math.BigInteger.valueOf(q)).intValue() == 1) {
+                        final RadicalFunction f = assertInstanceOf(RadicalFunction.class, parse("x^(" + p + "/" + q + ")"));
+                        assertEquals(q, f.getRootIndex(), p + "/" + q);
+                    }
+                }
+            }
         }
 
         @Test

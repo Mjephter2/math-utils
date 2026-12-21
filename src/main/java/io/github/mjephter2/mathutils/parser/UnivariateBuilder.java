@@ -237,7 +237,8 @@ final class UnivariateBuilder extends TreeFold<UnivariateFunction> {
     private UnivariateFunction rootPower(final BinaryOperation node, final UnivariateFunction base, final double n) {
         for (int q = 2; q <= MAX_ROOT_INDEX; q++) {
             final double p = Math.rint(n * q);
-            if (p / q == n) {
+            // the parser may divide as p·(1/q), so the exponent can be an ulp or two from p/q
+            if (Math.abs(p / q - n) <= 2 * Math.ulp(n)) {
                 final UnivariateFunction body = constantPower(node, base, Math.abs(p));
                 final UnivariateFunction root = q == 2 ? new SquareRootFunction(NAME, variable, body)
                         : RadicalFunction.builder().funcName(NAME).varName(variable).rootIndex(q).body(body).build();
