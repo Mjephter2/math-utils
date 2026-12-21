@@ -313,4 +313,58 @@ class ExactPowerTests {
         final ExactPower e = (ExactPower) ExactPower.exp(ExactNumber.ONE);
         assertEquals(Optional.empty(), e.addPower((ExactPower) ExactPower.exp(ExactNumber.of(2))));
     }
+
+    @Test
+    void powersAreMultipliedByMultiplesOfSquareRoots() {
+        final ExactPower e = (ExactPower) ExactPower.exp(ExactNumber.fraction(-1, 2));
+        final ExactNumber halfRootTwo = ExactNumber.fraction(1, 2).sqrt().orElseThrow();
+        final ExactPower product = (ExactPower) e.multiplyRoot(halfRootTwo).orElseThrow();
+        assertEquals("√2·e^(-1/2)/2", product.toString());
+        assertEquals("\\frac{\\sqrt{2} \\cdot e^{-\\frac{1}{2}}}{2}", product.toLatex());
+        assertEquals(Math.sqrt(0.5) * Math.exp(-0.5), product.doubleValue(), 1e-15);
+        assertEquals(1, product.signum());
+        // √2 times √2·e^(-1/2)/2 is e^(-1/2)
+        assertEquals(e, product.multiplyRoot(ExactNumber.of(2).sqrt().orElseThrow()).orElseThrow());
+        // √3 times √2·e^(-1/2)/2 is √6·e^(-1/2)/2, and 3√2 times it is 3e^(-1/2)
+        assertEquals("√6·e^(-1/2)/2", product.multiplyRoot(ExactNumber.of(3).sqrt().orElseThrow()).orElseThrow().toString());
+        assertEquals("3e^(-1/2)", product.multiplyRoot(ExactNumber.of(18).sqrt().orElseThrow()).orElseThrow().toString());
+        assertEquals("3√2·e^(-1/2)", ((ExactPower) product.multiply(ExactNumber.of(6))).toString());
+        assertEquals("-√2·e^(-1/2)/2", ((ExactPower) product.multiply(ExactNumber.of(-1))).toString());
+        assertEquals("3√2·2^(1/3)", ((ExactPower) ExactPower.power(ExactNumber.of(2), ExactNumber.fraction(1, 3)))
+                .multiplyRoot(ExactNumber.of(18).sqrt().orElseThrow()).orElseThrow().toString());
+        // fractions multiply as before
+        assertEquals("3e^(-1/2)", e.multiplyRoot(ExactNumber.of(3)).orElseThrow().toString());
+        // a number added to either factor
+        assertEquals(Optional.empty(), e.add(ExactNumber.ONE).multiplyRoot(halfRootTwo));
+        assertEquals(Optional.empty(), e.multiplyRoot(halfRootTwo.add(ExactNumber.ONE)));
+        assertThrows(NullPointerException.class, () -> e.multiplyRoot(null));
+    }
+
+    @Test
+    void powersWithARootKeepItThroughOtherOperations() {
+        final ExactPower e = (ExactPower) ExactPower.exp(ExactNumber.ONE);
+        final ExactPower rootTwoE = (ExactPower) e.multiplyRoot(ExactNumber.of(2).sqrt().orElseThrow()).orElseThrow();
+        // 1/(√2·e) = √2·e^(-1)/2
+        assertEquals("√2·e^(-1)/2", rootTwoE.reciprocal().orElseThrow().toString());
+        assertEquals("√2·e + 1", rootTwoE.add(ExactNumber.ONE).toString());
+        assertEquals("2√2·e", rootTwoE.addPower(rootTwoE).orElseThrow().toString());
+        assertEquals(Optional.empty(), rootTwoE.addPower(e));
+        assertEquals(Optional.empty(), e.addPower(rootTwoE));
+        assertNotEquals(e, rootTwoE);
+        assertNotEquals(e.hashCode(), rootTwoE.hashCode());
+        assertEquals(rootTwoE, e.multiplyRoot(ExactNumber.of(2).sqrt().orElseThrow()).orElseThrow());
+        assertEquals(Optional.empty(), rootTwoE.multiplyPower(e));
+        assertEquals(Optional.empty(), e.multiplyPower(rootTwoE));
+        assertEquals(Optional.empty(), rootTwoE.root(2));
+        assertEquals(Optional.empty(), rootTwoE.naturalLogarithm());
+        final ExactPower rootTwoPi = (ExactPower) ExactPower.pi().multiplyRoot(ExactNumber.of(2).sqrt().orElseThrow()).orElseThrow();
+        assertEquals(Optional.empty(), rootTwoPi.piMultiple());
+        final ExactPower two = (ExactPower) ExactPower.power(ExactNumber.of(2), ExactNumber.fraction(1, 3));
+        final ExactPower rootThreeTwo = (ExactPower) two.multiplyRoot(ExactNumber.of(3).sqrt().orElseThrow()).orElseThrow();
+        // √3·2^(1/3) + √3·2^(-2/3) = 3√3·2^(-2/3), and the roots must match
+        final ExactPower lower = (ExactPower) ((ExactPower) ExactPower.power(ExactNumber.of(2), ExactNumber.fraction(-2, 3)))
+                .multiplyRoot(ExactNumber.of(3).sqrt().orElseThrow()).orElseThrow();
+        assertEquals("3√3·2^(-2/3)", rootThreeTwo.addPower(lower).orElseThrow().toString());
+        assertEquals(Optional.empty(), rootThreeTwo.addPower((ExactPower) ExactPower.power(ExactNumber.of(2), ExactNumber.fraction(-2, 3))));
+    }
 }
