@@ -4,6 +4,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFun
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.RationalFunction;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
+import io.github.mjephter2.mathutils.internal.ExponentialSums;
 import io.github.mjephter2.mathutils.internal.NumericLimit;
 
 import java.util.List;
@@ -82,8 +83,11 @@ public final class Limits {
         try {
             return rounded(right ? NumericLimit.rightLimit(g, 0) : NumericLimit.leftLimit(g, 0));
         } catch (ArithmeticException e) {
-            final OptionalDouble far = overflow(function, right);
-            return far.isPresent() ? far.getAsDouble()
+            OptionalDouble limit = overflow(function, right);
+            if (limit.isEmpty()) {
+                limit = ExponentialSums.limitAtInfinity(function, right);
+            }
+            return limit.isPresent() ? limit.getAsDouble()
                     : ofQuotient(function, part -> atInfinity(part, end)).orElseThrow(() -> e);
         }
     }
