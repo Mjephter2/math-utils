@@ -1,10 +1,13 @@
 package io.github.mjephter2.mathutils.calculus.univariate.functions.combinations;
 
+import io.github.mjephter2.mathutils.internal.RootPowerIntegrals;
+
 import io.github.mjephter2.mathutils.internal.CalculusRange;
 import io.github.mjephter2.mathutils.internal.Domains;
 import io.github.mjephter2.mathutils.internal.Zeros;
 import io.github.mjephter2.mathutils.internal.ExactArithmetic;
 import io.github.mjephter2.mathutils.internal.ExactLimits;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.RadicalFunction;
 import java.util.Optional;
 import io.github.mjephter2.mathutils.core.ExactValue;
 import java.util.Map;
@@ -414,6 +417,9 @@ public final class RationalFunction implements UnivariateFunction {
      *   <li>D = b, a constant: ∫ = (1/b)·∫P.</li>
      *   <li>D of degree 2 or more: partial fractions over its real linear and quadratic factors,
      *   see {@link #partialFractionsIntegral()}.</li>
+     *   <li>D a root of one term c·x^m, R = ⁿ√(c·x^m), and P a polynomial: each term a·x^k of P
+     *   gives a·x^(k + 1) / ((k + 1 - m/n)·R), so ∫1/∛x = (3/2)·x/∛x; a term whose antiderivative
+     *   is a logarithm, such as x^(-1) left over, throws.</li>
      * </ul>
      * Other numerators and denominators (such as sin x / x) throw; their definite integrals
      * still use the numeric fallback.
@@ -422,6 +428,12 @@ public final class RationalFunction implements UnivariateFunction {
      */
     @Override
     public UnivariateFunction integral() {
+        if (this.denominator instanceof RadicalFunction root && this.numerator instanceof PolynomialFunction polynomial) {
+            final Optional<UnivariateFunction> rootPower = RootPowerIntegrals.ofQuotient(polynomial, root, "∫" + this.funcName);
+            if (rootPower.isPresent()) {
+                return rootPower.get();
+            }
+        }
         final OptionalDouble linearSlope = PolynomialFunction.linearSlope(this.denominator);
         if (linearSlope.isEmpty()) {
             return this.partialFractionsIntegral();

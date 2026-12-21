@@ -71,7 +71,7 @@ class ExactIntegralTests {
             "sqrt(x); -1; 1; none",
             // no antiderivative known
             "2x * exp(x^2); 0; 1; none",
-            "1/sqrt(x); 1; 4; none"})
+            "1/sqrt(x); 1; 4; 2"})
     void integralsAreExactWherePossible(final String function, final String a, final String b, final String expected) {
         assertEquals(expected, integral(function, a, b));
     }
