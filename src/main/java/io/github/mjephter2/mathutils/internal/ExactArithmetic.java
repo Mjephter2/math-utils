@@ -107,7 +107,7 @@ public final class ExactArithmetic {
             if (second instanceof ExactPower other) {
                 return power.multiplyPower(other);
             }
-            return second.isRational() ? Optional.of(power.multiply((ExactNumber) second)) : Optional.empty();
+            return power.multiplyRoot((ExactNumber) second);
         }
         final ExactNumber x = (ExactNumber) first;
         final ExactNumber y = (ExactNumber) second;
@@ -135,7 +135,9 @@ public final class ExactArithmetic {
             return y.isRational() ? Optional.of(logarithm.divide(y)) : Optional.empty();
         }
         if (a instanceof ExactPower power) {
-            return y.isRational() ? Optional.of(power.divide(y)) : Optional.empty();
+            // 1/(q√n/r) is r√n/(qn), so a multiple of a root divides as a multiple of a root
+            return y.isRational() ? Optional.of(power.divide(y))
+                    : y.wholePart().signum() == 0 ? power.multiplyRoot(ExactNumber.ONE.divide(y)) : Optional.empty();
         }
         final ExactNumber x = (ExactNumber) a;
         return combinable(x, y) ? Optional.of(x.divide(y)) : Optional.empty();

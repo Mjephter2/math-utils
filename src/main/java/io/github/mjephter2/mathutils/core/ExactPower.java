@@ -33,6 +33,8 @@ public final class ExactPower implements ExactValue {
     private final BigInteger coefficient;
     /** The denominator d of (a + b·B^k) / d; always positive. */
     private final BigInteger denominator;
+    /** A whole number m with no square factor whose root multiplies the power, (a + b·√m·B^k) / d; 1 for none. */
+    private final BigInteger radicand;
 
     private ExactPower(final ExactNumber base, final ExactNumber exponent, final BigInteger constant,
                        final BigInteger coefficient, final BigInteger denominator) {
@@ -41,6 +43,12 @@ public final class ExactPower implements ExactValue {
 
     private ExactPower(final ExactNumber base, final boolean pi, final ExactNumber exponent, final BigInteger constant,
                        final BigInteger coefficient, final BigInteger denominator) {
+        this(base, pi, exponent, constant, coefficient, denominator, BigInteger.ONE);
+    }
+
+    private ExactPower(final ExactNumber base, final boolean pi, final ExactNumber exponent, final BigInteger constant,
+                       final BigInteger coefficient, final BigInteger denominator, final BigInteger radicand) {
+        this.radicand = radicand;
         this.base = base;
         this.pi = pi;
         this.exponent = exponent;
@@ -57,7 +65,7 @@ public final class ExactPower implements ExactValue {
      * @param n the root index, 1 or more
      */
     public Optional<ExactValue> root(final int n) {
-        if (n < 1 || this.constant.signum() != 0 || this.coefficient.signum() < 0) {
+        if (n < 1 || this.constant.signum() != 0 || this.coefficient.signum() < 0 || hasRoot()) {
             return Optional.empty();
         }
         final ExactNumber scale = ExactNumber.of(new java.math.BigDecimal(this.coefficient))
@@ -100,10 +108,11 @@ public final class ExactPower implements ExactValue {
         }
         final ExactNumber negated = this.exponent.negate();
         final ExactValue power = this.pi ? piPower(negated) : this.base == null ? exp(negated) : power(this.base, negated);
+        // d/(b·√m·B^k) = (d/(b·m))·√m·B^(-k)
         final ExactNumber factor = ExactNumber.of(new BigDecimal(this.denominator))
-                .divide(ExactNumber.of(new BigDecimal(this.coefficient)));
+                .divide(ExactNumber.of(new BigDecimal(this.coefficient.multiply(this.radicand))));
         // B^(-k) is never a fraction, since B^k is not one
-        return Optional.of(((ExactPower) power).multiply(factor));
+        return Optional.of(((ExactPower) ((ExactPower) power).multiply(factor)).withRoot(this.radicand));
     }
 
     /**
@@ -111,21 +120,56 @@ public final class ExactPower implements ExactValue {
      * any other value, such as π + 1, π² or e}
      */
     public Optional<ExactNumber> piMultiple() {
-        return this.pi && this.constant.signum() == 0 && this.exponent.equals(ExactNumber.ONE)
+        return this.pi && this.constant.signum() == 0 && this.exponent.equals(ExactNumber.ONE) && !hasRoot()
                 ? Optional.of(ExactNumber.of(new BigDecimal(this.coefficient)).divide(ExactNumber.of(new BigDecimal(this.denominator))))
                 : Optional.empty();
     }
 
     /** {@return the exponent k, when this value is the power B^k alone} */
     private Optional<ExactNumber> plainExponent() {
-        return this.constant.signum() == 0 && this.coefficient.equals(this.denominator)
+        return this.constant.signum() == 0 && this.coefficient.equals(this.denominator) && !hasRoot()
                 ? Optional.of(this.exponent) : Optional.empty();
+    }
+
+    /** {@return whether a root √m, m above 1, multiplies the power} */
+    private boolean hasRoot() {
+        return !this.radicand.equals(BigInteger.ONE);
+    }
+
+    /** {@return this number, which has no root and no number added, with its power multiplied by √m} */
+    private ExactPower withRoot(final BigInteger m) {
+        return new ExactPower(this.base, this.pi, this.exponent, this.constant, this.coefficient, this.denominator, m);
+    }
+
+    /**
+     * {@return this number times another that is a fraction or a multiple of a square root, q·√n/r,
+     * when this number is a multiple of the power alone: √2/2 times e^(-1/2) is √2·e^(-1/2)/2, and
+     * √2 times √2·e is 2e; nothing when a number is added to either, as for (1 + √2)·e or e + 1
+     * times √2}
+     * @param number the number to multiply by; never null
+     */
+    public Optional<ExactValue> multiplyRoot(final ExactNumber number) {
+        Objects.requireNonNull(number, "number");
+        if (number.isRational()) {
+            return Optional.of(multiply(number));
+        }
+        if (this.constant.signum() != 0 || number.wholePart().signum() != 0) {
+            return Optional.empty();
+        }
+        // b·√m/d times q·√n/r = b·q·s·√t/(d·r), where m·n = s²·t
+        final ExactNumber product = ExactNumber.of(new BigDecimal(this.radicand.multiply(number.radicand()))).sqrt().orElseThrow();
+        final BigInteger s = product.isRational() ? product.wholePart() : product.rootCoefficient();
+        final BigInteger t = product.isRational() ? BigInteger.ONE : product.radicand();
+        final ExactPower scaled = with(BigInteger.ZERO, this.coefficient.multiply(number.rootCoefficient()).multiply(s),
+                this.denominator.multiply(number.denominator()));
+        return Optional.of(scaled.withRoot(t));
     }
 
     /** {@return (a + b·B^k) / d in lowest terms, for a positive d} */
     private ExactPower with(final BigInteger a, final BigInteger b, final BigInteger d) {
         final BigInteger common = a.gcd(b).gcd(d);
-        return new ExactPower(this.base, this.pi, this.exponent, a.divide(common), b.divide(common), d.divide(common));
+        return new ExactPower(this.base, this.pi, this.exponent, a.divide(common), b.divide(common), d.divide(common),
+                this.radicand);
     }
 
     /**
@@ -291,7 +335,7 @@ public final class ExactPower implements ExactValue {
      * @param other the number to multiply by; never null
      */
     public Optional<ExactValue> multiplyPower(final ExactPower other) {
-        if (!sameBase(other) || this.constant.signum() != 0 || other.constant.signum() != 0) {
+        if (!sameBase(other) || this.constant.signum() != 0 || other.constant.signum() != 0 || hasRoot() || other.hasRoot()) {
             return Optional.empty();
         }
         final ExactNumber exponentSum = this.exponent.add(other.exponent);
@@ -304,7 +348,7 @@ public final class ExactPower implements ExactValue {
 
     /** {@return whether the other number has the same power B^k} */
     private boolean samePower(final ExactPower other) {
-        return sameBase(other) && this.exponent.equals(other.exponent);
+        return sameBase(other) && this.exponent.equals(other.exponent) && this.radicand.equals(other.radicand);
     }
 
     /**
@@ -314,7 +358,7 @@ public final class ExactPower implements ExactValue {
      * differ by more than a whole number}
      */
     private Optional<ExactValue> addShiftedPower(final ExactPower other) {
-        if (!sameBase(other) || this.base == null) {
+        if (!sameBase(other) || this.base == null || !this.radicand.equals(other.radicand)) {
             return Optional.empty();
         }
         final ExactPower low = this.exponent.doubleValue() < other.exponent.doubleValue() ? this : other;
@@ -329,7 +373,7 @@ public final class ExactPower implements ExactValue {
         final ExactNumber number = low.fraction(low.constant).add(high.fraction(high.constant));
         final ExactPower power = new ExactPower(this.base, low.exponent, BigInteger.ZERO, BigInteger.ONE, BigInteger.ONE);
         final ExactValue scaled = power.multiply(coefficient);
-        return Optional.of(scaled instanceof ExactPower result ? result.add(number) : number);
+        return Optional.of(scaled instanceof ExactPower result ? result.withRoot(this.radicand).add(number) : number);
     }
 
     /** {@return a whole number over this number's denominator, as a fraction} */
@@ -378,7 +422,7 @@ public final class ExactPower implements ExactValue {
 
     @Override
     public double doubleValue() {
-        return (this.constant.doubleValue() + this.coefficient.doubleValue() * powerValue())
+        return (this.constant.doubleValue() + this.coefficient.doubleValue() * Math.sqrt(this.radicand.doubleValue()) * powerValue())
                 / this.denominator.doubleValue();
     }
 
@@ -400,7 +444,7 @@ public final class ExactPower implements ExactValue {
                 : this.base.isInteger() ? this.base.toLatex() : "\\left(" + this.base.toLatex() + "\\right)";
         final String power = this.exponent.equals(ExactNumber.ONE) ? baseLatex
                 : baseLatex + "^{" + this.exponent.toLatex() + "}";
-        final String term = term(this.coefficient.abs(), power, " \\cdot ");
+        final String term = term(this.coefficient.abs(), power, " \\cdot ", "\\sqrt{" + this.radicand + "}");
         if (this.constant.signum() == 0 && this.coefficient.signum() < 0) {
             return "-" + (this.denominator.equals(BigInteger.ONE) ? term : "\\frac{" + term + "}{" + this.denominator + "}");
         }
@@ -418,7 +462,7 @@ public final class ExactPower implements ExactValue {
         final String exponentText = this.exponent.isInteger() && this.exponent.signum() > 0
                 ? this.exponent.toString() : "(" + this.exponent + ")";
         final String power = this.exponent.equals(ExactNumber.ONE) ? baseText : baseText + "^" + exponentText;
-        final String term = term(this.coefficient.abs(), power, "\u00B7");
+        final String term = term(this.coefficient.abs(), power, "\u00B7", "\u221A" + this.radicand);
         if (this.constant.signum() == 0) {
             final String sign = this.coefficient.signum() < 0 ? "-" : "";
             return sign + term + (this.denominator.equals(BigInteger.ONE) ? "" : "/" + this.denominator);
@@ -441,23 +485,28 @@ public final class ExactPower implements ExactValue {
         return this.constant + " - " + term;
     }
 
-    /** {@return the power times a positive coefficient: "e^2", "3e^2", "3π", or "3·2^(1/3)" for a numeric base} */
-    private String term(final BigInteger coefficient, final String power, final String times) {
-        if (coefficient.equals(BigInteger.ONE)) {
-            return power;
+    /**
+     * {@return the power times a positive coefficient: "e^2", "3e^2", "3π", "3·2^(1/3)" for a
+     * numeric base, or "3√2·e^2" with a root}
+     */
+    private String term(final BigInteger coefficient, final String power, final String times, final String root) {
+        final String number = coefficient.equals(BigInteger.ONE) ? "" : coefficient.toString();
+        if (hasRoot()) {
+            return number + root + times + power;
         }
-        return coefficient + (this.base == null ? "" : times) + power;
+        return number.isEmpty() ? power : number + (this.base == null ? "" : times) + power;
     }
 
     @Override
     public boolean equals(final Object other) {
         return other instanceof ExactPower that && sameBase(that)
                 && this.exponent.equals(that.exponent) && this.constant.equals(that.constant)
-                && this.coefficient.equals(that.coefficient) && this.denominator.equals(that.denominator);
+                && this.coefficient.equals(that.coefficient) && this.denominator.equals(that.denominator)
+                && this.radicand.equals(that.radicand);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(this.base, this.pi, this.exponent, this.constant, this.coefficient, this.denominator);
+        return Objects.hash(this.base, this.pi, this.exponent, this.constant, this.coefficient, this.denominator, this.radicand);
     }
 }

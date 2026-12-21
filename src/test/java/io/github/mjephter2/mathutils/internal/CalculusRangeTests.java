@@ -53,6 +53,12 @@ class CalculusRangeTests {
             "1/ln(x); (-∞, 0) ∪ (0, ∞)",
             "2/(ln(x) + 1); (-∞, 0) ∪ (0, ∞)",
             "1/ln(x)^2; (0, ∞)",
+            // a root of x times a power of e, whose largest value has a square root and a power in it
+            "sqrt(x) e^(-x); [0, √2·e^(-1/2)/2]",
+            "sqrt(x) e^(-2x); [0, e^(-1/2)/2]",
+            "x^2 sqrt(x) e^(-x); [0, 25√10·e^(-5/2)/8]",
+            // turning points ±√2/2, where the values have a square root and a power in them
+            "x e^(-x^2); [-√2·e^(-1/2)/2, √2·e^(-1/2)/2]",
             // sums of powers of e whose far values are ∞ - ∞ in doubles
             "e^(2x) - 2e^x; [-1, ∞)",
             "e^(2x) - e^x; [-1/4, ∞)",
@@ -66,14 +72,6 @@ class CalculusRangeTests {
 
     @Test
     void rangesWithTurningPointsThatHaveNoExactValueAreNumeric() {
-        // turning points ±√2/2, where x·e^(-x²) has no exact value here
-        final UnivariateFunction bell = Functions.parseUnivariate("x e^(-x^2)");
-        final double top = Math.sqrt(0.5) * Math.exp(-0.5);
-        final Range range = bell.getRange().getIntervals().get(0);
-        assertEquals(-top, range.getLowerBound(), 1e-12);
-        assertEquals(top, range.getUpperBound(), 1e-12);
-        assertTrue(range.isIncludeLowerBound() && range.isIncludeUpperBound());
-        assertTrue(bell.exactRangeValues().isEmpty());
         // turning points that are roots of x³ + 3x² - 3x - 3, found only as decimals
         final UnivariateFunction cubic = Functions.parseUnivariate("e^x (x^3 - 3x)");
         final Range low = cubic.getRange().getIntervals().get(0);
