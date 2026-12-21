@@ -118,6 +118,25 @@ class LogPowerRootsTests {
         assertEquals("{-1.3108324944320862, 1.3108324944320862}", Functions.parseEquation("ln(x^2 + 1) = 1").solve().toString());
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = ';', value = {
+            "ln(x) = 1.532088886237956; 4.62783375090951",
+            "ln(x^2) = 1.532088886237956; 2.151240049578268",
+            "ln(x + 1) = 1.532088886237956; 3.62783375090951"})
+    void aPowerKnownOnlyAsADecimalIsNotWrittenAsAFraction(final String equation, final String largest) {
+        final EquationSolution solution = Functions.parseEquation(equation).solve();
+        assertTrue(solution.exactValues().isEmpty(), solution.toString());
+        assertEquals(Double.parseDouble(largest), solution.roots().keySet().stream().mapToDouble(Double::doubleValue).max().orElseThrow(), 1e-12);
+        assertTrue(steps(equation).stream().noneMatch(step -> step.latex().contains("\\frac")), equation);
+    }
+
+    @Test
+    void aPowerNextToAFractionIsThatFraction() {
+        // e^(ln 2.5) and 10^(log 17), worked out with doubles, are within a rounding error of 5/2 and 17
+        assertEquals("{5/2}", Functions.parseEquation("ln(x) = 0.9162907318741551").solve().toString());
+        assertEquals("{17}", Functions.parseEquation("log(x) = 1.2304489213782739").solve().toString());
+    }
+
     @Test
     void aLargeWholeExponentGivesAWholeNumber() {
         final EquationSolution solution = Functions.parseEquation("log(x) = 100").solve();

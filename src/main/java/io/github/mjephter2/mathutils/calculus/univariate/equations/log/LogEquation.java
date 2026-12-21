@@ -21,6 +21,7 @@ import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.steps.Solution;
 import io.github.mjephter2.mathutils.steps.Step;
 
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -48,6 +49,10 @@ import java.util.stream.Collectors;
  * </p>
  */
 public class LogEquation implements Equation {
+
+    /** The largest denominator of a fraction that b^c, worked out with doubles, is taken to be. */
+    private static final long SIMPLE_DENOMINATOR = 1_000_000;
+
 
     private final LogFunction leftSide;
     private final UnivariateFunction rightSide;
@@ -92,10 +97,11 @@ public class LogEquation implements Equation {
         }
 
         final EquationSolution candidates = new PolynomialEquation(body, other).solve();
+        final Map<Double, ExactNumber> exactCandidates = exactCandidates(candidates);
         final Map<Double, Integer> roots = new HashMap<>();
         final Map<ExactNumber, Integer> exactRoots = new HashMap<>();
         candidates.roots().forEach((root, multiplicity) -> {
-            final ExactNumber exact = candidates.exactRoots().get(root);
+            final ExactNumber exact = exactCandidates.get(root);
             final Optional<ExactNumber> bodyValue = exactBody(body, exact);
             if (bodyValue.map(value -> value.signum() > 0).orElseGet(() -> this.holdsAt(root))) {
                 roots.put(root, multiplicity);
@@ -195,7 +201,8 @@ public class LogEquation implements Equation {
                 && !powerRoots(body).isEmpty();
         final List<Double> candidates = powers ? List.copyOf(answer.roots().keySet())
                 : bodySolution.roots().keySet().stream().sorted().toList();
-        final Map<Double, ExactValue> exact = powers ? answer.exactValues() : bodySolution.exactValues();
+        final Map<Double, ExactValue> exact = powers || !answer.exactValues().keySet().containsAll(answer.roots().keySet())
+                ? answer.exactValues() : bodySolution.exactValues();
         final List<Step> bodySteps = powers ? powerRootSteps(body, x, answer.exactValues().values())
                 : bodies.getDegree() <= 2 ? new QuadraticEquation(body, other).solveWithSteps().steps()
                 : List.of();
@@ -266,19 +273,41 @@ public class LogEquation implements Equation {
     }
 
     /**
+     * {@return the exact candidates among the solutions of p = q (log_b(p) = log_b(q)) or
+     * p = b^c (log_b(p) = c): all of them, unless b^c is neither known exactly as a fraction nor
+     * within a rounding error of a fraction with a denominator up to {@value #SIMPLE_DENOMINATOR};
+     * then the polynomial equation saw only a decimal that nobody typed, and none of its exact
+     * solutions are kept, so e^1.532088886237956 = 4.62783375090951 is not written as a fraction}
+     */
+    private Map<Double, ExactNumber> exactCandidates(final EquationSolution candidates) {
+        if (this.rightSide instanceof LogFunction || exactPower().filter(ExactValue::isRational).isPresent()) {
+            return candidates.exactRoots();
+        }
+        final double c = asPolynomial(this.rightSide, this.leftSide.getVarName()).evaluate(0.0);
+        return simplePower(c).isPresent() ? candidates.exactRoots() : Map.of();
+    }
+
+    /**
+     * {@return b^c as a fraction, when the double b^c is within a rounding error of a fraction
+     * with a denominator up to {@value #SIMPLE_DENOMINATOR}}
+     */
+    private Optional<ExactNumber> simplePower(final double c) {
+        return ExactNumber.recognize(power(this.leftSide.getBase(), c))
+                .filter(power -> power.denominator().compareTo(BigInteger.valueOf(SIMPLE_DENOMINATOR)) <= 0);
+    }
+
+    /**
      * {@return the constant right side c as plain text and as LaTeX: as the logarithm of a whole
      * number (ln(4)) or a fraction when it is one, otherwise rounded}
      */
     private String[] rightSideText() {
         final double c = asPolynomial(this.rightSide, this.leftSide.getVarName()).evaluate(0.0);
-        final double base = this.leftSide.getBase();
-        final double power = power(base, c);
         final Optional<ExactNumber> exponent = ExactNumber.recognize(c);
         if (exponent.isPresent()) {
             return new String[] {exponent.get().toString(), exponent.get().toLatex()};
         }
         // c is the logarithm of b^c, such as ln(4) or ln(5/2), when b^c is known exactly
-        return ExactNumber.recognize(power).map(this::logOf)
+        return simplePower(c).map(this::logOf)
                 .orElseGet(() -> new String[] {Latex.rounded(c), Latex.rounded(c)});
     }
 
