@@ -161,6 +161,9 @@ public final class ExactArithmetic {
      * @param n the root's index, 1 or more
      */
     public static Optional<ExactValue> root(final ExactValue value, final int n) {
+        if (value instanceof ExactPower power) {
+            return power.root(n);
+        }
         if (!value.isRational() || (n % 2 == 0 && value.signum() < 0)) {
             return Optional.empty();
         }

@@ -242,6 +242,19 @@ public class RadicalFunction implements UnivariateFunction {
         return this.body.exactValueAt(x).flatMap(value -> ExactArithmetic.root(value, (int) this.rootIndex));
     }
 
+    /**
+     * {@return the root of the body's exact value at x, as {@link #exactValueAt(ExactNumber)}
+     * gives it, also for a power such as √x at e^(-2), which is e^(-1)}
+     */
+    @Override
+    public Optional<ExactValue> exactValueAt(final ExactValue x) {
+        if (x instanceof ExactNumber number) {
+            return exactValueAt(number);
+        }
+        ExactArithmetic.checked(x);
+        return this.body.exactValueAt(x).flatMap(value -> ExactArithmetic.root(value, (int) this.rootIndex));
+    }
+
     @Override
     public double evaluate(final double x) {
         return nthRoot(body.evaluate(x), rootIndex);

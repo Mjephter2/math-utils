@@ -66,8 +66,13 @@ class ExactValueAtPowerTests {
             "abs(x); 1; e",
             "abs(-x); 2; e^2",
             "abs(ln(x)); -2; 2",
+            // roots of powers
+            "sqrt(x); 1; e^(1/2)",
+            "sqrt(x); -2; e^(-1)",
+            "sqrt(4x); 3; 2e^(3/2)",
             // functions with no exact value at a power
-            "sqrt(x); 1; none",
+            "sqrt(2x); 1; none",
+            "sqrt(x + 1); 1; none",
             "sin(x); 1; none",
             "exp(x); 1; none",
             "abs(sin(x)); 1; none"})
@@ -127,7 +132,7 @@ class ExactValueAtPowerTests {
 
     @Test
     void anExactXIsNeeded() {
-        for (final String function : List.of("x", "5", "ln(x)", "x ln(x)", "1/x", "ln(x) + 1", "sqrt(x)")) {
+        for (final String function : List.of("x", "5", "ln(x)", "x ln(x)", "1/x", "ln(x) + 1", "sqrt(x)", "arctan(x)")) {
             assertThrows(IllegalArgumentException.class,
                     () -> Functions.parseUnivariate(function).exactValueAt((ExactValue) null), function);
         }
