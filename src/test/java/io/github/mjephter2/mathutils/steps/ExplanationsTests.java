@@ -104,6 +104,9 @@ class ExplanationsTests {
         steps.addAll(Functions.solveEquationWithSteps("x sqrt(x) = 2").steps());
         // A polynomial in a logarithm
         steps.addAll(Functions.solveEquationWithSteps("ln(x)^2 - 3ln(x) + 2 = 0").steps());
+        for (final String absolute : List.of("abs(x - 3) = 2", "abs(x) = -1", "abs(x^2 - 4) = 0")) {
+            steps.addAll(Functions.solveEquationWithSteps(absolute).steps());
+        }
         // Taking a root is a substep of solving the logarithm's body
         steps.addAll(Functions.solveEquationWithSteps("ln(x^2) = 1").steps().get(1).substeps());
         steps.addAll(Functions.solveEquationWithSteps("ln(x^3) = 2").steps().get(1).substeps());
