@@ -7,6 +7,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.TestRanges;
+import io.github.mjephter2.mathutils.parser.Functions;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -213,10 +214,9 @@ public class RationalRangeTests {
 
         @Test
         void slopeWithoutSolvableZerosThrows() {
-            // 1 / ln x
-            final UnivariateFunction lnX = new NaturalLogFunction("l", "x", polynomial(1, 0));
-            assertThrows(UnsupportedOperationException.class, () -> quotient(polynomial(1), lnX).getRange());
-            assertThrows(UnsupportedOperationException.class, () -> quotient(polynomial(1), lnX).exactRangeValues());
+            final UnivariateFunction f = Functions.parseUnivariate("1/(ln(x) - x)");
+            assertThrows(UnsupportedOperationException.class, f::getRange);
+            assertThrows(UnsupportedOperationException.class, f::exactRangeValues);
         }
     }
 }

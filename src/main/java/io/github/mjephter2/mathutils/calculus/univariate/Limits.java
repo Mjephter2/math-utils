@@ -1,6 +1,7 @@
 package io.github.mjephter2.mathutils.calculus.univariate;
 
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.RationalFunction;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.internal.NumericLimit;
@@ -9,6 +10,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.OptionalDouble;
 import java.util.function.DoubleUnaryOperator;
+import java.util.function.ToDoubleFunction;
 
 /**
  * Limits of functions of one variable from one side of a point, and as x goes to -∞ or +∞. For
@@ -16,7 +18,9 @@ import java.util.function.DoubleUnaryOperator;
  * {@link UnivariateFunction#exactLimit(io.github.mjephter2.mathutils.core.ExactNumber)}.
  *
  * <p>Limits are worked out numerically, so they are accurate to about 1e-9, and a limit closer to
- * 0 than that is 0. A limit may be {@code Double.POSITIVE_INFINITY} or
+ * 0 than that is 0. A quotient whose numerator has a finite limit and whose denominator grows
+ * without bound has the limit 0, even where it gets there too slowly to see numerically, as
+ * 1/ln(x) does at 0 and at +∞. A limit may be {@code Double.POSITIVE_INFINITY} or
  * {@code Double.NEGATIVE_INFINITY} when f(x) grows without bound one way.
  */
 public final class Limits {
@@ -78,7 +82,31 @@ public final class Limits {
         try {
             return rounded(right ? NumericLimit.rightLimit(g, 0) : NumericLimit.leftLimit(g, 0));
         } catch (ArithmeticException e) {
-            return overflow(function, right).orElseThrow(() -> e);
+            final OptionalDouble far = overflow(function, right);
+            return far.isPresent() ? far.getAsDouble()
+                    : ofQuotient(function, part -> atInfinity(part, end)).orElseThrow(() -> e);
+        }
+    }
+
+    /**
+     * {@return 0 for the limit of a quotient p/q whose numerator has a finite limit and whose
+     * denominator grows without bound, as 1/ln(x) does at 0 and at +∞, where the numeric limit of
+     * the whole cannot settle because it creeps along as slowly as a logarithm} Nothing is known
+     * for any other function.
+     * @param function the function, which is used only when it is a quotient
+     * @param partLimit the same limit, taken of one part
+     */
+    private static OptionalDouble ofQuotient(final UnivariateFunction function,
+            final ToDoubleFunction<UnivariateFunction> partLimit) {
+        if (!(function instanceof RationalFunction quotient)) {
+            return OptionalDouble.empty();
+        }
+        try {
+            return Double.isInfinite(partLimit.applyAsDouble(quotient.getDenominator()))
+                    && Double.isFinite(partLimit.applyAsDouble(quotient.getNumerator()))
+                    ? OptionalDouble.of(0.0) : OptionalDouble.empty();
+        } catch (ArithmeticException e) {
+            return OptionalDouble.empty();
         }
     }
 
@@ -112,7 +140,12 @@ public final class Limits {
             throw new IllegalArgumentException("The point must be finite, got " + point);
         }
         final DoubleUnaryOperator f = defined(function, x -> x);
-        final double limit = left ? NumericLimit.leftLimit(f, point) : NumericLimit.rightLimit(f, point);
+        final double limit;
+        try {
+            limit = left ? NumericLimit.leftLimit(f, point) : NumericLimit.rightLimit(f, point);
+        } catch (ArithmeticException e) {
+            return ofQuotient(function, part -> oneSided(part, point, left)).orElseThrow(() -> e);
+        }
         // Where f is defined at the point and the numeric limit is within its accuracy of f(a), f
         // is continuous from that side and f(a) is the limit itself; this removes the error the
         // numeric method leaves for a root such as √x at 0.

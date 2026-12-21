@@ -12,6 +12,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.core.TestRanges;
+import io.github.mjephter2.mathutils.parser.Functions;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -171,6 +172,14 @@ public class CombinationMaxMinTests {
             assertThrows(UnsupportedOperationException.class, f::getMaxValue);
             assertThrows(UnsupportedOperationException.class, f::getMinValue);
         }
+
+        @Test
+        void fractionOverALogarithmIsUnbounded() {
+            // 1 / ln x takes every value but 0
+            final RationalFunction f = quotient(polynomial(1), ln(polynomial(1, 0)));
+            assertEquals(Double.POSITIVE_INFINITY, f.getMaxValue());
+            assertEquals(Double.NEGATIVE_INFINITY, f.getMinValue());
+        }
     }
 
     @Nested
@@ -278,8 +287,8 @@ public class CombinationMaxMinTests {
 
         @Test
         void fractionWithoutAKnownRangeThrows() {
-            // 1 / ln x: the slope -1/x · 1/ln(x)² has no zeros the solver can show
-            final RationalFunction f = quotient(polynomial(1), ln(polynomial(1, 0)));
+            // 1 / (ln x - x): its range cannot be worked out exactly
+            final UnivariateFunction f = Functions.parseUnivariate("1/(ln(x) - x)");
             assertThrows(UnsupportedOperationException.class, f::getMaxValue);
             assertThrows(UnsupportedOperationException.class, f::getMinValue);
         }

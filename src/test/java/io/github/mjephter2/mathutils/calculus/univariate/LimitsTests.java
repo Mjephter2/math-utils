@@ -161,6 +161,28 @@ class LimitsTests {
     }
 
     @Test
+    void findsALimitOfZeroThatALogarithmApproachesSlowly() {
+        assertEquals(0.0, right("1/ln(x)", 0));
+        assertEquals(0.0, atInfinity("1/ln(x)", End.RIGHT));
+        assertEquals(0.0, right("1/ln(x)^2", 0));
+        assertEquals(0.0, atInfinity("(1 + 1/x)/ln(x)", End.RIGHT));
+        assertEquals(Double.NEGATIVE_INFINITY, left("1/ln(x)", 1));
+        assertEquals(Double.POSITIVE_INFINITY, right("1/ln(x)", 1));
+    }
+
+    @Test
+    void findsNoLimitOfAQuotientWhosePartsDoNotGiveOne() {
+        // the numerator has no limit
+        assertThrows(ArithmeticException.class, () -> right("sin(1/x)/x", 0));
+        // the denominator does not grow without bound
+        assertThrows(ArithmeticException.class, () -> right("x sin(1/x)/x", 0));
+        // the numerator grows without bound too
+        assertThrows(ArithmeticException.class, () -> right("(2/x + sin(1/x)/x)/(1/x)", 0));
+        // the denominator has no limit
+        assertThrows(ArithmeticException.class, () -> atInfinity("x/(x sin(x))", End.RIGHT));
+    }
+
+    @Test
     void refusesInputsThatAreNotValid() {
         final UnivariateFunction function = Functions.parseUnivariate("1/x");
         assertThrows(IllegalArgumentException.class, () -> Limits.left(function, Double.NaN));
