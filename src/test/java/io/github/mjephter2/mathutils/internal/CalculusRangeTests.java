@@ -49,6 +49,10 @@ class CalculusRangeTests {
             "(x^2 + 1)/e^x; (0, ∞)",
             "e^x/x; (-∞, 0) ∪ [e, ∞)",
             "x/ln(x); (-∞, 0) ∪ [e, ∞)",
+            // quotients over a logarithm, which come near 0 only as slowly as 1/ln(x) does
+            "1/ln(x); (-∞, 0) ∪ (0, ∞)",
+            "2/(ln(x) + 1); (-∞, 0) ∪ (0, ∞)",
+            "1/ln(x)^2; (0, ∞)",
             // a number added to a product
             "x e^(-x) + 1; (-∞, e^(-1) + 1]"})
     void rangesOfProductsAreExact(final String function, final String expected) {
@@ -79,7 +83,7 @@ class CalculusRangeTests {
 
     @Test
     void rangesStayUnknownWhenTheTurningPointsCannotBeSolvedExactly() {
-        for (final String text : new String[] {"x sin(x)", "e^x sin(x)", "1/ln(x)", "sqrt(x) + 1/x"}) {
+        for (final String text : new String[] {"x sin(x)", "e^x sin(x)", "1/(ln(x) - x)", "sqrt(x) + 1/x"}) {
             final UnivariateFunction function = Functions.parseUnivariate(text);
             assertThrows(UnsupportedOperationException.class, function::getRange, text);
             assertThrows(UnsupportedOperationException.class, function::exactRangeValues, text);
