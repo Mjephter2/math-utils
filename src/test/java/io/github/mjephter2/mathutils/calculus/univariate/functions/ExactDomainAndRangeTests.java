@@ -148,11 +148,10 @@ class ExactDomainAndRangeTests {
 
     @Test
     void boundsWithNoExactFormHereKeepTheirDecimals() {
-        // e^√2 and the square root of e
+        // e^√2 has no exact form here, the square root of e does
         final String powerOfRoot = range("e^(sqrt(2 - x^2))");
         assertTrue(powerOfRoot.startsWith("[1, 4.113"), powerOfRoot);
-        final String rootOfE = range("sqrt(e^(x^2 + 1))");
-        assertTrue(rootOfE.startsWith("[1.648"), rootOfE);
+        assertEquals("[e^(1/2), ∞)", range("sqrt(e^(x^2 + 1))"));
     }
 
     @Test

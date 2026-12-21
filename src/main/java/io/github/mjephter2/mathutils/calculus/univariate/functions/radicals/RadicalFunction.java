@@ -217,18 +217,15 @@ public class RadicalFunction implements UnivariateFunction {
     }
 
     /**
-     * {@inheritDoc} For a square root, the square roots of the body's exact bounds are given
-     * exactly, so √(2 - x²) has the range [0, √2].
+     * {@inheritDoc} The roots of the body's exact bounds are given exactly, so √(2 - x²) has the
+     * range [0, √2] and ∛(x² - 2) has the range [-2^(1/3), ∞).
      */
     @Override
     public Map<Double, ExactValue> exactRangeValues() {
         final RealSet range = getRange();
         final List<ExactValue> known = new ArrayList<>();
-        if (this.rootIndex == 2) {
-            this.body.exactRangeValues().values().stream()
-                    .filter(value -> value instanceof ExactNumber && value.signum() >= 0)
-                    .forEach(value -> ((ExactNumber) value).sqrt().ifPresent(known::add));
-        }
+        this.body.exactRangeValues().values()
+                .forEach(value -> ExactArithmetic.root(value, (int) this.rootIndex).ifPresent(known::add));
         return ExactBounds.valuesOf(range, known);
     }
 

@@ -9,10 +9,12 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.RationalFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.RadicalFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.core.ExactValue;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -104,14 +106,14 @@ final class ZeroProduct {
         final List<Double> coefficients = new ArrayList<>();
         final List<List<UnivariateFunction>> termFactors = new ArrayList<>();
         final List<Integer> shifts = new ArrayList<>();
-        final List<Integer> roots = new ArrayList<>();
-        SquareRootFunction root = null;
+        // each term's roots of powers of x, such as √x or ∛(x²), as fractions m/n of a power of x
+        final List<List<int[]>> roots = new ArrayList<>();
+        boolean hasRoot = false;
         boolean changed = multipliedOut;
         for (final CompositeFunction term : sum.getFunctions()) {
             final List<UnivariateFunction> flat = new ArrayList<>();
             double coefficient = flatten(term, flat);
             int shift = 0;
-            int rootCount = 0;
             final List<UnivariateFunction> factors = new ArrayList<>();
             for (final UnivariateFunction factor : flat) {
                 final Optional<PolynomialTerm> monomial = factor instanceof RationalFunction fraction
@@ -128,24 +130,25 @@ final class ZeroProduct {
                     factors.add(factor);
                 }
             }
+            final List<int[]> termRoots = new ArrayList<>();
             for (final UnivariateFunction factor : List.copyOf(factors)) {
-                if (isRootOfVariable(factor, varName)) {
-                    // √x is x^(1/2)
-                    root = (SquareRootFunction) factor;
+                final Optional<int[]> power = rootPowerOfVariable(factor, varName);
+                if (power.isPresent()) {
+                    // ⁿ√(x^m) is x^(m/n)
+                    termRoots.add(power.get());
                     factors.remove(factor);
-                    rootCount++;
                 }
             }
             // √x·√x is x
-            shift += rootCount / 2;
-            changed |= rootCount > 1;
+            changed |= termRoots.size() > 1;
+            hasRoot |= !termRoots.isEmpty();
             coefficients.add(coefficient);
             termFactors.add(factors);
             shifts.add(shift);
-            roots.add(rootCount % 2);
+            roots.add(termRoots);
         }
-        if (root != null) {
-            return withoutCommonHalfPower(whole, coefficients, termFactors, shifts, roots, root, varName, changed);
+        if (hasRoot) {
+            return withoutCommonRootPower(whole, coefficients, termFactors, shifts, roots, varName, changed);
         }
         if (shifts.stream().allMatch(shift -> shift == 0)
                 && termFactors.stream().allMatch(factors -> factors.stream().allMatch(PolynomialFunction.class::isInstance))) {
@@ -188,7 +191,7 @@ final class ZeroProduct {
         return Optional.of(new ZeroProduct(whole, parts, null));
     }
 
-    /** {@return whether a term of the sum has √x as a factor, also in the numerator of a fraction} */
+    /** {@return whether a term of the sum has a root of a power of x, such as √x or ∛(x²), as a factor, also in the numerator of a fraction} */
     private static boolean hasRootOfVariable(final ComplexFunction sum, final String varName) {
         for (final CompositeFunction term : sum.getFunctions()) {
             final List<UnivariateFunction> factors = new ArrayList<>();
@@ -198,63 +201,99 @@ final class ZeroProduct {
                     flatten(fraction.getNumerator(), factors);
                 }
             }
-            if (factors.stream().anyMatch(factor -> isRootOfVariable(factor, varName))) {
+            if (factors.stream().anyMatch(factor -> rootPowerOfVariable(factor, varName).isPresent())) {
                 return true;
             }
         }
         return false;
     }
 
-    /** {@return whether the function is √x itself} */
-    static boolean isRootOfVariable(final UnivariateFunction function, final String varName) {
-        return function instanceof SquareRootFunction root
-                && GeneralEquation.asPolynomial(root.getBody(), varName).filter(body -> body.getTerms().size() == 1)
+    /**
+     * {@return a root of a power of x, ⁿ√(x^m), as the pair {m, n}, when the function is one}
+     */
+    static Optional<int[]> rootPowerOfVariable(final UnivariateFunction function, final String varName) {
+        if (!(function instanceof RadicalFunction root)) {
+            return Optional.empty();
+        }
+        return GeneralEquation.asPolynomial(root.getBody(), varName).filter(body -> body.getTerms().size() == 1)
                 .map(body -> body.getTerms().get(0))
-                .filter(term -> term.getExponent() == 1 && term.getCoefficient() == 1).isPresent();
+                .filter(term -> term.getCoefficient() == 1)
+                .map(term -> new int[] {term.getExponent(), (int) root.getRootIndex()});
     }
 
     /**
-     * {@return the sum as the lowest power of x that its terms have, counted in halves when some
-     * term has √x as a factor, times what is left: ln(x)/(2√x) + 1/√x is x^(-1/2)·(ln(x)/2 + 1),
-     * so it is 0 where ln(x)/2 + 1 is; a positive power, such as √x or x√x, is a factor of its own}
+     * {@return the sum as the lowest power of x that its terms have, counted in parts of the roots'
+     * indexes when some term has a root of a power of x as a factor, times what is left:
+     * ln(x)/(2√x) + 1/√x is x^(-1/2)·(ln(x)/2 + 1), so it is 0 where ln(x)/2 + 1 is, and
+     * ∛x/(3x) - 1 is x^(-2/3)·(1/3 - ∛(x²)); a positive power, such as √x or x∛x, is a factor of its own}
      * @param shifts each term's power of x outside its polynomial factors, in whole numbers
-     * @param roots each term's power of x in halves beyond that: 1 for a √x left over, else 0
-     * @param root a √x to use as a factor
+     * @param roots each term's roots of powers of x, each as {m, n} for ⁿ√(x^m)
      * @param changed whether the terms were rewritten, so that the sum is worth solving as it is now
      */
-    private static Optional<ZeroProduct> withoutCommonHalfPower(final UnivariateFunction whole,
+    private static Optional<ZeroProduct> withoutCommonRootPower(final UnivariateFunction whole,
             final List<Double> coefficients, final List<List<UnivariateFunction>> termFactors,
-            final List<Integer> shifts, final List<Integer> roots, final SquareRootFunction root, final String varName,
-            final boolean changed) {
-        final List<Integer> halves = new ArrayList<>();
-        for (int i = 0; i < termFactors.size(); i++) {
-            halves.add(2 * (shifts.get(i) + powerOfVariable(termFactors.get(i))) + roots.get(i));
+            final List<Integer> shifts, final List<List<int[]>> roots, final String varName, final boolean changed) {
+        int index = 1;
+        for (final List<int[]> termRoots : roots) {
+            for (final int[] root : termRoots) {
+                index = index / gcd(index, root[1]) * root[1];
+            }
         }
-        final int lowest = halves.stream().mapToInt(Integer::intValue).min().orElseThrow();
+        // each term's power of x, in parts of 1/index
+        final List<Integer> parts = new ArrayList<>();
+        for (int i = 0; i < termFactors.size(); i++) {
+            int power = index * (shifts.get(i) + powerOfVariable(termFactors.get(i)));
+            for (final int[] root : roots.get(i)) {
+                power += root[0] * (index / root[1]);
+            }
+            parts.add(power);
+        }
+        final int lowest = parts.stream().mapToInt(Integer::intValue).min().orElseThrow();
         if (lowest == 0 && !changed) {
             // nothing to take out, as in √x - 1/2, which is left to be isolated
             return Optional.empty();
         }
+        // one function for each root, so that terms with the same root are added up as like terms
+        final Map<Integer, UnivariateFunction> rootsMade = new TreeMap<>();
         final List<CompositeFunction> restTerms = new ArrayList<>();
         for (int i = 0; i < termFactors.size(); i++) {
             final List<UnivariateFunction> factors =
                     new ArrayList<>(withoutPower(termFactors.get(i), powerOfVariable(termFactors.get(i)), varName));
-            final int left = halves.get(i) - lowest;
-            factors.add(monomial(left / 2, varName));
-            if (left % 2 == 1) {
-                factors.add(root);
-            }
+            factors.addAll(powerOfVariable(parts.get(i) - lowest, index, varName, rootsMade));
             expandInto(restTerms, coefficients.get(i), factors);
         }
-        final List<UnivariateFunction> parts = new ArrayList<>();
+        final List<UnivariateFunction> product = new ArrayList<>();
         if (lowest > 0) {
-            parts.add(monomial(lowest / 2, varName));
-            if (lowest % 2 == 1) {
-                parts.add(root);
-            }
+            product.addAll(powerOfVariable(lowest, index, varName, rootsMade));
         }
-        parts.add(new ComplexFunction("rest", varName, combined(restTerms)));
-        return Optional.of(new ZeroProduct(whole, parts, null));
+        product.add(new ComplexFunction("rest", varName, combined(restTerms)));
+        return Optional.of(new ZeroProduct(whole, product, null));
+    }
+
+    /**
+     * {@return x^(k/index), k ≥ 0, as factors: x to the whole part, then the root of x to what is
+     * left, in lowest terms, so x^(5/3) is x·∛(x²) and x^(3/6) is √x}
+     */
+    private static List<UnivariateFunction> powerOfVariable(final int k, final int index, final String varName,
+            final Map<Integer, UnivariateFunction> rootsMade) {
+        final List<UnivariateFunction> factors = new ArrayList<>();
+        factors.add(monomial(k / index, varName));
+        final int left = k % index;
+        if (left > 0) {
+            factors.add(rootsMade.computeIfAbsent(left, part -> {
+                final int common = gcd(part, index);
+                final PolynomialFunction body = monomial(part / common, varName);
+                final int rootIndex = index / common;
+                return rootIndex == 2 ? new SquareRootFunction("r", varName, body)
+                        : RadicalFunction.builder().funcName("r").varName(varName).rootIndex(rootIndex).body(body).build();
+            }));
+        }
+        return factors;
+    }
+
+    /** {@return the greatest common divisor of two positive whole numbers} */
+    private static int gcd(final int a, final int b) {
+        return b == 0 ? a : gcd(b, a % b);
     }
 
     /**
@@ -509,8 +548,9 @@ final class ZeroProduct {
                 continue;
             }
             final EquationSolution zeros = factor instanceof PolynomialFunction polynomial
-                    ? new PolynomialEquation(polynomial, PolynomialFunction.constant(0, "z", polynomial.getVarName()))
-                    .solve()
+                    ? zerosOfSum(polynomial)
+                    : factor instanceof ComplexFunction sum && GeneralEquation.asPolynomial(sum, sum.getVarName()).isPresent()
+                    ? zerosOfSum(GeneralEquation.asPolynomial(sum, sum.getVarName()).get())
                     : GeneralEquation.builder().leftSide(factor).rightSide(new ConstantFunction("z", 0)).build().solve();
             if (!zeros.intervals().isEmpty()) {
                 throw new UnsupportedOperationException(
@@ -537,6 +577,43 @@ final class ZeroProduct {
             }
         });
         return EquationSolution.ofExactValuesAndRoots(exact, approximate);
+    }
+
+    /** How close, relative to its size, a coefficient must be to a simple fraction to be read as it */
+    private static final double NEAR_FRACTION = 1e-12;
+    /** The largest denominator of the simple fractions that coefficients are read as */
+    private static final int SIMPLE_DENOMINATOR = 1000;
+
+    /**
+     * {@return the zeros of a polynomial factor, solved with its leading coefficient made 1 and each
+     * other coefficient read as the simple fraction (denominator up to 1000) it is within a
+     * trillionth of} When it is a sum of terms multiplied out, the terms' coefficients, such as
+     * 4/3 and -2/9, are doubles, so sums of them can each be a few ulps from the fraction they
+     * stand for: (10/9)x + 10/9, worked out as 1.1111111111111112x + 1.1111111111111105, is
+     * solved as x + 1.
+     */
+    private static EquationSolution zerosOfSum(final PolynomialFunction polynomial) {
+        final double leading = polynomial.getTerms().stream().max(Comparator.comparingInt(PolynomialTerm::getExponent))
+                .map(PolynomialTerm::getCoefficient).orElse(1.0);
+        final List<PolynomialTerm> terms = new LinkedList<>();
+        for (final PolynomialTerm term : polynomial.getTerms()) {
+            terms.add(new PolynomialTerm(nearFraction(term.getCoefficient() / leading), polynomial.getVarName(),
+                    term.getExponent()));
+        }
+        final PolynomialFunction monic = new PolynomialFunction(terms, "p", polynomial.getVarName());
+        return new PolynomialEquation(monic, PolynomialFunction.constant(0, "z", polynomial.getVarName())).solve();
+    }
+
+    /** {@return the simple fraction the value is within a trillionth of, relative to its size, or the value itself} */
+    private static double nearFraction(final double value) {
+        final double tolerance = NEAR_FRACTION * Math.max(1, Math.abs(value));
+        for (int denominator = 1; denominator <= SIMPLE_DENOMINATOR; denominator++) {
+            final double numerator = Math.rint(value * denominator);
+            if (Math.abs(numerator / denominator - value) <= tolerance) {
+                return numerator / denominator;
+            }
+        }
+        return value;
     }
 
     /** {@return whether the whole function is defined at x, which for a fraction leaves out where its denominator is 0} */
