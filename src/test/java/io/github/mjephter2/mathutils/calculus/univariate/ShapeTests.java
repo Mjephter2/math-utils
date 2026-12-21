@@ -199,4 +199,27 @@ class ShapeTests {
         assertThrows(NullPointerException.class, () -> Shape.trendsIn(null, 0, 1));
         assertThrows(NullPointerException.class, () -> Shape.bendsIn(null, 0, 1));
     }
+
+    @Test
+    void slopesThatAreNotDefinedAtAPointSplitTheTrends() {
+        // the slope of x^(2/3) is not defined at 0, where it turns from falling to rising
+        assertPieces(List.of(new Piece<>(-8.0, 0.0, Trend.FALLING), new Piece<>(0.0, 8.0, Trend.RISING)),
+                trends("x^(2/3)", -8, 8));
+        assertPieces(List.of(new Piece<>(-8.0, 0.0, Trend.FALLING), new Piece<>(0.0, 8.0, Trend.RISING)),
+                trends("x^(4/5)", -8, 8));
+        // x^(1/3) rises on both sides of 0, so the pieces join up again
+        assertPieces(List.of(new Piece<>(-8.0, 8.0, Trend.RISING)), trends("x^(1/3)", -8, 8));
+    }
+
+    @Test
+    void bendsThatAreNotDefinedAtAPointSplitTheBends() {
+        // x^(1/3) bends up left of 0 and down right of it, with no f'' at 0
+        assertPieces(List.of(new Piece<>(-8.0, 0.0, Bend.UP), new Piece<>(0.0, 8.0, Bend.DOWN)), bends("x^(1/3)", -8, 8));
+        assertPoints(List.of(0.0), inflections("x^(1/3)", -8, 8));
+        // x^(2/3) bends down on both sides of 0
+        assertPieces(List.of(new Piece<>(-8.0, 8.0, Bend.DOWN)), bends("x^(2/3)", -8, 8));
+        assertPoints(List.of(), inflections("x^(2/3)", -8, 8));
+        // the gap need not be in view
+        assertPieces(List.of(new Piece<>(1.0, 8.0, Bend.DOWN)), bends("x^(1/3)", 1, 8));
+    }
 }
