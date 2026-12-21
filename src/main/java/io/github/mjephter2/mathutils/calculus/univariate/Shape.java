@@ -115,7 +115,7 @@ public final class Shape {
 
     /**
      * {@return the parts of [from, to] where g is positive (labelled {@code positive}) or negative
-     * (labelled {@code negative}), cut at g's roots and at the ends of f's domain pieces, and
+     * (labelled {@code negative}), cut at g's roots and at the ends of f's and g's domain pieces, and
      * keeping only parts inside f's domain}
      */
     private static <T> List<Piece<T>> signPieces(final UnivariateFunction function, final UnivariateFunction g,
@@ -125,10 +125,14 @@ public final class Shape {
         final TreeSet<Double> cuts = new TreeSet<>(RootFinding.rootsIn(g, from, to));
         cuts.add(from);
         cuts.add(to);
-        for (final Range interval : domain.getIntervals()) {
-            for (final double end : new double[] {interval.getLowerBound(), interval.getUpperBound()}) {
-                if (end > from && end < to) {
-                    cuts.add(end);
+        // the slope or the bend can change where f' or f'' is not defined, as the slope of x^(2/3)
+        // does at 0, so the gaps in g's domain cut too
+        for (final RealSet set : List.of(domain, domainOf(g, from, to))) {
+            for (final Range interval : set.getIntervals()) {
+                for (final double end : new double[] {interval.getLowerBound(), interval.getUpperBound()}) {
+                    if (end > from && end < to) {
+                        cuts.add(end);
+                    }
                 }
             }
         }
