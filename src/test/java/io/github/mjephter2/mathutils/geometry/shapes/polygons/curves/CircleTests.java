@@ -186,11 +186,13 @@ public class CircleTests {
         assertEquals("x^2 + (y - 3)^2 = 1", new Circle(new Point2D(0, 3), 1).toString());
     }
 
-    // When r^2 is a long decimal, the radius is printed squared instead.
+    // When r^2 is a long decimal, the radius is printed squared instead, unless r^2 is a simple fraction.
     @Test
     public void toString_longSquare() {
-        assertEquals("x^2 + y^2 = 1.4142135623730951^2", new Circle(Math.sqrt(2)).toString());
-        assertEquals("x^2 + y^2 = 0.1^2", new Circle(0.1).toString());
+        assertEquals("x^2 + y^2 = 3.141592653589793^2", new Circle(Math.PI).toString());
+        assertEquals("x^2 + y^2 = 2", new Circle(Math.sqrt(2)).toString());
+        assertEquals("x^2 + y^2 = 0.01", new Circle(0.1).toString());
+        assertEquals("x^2 + y^2 = 1/3", new Circle(Math.sqrt(1.0 / 3)).toString());
     }
 
     // When r^2 is too large for a double, the radius is printed squared instead.

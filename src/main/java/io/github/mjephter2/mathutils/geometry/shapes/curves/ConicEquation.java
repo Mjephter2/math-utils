@@ -2,6 +2,7 @@ package io.github.mjephter2.mathutils.geometry.shapes.curves;
 
 import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.geometry.Point2D;
+import io.github.mjephter2.mathutils.steps.Solution;
 
 import java.util.Optional;
 
@@ -95,6 +96,16 @@ public record ConicEquation(double a, double b, double c, double d, double e, do
      */
     public Optional<Conic> shape() {
         return Optional.ofNullable(this.analyze().shape());
+    }
+
+    /**
+     * {@return the curve, as {@link #shape()} gives it, with the steps that find it} With no xy
+     * term the steps group the x and y terms, complete the squares and read off the curve, with
+     * every number exact, so x^2 + y^2 = 7 has radius √7. With an xy term they give the angle
+     * that turns the axes to remove it, and the curve with rounded numbers.
+     */
+    public Solution<Optional<Conic>> shapeWithSteps() {
+        return new Solution<>(this.shape(), ConicSteps.of(this));
     }
 
     private record Analysis(ConicKind kind, Conic shape) {

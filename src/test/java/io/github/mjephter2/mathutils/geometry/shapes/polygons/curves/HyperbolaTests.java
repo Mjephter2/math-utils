@@ -206,7 +206,8 @@ public class HyperbolaTests {
         assertEquals("(x - 1)^2/9 - (y + 2)^2/16 = 1", new Hyperbola(CENTER, 3, 4).toString());
         assertEquals("(y + 2)^2/9 - (x - 1)^2/16 = 1", Hyperbola.vertical(CENTER, 3, 4).toString());
         assertEquals("x^2/1 - y^2/0.25 = 1", new Hyperbola(Point2D.ORIGIN, 1, 0.5).toString());
-        assertEquals("x^2/1.4142135623730951^2 - y^2/1 = 1", new Hyperbola(Point2D.ORIGIN, Math.sqrt(2), 1).toString());
+        assertEquals("x^2/2 - y^2/1 = 1", new Hyperbola(Point2D.ORIGIN, Math.sqrt(2), 1).toString());
+        assertEquals("x^2/3.141592653589793^2 - y^2/1 = 1", new Hyperbola(Point2D.ORIGIN, Math.PI, 1).toString());
     }
 
     // A hyperbola turned by any other angle is described in words.
