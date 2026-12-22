@@ -28,6 +28,8 @@ import java.util.Set;
 import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import io.github.mjephter2.mathutils.parser.Functions;
+
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -130,6 +132,11 @@ class ExplanationsTests {
         steps.addAll(SetExpressions.evaluateWithSteps(
                 "U = {1, 2, 3}; A = {1}; B = {2}; (A \u222a B - {3}) \u00d7 (A \u0394 B)' \u2229 P(A) \u222a A \u2229 B").steps());
         steps.addAll(SetExpressions.evaluateWithSteps("A = {1}; A").steps());
+        for (final String conic : List.of("x^2 + y^2 - 4x + 6y = 3", "2x^2 + 2y^2 = 14", "9x^2 + 4y^2 - 18x + 16y = 11",
+                "16x^2 - 9y^2 - 32x - 36y = 164", "x^2 + y^2 = 0", "x^2 = y^2", "x^2 + y^2 = -1",
+                "y = 2x^2 - 12x + 19", "(x - 1)^2 = 0", "x^2 - 2x = 3", "x^2 - 2x = -3", "xy = 1", "x^2 + 2xy + y^2 = 0")) {
+            steps.addAll(Functions.parseConic(conic).shapeWithSteps().steps());
+        }
         return steps;
     }
 

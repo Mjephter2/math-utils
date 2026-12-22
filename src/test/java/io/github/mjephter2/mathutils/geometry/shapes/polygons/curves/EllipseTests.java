@@ -317,8 +317,9 @@ public class EllipseTests {
     public void toString_equation() {
         assertEquals("(x - 1)^2/9 + (y + 2)^2/4 = 1", new Ellipse(CENTER, 3, 2).toString());
         assertEquals("x^2/0.25 + y^2/16 = 1", new Ellipse(Point2D.ORIGIN, 0.5, 4).toString());
-        assertEquals("x^2/1.4142135623730951^2 + (y - 3)^2/1 = 1",
-                new Ellipse(new Point2D(0, 3), Math.sqrt(2), 1).toString());
+        assertEquals("x^2/2 + (y - 3)^2/1 = 1", new Ellipse(new Point2D(0, 3), Math.sqrt(2), 1).toString());
+        assertEquals("x^2/3.141592653589793^2 + (y - 3)^2/1 = 1",
+                new Ellipse(new Point2D(0, 3), Math.PI, 1).toString());
     }
 
     // A turned ellipse is described in words.

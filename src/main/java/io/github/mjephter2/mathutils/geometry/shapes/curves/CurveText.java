@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.geometry.shapes.curves;
 
+import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.Latex;
 
 /**
@@ -35,13 +36,26 @@ final class CurveText {
 
     /**
      * {@return the square of a length: its value, such as "9", when that has at most four decimal
-     * places, and otherwise the length squared, such as "1.4142135623730951^2"}
+     * places or is within rounding of a simple fraction, as the square of √7 is of 7, and otherwise
+     * the length squared, such as "1.2345678901234567^2"}
      * @param length the length; positive and finite
      */
     static String square(final double length) {
         final double square = length * length;
-        return Double.isFinite(square) && Latex.isShort(square)
-                ? Latex.plainNumber(square)
-                : Latex.plainNumber(length) + "^2";
+        if (!Double.isFinite(square)) {
+            return Latex.plainNumber(length) + "^2";
+        }
+        if (Latex.isShort(square)) {
+            return Latex.plainNumber(square);
+        }
+        // The square of √7 comes out as 7.000000000000001; a fraction that close is what was meant.
+        return ExactNumber.recognize(square).filter(ExactNumber::isRational).map(CurveText::fraction)
+                .orElseGet(() -> Latex.plainNumber(length) + "^2");
+    }
+
+    /** {@return a fraction as a short decimal, such as 0.01, or else as a fraction, such as 1/3} */
+    private static String fraction(final ExactNumber fraction) {
+        final double value = fraction.doubleValue();
+        return Latex.isShort(value) ? Latex.plainNumber(value) : fraction.toString();
     }
 }
