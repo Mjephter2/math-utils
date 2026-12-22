@@ -18,6 +18,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.internal.NumericExtremes;
+import io.github.mjephter2.mathutils.internal.Zeros;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -57,6 +58,12 @@ public final class AbsoluteValueFunction implements UnivariateFunction {
     @Override
     public Map<Double, ExactValue> exactDomainValues(final Range window) {
         return Domains.exactWithin(this, window, List.of(this.innerFunction));
+    }
+
+    /** {@inheritDoc} These are the exact zeros of the inner function, so |sin x| gives 0, π and 2π over [0, 7]. */
+    @Override
+    public Map<Double, ExactValue> exactZerosIn(final Range window) {
+        return Zeros.ofParts(this, window, List.of(this.innerFunction));
     }
 
     @Override

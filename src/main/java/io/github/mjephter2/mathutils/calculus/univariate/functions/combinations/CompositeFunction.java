@@ -200,7 +200,7 @@ public final class CompositeFunction implements UnivariateFunction {
     /** {@inheritDoc} The gaps each factor has in the window are taken out too. */
     @Override
     public RealSet getDomain(final Range window) {
-        return Domains.within(this, window, allFactors().toList());
+        return Domains.ofParts(window, allFactors().toList());
     }
 
     /** {@inheritDoc} The exact values of its parts' gaps in the window are kept too. */
