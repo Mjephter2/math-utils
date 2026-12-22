@@ -4,12 +4,18 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFun
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.core.RealSet;
+import io.github.mjephter2.mathutils.internal.ExactBounds;
+import io.github.mjephter2.mathutils.internal.ZeroTerms;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * An inequality between any two univariate functions. Only inequalities between two
- * polynomials can be solved for now.
+ * polynomials can be solved for now; terms that are 0 wherever they are defined, such as 0/x, may
+ * be added to them, and then only numbers where both sides are defined are solutions.
  */
 public final class GeneralInequality implements Inequality {
 
@@ -22,6 +28,10 @@ public final class GeneralInequality implements Inequality {
         // If both sides are polynomials, solve as a polynomial inequality
         if (leftSide instanceof PolynomialFunction left && rightSide instanceof PolynomialFunction right) {
             return new PolynomialInequality(type, left, right).solve();
+        }
+        final Optional<GeneralInequality> withoutZeros = withoutZeroTerms();
+        if (withoutZeros.isPresent()) {
+            return withoutZeros.get().solve().intersection(leftSide.getDomain()).intersection(rightSide.getDomain());
         }
         throw new UnsupportedOperationException("Unimplemented solver for provided inputs: " + this);
     }
@@ -36,7 +46,24 @@ public final class GeneralInequality implements Inequality {
         if (leftSide instanceof PolynomialFunction left && rightSide instanceof PolynomialFunction right) {
             return new PolynomialInequality(type, left, right).exactValues();
         }
+        final Optional<GeneralInequality> withoutZeros = withoutZeroTerms();
+        if (withoutZeros.isPresent()) {
+            final List<ExactValue> known = new ArrayList<>(withoutZeros.get().exactValues().values());
+            known.addAll(ExactBounds.domainValuesOf(List.of(leftSide, rightSide)));
+            return ExactBounds.valuesOf(solve(), known);
+        }
         throw new UnsupportedOperationException("Unimplemented solver for provided inputs: " + this);
+    }
+
+    /**
+     * {@return the inequality without the terms that are 0 wherever they are defined, such as 0/x,
+     * when a side has one}
+     */
+    private Optional<GeneralInequality> withoutZeroTerms() {
+        final Optional<UnivariateFunction> left = ZeroTerms.leaveOut(leftSide, leftSide.getVarName());
+        final Optional<UnivariateFunction> right = ZeroTerms.leaveOut(rightSide, rightSide.getVarName());
+        return left.isEmpty() && right.isEmpty() ? Optional.empty()
+                : Optional.of(new GeneralInequality(left.orElse(leftSide), right.orElse(rightSide), type));
     }
 
     GeneralInequality(final UnivariateFunction leftSide, final UnivariateFunction rightSide, final InequalityType type) {

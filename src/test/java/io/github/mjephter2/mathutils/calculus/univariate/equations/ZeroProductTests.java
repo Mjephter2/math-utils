@@ -130,10 +130,10 @@ public class ZeroProductTests {
         }
 
         @Test
-        void productMultipliedByZeroIsNotTakenApart() {
+        void productMultipliedByZeroHoldsWhereItIsDefined() {
             final CompositeFunction zeroTimesLog = product(new ConstantFunction("c", 0),
                     new NaturalLogFunction("l", "x", x()));
-            assertThrows(UnsupportedOperationException.class, () -> equation(zeroTimesLog, ZERO).solve());
+            assertEquals("(0, ∞)", equation(zeroTimesLog, ZERO).solve().toString());
         }
 
         @Test
@@ -173,10 +173,10 @@ public class ZeroProductTests {
         }
 
         @Test
-        void numeratorMultipliedByZeroIsNotTakenApart() {
+        void numeratorMultipliedByZeroHoldsWhereItIsDefined() {
             final RationalFunction fraction = new RationalFunction(
                     product(new ConstantFunction("c", 0), new NaturalLogFunction("l", "x", x())), x(), "f", "x");
-            assertThrows(UnsupportedOperationException.class, () -> equation(fraction, ZERO).solve());
+            assertEquals("(0, ∞)", equation(fraction, ZERO).solve().toString());
         }
 
         @Test
@@ -243,7 +243,7 @@ public class ZeroProductTests {
         void sumOfTermsMultipliedByZero() {
             // 0·ln(x) + 0·x·ln(x) is 0 wherever it is defined
             final ComplexFunction sum = new ComplexFunction("s", "x", List.of(product(ZERO, ln()), product(ZERO, x(), ln())));
-            assertThrows(UnsupportedOperationException.class, () -> equation(sum, ZERO).solve());
+            assertEquals("(0, ∞)", equation(sum, ZERO).solve().toString());
         }
 
         @Test

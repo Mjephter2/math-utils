@@ -132,7 +132,7 @@ final class UnivariateBuilder extends TreeFold<UnivariateFunction> {
         if (left instanceof ConstantFunction && right instanceof ConstantFunction) {
             return constant(node, left.evaluate(0.0) * right.evaluate(0.0));
         }
-        if (isZero(left) || isZero(right)) {
+        if (isZero(left) && isDefinedEverywhere(right) || isZero(right) && isDefinedEverywhere(left)) {
             return constant(0);
         }
         if (isOne(left)) {
@@ -173,9 +173,6 @@ final class UnivariateBuilder extends TreeFold<UnivariateFunction> {
             }
             return multiply(node, constant(1 / divisor.evaluate(0.0)), left);
         }
-        if (isZero(left)) {
-            return left;
-        }
         return RationalFunction.builder().funcName(NAME).varName(variable)
                 .numerator(left instanceof ConstantFunction ? polynomial(left) : left).denominator(right).build();
     }
@@ -196,7 +193,8 @@ final class UnivariateBuilder extends TreeFold<UnivariateFunction> {
 
     private UnivariateFunction constantPower(final BinaryOperation node, final UnivariateFunction base, final double n) {
         if (n == 0) {
-            return constant(1);
+            // 0·base + 1 is 1, but only where the base is defined
+            return add(node, multiply(node, constant(0), base), constant(1));
         }
         if (n != Math.rint(n)) {
             return rootPower(node, base, n);
@@ -309,6 +307,18 @@ final class UnivariateBuilder extends TreeFold<UnivariateFunction> {
     private static boolean isZero(final UnivariateFunction function) {
         return function instanceof ConstantFunction constant ? constant.evaluate(0.0) == 0
                 : function instanceof PolynomialFunction polynomial && polynomial.isZeroFunction();
+    }
+
+    /**
+     * {@return whether the function is known to have a value at every real number, so that 0 times it
+     * is just 0, while 0·ln(x) has no value where ln(x) has none}
+     */
+    private static boolean isDefinedEverywhere(final UnivariateFunction function) {
+        try {
+            return isPolynomial(function) || function.getDomain().isAll();
+        } catch (final UnsupportedOperationException e) {
+            return false; // the domain cannot be worked out, as for 1/sin(x)
+        }
     }
 
     private static boolean isOne(final UnivariateFunction function) {

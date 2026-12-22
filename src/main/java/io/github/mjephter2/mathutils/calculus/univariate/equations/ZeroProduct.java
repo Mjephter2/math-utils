@@ -68,9 +68,7 @@ final class ZeroProduct {
         } else if (function instanceof RationalFunction fraction
                 && GeneralEquation.asPolynomial(fraction.getNumerator(), varName).isEmpty()) {
             final List<UnivariateFunction> factors = new ArrayList<>();
-            if (flatten(fraction.getNumerator(), factors) == 0) {
-                return Optional.empty();
-            }
+            flatten(fraction.getNumerator(), factors);
             return Optional.of(new ZeroProduct(function, factors, null));
         } else if (function instanceof ComplexFunction nested) {
             final ComplexFunction sum = expanded(nested, varName);
@@ -363,12 +361,9 @@ final class ZeroProduct {
         final List<CompositeFunction> terms = new ArrayList<>();
         for (final CompositeFunction term : sum.getFunctions()) {
             final List<UnivariateFunction> factors = new ArrayList<>();
-            final double coefficient = flatten(term, factors);
-            if (coefficient != 0) {
-                expandInto(terms, coefficient, factors);
-            }
+            expandInto(terms, flatten(term, factors), factors);
         }
-        return terms.isEmpty() ? sum : new ComplexFunction("sum", varName, terms);
+        return new ComplexFunction("sum", varName, terms);
     }
 
     /** {@return the terms with like terms added together, such as 1 - 1 - 1 + ln(x) + ln(x) as -1 + 2ln(x)} */
