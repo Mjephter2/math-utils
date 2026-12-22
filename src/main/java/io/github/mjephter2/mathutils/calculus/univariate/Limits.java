@@ -2,6 +2,7 @@ package io.github.mjephter2.mathutils.calculus.univariate;
 
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.ComplexFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.CompositeFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.RationalFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.LogFunction;
@@ -10,6 +11,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.RadicalFunction;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
+import io.github.mjephter2.mathutils.internal.Domains;
 import io.github.mjephter2.mathutils.internal.ExponentialSums;
 import io.github.mjephter2.mathutils.internal.NumericLimit;
 
@@ -27,15 +29,16 @@ import java.util.function.ToDoubleFunction;
  * {@link UnivariateFunction#exactLimit(io.github.mjephter2.mathutils.core.ExactNumber)}.
  *
  * <p>Limits are worked out numerically, so they are accurate to about 1e-9, and a limit closer to
- * 0 than that is 0. A quotient whose numerator has a finite limit and whose denominator grows
+ * a whole number than that is that number. A quotient whose numerator has a finite limit and whose denominator grows
  * without bound has the limit 0, even where it gets there too slowly to see numerically, as
- * 1/ln(x) does at 0 and at +∞. At a point where both parts of a quotient go to 0, the limit is
+ * 1/ln(x) does at 0 and at +∞, and as x goes to -∞ or +∞ a sum or product that settles as slowly
+ * has the sum or product of the limits of its parts, so 1/ln(x) + 1 has the limit 1. At a point where both parts of a quotient go to 0, the limit is
  * that of the quotient of their slopes (l'Hôpital's rule), so x/√x has the limit 0 at 0 exactly. A limit may be {@code Double.POSITIVE_INFINITY} or
  * {@code Double.NEGATIVE_INFINITY} when f(x) grows without bound one way.
  */
 public final class Limits {
 
-    /** Limits closer to 0 than this are 0: the numeric limits are only accurate to about this much. */
+    /** Limits closer to a whole number than this are that number: the numeric limits are only accurate to about this much. */
     static final double ZERO = 1e-9;
 
     private Limits() {
@@ -99,8 +102,11 @@ public final class Limits {
             if (limit.isEmpty()) {
                 limit = ExponentialSums.limitAtInfinity(function, right);
             }
+            if (limit.isEmpty()) {
+                limit = ofQuotient(function, part -> atInfinity(part, end));
+            }
             return limit.isPresent() ? limit.getAsDouble()
-                    : ofQuotient(function, part -> atInfinity(part, end)).orElseThrow(() -> e);
+                    : ofParts(function, part -> atInfinity(part, end)).orElseThrow(() -> e);
         }
     }
 
@@ -124,6 +130,31 @@ public final class Limits {
         } catch (ArithmeticException e) {
             return OptionalDouble.empty();
         }
+    }
+
+    /**
+     * {@return the sum of the limits of the terms of a sum, or the product of the limits of the
+     * factors of a product, when each has one and they are not ∞ - ∞ or 0·∞} So 1/ln(x) + 1 has the
+     * limit 1 at +∞, where the numeric limit of the whole creeps along too slowly to settle.
+     * Nothing is known for any other function.
+     * @param function the function, which is used only when it is a sum or product
+     * @param partLimit the same limit, taken of one part
+     */
+    private static OptionalDouble ofParts(final UnivariateFunction function,
+            final ToDoubleFunction<UnivariateFunction> partLimit) {
+        final double limit;
+        try {
+            if (function instanceof ComplexFunction sum) {
+                limit = sum.getFunctions().stream().mapToDouble(partLimit).reduce(0, Double::sum);
+            } else if (function instanceof CompositeFunction product) {
+                limit = Domains.factorsOf(product).stream().mapToDouble(partLimit).reduce(1, (a, b) -> a * b);
+            } else {
+                return OptionalDouble.empty();
+            }
+        } catch (ArithmeticException e) {
+            return OptionalDouble.empty();
+        }
+        return Double.isNaN(limit) ? OptionalDouble.empty() : OptionalDouble.of(limit + 0.0);
     }
 
     /** Far-out points where a function that grows without bound, such as eˣ, has run past the largest double. */
@@ -182,7 +213,7 @@ public final class Limits {
         // numeric method leaves for a root such as √x at 0.
         final double value = f.applyAsDouble(point);
         if (Double.isFinite(value) && Math.abs(limit - value) <= CONTINUOUS * Math.max(1, Math.abs(value))) {
-            return rounded(value);
+            return Math.abs(value) < ZERO ? 0.0 : value;
         }
         return rounded(limit);
     }
@@ -341,8 +372,10 @@ public final class Limits {
         };
     }
 
+    /** {@return a numeric limit, or the whole number that it is as near to as the numeric limits are accurate} */
     private static double rounded(final double limit) {
-        return Math.abs(limit) < ZERO ? 0.0 : limit;
+        final double whole = Math.rint(limit);
+        return Math.abs(limit - whole) < ZERO ? whole + 0.0 : limit;
     }
 
     /** {@return whether the function's domain goes on to -∞ or +∞, or it cannot tell} */

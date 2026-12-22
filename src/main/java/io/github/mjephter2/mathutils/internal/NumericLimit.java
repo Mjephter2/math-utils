@@ -3,6 +3,7 @@ package io.github.mjephter2.mathutils.internal;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 
 import java.util.Objects;
+import java.util.OptionalDouble;
 import java.util.function.DoubleUnaryOperator;
 
 /**
@@ -28,7 +29,8 @@ import java.util.function.DoubleUnaryOperator;
  *     <li>If the values neither settle nor clearly diverge (for example sin(1/x) at 0),
  *     an {@link ArithmeticException} is thrown.</li>
  *     <li>Results are accurate to about 1e-9 relative error for functions that are
- *     smooth on each side of the point; for functions that are not (such as √x at 0)
+ *     smooth on each side of the point, and at 0 also for those that are smooth in the sixth
+ *     root of x (such as √x and ∛x); for others that are not smooth (such as √(x - 1) at 1)
  *     expect about 1e-6.</li>
  * </ul>
  */
@@ -42,6 +44,21 @@ public final class NumericLimit {
      * functions that are not smooth at the point (their estimates converge slowly).
      */
     static final double CONVERGED_AT_FLOOR = 1e-5;
+
+    /**
+     * The limit at 0 of a function that is not smooth there is looked for again along x = ±s^6, as
+     * √x = s³ and ∛x = s² are smooth in s.
+     */
+    private static final int STRETCH = 6;
+
+    /** The largest relative change in the last step along x = ±h for which x = ±s^6 is tried. */
+    private static final double STRETCHABLE = 1e-2;
+
+    /**
+     * How many times the last change an estimate that settles as slowly as the sixth root of x still
+     * has to go: each change is 2^(-1/6) = 0.89 times the one before, and those add up to 8 times it.
+     */
+    private static final double STILL_TO_GO = 10;
 
     /** Relative tolerance for the left and right limits to count as equal. */
     static final double SIDES_AGREE = 1e-6;
@@ -125,6 +142,50 @@ public final class NumericLimit {
     }
 
     private static double oneSided(final DoubleUnaryOperator f, final double point, final int direction) {
+        final Estimate along = estimate(f, point, direction);
+        if (along.within(CONVERGED)) {
+            return along.value();
+        }
+        if (point == 0 && along.within(STRETCHABLE)) {
+            final OptionalDouble stretched = stretched(f, direction, along);
+            if (stretched.isPresent()) {
+                return stretched.getAsDouble();
+            }
+        }
+        if (along.within(CONVERGED_AT_FLOOR)) {
+            return along.value();
+        }
+        throw new ArithmeticException(String.format("Could not determine the %s limit at x = %s: values do not settle",
+                direction < 0 ? "left" : "right", point));
+    }
+
+    /**
+     * {@return the limit at 0 along x = ±s^6, when the values settle there} That x comes so close to 0
+     * that rounding could decide the value, so it must be no further from the last estimate along
+     * x = ±h than that one still had to go.
+     */
+    private static OptionalDouble stretched(final DoubleUnaryOperator f, final int direction, final Estimate along) {
+        final Estimate stretched;
+        try {
+            stretched = estimate(s -> f.applyAsDouble(direction * Math.pow(s, STRETCH)), 0, 1);
+        } catch (ArithmeticException e) {
+            return OptionalDouble.empty();
+        }
+        return stretched.within(CONVERGED) && Math.abs(stretched.value() - along.value()) <= STILL_TO_GO * along.change()
+                ? OptionalDouble.of(stretched.value()) : OptionalDouble.empty();
+    }
+
+    /** The last estimate of a one-sided limit, and how far it was from the one before it. */
+    private record Estimate(double value, double change) {
+
+        /** {@return whether the last step changed the estimate by at most this much, relative to its size} */
+        private boolean within(final double tolerance) {
+            return this.change <= tolerance * Math.max(1, Math.abs(this.value));
+        }
+    }
+
+    /** {@return the estimate once it settles, or once the step size reaches its floor} */
+    private static Estimate estimate(final DoubleUnaryOperator f, final double point, final int direction) {
         Objects.requireNonNull(f, "function must not be null");
         if (!Double.isFinite(point)) {
             throw new IllegalArgumentException("Limit point must be finite, got " + point);
@@ -164,20 +225,13 @@ public final class NumericLimit {
                 divergentSteps = 0;
             }
             if (divergentSteps >= DIVERGENCE_STEPS && Math.abs(value) >= DIVERGENCE_MAGNITUDE) {
-                return value > 0 ? Double.POSITIVE_INFINITY : Double.NEGATIVE_INFINITY;
+                return new Estimate(value > 0 ? Double.POSITIVE_INFINITY : Double.NEGATIVE_INFINITY, 0);
             }
 
             if (!Double.isNaN(previousEstimate)) {
-                final double difference = Math.abs(estimate - previousEstimate);
-                final double size = Math.max(1, Math.abs(estimate));
-                if (difference <= CONVERGED * size) {
-                    return estimate;
-                }
-                if (atFloor) {
-                    if (difference <= CONVERGED_AT_FLOOR * size) {
-                        return estimate;
-                    }
-                    break;
+                final Estimate current = new Estimate(estimate, Math.abs(estimate - previousEstimate));
+                if (atFloor || current.within(CONVERGED)) {
+                    return current;
                 }
             }
 
@@ -186,8 +240,6 @@ public final class NumericLimit {
             previousEstimate = estimate;
             previousDelta = delta;
         }
-        throw new ArithmeticException(String.format(
-                "Could not determine the %s limit at x = %s: values do not settle", side, point));
     }
 
     private static double sample(final DoubleUnaryOperator f, final double x, final double point, final String side) {

@@ -95,8 +95,11 @@ public final class Domains {
         return Optional.empty();
     }
 
-    /** {@return every factor of a product} */
-    private static List<UnivariateFunction> factorsOf(final CompositeFunction product) {
+    /**
+     * {@return every factor of a product}
+     * @param product the product
+     */
+    public static List<UnivariateFunction> factorsOf(final CompositeFunction product) {
         return Stream.of(product.getConstantFunctions(), product.getPolynomialFactors(), product.getRadicalFactors(),
                         product.getRationalFunctions(), product.getExponentialFunctions(),
                         product.getTrigonometricFunctions(), product.getOthers())

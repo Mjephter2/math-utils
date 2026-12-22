@@ -252,7 +252,7 @@ class LimitsTests {
         assertThrows(ArithmeticException.class, () -> left("x^(1/3) ln(-x) ln(x)", 0));
         assertThrows(ArithmeticException.class, () -> left("x^(1/3) ln(x)", 0));
         // roots and logarithms of other bodies
-        assertThrows(ArithmeticException.class, () -> right("sin(x)^(1/3) ln(x)", 0));
+        assertEquals(0.0, right("sin(x)^(1/3) ln(x)", 0));
         assertEquals(0.0, right("x ln(sin(x))", 0), TOLERANCE);
         assertEquals(0.0, right("x ln(x^2)", 0), TOLERANCE);
         assertEquals(0.0, right("x ln(x + x^2)", 0), TOLERANCE);
@@ -272,6 +272,29 @@ class LimitsTests {
     void givesExactlyZeroAtInfinityWhenTheDenominatorOutgrowsTheNumerator(final String function) {
         assertEquals(0.0, atInfinity(function, End.RIGHT));
         assertEquals(0.0, Asymptotes.horizontalAt(Functions.parseUnivariate(function), End.RIGHT).orElseThrow());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = ';', value = {
+        // these settle as slowly as a root of x
+        "1/(sqrt(x) - 1); 0", "1/sqrt(x) + 1; 1", "(sqrt(x) + 1)/(sqrt(x) - 1); 1", "1/x^(1/3) + 2; 2",
+        "e^(1/sqrt(x)); 1", "2^(1/x^(1/4)); 1", "1000000/(sqrt(x) + 1); 0", "sqrt(x + sqrt(x)) - sqrt(x); 0.5",
+        // and these as slowly as a logarithm
+        "1/ln(x) + 1; 1", "3 - 2/ln(x); 3", "(1/ln(x)) (1/ln(x) + 5); 0", "e^x + 1/ln(x); Infinity"})
+    void findsLimitsThatSettleSlowlyExactly(final String function, final double expected) {
+        assertEquals(expected, atInfinity(function, End.RIGHT));
+    }
+
+    @Test
+    void givesTheLimitOfAnArctangentOfARootAccurately() {
+        assertEquals(Math.PI / 2, atInfinity("arctan(sqrt(x))", End.RIGHT), TOLERANCE);
+    }
+
+    @Test
+    void aPartWithoutALimitLeavesASumOrProductThatDoesNotSettleWithoutOne() {
+        for (final String text : new String[] {"sin(x) + 1/ln(x)", "ln(x) - ln(x + 1) + 1/ln(x)", "cos(x) (1/ln(x) + 1)"}) {
+            assertThrows(ArithmeticException.class, () -> atInfinity(text, End.RIGHT), text);
+        }
     }
 
     @Test
