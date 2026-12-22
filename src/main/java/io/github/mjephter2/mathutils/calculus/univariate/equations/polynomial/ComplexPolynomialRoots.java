@@ -53,11 +53,8 @@ final class ComplexPolynomialRoots {
         if (exact.isEmpty()) {
             roots.putAll(NumericComplexRoots.rootsWithMultiplicity(Arrays.copyOfRange(c, zeros, c.length)));
         } else {
-            final List<ExactNumber[]> factors = byMultiplicity(Arrays.copyOfRange(exact.get(), zeros, c.length));
-            for (int k = 0; k < factors.size(); k++) {
-                for (final ComplexNumber root : solveSimple(factors.get(k))) {
-                    roots.put(root, k + 1);
-                }
+            for (final Factor factor : factors(Arrays.copyOfRange(exact.get(), zeros, c.length))) {
+                factor.roots().forEach(root -> roots.put(root, factor.multiplicity()));
             }
         }
         if (zeros > 0) {
@@ -88,49 +85,78 @@ final class ComplexPolynomialRoots {
         return factors;
     }
 
-    /** {@return the roots of a polynomial that are all simple and not 0} */
-    private static List<ComplexNumber> solveSimple(final ExactNumber[] c) {
+    /**
+     * A factor of a polynomial.
+     * @param c its coefficients
+     * @param roots its roots, all simple
+     * @param multiplicity how many times the factor divides the polynomial
+     */
+    record Factor(ExactNumber[] c, List<ComplexNumber> roots, int multiplicity) { }
+
+    /**
+     * {@return factors of p that hold all its roots, each root in one factor} Factors of degree 1 and
+     * 2 with fractions as coefficients are split off; the rest stays one factor for each multiplicity.
+     * @param p the coefficients, of a polynomial that is not 0 at 0
+     */
+    static List<Factor> factors(final ExactNumber[] p) {
+        final List<Factor> factors = new ArrayList<>();
+        final List<ExactNumber[]> simple = byMultiplicity(p);
+        for (int k = 0; k < simple.size(); k++) {
+            addFactors(simple.get(k), k + 1, factors);
+        }
+        return factors;
+    }
+
+    /** Adds the factors of a polynomial whose roots are all simple and not 0. */
+    private static void addFactors(final ExactNumber[] c, final int multiplicity, final List<Factor> factors) {
         final Optional<List<ComplexNumber>> form = solveForm(c);
         if (form.isPresent()) {
-            return form.get();
+            factors.add(new Factor(c, form.get(), multiplicity));
+            return;
         }
         final List<NumericComplexRoots.Point> numeric = NumericComplexRoots.simpleRoots(doubles(c));
-        final List<ComplexNumber> roots = new ArrayList<>();
         ExactNumber[] rest = c;
-        for (final NumericComplexRoots.Point z : numeric) {
-            // of a conjugate pair, the root above the real axis stands for both
-            final Optional<ExactNumber[]> factor = z.im() < 0 ? Optional.empty() : factorAt(rest, z);
-            if (factor.isPresent()) {
-                rest = divide(rest, factor.get())[0];
-                roots.addAll(solveForm(factor.get()).orElseThrow());
+        for (final ExactNumber[] guess : guesses(numeric)) {
+            if (guess.length <= rest.length && divides(guess, rest)) {
+                rest = divide(rest, guess)[0];
+                factors.add(new Factor(guess, solveForm(guess).orElseThrow(), multiplicity));
             }
         }
-        if (roots.isEmpty()) {
-            return numeric.stream().map(z -> ComplexNumber.approximate(z.re(), z.im())).toList();
+        if (rest == c) {
+            factors.add(new Factor(c, numeric.stream().map(z -> ComplexNumber.approximate(z.re(), z.im())).toList(),
+                    multiplicity));
+        } else {
+            addFactors(rest, multiplicity, factors);
         }
-        roots.addAll(solveSimple(rest));
-        return roots;
     }
 
     /**
-     * {@return the factor x - z for a real z, or x² - 2Re(z)x + |z|² for any other, when its
-     * coefficients are close to simple fractions that make it divide the polynomial exactly}
+     * {@return the factors the numeric roots point to: x - r for each real root r close to a fraction,
+     * then x² - sx + q for each two real roots, and each conjugate pair, whose sum s and product q are}
      */
-    private static Optional<ExactNumber[]> factorAt(final ExactNumber[] c, final NumericComplexRoots.Point z) {
-        if (z.im() == 0) {
-            return nearby(z.re()).stream().map(r -> new ExactNumber[] {r.negate(), ExactNumber.ONE})
-                    .filter(factor -> divides(factor, c)).findFirst();
+    private static List<ExactNumber[]> guesses(final List<NumericComplexRoots.Point> numeric) {
+        final List<ExactNumber[]> guesses = new ArrayList<>();
+        final double[] real = numeric.stream().filter(z -> z.im() == 0).mapToDouble(NumericComplexRoots.Point::re).toArray();
+        for (final double root : real) {
+            nearby(root).forEach(r -> guesses.add(new ExactNumber[] {r.negate(), ExactNumber.ONE}));
         }
-        final double size = z.size();
-        for (final ExactNumber sum : nearby(2 * z.re())) {
-            for (final ExactNumber product : nearby(size * size)) {
-                final ExactNumber[] factor = {product, sum.negate(), ExactNumber.ONE};
-                if (divides(factor, c)) {
-                    return Optional.of(factor);
-                }
+        for (int i = 0; i < real.length; i++) {
+            for (int j = 0; j < i; j++) {
+                addQuadratics(real[i] + real[j], real[i] * real[j], guesses);
             }
         }
-        return Optional.empty();
+        for (final NumericComplexRoots.Point z : numeric) {
+            // of a conjugate pair, the root above the real axis stands for both
+            if (z.im() > 0) {
+                addQuadratics(2 * z.re(), z.size() * z.size(), guesses);
+            }
+        }
+        return guesses;
+    }
+
+    private static void addQuadratics(final double sum, final double product, final List<ExactNumber[]> guesses) {
+        final List<ExactNumber> products = nearby(product);
+        nearby(sum).forEach(s -> products.forEach(q -> guesses.add(new ExactNumber[] {q, s.negate(), ExactNumber.ONE})));
     }
 
     /** {@return the simple fractions a numeric value may stand for} */
