@@ -1,6 +1,5 @@
 package io.github.mjephter2.mathutils.geometry.shapes.curves;
 
-import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.geometry.Point2D;
 
 import java.util.Objects;
@@ -144,22 +143,18 @@ public final class Circle implements ClosedCurve {
      * {@return the circle's equation, such as "(x - 1)^2 + (y + 2)^2 = 9" or "x^2 + y^2 = 4"}
      * The right side is r^2 written out when it has at most four decimal places, and otherwise the
      * radius squared, such as "x^2 + y^2 = 1.4142135623730951^2". Numbers are written as
-     * {@link Latex#plainNumber(double)} writes them.
+     * {@link io.github.mjephter2.mathutils.core.Latex#plainNumber(double)} writes them.
      */
     @Override
     public String toString() {
-        final double square = this.radius * this.radius;
-        final String rightSide = Double.isFinite(square) && Latex.isShort(square)
-                ? Latex.plainNumber(square)
-                : Latex.plainNumber(this.radius) + "^2";
-        return square("x", this.center.x()) + " + " + square("y", this.center.y()) + " = " + rightSide;
+        return CurveText.shiftedSquare("x", this.center.x()) + " + "
+                + CurveText.shiftedSquare("y", this.center.y()) + " = " + CurveText.square(this.radius);
     }
 
-    private static String square(final String variable, final double shift) {
-        if (shift == 0) {
-            return variable + "^2";
-        }
-        final String sign = shift > 0 ? " - " : " + ";
-        return "(" + variable + sign + Latex.plainNumber(Math.abs(shift)) + ")^2";
+    /**
+     * {@return this circle as an ellipse whose two semi-axes are both the radius}
+     */
+    public Ellipse asEllipse() {
+        return new Ellipse(this.center, this.radius, this.radius);
     }
 }
