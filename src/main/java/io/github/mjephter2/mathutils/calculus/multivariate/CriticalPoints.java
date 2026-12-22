@@ -36,6 +36,8 @@ public final class CriticalPoints {
     private static final double MERGE_TOLERANCE = 1e-7;
     private static final double BOX_SLACK = 1e-9;
     private static final double DEGENERATE_TOLERANCE = 1e-9;
+    /** How far, relative to 1 + |point|, the Hessian is checked around a critical point. */
+    private static final double STEADY_STEP = 1e-4;
 
     /** What the second derivative test says about a critical point. */
     public enum Type {
@@ -112,7 +114,8 @@ public final class CriticalPoints {
         for (final RealVector point : found) {
             final Matrix h = matrix(hessian, x, y, point);
             final double value = function.evaluate(Map.of(x, point.get(0), y, point.get(1)));
-            result.add(new CriticalPoint(point, value, classify(h), h));
+            final Type type = determinantIsSteady(hessian, x, y, point, h) ? classify(h) : Type.DEGENERATE;
+            result.add(new CriticalPoint(point, value, type, h));
         }
         result.sort(Comparator.<CriticalPoint>comparingDouble(c -> c.point().get(0))
                 .thenComparingDouble(c -> c.point().get(1)));
@@ -138,6 +141,39 @@ public final class CriticalPoints {
             return Type.SADDLE_POINT;
         }
         return a > 0 ? Type.LOCAL_MINIMUM : Type.LOCAL_MAXIMUM;
+    }
+
+    /**
+     * {@return whether the Hessian's determinant stays within half of its value at the point when
+     * moving {@value #STEADY_STEP} · (1 + |point|) along each axis} At a critical point where the
+     * true Hessian is singular, Newton's method stops only near the point, where the determinant
+     * is tiny but has the sign of a minimum or a maximum (x⁴ + y⁴ has the determinant 144x²y²); a
+     * short move away changes it many times over. At a point where the Hessian is not singular,
+     * the determinant barely changes. A neighbour where the Hessian is not a finite number does not
+     * count.
+     */
+    private static boolean determinantIsSteady(final List<List<MultivariateFunction>> hessian, final Variable x,
+                                               final Variable y, final RealVector point, final Matrix h) {
+        final double determinant = determinant(h);
+        final double step = STEADY_STEP * (1 + point.norm());
+        final double[][] moves = {{step, 0}, {-step, 0}, {0, step}, {0, -step}};
+        for (final double[] move : moves) {
+            final double nearby;
+            try {
+                nearby = determinant(matrix(hessian, x, y, point.add(RealVector.of(move[0], move[1]))));
+            } catch (final IllegalArgumentException e) {
+                // The Hessian is not a finite number there.
+                continue;
+            }
+            if (Math.abs(nearby - determinant) > Math.abs(determinant) / 2) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static double determinant(final Matrix h) {
+        return h.get(0, 0) * h.get(1, 1) - h.get(0, 1) * h.get(1, 0);
     }
 
     /** Newton's method on the gradient from the start; null when it does not converge. */
