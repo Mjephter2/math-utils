@@ -314,6 +314,20 @@ Intersections.of(new Line(0, 1, 3), circle);    // (1 - √2, 3), (1 + √2, 3):
 Intersections.of(circle, Functions.parseConic("x^2 + y^2 = 4"));  // (0, 2), (6/5, 8/5)
 ```
 
+Polar coordinates: `PolarPoint` converts between (r, θ) and (x, y), and `PolarCurve` is a curve
+r = f(θ), with its points, the area it sweeps (½∫r² dθ) and its length:
+
+```java
+import io.github.mjephter2.mathutils.geometry.Point2D;
+import io.github.mjephter2.mathutils.geometry.PolarPoint;
+import io.github.mjephter2.mathutils.geometry.shapes.curves.PolarCurve;
+
+PolarPoint.of(new Point2D(0, -2));                     // (2, 4.71238898038469): r = 2, θ = 3π/2
+PolarCurve cardioid = new PolarCurve(Functions.parseUnivariate("1 + cos(t)"));
+cardioid.area(0, 2 * Math.PI);                         // 4.712388980384691 (3π/2)
+cardioid.arcLength(0, 2 * Math.PI);                    // 7.999999999999998 (8)
+```
+
 ### Roots and Taylor polynomials
 
 `RootFinding` solves f(x) = 0 for a function of one variable with bisection, Newton's method
@@ -448,8 +462,8 @@ All code lives under `io.github.mjephter2.mathutils`:
 | `calculus.multivariate` | Functions of several variables: polynomials (`MultivariatePolynomial`), `MultivariateFunctions` (building and combining functions), `MultivariateDerivatives`, `MultivariateIntegrals`, `MultivariateTaylorSeries` and `CriticalPoints` |
 | `calculus.multivariate.combinations` | `CombinedFunction` (sums, differences, products, quotients) and `ComposedFunction` |
 | `parser` | Reading math written as text: `Functions` (text to functions, equations and inequalities), `ExpressionParser`, `Expression` (the syntax tree) and `ExpressionPrinter` |
-| `geometry` | Points (`Point2D`, `ExactPoint`) and shapes such as triangles and rectangles |
-| `geometry.shapes.curves` | Conic sections (`Circle`, `Ellipse`, `Parabola`, `Hyperbola`), `ConicEquation`, `Line` and `Intersections` |
+| `geometry` | Points (`Point2D`, `ExactPoint`, `PolarPoint`) and shapes such as triangles and rectangles |
+| `geometry.shapes.curves` | Conic sections (`Circle`, `Ellipse`, `Parabola`, `Hyperbola`), `ConicEquation`, `Line`, `Intersections` and `PolarCurve` |
 | `internal` | Helpers used by the library itself; not part of the public API and may change in any release |
 
 ## Building
