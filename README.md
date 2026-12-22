@@ -161,6 +161,21 @@ NumberTheory.isPrime(1_000_000_007L); // true
 NumberTheory.primeFactors(360);    // {2=3, 3=2, 5=1}
 ```
 
+### Complex numbers
+
+`ComplexNumber` is a number a + bi with i² = -1. Each part stays exact as long as it can:
+
+```java
+import io.github.mjephter2.mathutils.core.ComplexNumber;
+
+ComplexNumber z = ComplexNumber.of(1, 2);                  // 1 + 2i
+z.multiply(ComplexNumber.of(3, 4));                        // -5 + 10i
+z.divide(ComplexNumber.of(3, -4));                         // -1/5 + 2i/5
+z.conjugate();                                             // 1 - 2i
+z.exactModulus();                                          // Optional[√5]
+ComplexNumber.I.multiply(ComplexNumber.I);                 // -1
+```
+
 ### Arithmetic on number strings
 
 Numbers of any length can be written as strings of digits, with or without a decimal point:
@@ -453,7 +468,7 @@ All code lives under `io.github.mjephter2.mathutils`:
 
 | Package | Contents |
 | --- | --- |
-| `core` | Shared building blocks: `Variable`, `Range` (an interval), `RealSet` (a set of real numbers), `Combinatorics` (factorials, n choose k, permutations) and `NumberTheory` (gcd, lcm, primes) and `NumberStrings` (arithmetic on numbers written as strings) |
+| `core` | Shared building blocks: `Variable`, `Range` (an interval), `RealSet` (a set of real numbers), `ComplexNumber` (a + bi), `Combinatorics` (factorials, n choose k, permutations) and `NumberTheory` (gcd, lcm, primes) and `NumberStrings` (arithmetic on numbers written as strings) |
 | `sets` | Set theory: `FiniteSet`, `MathSet` (the operations every set shares), `OrderedPair` and `Tuple` |
 | `linalg` | Linear algebra: `RealVector`, `Matrix`, `LUDecomposition` and `LinearSystem` |
 | `calculus` | `MultivariateFunction`, the common type of every function |

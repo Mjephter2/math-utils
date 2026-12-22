@@ -140,7 +140,8 @@ public final class Latex {
         return ExactNumber.nearbyFraction(value);
     }
 
-    private static String decimal(final double value) {
+    /** {@return a finite number written in full as a decimal, without an exponent or a trailing .0} */
+    static String decimal(final double value) {
         return value == 0 ? "0" : BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
     }
 
