@@ -2,12 +2,15 @@ package io.github.mjephter2.mathutils.geometry.shapes.curves;
 
 import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.Latex;
+import io.github.mjephter2.mathutils.geometry.Point2D;
 import io.github.mjephter2.mathutils.steps.Step;
 
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Records the steps that take a conic's general-form equation to its standard form: grouping the
@@ -74,8 +77,79 @@ final class ConicSteps {
                 + Latex.rounded(theta), values("angle", Latex.rounded(theta))));
         this.add(this.equation.shape()
                 .map(shape -> Step.of("conic.turnedResult", "", values("shape", this.kindName(), "details",
-                        shape.toString())))
+                        details(shape))))
                 .orElseGet(() -> Step.of("conic.turnedDegenerate", "", values("shape", this.kindName()))));
+    }
+
+    /**
+     * {@return what a turned curve looks like, in short numbers: exact when they are simple
+     * fractions or their square roots, such as √2, else rounded after ≈}
+     */
+    static String details(final Conic shape) {
+        if (shape instanceof Parabola parabola) {
+            return "vertex " + point(parabola.vertex()) + ", focal length " + brief(parabola.focalLength())
+                    + ", opening toward " + angle(parabola.direction());
+        }
+        // A turned curve has an xy term, so it is never a circle, which has none.
+        final boolean ellipse = shape instanceof Ellipse;
+        final Point2D center = ellipse ? ((Ellipse) shape).center() : ((Hyperbola) shape).center();
+        final double a = ellipse ? ((Ellipse) shape).a() : ((Hyperbola) shape).a();
+        final double b = ellipse ? ((Ellipse) shape).b() : ((Hyperbola) shape).b();
+        final double rotation = ellipse ? ((Ellipse) shape).rotation() : ((Hyperbola) shape).rotation();
+        return "center " + point(center) + ", semi-axes a " + equalTo(a) + " and b " + equalTo(b)
+                + ", turned by " + angle(rotation);
+    }
+
+    /** The largest denominator of a fraction of π that an angle is written as. */
+    private static final int LARGEST_ANGLE_DENOMINATOR = 24;
+
+    /** {@return an angle as a fraction of π, such as "π/4" or "3π/4", or in radians after ≈} */
+    static String angle(final double radians) {
+        return ExactNumber.recognize(radians / Math.PI)
+                // recognize reads a double as a fraction, never as a square root
+                .filter(turns -> turns.denominator().compareTo(BigInteger.valueOf(LARGEST_ANGLE_DENOMINATOR)) <= 0)
+                .map(turns -> {
+                    final BigInteger top = turns.wholePart();
+                    final String pi = top.abs().equals(BigInteger.ONE) ? "π" : top.abs() + "π";
+                    final String sign = top.signum() < 0 ? "-" : "";
+                    return turns.denominator().equals(BigInteger.ONE) ? sign + pi
+                            : sign + pi + "/" + turns.denominator();
+                })
+                .orElseGet(() -> "≈ " + Latex.rounded(radians) + " radians");
+    }
+
+    /** The longest text a number is written exactly with, such as "-3√11/22"; longer ones are rounded. */
+    private static final int LONGEST_EXACT = 12;
+
+    /** {@return a number exactly when it is a simple fraction or its square root, else rounded after ≈} */
+    static String brief(final double value) {
+        return exact(value).orElseGet(() -> "≈ " + Latex.rounded(value));
+    }
+
+    /** {@return "= " and a number when it is exact, else "≈ " and the number rounded} */
+    static String equalTo(final double value) {
+        return exact(value).map(number -> "= " + number).orElseGet(() -> "≈ " + Latex.rounded(value));
+    }
+
+    /** {@return a number when it is a simple fraction or its square root, such as √2 or -1/16} */
+    private static Optional<String> exact(final double value) {
+        return ExactNumber.recognize(value)
+                .filter(number -> number.toString().length() <= LONGEST_EXACT)
+                .or(() -> ExactNumber.recognize(value * value)
+                        .filter(square -> square.toString().length() <= LONGEST_EXACT)
+                        .flatMap(ExactNumber::sqrt)
+                        .map(root -> value < 0 ? root.negate() : root))
+                .map(ExactNumber::toString);
+    }
+
+    /** {@return a point exactly when both of its coordinates are exact, else rounded after ≈} */
+    static String point(final Point2D point) {
+        final Optional<String> x = exact(point.x());
+        final Optional<String> y = exact(point.y());
+        if (x.isPresent() && y.isPresent()) {
+            return "(" + x.get() + ", " + y.get() + ")";
+        }
+        return "≈ (" + Latex.rounded(point.x()) + ", " + Latex.rounded(point.y()) + ")";
     }
 
     private String kindName() {

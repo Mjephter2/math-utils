@@ -228,6 +228,19 @@ public class ConicStepsTests {
         assertEquals("a parabola", last(steps("x^2 + 2xy + y^2 + x = 0")).values().get("shape"));
     }
 
+    // A turned curve is described with short numbers: exact where they are simple, else rounded.
+    @Test
+    public void turnedDetailsUseShortNumbers() {
+        assertEquals("center (0, 0), semi-axes a = √2 and b = √2, turned by π/4",
+                last(steps("xy = 1")).values().get("details"));
+        assertEquals("center (0, 0), semi-axes a = √2 and b = √6, turned by π/4",
+                last(steps("x^2 + xy + y^2 = 3")).values().get("details"));
+        assertEquals("vertex (-1/16, -3/16), focal length √2/16, opening toward 3π/4",
+                last(steps("x^2 + 2xy + y^2 + x = 0")).values().get("details"));
+        assertEquals("center (0, 0), semi-axes a ≈ 0.5663 and b ≈ 1.0648, turned by ≈ 0.2318 radians",
+                last(steps("3x^2 + xy + y^2 = 1")).values().get("details"));
+    }
+
     // A turned equation that is not a curve says what it is instead.
     @Test
     public void turnedDegenerate() {
