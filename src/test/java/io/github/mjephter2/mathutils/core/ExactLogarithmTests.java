@@ -10,6 +10,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -57,6 +58,21 @@ class ExactLogarithmTests {
         final ExactNumber halfRootTwo = ExactNumber.of(2).sqrt().orElseThrow().divide(ExactNumber.of(2));
         assertEquals("-ln(2)/2", ExactLogarithm.ln(halfRootTwo).orElseThrow().toString());
         assertEquals("ln(3)/2", ExactLogarithm.ln(ExactNumber.of(3).sqrt().orElseThrow()).orElseThrow().toString());
+    }
+
+    @Test
+    void fractionsPlusSquareRootsHaveNoExactLogarithm() {
+        final ExactNumber onePlusRootTwo = ExactNumber.of(2).sqrt().orElseThrow().add(ExactNumber.ONE);
+        final ExactNumber golden = ExactNumber.of(5).sqrt().orElseThrow().add(ExactNumber.ONE).divide(ExactNumber.of(2));
+        final ExactNumber threeMinusRootTwo = ExactNumber.of(3).subtract(ExactNumber.of(2).sqrt().orElseThrow());
+        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> {
+            for (final ExactNumber value : List.of(onePlusRootTwo, golden, threeMinusRootTwo)) {
+                assertEquals(Optional.empty(), ExactLogarithm.ln(value), value.toString());
+                assertEquals(Optional.empty(), Functions.parseUnivariate("ln(x)").exactValueAt(value), value.toString());
+                assertEquals(Optional.empty(),
+                        Functions.parseUnivariate("1/x").exactIntegral(ExactNumber.ONE, value), value.toString());
+            }
+        });
     }
 
     @Test

@@ -42,8 +42,8 @@ public final class ExactLogarithm implements ExactValue {
     /**
      * {@return the natural logarithm of a positive value v known exactly: 0 for 1, and otherwise
      * k·ln(r) for v = r^k, such as ln(2) for 2, 2·ln(2) for 4 and -ln(2) for 1/2; a square root such as
-     * √2/2 gives half the logarithm of its square, -ln(2)/2; nothing for 0, a negative value, or a
-     * value that is not a number}
+     * √2/2 gives half the logarithm of its square, -ln(2)/2; nothing for 0, a negative value, a
+     * fraction plus a square root, such as 1 + √2, or a value that is not an {@link ExactNumber}}
      * @param value v
      */
     public static Optional<ExactValue> ln(final ExactValue value) {
@@ -51,6 +51,9 @@ public final class ExactLogarithm implements ExactValue {
             return Optional.empty();
         }
         if (!number.isRational()) {
+            if (number.wholePart().signum() != 0) {
+                return Optional.empty(); // no power of 1 + √2 is a fraction
+            }
             final ExactNumber square = number.multiply(number);
             // the square is a fraction other than 1, whose logarithm is an ExactLogarithm
             return ln(square).map(log -> ((ExactLogarithm) log).divide(ExactNumber.of(2)));
