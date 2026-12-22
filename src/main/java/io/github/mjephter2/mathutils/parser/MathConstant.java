@@ -7,16 +7,19 @@ import java.util.Optional;
  */
 public enum MathConstant {
 
-    /** π, the ratio of a circle's circumference to its diameter, written pi */
-    PI("pi", Math.PI),
+    /** π, the ratio of a circle's circumference to its diameter, written pi or π */
+    PI("pi", "\u03c0", Math.PI),
     /** e, the base of the natural logarithm, written e */
-    E("e", Math.E);
+    E("e", "e", Math.E);
 
     private final String constantName;
+    /** The symbol the constant can also be written with, such as π; the name itself when there is none. */
+    private final String symbol;
     private final double value;
 
-    MathConstant(final String constantName, final double value) {
+    MathConstant(final String constantName, final String symbol, final double value) {
         this.constantName = constantName;
+        this.symbol = symbol;
         this.value = value;
     }
 
@@ -35,13 +38,13 @@ public enum MathConstant {
     }
 
     /**
-     * {@return the constant written with the given name, such as {@link #PI} for "pi"} Names are case
-     * sensitive.
+     * {@return the constant written with the given name, such as {@link #PI} for "pi" or "π"} Names
+     * are case sensitive.
      * @param name the name, such as <code>pi</code>
      */
     public static Optional<MathConstant> fromName(final String name) {
         for (final MathConstant constant : values()) {
-            if (constant.constantName.equals(name)) {
+            if (constant.constantName.equals(name) || constant.symbol.equals(name)) {
                 return Optional.of(constant);
             }
         }

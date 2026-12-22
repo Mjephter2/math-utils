@@ -135,6 +135,7 @@ class ExpressionTests {
             assertEquals(Optional.of(MathConstant.PI), MathConstant.fromName("pi"));
             assertEquals(Optional.of(MathConstant.E), MathConstant.fromName("e"));
             assertEquals(Optional.empty(), MathConstant.fromName("Pi"));
+            assertEquals(Optional.of(MathConstant.PI), MathConstant.fromName("\u03c0"));
             assertEquals(Math.PI, MathConstant.PI.value());
             assertEquals(Math.E, MathConstant.E.value());
         }

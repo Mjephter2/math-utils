@@ -90,7 +90,8 @@ square.solve().toString(square.exactValues());            // (-√2, √2)
 ```
 
 The text can use numbers, variables (one letter, optionally followed by digits or a subscript,
-such as `x`, `y2` or `x_1`), the constants `pi` and `e`, the operators `+ - * / ^`,
+such as `x`, `y2` or `x_1`; lowercase Greek letters such as `θ` count as letters, and `theta` is
+θ), the constants `pi` (or `π`) and `e`, the operators `+ - * / ^`,
 parentheses, and the functions `sin cos tan sec csc cot arctan exp ln log sqrt abs`. Operands
 written side by side are multiplied: `2x`, `3sin(x)`, `(x + 1)(x - 1)` and `xy` all work.
 `parse` reads any expression into a `MultivariateFunction`; `parseUnivariate` builds the
@@ -323,7 +324,7 @@ import io.github.mjephter2.mathutils.geometry.PolarPoint;
 import io.github.mjephter2.mathutils.geometry.shapes.curves.PolarCurve;
 
 PolarPoint.of(new Point2D(0, -2));                     // (2, 4.71238898038469): r = 2, θ = 3π/2
-PolarCurve cardioid = new PolarCurve(Functions.parseUnivariate("1 + cos(t)"));
+PolarCurve cardioid = new PolarCurve(Functions.parseUnivariate("1 + cos(θ)")); // or "1 + cos(theta)"
 cardioid.area(0, 2 * Math.PI);                         // 4.712388980384691 (3π/2)
 cardioid.arcLength(0, 2 * Math.PI);                    // 7.999999999999998 (8)
 ```

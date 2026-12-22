@@ -20,12 +20,14 @@ import java.util.Optional;
  * <ul>
  *   <li>numbers written with digits and an optional decimal point, such as 2, 0.5 or .5;</li>
  *   <li>variables: one letter, optionally followed by digits and by a subscript made of
- *   {@code _} and letters or digits, such as x, y2 or x_1. Letters are case sensitive;</li>
+ *   {@code _} and letters or digits, such as x, y2 or x_1. Letters are case sensitive, and the
+ *   lowercase Greek letters &alpha; to &omega; are letters too. θ can also be spelled {@code theta},
+ *   which is the one variable θ, not t times h times e times t times a;</li>
  *   <li>several letters in a row, which are read from the left as the longest function or
  *   constant name, otherwise as a one-letter variable: xy is x times y, xsin(y) is x times
  *   sin(y), pix is pi times x, and exp(x) is the function exp. Digits and a subscript belong to
  *   the last letter, so xy2 is x times y2;</li>
- *   <li>the constants {@code pi} and {@code e} ({@link MathConstant});</li>
+ *   <li>the constants {@code pi} (also written π) and {@code e} ({@link MathConstant});</li>
  *   <li>the functions of {@link MathFunction}, such as {@code sin}, each followed by its argument
  *   in parentheses: {@code sin(x)};</li>
  *   <li>the operators {@code + - * / ^}, parentheses, and spaces, tabs or line breaks between
@@ -45,6 +47,14 @@ import java.util.Optional;
  * parenthesis, function call, leading sign and power.
  */
 public final class ExpressionParser {
+
+    /** The first and last lowercase Greek letters, α and ω, which can be variables too. */
+    private static final char GREEK_ALPHA = '\u03b1';
+    private static final char GREEK_OMEGA = '\u03c9';
+
+    /** The letter θ, and the name it can be spelled with. */
+    private static final String THETA = "\u03b8";
+    private static final String THETA_NAME = "theta";
 
     /** The most levels an expression can be nested, see the class description. */
     public static final int MAX_NESTING = 250;
@@ -222,6 +232,11 @@ public final class ExpressionParser {
         final Optional<MathConstant> constant = MathConstant.fromName(name);
         if (constant.isPresent()) {
             return new Constant(constant.get(), token.start(), token.end());
+        }
+        if (name.startsWith(THETA_NAME)) {
+            // theta, theta2 and theta_1 are the variables θ, θ2 and θ_1.
+            return new VariableReference(new Variable(THETA + name.substring(THETA_NAME.length())), token.start(),
+                    token.end());
         }
         if (isVariableName(name)) {
             return new VariableReference(new Variable(name), token.start(), token.end());
@@ -404,6 +419,7 @@ public final class ExpressionParser {
             for (final MathConstant constant : MathConstant.values()) {
                 longest = longer(longest, constant.constantName(), index, limit);
             }
+            longest = longer(longest, THETA_NAME, index, limit);
             return longest;
         }
 
@@ -423,7 +439,7 @@ public final class ExpressionParser {
         }
 
         private static boolean isLetter(final char c) {
-            return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+            return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= GREEK_ALPHA && c <= GREEK_OMEGA);
         }
     }
 }

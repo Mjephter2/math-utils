@@ -22,6 +22,14 @@ public final class Latex {
             "upsilon", "phi", "chi", "psi", "omega", "Gamma", "Delta", "Theta", "Lambda", "Xi", "Sigma",
             "Upsilon", "Phi", "Psi", "Omega");
 
+    /**
+     * The LaTeX for each lowercase Greek letter from α (U+03B1) to ω (U+03C9), in order; omicron
+     * has no command of its own and is written o.
+     */
+    private static final String[] GREEK_SYMBOLS = {"\\alpha", "\\beta", "\\gamma", "\\delta", "\\epsilon",
+        "\\zeta", "\\eta", "\\theta", "\\iota", "\\kappa", "\\lambda", "\\mu", "\\nu", "\\xi", "o", "\\pi",
+        "\\rho", "\\varsigma", "\\sigma", "\\tau", "\\upsilon", "\\phi", "\\chi", "\\psi", "\\omega"};
+
     /** The decimal places a value is rounded to when it is shown as an approximation. */
     public static final int APPROXIMATION_PLACES = 4;
 
@@ -158,6 +166,8 @@ public final class Latex {
         final String written;
         if (GREEK.contains(base)) {
             written = "\\" + base;
+        } else if (base.length() == 1 && base.charAt(0) >= '\u03b1' && base.charAt(0) <= '\u03c9') {
+            written = GREEK_SYMBOLS[base.charAt(0) - '\u03b1'];
         } else if (base.length() == 1) {
             written = base;
         } else {
