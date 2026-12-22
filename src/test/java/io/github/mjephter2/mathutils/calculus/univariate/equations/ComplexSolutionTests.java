@@ -72,4 +72,12 @@ class ComplexSolutionTests {
         assertThrows(IllegalArgumentException.class, () -> ComplexSolution.ofRoots(Collections.singletonMap(THREE, null)));
         assertThrows(IllegalArgumentException.class, () -> ComplexSolution.ofRoots(Map.of(THREE, 0)));
     }
+
+    @Test
+    void latexIsTheSetOfRoots() {
+        assertEquals("\\varnothing", ComplexSolution.none().toLatex());
+        assertEquals("\\mathbb{C}", ComplexSolution.everyNumber().toLatex());
+        assertEquals("\\{-i, i, \\frac{1}{2}\\}", ComplexSolution.ofRoots(Map.of(ComplexNumber.I, 2,
+                ComplexNumber.I.negate(), 2, ComplexNumber.of(0.5, 0), 1)).toLatex());
+    }
 }

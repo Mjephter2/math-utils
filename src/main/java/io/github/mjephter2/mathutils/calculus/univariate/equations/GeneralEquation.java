@@ -74,9 +74,7 @@ public final class GeneralEquation implements Equation {
             return EquationSolution.everywhereOn(this.leftSide.getDomain());
         }
 
-        // A constant has no variable, so it takes the other side's (or x)
-        final String varName = this.leftSide.getVarName() != null ? this.leftSide.getVarName()
-                : this.rightSide.getVarName() != null ? this.rightSide.getVarName() : "x";
+        final String varName = varName();
         final Optional<PolynomialFunction> left = asPolynomial(this.leftSide, varName);
         final Optional<PolynomialFunction> right = asPolynomial(this.rightSide, varName);
         if (left.isPresent() && right.isPresent()) {
@@ -162,8 +160,7 @@ public final class GeneralEquation implements Equation {
      */
     public Solution<EquationSolution> solveWithSteps() {
         final EquationSolution answer = solve();
-        final String varName = this.leftSide.getVarName() != null ? this.leftSide.getVarName()
-                : this.rightSide.getVarName() != null ? this.rightSide.getVarName() : "x";
+        final String varName = varName();
         final Optional<PolynomialFunction> left = asPolynomial(this.leftSide, varName);
         final Optional<PolynomialFunction> right = asPolynomial(this.rightSide, varName);
         if (left.isPresent() && right.isPresent()) {
@@ -237,6 +234,65 @@ public final class GeneralEquation implements Equation {
         }
         // solve() has already turned away every other pair, so a power equals a number
         return powerSteps(answer, varName);
+    }
+
+    /**
+     * Solves the equation over the complex numbers, when both sides are polynomials or sums, products
+     * and quotients of them: x² + 1 = 0 gives -i and i, and so does 1/x = -x. Both sides are
+     * multiplied by the denominators, the polynomial equation left is solved as
+     * {@link PolynomialEquation#solveComplex()} does, and any root that makes a denominator 0 is
+     * thrown out. {@link #solve()} gives the real solutions alone, for more kinds of equations.
+     * @return the solution
+     * @throws UnsupportedOperationException when a side has anything else in it, such as a root,
+     * a power with the variable in its exponent or a logarithm, or when the solution is every number
+     * but the zeros of a denominator, as for x/x = 1
+     * @since 2.0.0
+     */
+    public ComplexSolution solveComplex() {
+        return complexEquation().solve();
+    }
+
+    /**
+     * Solves the equation as {@link #solveComplex()} does and records its steps:
+     * <ul>
+     *   <li>polynomials: {@code equation.expand} first when a side is a product, giving both sides
+     *   multiplied out; then the steps of {@link QuadraticEquation#solveComplexWithSteps()} up to
+     *   degree 2. A higher degree has no further steps;</li>
+     *   <li>fractions: {@code fractionEquation.clearDenominator}, giving both sides multiplied by the
+     *   denominators; the steps of the polynomial equation left; then, when a root makes a
+     *   denominator 0, {@code fractionEquation.excluded} for each such root and
+     *   {@code fractionEquation.solutions}.</li>
+     * </ul>
+     * @return the solution and its steps
+     * @throws UnsupportedOperationException when {@link #solveComplex()} does
+     * @since 2.0.0
+     */
+    public Solution<ComplexSolution> solveComplexWithSteps() {
+        final Solution<ComplexSolution> solved = complexEquation().solveWithSteps();
+        final Optional<PolynomialFunction> left = asPolynomial(this.leftSide, varName());
+        final Optional<PolynomialFunction> right = asPolynomial(this.rightSide, varName());
+        if (left.isEmpty() || right.isEmpty()
+                || !(this.leftSide instanceof CompositeFunction || this.rightSide instanceof CompositeFunction)) {
+            return solved;
+        }
+        final List<Step> steps = new ArrayList<>();
+        steps.add(Step.of("equation.expand", left.get().toLatex() + " = " + right.get().toLatex()));
+        steps.addAll(solved.steps());
+        return new Solution<>(solved.result(), steps);
+    }
+
+    /** {@return the equation as one between fractions of polynomials} */
+    private ComplexFractionEquation complexEquation() {
+        return ComplexFractionEquation.of(this.leftSide, this.rightSide, varName())
+                .orElseThrow(() -> new UnsupportedOperationException(
+                        "Complex solutions are only found when both sides are made of polynomials and fractions of them: "
+                                + this));
+    }
+
+    /** {@return the variable of the equation: a constant has none, so it takes the other side's, or x} */
+    private String varName() {
+        return this.leftSide.getVarName() != null ? this.leftSide.getVarName()
+                : this.rightSide.getVarName() != null ? this.rightSide.getVarName() : "x";
     }
 
     /**
