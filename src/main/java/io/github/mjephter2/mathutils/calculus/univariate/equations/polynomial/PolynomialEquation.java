@@ -168,15 +168,16 @@ public class PolynomialEquation implements Equation {
 
     /**
      * {@return named values written as plain text, in the order given: a double as {@link Latex#plainNumber(double)}
-     * writes it and an exact number as its {@link ExactNumber#toString()}, such as {@code √2}}
-     * @param namesAndValues each name followed by its value, a {@link Double} or an {@link ExactNumber}
+     * writes it and an exact or complex number as its {@code toString()}, such as {@code √2} or {@code 2i}}
+     * @param namesAndValues each name followed by its value, a {@link Double}, an {@link ExactNumber}
+     * or a {@link io.github.mjephter2.mathutils.core.ComplexNumber}
      */
     static Map<String, String> values(final Object... namesAndValues) {
         final Map<String, String> values = new LinkedHashMap<>();
         for (int i = 0; i < namesAndValues.length; i += 2) {
             final Object value = namesAndValues[i + 1];
-            values.put((String) namesAndValues[i], value instanceof ExactNumber exact ? exact.toString()
-                    : Latex.plainNumber((Double) value));
+            values.put((String) namesAndValues[i], value instanceof Double number ? Latex.plainNumber(number)
+                    : value.toString());
         }
         return values;
     }

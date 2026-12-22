@@ -65,6 +65,9 @@ class ExplanationsTests {
         for (final double[] left : List.of(new double[]{2, 3, -2}, new double[]{1, -2, 1}, new double[]{1, 0, 1})) {
             steps.addAll(new QuadraticEquation(polynomial(left), zero).solveWithSteps().steps());
         }
+        for (final double[] left : List.of(new double[]{1, 0, 1}, new double[]{0})) {
+            steps.addAll(new QuadraticEquation(polynomial(left), zero).solveComplexWithSteps().steps());
+        }
         for (final InequalityType type : List.of(InequalityType.LESS_THAN, InequalityType.GREATER_THAN)) {
             for (final double[] left : List.of(new double[]{2, 1}, new double[]{-2, 1}, new double[]{1, 0},
                     new double[]{0, 1})) {
