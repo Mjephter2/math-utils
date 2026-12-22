@@ -29,6 +29,7 @@ module io.github.mjephter2.mathutils {
     exports io.github.mjephter2.mathutils.calculus.univariate.inequalities;
     exports io.github.mjephter2.mathutils.calculus.univariate.roots;
     exports io.github.mjephter2.mathutils.core;
+    exports io.github.mjephter2.mathutils.geometry;
     exports io.github.mjephter2.mathutils.geometry.shapes.curves;
     exports io.github.mjephter2.mathutils.geometry.shapes.polygons;
     exports io.github.mjephter2.mathutils.geometry.shapes.polygons.quadrilaterals;
