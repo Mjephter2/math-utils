@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * An immutable m × n matrix of real numbers, with at least one row and one column.
@@ -571,6 +572,50 @@ public final class Matrix {
      */
     public Solution<List<Eigenspace>> eigenspacesWithSteps() {
         return Eigenspaces.withSteps(this);
+    }
+
+    /**
+     * {@return this square matrix A written as P · D · P⁻¹ with D diagonal, or empty when it cannot be
+     * written that way}
+     *
+     * <p>The columns of P are the eigenvectors that {@link #eigenspaces()} gives, in that order. There is
+     * no such form when an eigenvalue has fewer independent eigenvectors than its multiplicity, as for the
+     * matrix with the rows (3, 1) and (0, 3). P⁻¹ is exact when the entries of P are and have at most one
+     * square root among them.</p>
+     * @throws IllegalArgumentException when the matrix is not square
+     * @throws ArithmeticException when a number is too large for a {@code double}, or the eigenvectors are
+     *         decimals too close to combinations of each other to tell them apart
+     * @since 2.0.0
+     */
+    public Optional<Diagonalization> diagonalization() {
+        return Diagonalizer.of(this);
+    }
+
+    /**
+     * {@return this square matrix written as P · D · P⁻¹, as {@link #diagonalization()} gives it, with the
+     * steps of finding it by hand}
+     *
+     * <p>The steps are:</p>
+     * <ul>
+     *   <li>{@code diagonalization.eigenvectors}: the eigenvectors, with the steps of
+     *       {@link #eigenspacesWithSteps()} as substeps;</li>
+     *   <li>{@code diagonalization.tooFew} (values {@code eigenvalue}, {@code multiplicity} and
+     *       {@code count}): an eigenvalue with too few eigenvectors, so that there is no such form; or
+     *       the steps below;</li>
+     *   <li>{@code diagonalization.matrices} (value {@code size}): the matrices P and D;</li>
+     *   <li>{@code diagonalization.inverse}: the inverse of P, with the substeps
+     *       {@code diagonalization.beside} (P with the identity matrix to its right) and its row reduction,
+     *       as {@code rref.pivot} steps; or {@code diagonalization.numericInverse}, when it is worked
+     *       out with decimals;</li>
+     *   <li>{@code diagonalization.done}: the product.</li>
+     * </ul>
+     * @throws IllegalArgumentException when the matrix is not square
+     * @throws ArithmeticException when a number is too large for a {@code double}, or the eigenvectors are
+     *         decimals too close to combinations of each other to tell them apart
+     * @since 2.0.0
+     */
+    public Solution<Optional<Diagonalization>> diagonalizationWithSteps() {
+        return Diagonalizer.withSteps(this);
     }
 
     /**
