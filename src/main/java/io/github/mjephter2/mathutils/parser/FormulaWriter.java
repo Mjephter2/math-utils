@@ -115,7 +115,7 @@ public final class FormulaWriter {
      * @throws NullPointerException when the function is null
      * @throws UnsupportedOperationException when the function, or a part of it, is a kind this
      *     class does not know
-     * @since 1.1.0
+     * @since 2.0.0
      */
     public static Expression tree(final MultivariateFunction function) {
         return ExpressionParser.parse(text(function));
@@ -129,7 +129,7 @@ public final class FormulaWriter {
      * @throws NullPointerException when the function is null
      * @throws UnsupportedOperationException when the function, or a part of it, is a kind this
      *     class does not know
-     * @since 1.1.0
+     * @since 2.0.0
      */
     public static String text(final MultivariateFunction function) {
         return ExpressionPrinter.print(expression(function));
@@ -141,7 +141,7 @@ public final class FormulaWriter {
      * @throws NullPointerException when the function is null
      * @throws UnsupportedOperationException when the function, or a part of it, is a kind this
      *     class does not know
-     * @since 1.1.0
+     * @since 2.0.0
      */
     public static String latex(final MultivariateFunction function) {
         return LatexPrinter.print(tree(function));
