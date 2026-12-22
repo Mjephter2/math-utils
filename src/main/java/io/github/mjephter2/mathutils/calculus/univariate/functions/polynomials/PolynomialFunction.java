@@ -105,16 +105,40 @@ public final class PolynomialFunction implements UnivariateFunction {
      * exponent first, in a list that cannot be changed.
      */
     private static List<PolynomialTerm> normalized(final List<PolynomialTerm> pTerms, final String varName) {
-        final TreeMap<Integer, Double> coefficients = new TreeMap<>();
-        pTerms.forEach(term -> coefficients.merge(term.getExponent(), term.getCoefficient(), Double::sum));
+        final TreeMap<Integer, List<Double>> coefficients = new TreeMap<>();
+        pTerms.forEach(term -> coefficients.computeIfAbsent(term.getExponent(), exponent -> new ArrayList<>())
+                .add(term.getCoefficient()));
         final List<PolynomialTerm> result = new ArrayList<>();
-        coefficients.forEach((exponent, coefficient) -> {
+        coefficients.forEach((exponent, parts) -> {
+            final double coefficient = sum(parts);
             if (coefficient != 0) {
                 result.add(new PolynomialTerm(coefficient, varName, exponent));
             }
         });
         result.sort(TERM_COMPARATOR);
         return Collections.unmodifiableList(result);
+    }
+
+    /**
+     * {@return the sum of the numbers} Fractions such as 1/3 are only near their doubles, and adding
+     * those can move the sum away from the double of the exact sum: 1 - 1/2 - 1/3 would not be
+     * 1/6. So when a number is not whole, but each is known exactly (see
+     * {@link ExactNumber#recognize(double)}), they are added exactly.
+     */
+    private static double sum(final List<Double> numbers) {
+        final double sum = numbers.stream().reduce(0.0, Double::sum);
+        if (numbers.size() == 1 || numbers.stream().allMatch(number -> number == Math.rint(number))) {
+            return sum;
+        }
+        ExactNumber total = ExactNumber.ZERO;
+        for (final double number : numbers) {
+            final Optional<ExactNumber> exact = ExactNumber.recognize(number);
+            if (exact.isEmpty()) {
+                return sum;
+            }
+            total = total.add(exact.get());
+        }
+        return total.doubleValue();
     }
 
     /**
