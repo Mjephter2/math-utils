@@ -6,13 +6,18 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -228,8 +233,105 @@ public class PolynomialRealRootsTests {
         PolynomialFunction.realRoots(p);
         assertEquals(before, p.toString());
     }
+    /** {@return the product of x - r for every root r given, in the order given} */
+    private static PolynomialFunction withRoots(final double... roots) {
+        PolynomialFunction product = polynomial(1);
+        for (final double root : roots) {
+            product = product.multiplyBy(polynomial(1, -root));
+        }
+        return product;
+    }
+
+    @Nested
+    class CloseRoots {
+
+        @Test
+        void twoRootsNextToACriticalPointAreBothFound() {
+            // x³ - 3x + 2 - 10⁻¹² = (x - 1)²(x + 2) - 10⁻¹², with the roots 1 ± √(10⁻¹²/3)
+            final double distance = Math.sqrt(1e-12 / 3);
+            assertRoots(List.of(-2.0, 1 - distance, 1 + distance), polynomial(1, 0, -3, 2 - 1e-12));
+        }
+
+        @Test
+        void rootsOfWholeCoefficientsThatNearlyTouch() {
+            // (10⁶x - 10⁶ - 1)(10⁶x - 10⁶ + 1)(x + 1), with the roots 1 ± 10⁻⁶
+            assertRoots(List.of(-1.0, 1 - 1e-6, 1 + 1e-6), polynomial(1e6, -1e6 - 1).multiplyBy(polynomial(1e6, -1e6 + 1))
+                    .multiplyBy(polynomial(1, 1)));
+        }
+
+        @Test
+        void repeatedRootsWithRoundedCoefficients() {
+            assertRoots(List.of(-1.3), withRoots(-1.3, -1.3));
+            assertRoots(List.of(-1.3, 0.0), withRoots(-1.3, -1.3, 0));
+            assertRoots(List.of(1.0 / 3), withRoots(1.0 / 3, 1.0 / 3, 1.0 / 3));
+            assertRoots(List.of(0.1, 0.7), withRoots(0.1, 0.1, 0.7, 0.7));
+        }
+
+        @Test
+        void repeatedRootsWithWholeCoefficients() {
+            // (x² - 2)³(x - 5)
+            final PolynomialFunction square = polynomial(1, 0, -2);
+            final List<Double> roots = PolynomialFunction.realRoots(
+                    square.multiplyBy(square).multiplyBy(square).multiplyBy(polynomial(1, -5)));
+            assertEquals(3, roots.size(), "roots: " + roots);
+            assertEquals(-Math.sqrt(2), roots.get(0), 1e-12);
+            assertEquals(Math.sqrt(2), roots.get(1), 1e-12);
+            assertEquals(5, roots.get(2), 1e-12);
+        }
+
+        @Test
+        void manyRepeatedWholeRoots() {
+            assertRoots(List.of(-7.0, -4.0, -1.0, 2.0, 3.0, 6.0, 9.0),
+                    withRoots(-7, -7, -7, -4, -4, -1, 2, 2, 2, 3, 3, 6, 9, 9));
+        }
+
+        @Test
+        void valuesTooLargeForTwiceTheDigits() {
+            // (x - 10¹⁰⁰)²(x + 10¹⁰⁰) = x³ - 10¹⁰⁰x² - 10²⁰⁰x + 10³⁰⁰
+            final List<Double> roots = PolynomialFunction.realRoots(polynomial(1, -1e100, -1e200, 1e300));
+            assertEquals(2, roots.size(), "roots: " + roots);
+            assertEquals(-1e100, roots.get(0), 1e90);
+            assertEquals(1e100, roots.get(1), 1e93);
+        }
+    }
+
     @Nested
     class HighDegree {
+
+        @Test
+        void everyRootOfAProductOfDegreeThirtyIsFound() {
+            // the product of x³ - kx + 1 for k = 3 to 12, each with three real roots
+            PolynomialFunction product = polynomial(1);
+            final List<Double> expected = new ArrayList<>();
+            for (int k = 3; k <= 12; k++) {
+                final PolynomialFunction factor = polynomial(1, 0, -k, 1);
+                product = product.multiplyBy(factor);
+                expected.addAll(PolynomialFunction.realRoots(factor));
+            }
+            expected.sort(Double::compare);
+            assertEquals(30, expected.size());
+            assertRoots(expected, product);
+        }
+
+        @Test
+        void manyWholeRoots() {
+            // (x - 1)(x - 2)...(x - 15), then (x + 9)...(x - 9)
+            assertRoots(IntStream.rangeClosed(1, 15).mapToObj(i -> (double) i).toList(),
+                    withRoots(IntStream.rangeClosed(1, 15).asDoubleStream().toArray()));
+            assertRoots(IntStream.rangeClosed(-9, 9).mapToObj(i -> (double) i).toList(),
+                    withRoots(IntStream.rangeClosed(-9, 9).asDoubleStream().toArray()));
+        }
+
+        @Test
+        void aDenseDegreeOfOneHundredIsSolvedQuickly() {
+            final double[] coefficients = new double[101];
+            Arrays.fill(coefficients, 1);
+            // 1 + x + ... + x^100 has no real root, and times x - 1 it is x^101 - 1
+            assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
+                assertRoots(List.of(), polynomial(coefficients));
+                assertRoots(List.of(1.0), polynomial(coefficients).multiplyBy(polynomial(1, -1)));
+            });
+        }
 
         /** xⁿ + a·x⁰ as a polynomial. */
         private PolynomialFunction power(final int n, final double constant) {

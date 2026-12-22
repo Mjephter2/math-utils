@@ -88,9 +88,9 @@ public class PolynomialRemainingCasesTests {
 
     @Test
     void rootWhereThePolynomialNearlyTouchesZeroIsCountedOnce() {
-        // x³ - 3x + 2 - 10⁻¹² = (x - 1)²(x + 2) - 10⁻¹²: the two roots next to 1 are within
+        // x³ - 3x + 2 - 10⁻¹⁴ = (x - 1)²(x + 2) - 10⁻¹⁴: the two roots next to 1 are within
         // rounding of 1, so 1 is one root, and -2 the other
-        final List<Double> roots = PolynomialFunction.realRoots(polynomial(1, 0, -3, 2 - 1e-12));
+        final List<Double> roots = PolynomialFunction.realRoots(polynomial(1, 0, -3, 2 - 1e-14));
 
         assertEquals(2, roots.size(), "roots: " + roots);
         assertEquals(-2, roots.get(0), 1e-9);
