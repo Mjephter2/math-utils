@@ -21,6 +21,12 @@ record ExactComplex(ExactNumber re, ExactNumber im) {
         return new ExactComplex(value, ExactNumber.ZERO);
     }
 
+    /** {@return a number whose parts are both held as an {@link ExactNumber}} */
+    static ExactComplex of(final ComplexNumber number) {
+        return new ExactComplex((ExactNumber) number.exactReal().orElseThrow(),
+                (ExactNumber) number.exactImaginary().orElseThrow());
+    }
+
     boolean isReal() {
         return this.im.signum() == 0;
     }
@@ -60,7 +66,7 @@ record ExactComplex(ExactNumber re, ExactNumber im) {
      */
     ComplexNumber toComplexNumber() {
         if (Double.isInfinite(Math.max(Math.abs(this.re.doubleValue()), Math.abs(this.im.doubleValue())))) {
-            throw new ArithmeticException("An entry of an eigenvector is too large for a double");
+            throw new ArithmeticException("A number in the result is too large for a double");
         }
         return ComplexNumber.of(this.re, this.im);
     }

@@ -149,6 +149,16 @@ class ExplanationsTests {
                 Matrix.identity(30))) {
             steps.addAll(matrix.eigenvaluesWithSteps().steps());
         }
+        // Diagonalization: with an exact inverse, with a decimal one, and with too few eigenvectors
+        for (final Matrix matrix : List.of(
+                Matrix.of(new double[]{3, 1}, new double[]{2, 2}),
+                Matrix.of(new double[]{0, 1, 0}, new double[]{0, 0, 1}, new double[]{1, 1, 0}),
+                Matrix.of(new double[]{3, 1}, new double[]{0, 3}))) {
+            for (final Step step : matrix.diagonalizationWithSteps().steps()) {
+                steps.add(step);
+                steps.addAll(step.substeps());
+            }
+        }
         // Eigenvectors: one or two for an exact eigenvalue, and decimals for the roots of λ³ = λ + 1
         for (final Matrix matrix : List.of(
                 Matrix.of(new double[]{2, 1, 1}, new double[]{1, 2, 1}, new double[]{1, 1, 2}),

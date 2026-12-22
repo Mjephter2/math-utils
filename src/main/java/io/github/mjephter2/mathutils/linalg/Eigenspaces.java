@@ -10,6 +10,7 @@ import io.github.mjephter2.mathutils.steps.Step;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -58,7 +59,7 @@ final class Eigenspaces {
 
     private void add(final ComplexNumber eigenvalue, final int multiplicity) {
         final List<Step> parts = new ArrayList<>();
-        final List<List<ComplexNumber>> basis = staysExact(eigenvalue) ? exactBasis(eigenvalue, parts)
+        final List<List<ComplexNumber>> basis = staysExact(List.of(eigenvalue)) ? exactBasis(eigenvalue, parts)
                 : NumericEigenvectors.of(this.matrix, eigenvalue, multiplicity);
         this.spaces.add(new Eigenspace(eigenvalue, multiplicity, basis));
         if (!this.withSteps) {
@@ -78,11 +79,11 @@ final class Eigenspaces {
                 "\\begin{bmatrix} ", " \\end{bmatrix}");
     }
 
-    /** {@return whether sums, products and quotients of the number and fractions can all be held exactly} */
-    private static boolean staysExact(final ComplexNumber value) {
-        final List<ExactValue> parts = Stream.of(value.exactReal(), value.exactImaginary()).flatMap(Optional::stream)
-                .toList();
-        return parts.size() == 2 && parts.stream().allMatch(ExactNumber.class::isInstance)
+    /** {@return whether sums, products and quotients of the numbers and fractions can all be held exactly} */
+    static boolean staysExact(final Collection<ComplexNumber> values) {
+        final List<ExactValue> parts = values.stream()
+                .flatMap(value -> Stream.of(value.exactReal(), value.exactImaginary())).flatMap(Optional::stream).toList();
+        return parts.size() == 2 * values.size() && parts.stream().allMatch(ExactNumber.class::isInstance)
                 && parts.stream().map(part -> ((ExactNumber) part).radicand())
                         .filter(radicand -> !radicand.equals(BigInteger.ONE)).distinct().count() <= 1;
     }
@@ -90,8 +91,7 @@ final class Eigenspaces {
     /** {@return the eigenvectors, worked out exactly, after adding the steps to a list if there are to be any} */
     private List<List<ComplexNumber>> exactBasis(final ComplexNumber eigenvalue, final List<Step> parts) {
         final int n = this.matrix.rows();
-        final ExactComplex lambda = new ExactComplex((ExactNumber) eigenvalue.exactReal().orElseThrow(),
-                (ExactNumber) eigenvalue.exactImaginary().orElseThrow());
+        final ExactComplex lambda = ExactComplex.of(eigenvalue);
         final ExactComplex[][] a = ExactRowReduction.entries(this.matrix);
         for (int i = 0; i < n; i++) {
             a[i][i] = a[i][i].subtract(lambda);
