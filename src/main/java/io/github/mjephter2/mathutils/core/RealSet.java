@@ -314,6 +314,6 @@ public final class RealSet implements MathSet<Double, RealSet> {
             return "-∞";
         }
         final ExactValue exact = exactValues.get(bound + 0.0);
-        return exact != null ? exact.toString() : Double.toString(bound + 0.0);
+        return exact != null ? exact.toString() : StringUtils.number(bound);
     }
 }

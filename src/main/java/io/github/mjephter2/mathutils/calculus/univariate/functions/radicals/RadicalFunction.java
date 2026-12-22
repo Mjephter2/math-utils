@@ -17,6 +17,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.inequalities.Inequality
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.PolynomialInequality;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
+import io.github.mjephter2.mathutils.internal.StringUtils;
 
 import java.util.ArrayList;
 import java.util.LinkedList;
@@ -354,7 +355,7 @@ public class RadicalFunction implements UnivariateFunction {
 
     @Override
     public String formula() {
-        return "[" + rootIndex + "]"+ "√(" + body.formula() + ")";
+        return "[" + StringUtils.number(rootIndex) + "]"+ "√(" + body.formula() + ")";
     }
 
     @Override

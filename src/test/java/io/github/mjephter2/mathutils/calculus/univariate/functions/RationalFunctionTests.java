@@ -96,7 +96,7 @@ public class RationalFunctionTests {
 
         final UnivariateFunction derivative = ratFunc.derivative();
 
-        assertEquals("(f / g)'(x) = ( 1 )( ( ( 1 )( 1 )( x + 1 ) + ( -1 )( x )( 1 ) ) / ( ( 1 )( x + 1 )( x + 1 ) ) )", derivative.toString());
+        assertEquals("(f / g)'(x) = ( x + 1 + ( -1 )( x ) ) / ( ( x + 1 )( x + 1 ) )", derivative.toString());
     }
 
 }

@@ -26,8 +26,8 @@ class RealSetExactTextTests {
 
     @Test
     void boundsWithoutExactValuesAreWrittenAsDoubles() {
-        assertEquals("[1/3, 2.0)", RealSet.of(Range.closedOpen(1.0 / 3, 2)).toString(EXACT));
-        assertEquals("[0.3333333333333333, 2.0)", RealSet.of(Range.closedOpen(1.0 / 3, 2)).toString(Map.of()));
+        assertEquals("[1/3, 2)", RealSet.of(Range.closedOpen(1.0 / 3, 2)).toString(EXACT));
+        assertEquals("[0.3333333333333333, 2)", RealSet.of(Range.closedOpen(1.0 / 3, 2)).toString(Map.of()));
     }
 
     @Test
@@ -44,7 +44,7 @@ class RealSetExactTextTests {
 
     @Test
     void negativeZeroFindsTheExactValueOfZero() {
-        assertEquals("(0, 1.0)", RealSet.of(Range.open(-0.0, 1)).toString(Map.of(0.0, ExactNumber.ZERO)));
+        assertEquals("(0, 1)", RealSet.of(Range.open(-0.0, 1)).toString(Map.of(0.0, ExactNumber.ZERO)));
     }
 
     @Test

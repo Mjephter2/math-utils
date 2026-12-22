@@ -59,7 +59,7 @@ class ExactHigherDegreeRootsTests {
             "x^4 - x^3 - 4x^2 + x + 1 = 0; {-1.618033988749895, -0.4142135623730951, 0.6180339887498949, 2.414213562373095}",
             // a coefficient that is not known exactly
             "x^3 = pi; {1.4645918875615234}",
-            "pi x^3 = 0; {0.0 (×3)}",
+            "pi x^3 = 0; {0 (×3)}",
             "x^3 = sqrt(2); {1.122462048309373}"})
     void rootsAreExactWherePossible(final String equation, final String expected) {
         assertEquals(expected, solve(equation));

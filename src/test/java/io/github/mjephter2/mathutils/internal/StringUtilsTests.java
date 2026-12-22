@@ -43,6 +43,24 @@ public class StringUtilsTests {
     }
 
     @Test
+    public void number_leaves_out_the_point_of_whole_numbers() {
+        assertEquals("2", StringUtils.number(2.0));
+        assertEquals("-3", StringUtils.number(-3.0));
+        assertEquals("0", StringUtils.number(0.0));
+        assertEquals("0", StringUtils.number(-0.0));
+        assertEquals("999999999999999", StringUtils.number(999_999_999_999_999.0));
+    }
+
+    @Test
+    public void number_writes_other_numbers_as_java_does() {
+        assertEquals("2.5", StringUtils.number(2.5));
+        assertEquals("-0.1", StringUtils.number(-0.1));
+        assertEquals("1.0E15", StringUtils.number(1e15));
+        assertEquals("Infinity", StringUtils.number(Double.POSITIVE_INFINITY));
+        assertEquals("NaN", StringUtils.number(Double.NaN));
+    }
+
+    @Test
     public void joining_matches_collectors_joining() {
         final List<List<String>> inputs = List.of(List.of(), List.of("x"), List.of("x", "y"), List.of("1", "", "3"));
         for (final List<String> input : inputs) {

@@ -35,7 +35,7 @@ public class RadicalFunctionTests {
                 .body(innerFunc)
                 .build();
 
-        assertEquals("f(x) = [3.0]√(2x²)", func.toString());
+        assertEquals("f(x) = [3]√(2x²)", func.toString());
 
         assertEquals("f", func.getFuncName());
         assertEquals("x", func.getVarName());
@@ -44,7 +44,7 @@ public class RadicalFunctionTests {
         assertEquals(FunctionType.RADICAL, func.getFuncType());
 
         final UnivariateFunction copy = func.withName("copy");
-        assertEquals("copy(x) = [3.0]√(2x²)", copy.toString());
+        assertEquals("copy(x) = [3]√(2x²)", copy.toString());
     }
 
     @Test
@@ -99,8 +99,8 @@ public class RadicalFunctionTests {
                 .body(innerFunc2)
                 .build();
 
-        assertEquals("f(x) = [3.0]√(2x²)", func1.toString());
-        assertEquals("f(x) = [2.0]√(2x³)", func2.toString());
+        assertEquals("f(x) = [3]√(2x²)", func1.toString());
+        assertEquals("f(x) = [2]√(2x³)", func2.toString());
 
         assertEquals("f", func1.getFuncName());
         assertEquals("x", func1.getVarName());
@@ -147,11 +147,11 @@ public class RadicalFunctionTests {
                 .body(innerFunc2)
                 .build();
 
-        assertEquals("f(x) = [2.0]√(9)", func1.toString());
+        assertEquals("f(x) = [2]√(9)", func1.toString());
         assertEquals("f() = 3", func1.simplify().toString());
 
-        assertEquals("f(x) = [4.0]√(2x²)", func2.toString());
-        assertEquals("f(x) = [4.0]√(2x²)", func2.simplify().toString());
+        assertEquals("f(x) = [4]√(2x²)", func2.toString());
+        assertEquals("f(x) = [4]√(2x²)", func2.simplify().toString());
     }
 
     @Test
@@ -184,8 +184,8 @@ public class RadicalFunctionTests {
                 .body(innerFunc2)
                 .build();
 
-        assertEquals("f(x) = [3.0]√(2x²)", func1.toString());
-        assertEquals("f(x) = [2.0]√(2x³)", func2.toString());
+        assertEquals("f(x) = [3]√(2x²)", func1.toString());
+        assertEquals("f(x) = [2]√(2x³)", func2.toString());
 
         assertEquals("f", func1.getFuncName());
         assertEquals("x", func1.getVarName());
@@ -202,8 +202,8 @@ public class RadicalFunctionTests {
         final UnivariateFunction derivative1 = func1.derivative();
         final UnivariateFunction derivative2 = func2.derivative();
         // (ⁿ√g)' = (ⁿ√g · g' · 1/n) / g
-        assertEquals("f'(x) = ( ( 0.33 )( 4x )( [3.0]√(2x²) ) ) / ( 2x² )", derivative1.toString());
-        assertEquals("f'(x) = ( ( 0.5 )( 6x² )( [2.0]√(2x³) ) ) / ( 2x³ )", derivative2.toString());
+        assertEquals("f'(x) = ( ( 0.33 )( 4x )( [3]√(2x²) ) ) / ( 2x² )", derivative1.toString());
+        assertEquals("f'(x) = ( ( 0.5 )( 6x² )( [2]√(2x³) ) ) / ( 2x³ )", derivative2.toString());
     }
 
     @Test

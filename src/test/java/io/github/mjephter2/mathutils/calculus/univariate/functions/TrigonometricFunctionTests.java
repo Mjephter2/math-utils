@@ -262,7 +262,7 @@ public class TrigonometricFunctionTests {
         assertEquals(innerFunction, sinFunc.getInnerFunction());
 
         final UnivariateFunction derivative = sinFunc.derivative();
-        assertEquals("f'(x) = ( 1 )( 1 )( cos(x) )", derivative.toString());
+        assertEquals("f'(x) = cos(x)", derivative.toString());
     }
 
     @Test
@@ -289,7 +289,7 @@ public class TrigonometricFunctionTests {
         assertEquals(innerFunction, cosFunc.getInnerFunction());
 
         final UnivariateFunction derivative = cosFunc.derivative();
-        assertEquals("f'(x) = ( 1 )( - 1 )( 1 )( sin(x) )", derivative.toString());
+        assertEquals("f'(x) = ( - 1 )( sin(x) )", derivative.toString());
     }
 
     @Test

@@ -287,10 +287,9 @@ public class TrigonometricDerivativeTests {
         }
 
         @Test
-        void sineAndCosineOutputIsUnchanged() {
-            // These two were already supported; their printed form stays the same.
-            assertEquals("f'(x) = ( 1 )( 1 )( cos(x) )", trig(SINE, polynomial(1, 0)).derivative().toString());
-            assertEquals("f'(x) = ( 1 )( - 1 )( 1 )( sin(x) )", trig(COSINE, polynomial(1, 0)).derivative().toString());
+        void sineAndCosineDerivativesPrintWithoutFactorsOfOne() {
+            assertEquals("f'(x) = cos(x)", trig(SINE, polynomial(1, 0)).derivative().toString());
+            assertEquals("f'(x) = ( - 1 )( sin(x) )", trig(COSINE, polynomial(1, 0)).derivative().toString());
         }
     }
 }

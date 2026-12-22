@@ -711,9 +711,14 @@ public final class CompositeFunction implements UnivariateFunction {
         return this.getFuncName() + "(" + this.getVarName() + ") = " + this.formula();
     }
 
+    /**
+     * {@return the product's factors, each in parentheses, such as {@code "( 2x )( sin(x) )"}}
+     * Factors written as 1 are left out, and a product with one factor left is written as that
+     * factor alone, such as {@code "x²"}. A product whose factors are all 1 is {@code "1"}.
+     */
     @Override
     public String formula() {
-        return Stream.of(
+        final List<String> factors = Stream.of(
                         this.constantFunctions,
                         this.polynomialFactors,
                         this.radicalFactors,
@@ -722,8 +727,14 @@ public final class CompositeFunction implements UnivariateFunction {
                         this.trigonometricFunctions,
                         this.others)
                 .flatMap(List::stream)
-                .map(factor -> "( " + factor.formula() + " )")
-                .collect(StringUtils.joining(""));
+                .map(UnivariateFunction::formula)
+                .filter(factor -> !factor.equals("1"))
+                .toList();
+        if (factors.isEmpty()) {
+            return "1";
+        }
+        return factors.size() == 1 ? factors.get(0)
+                : factors.stream().map(factor -> "( " + factor + " )").collect(StringUtils.joining(""));
     }
 
     /**

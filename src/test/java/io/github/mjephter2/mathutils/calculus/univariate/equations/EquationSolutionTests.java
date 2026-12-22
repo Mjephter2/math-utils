@@ -198,7 +198,7 @@ class EquationSolutionTests {
 
         @Test
         void printsRootsWithMultiplicitiesAboveOne() {
-            assertEquals("{-2.0, 0.0 (×2)}", EquationSolution.ofRoots(Map.of(-2.0, 1, 0.0, 2)).toString());
+            assertEquals("{-2, 0 (×2)}", EquationSolution.ofRoots(Map.of(-2.0, 1, 0.0, 2)).toString());
         }
 
         @Test
@@ -328,7 +328,7 @@ class EquationSolutionTests {
         void printsExactRootsExactlyAndOthersAsDoubles() {
             assertEquals("{-√2, 1/3 (×2), √2}", EquationSolution.ofExactRoots(
                     Map.of(root2, 1, root2.negate(), 1, ExactNumber.fraction(1, 3), 2)).toString());
-            assertEquals("{1.0}", EquationSolution.ofRoots(Map.of(1.0, 1)).toString());
+            assertEquals("{1}", EquationSolution.ofRoots(Map.of(1.0, 1)).toString());
         }
 
         @Test

@@ -234,7 +234,7 @@ public class CompositeFunctionDerivativeTests {
 
         @Test
         void printsAsASumOfProducts() {
-            assertEquals("f'(x) = ( 1 )( 1 )( x ) + ( 1 )( x )( 1 )", product(x(), x()).derivative().toString());
+            assertEquals("f'(x) = x + x", product(x(), x()).derivative().toString());
         }
 
         @Test

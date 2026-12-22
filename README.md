@@ -83,10 +83,9 @@ Functions.parseEquation("3x = 1").solve();                // {1/3}
 Functions.parseEquation("ln(2x + 1) = 3").solve();        // {(e^3 - 1)/2}: powers kept by exactValues()
 
 GeneralInequality inequality = Functions.parseInequality("2x + 1 < 5");
-inequality.solve();                                       // (-∞, 2.0)
-inequality.solve().toString(inequality.exactValues());    // (-∞, 2): bounds written exactly
+inequality.solve();                                       // (-∞, 2)
 GeneralInequality square = Functions.parseInequality("x^2 < 2");
-square.solve().toString(square.exactValues());            // (-√2, √2)
+square.solve().toString(square.exactValues());            // (-√2, √2): bounds written exactly
 ```
 
 The text can use numbers, variables (one letter, optionally followed by digits or a subscript,

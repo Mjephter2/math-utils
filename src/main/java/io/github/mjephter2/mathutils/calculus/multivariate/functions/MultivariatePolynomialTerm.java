@@ -1,6 +1,7 @@
 package io.github.mjephter2.mathutils.calculus.multivariate.functions;
 
 import io.github.mjephter2.mathutils.core.Variable;
+import io.github.mjephter2.mathutils.internal.StringUtils;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -243,10 +244,7 @@ public final class MultivariatePolynomialTerm {
 
     /** {@return a number without ".0" when it is whole: 2 rather than 2.0, but 2.5 stays 2.5} */
     static String number(final double value) {
-        if (value == Math.rint(value) && Math.abs(value) < 1e15) {
-            return Long.toString((long) value);
-        }
-        return Double.toString(value);
+        return StringUtils.number(value);
     }
 
     /**

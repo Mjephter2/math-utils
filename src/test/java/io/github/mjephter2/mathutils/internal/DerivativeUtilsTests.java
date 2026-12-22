@@ -32,7 +32,7 @@ public class DerivativeUtilsTests {
         // Compute derivative of f1 * f2
         final UnivariateFunction derivative = DerivativeUtils.productRule(f1, f2);
 
-        assertEquals("(f1 * f2)'(x) = ( 1 )( 6x² )( 2x² ) + ( 1 )( 2x³ )( 4x )", derivative.toString());
+        assertEquals("(f1 * f2)'(x) = ( 6x² )( 2x² ) + ( 2x³ )( 4x )", derivative.toString());
     }
 
     @Test
@@ -76,6 +76,6 @@ public class DerivativeUtilsTests {
         // Compute derivative of f1 / f2
         final UnivariateFunction derivative = DerivativeUtils.quotientRule(f1, f2);
 
-        assertEquals("(f1 / f2)'(x) = ( 1 )( ( ( 1 )( 6x² )( 2x² ) + ( -1 )( 2x³ )( 4x ) ) / ( ( 1 )( 2x² )( 2x² ) ) )", derivative.toString());
+        assertEquals("(f1 / f2)'(x) = ( ( 6x² )( 2x² ) + ( -1 )( 2x³ )( 4x ) ) / ( ( 2x² )( 2x² ) )", derivative.toString());
     }
 }

@@ -45,7 +45,7 @@ public class InequalityRemainingCasesTests {
         final PolynomialInequality inequality = new PolynomialInequality(InequalityType.GREATER_THAN,
                 polynomial(1, 1, 0), polynomial(1, 0, 2));
         assertEquals(RealSet.of(Range.greaterThan(2.0)), inequality.solve());
-        assertEquals("x - 2 > 0.0", inequality.toString());
+        assertEquals("x - 2 > 0", inequality.toString());
     }
 
     @Test
