@@ -1,6 +1,9 @@
 package io.github.mjephter2.mathutils.linalg;
 
 import io.github.mjephter2.mathutils.core.ComplexNumber;
+import io.github.mjephter2.mathutils.steps.Explanations;
+import io.github.mjephter2.mathutils.steps.Solution;
+import io.github.mjephter2.mathutils.steps.Step;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -292,6 +295,82 @@ class EigenvaluesTests {
         void theMapCannotBeChanged() {
             final Map<ComplexNumber, Integer> eigenvalues = Matrix.identity(2).eigenvalues();
             assertThrows(UnsupportedOperationException.class, eigenvalues::clear);
+        }
+    }
+
+    @Nested
+    class Steps {
+
+        private List<Step> steps(final Matrix matrix) {
+            final Solution<Map<ComplexNumber, Integer>> solution = matrix.eigenvaluesWithSteps();
+            assertEquals(matrix.eigenvalues(), solution.result());
+            solution.steps().forEach(step -> assertTrue(Explanations.of(step).endsWith(".")));
+            return solution.steps();
+        }
+
+        private List<String> rules(final List<Step> steps) {
+            return steps.stream().map(Step::rule).toList();
+        }
+
+        @Test
+        void factorAPolynomialWithFractionsAsRoots() {
+            final Matrix a = Matrix.of(row(2, 1, 1), row(1, 2, 1), row(1, 1, 2));
+            final List<Step> steps = steps(a);
+            assertEquals(List.of("eigenvalues.polynomial", "eigenvalues.factor", "eigenvalues.done"), rules(steps));
+            assertEquals("p(\\lambda) = \\lambda^{3} - 6\\lambda^{2} + 9\\lambda - 4", steps.get(0).latex());
+            assertEquals(a.characteristicPolynomialWithSteps().steps(), steps.get(0).substeps());
+            assertEquals("p(\\lambda) = \\left(\\lambda - 1\\right)^{2}\\left(\\lambda - 4\\right)", steps.get(1).latex());
+            assertEquals("\\lambda = 1\\ (\\times 2), \\quad \\lambda = 4", steps.get(2).latex());
+            assertEquals(Map.of("size", "3"), steps.get(2).values());
+        }
+
+        @Test
+        void useTheQuadraticFormulaForWhatIsLeft() {
+            final List<Step> steps = steps(Matrix.of(row(0, -1, 0), row(1, 0, 0), row(0, 0, 0.5)));
+            assertEquals(List.of("eigenvalues.polynomial", "eigenvalues.factor", "eigenvalues.quadratic", "eigenvalues.done"),
+                    rules(steps));
+            assertEquals("p(\\lambda) = \\left(\\lambda - \\frac{1}{2}\\right)\\left(\\lambda^{2} + 1\\right)",
+                    steps.get(1).latex());
+            assertEquals("\\lambda^{2} + 1 = 0", steps.get(2).latex());
+            assertEquals("quadratic.coefficients", steps.get(2).substeps().get(0).rule());
+            assertEquals("quadratic.complexRoots", steps.get(2).substeps().get(steps.get(2).substeps().size() - 1).rule());
+            assertEquals("\\lambda = -i, \\quad \\lambda = i, \\quad \\lambda = \\frac{1}{2}", steps.get(3).latex());
+        }
+
+        @Test
+        void leaveOutTheFactorsWhenNoRootIsAFraction() {
+            assertEquals(List.of("eigenvalues.polynomial", "eigenvalues.quadratic", "eigenvalues.done"),
+                    rules(steps(Matrix.of(row(1, 2), row(1, 1)))));
+        }
+
+        @Test
+        void ofAOneByOneMatrixNeedNoFactoring() {
+            assertEquals(List.of("eigenvalues.polynomial", "eigenvalues.done"), rules(steps(Matrix.of(row(7)))));
+        }
+
+        @Test
+        void tellExactRootsFromApproximateOnes() {
+            assertEquals("eigenvalues.otherRoots", steps(Matrix.of(row(0, 0, 2), row(1, 0, 0), row(0, 1, 0))).get(1).rule());
+            assertEquals("eigenvalues.approximateRoots",
+                    steps(Matrix.of(row(0, 1, 0), row(0, 0, 1), row(1, 1, 0))).get(1).rule());
+        }
+
+        @Test
+        void skipTheQuadraticFormulaWhenACoefficientDoesNotFitInADouble() {
+            final List<Step> steps = steps(Matrix.of(row(123456789, -987654321), row(987654321, 123456789)));
+            assertEquals("eigenvalues.approximateRoots", steps.get(1).rule());
+        }
+
+        @Test
+        void ofALargeMatrixOnlyNameTheMethod() {
+            final List<Step> steps = steps(Matrix.identity(30));
+            assertEquals(List.of("eigenvalues.numeric", "eigenvalues.done"), rules(steps));
+            assertEquals("\\lambda = 1\\ (\\times 30)", steps.get(1).latex());
+        }
+
+        @Test
+        void needASquareMatrix() {
+            assertThrows(IllegalArgumentException.class, Matrix.zero(2, 3)::eigenvaluesWithSteps);
         }
     }
 }

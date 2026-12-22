@@ -2,10 +2,14 @@ package io.github.mjephter2.mathutils.linalg;
 
 import io.github.mjephter2.mathutils.calculus.univariate.equations.ComplexSolution;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.PolynomialEquation;
+import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.QuadraticEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.ComplexNumber;
 import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.internal.StringUtils;
+import io.github.mjephter2.mathutils.steps.Solution;
+import io.github.mjephter2.mathutils.steps.Step;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -19,6 +23,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.SortedMap;
+import java.util.TreeMap;
 
 /**
  * Works out the eigenvalues of a square matrix, exactly where it can.
@@ -42,51 +48,114 @@ final class Eigenvalues {
     /** The largest step, relative to the root, that an improvement of a numeric root starts with. */
     private static final double LARGEST_STEP = 1e-2;
 
-    private Eigenvalues() {
+    private final Matrix matrix;
+    private final boolean withSteps;
+    private final Map<ComplexNumber, Integer> eigenvalues = new HashMap<>();
+    private final List<Step> steps = new ArrayList<>();
+
+    /**
+     * Works out the eigenvalues.
+     * @param matrix the matrix
+     * @param withSteps whether to write down the steps
+     * @throws IllegalArgumentException when the matrix is not square
+     * @throws ArithmeticException when an eigenvalue is too large for a double, or, with steps, a
+     *     coefficient of the characteristic polynomial is
+     */
+    Eigenvalues(final Matrix matrix, final boolean withSteps) {
+        matrix.checkSquare("Finding eigenvalues");
+        this.matrix = matrix;
+        this.withSteps = withSteps;
+        final List<NumericEigenvalues.Point> numeric = new ArrayList<>(NumericEigenvalues.of(matrix));
+        if (matrix.rows() <= LARGEST_EXACT_SIZE) {
+            addFromPolynomial(new CharacteristicPolynomial(matrix, withSteps), numeric);
+        } else {
+            this.eigenvalues.putAll(counted(numeric));
+            this.steps.add(Step.of("eigenvalues.numeric", "", Map.of("size", Integer.toString(matrix.rows()))));
+        }
     }
 
     /**
      * {@return the eigenvalues, each mapped to its multiplicity, by increasing real part and then
      * by increasing imaginary part}
-     * @throws IllegalArgumentException when the matrix is not square
-     * @throws ArithmeticException when an eigenvalue is too large for a double
      */
-    static Map<ComplexNumber, Integer> of(final Matrix matrix) {
-        matrix.checkSquare("Finding eigenvalues");
-        final List<NumericEigenvalues.Point> numeric = new ArrayList<>(NumericEigenvalues.of(matrix));
-        final Map<ComplexNumber, Integer> eigenvalues = new HashMap<>();
-        if (matrix.rows() <= LARGEST_EXACT_SIZE) {
-            addFromPolynomial(new CharacteristicPolynomial(matrix, false), numeric, eigenvalues);
-        } else {
-            eigenvalues.putAll(counted(numeric));
-        }
-        return ComplexSolution.ofRoots(eigenvalues).roots();
+    Map<ComplexNumber, Integer> values() {
+        return ComplexSolution.ofRoots(this.eigenvalues).roots();
+    }
+
+    /** {@return the eigenvalues with the steps that find them (see {@link Matrix#eigenvaluesWithSteps()})} */
+    Solution<Map<ComplexNumber, Integer>> solution() {
+        final Map<ComplexNumber, Integer> values = values();
+        final List<Step> all = new ArrayList<>(this.steps);
+        final List<String> texts = new ArrayList<>();
+        values.forEach((value, multiplicity) -> texts.add(
+                "\\lambda = " + value.toLatex() + (multiplicity == 1 ? "" : "\\ (\\times " + multiplicity + ")")));
+        all.add(Step.of("eigenvalues.done", StringUtils.join(texts, ", \\quad ", "", ""),
+                Map.of("size", Integer.toString(this.matrix.rows()))));
+        return new Solution<>(values, all);
     }
 
     /** Adds the eigenvalues found from the characteristic polynomial, with the numeric ones as a guide. */
-    private static void addFromPolynomial(final CharacteristicPolynomial polynomial,
-                                          final List<NumericEigenvalues.Point> numeric,
-                                          final Map<ComplexNumber, Integer> eigenvalues) {
+    private void addFromPolynomial(final CharacteristicPolynomial polynomial,
+                                   final List<NumericEigenvalues.Point> numeric) {
         final BigInteger denominator = polynomial.denominator();
         BigInteger[] rest = polynomial.scaledCoefficients();
+        // The factors λ - r, by increasing r
+        final SortedMap<Double, String> factors = new TreeMap<>();
         for (final BigInteger candidate : candidates(numeric, denominator)) {
-            final ComplexNumber root = ComplexNumber.of(checked(
-                    CharacteristicPolynomial.fraction(candidate, denominator)), ExactNumber.ZERO);
+            final ExactNumber exact = checked(CharacteristicPolynomial.fraction(candidate, denominator));
+            final ComplexNumber root = ComplexNumber.of(exact, ExactNumber.ZERO);
+            int multiplicity = 0;
             BigInteger[] divided = divide(rest, candidate);
             while (divided[0].signum() == 0) {
                 rest = Arrays.copyOfRange(divided, 1, divided.length);
-                eigenvalues.merge(root, 1, Integer::sum);
+                multiplicity++;
                 numeric.remove(numeric.stream().min(Comparator.comparingDouble(
                         z -> Math.hypot(z.re() - root.real(), z.im()))).orElseThrow());
                 divided = divide(rest, candidate);
             }
-        }
-        if (rest.length == 1) {
-            return;
+            if (multiplicity > 0) {
+                this.eigenvalues.put(root, multiplicity);
+                factors.put(root.real(), CharacteristicPolynomial.power(exact, multiplicity));
+            }
         }
         final ExactNumber[] c = CharacteristicPolynomial.unscaled(rest, denominator);
-        solve(c).orElseGet(() -> counted(numeric)).forEach((root, multiplicity) -> eigenvalues.merge(
-                root.isExact() ? root : improved(root, c), multiplicity, Integer::sum));
+        if (this.withSteps) {
+            this.steps.add(new Step("eigenvalues.polynomial", "p(\\lambda) = " + polynomial.latex(), Map.of(),
+                    polynomial.withSteps().steps()));
+            if (!factors.isEmpty() && this.matrix.rows() > 1) {
+                this.steps.add(Step.of("eigenvalues.factor", "p(\\lambda) = " + String.join("", factors.values())
+                        + (c.length == 1 ? "" : "\\left(" + CharacteristicPolynomial.latex(c) + "\\right)")));
+            }
+        }
+        if (c.length > 1) {
+            addRest(c, numeric);
+        }
+    }
+
+    /**
+     * Adds the roots of the factor of the characteristic polynomial that has no rational roots.
+     * @param c its coefficients
+     * @param numeric the numeric eigenvalues that are left
+     */
+    private void addRest(final ExactNumber[] c, final List<NumericEigenvalues.Point> numeric) {
+        final Optional<PolynomialFunction> polynomial = withDoubles(c);
+        final PolynomialFunction zero = PolynomialFunction.constant(0, "z", CharacteristicPolynomial.VARIABLE);
+        final Map<ComplexNumber, Integer> roots = new HashMap<>();
+        polynomial.map(p -> new PolynomialEquation(p, zero).solveComplex().roots()).orElseGet(() -> counted(numeric))
+                .forEach((root, multiplicity) -> roots.merge(root.isExact() ? root : improved(root, c), multiplicity,
+                        Integer::sum));
+        this.eigenvalues.putAll(roots);
+        if (!this.withSteps) {
+            return;
+        }
+        final String equation = CharacteristicPolynomial.latex(c) + " = 0";
+        if (c.length == 3 && polynomial.isPresent()) {
+            this.steps.add(new Step("eigenvalues.quadratic", equation, Map.of(),
+                    new QuadraticEquation(polynomial.get(), zero).solveComplexWithSteps().steps()));
+        } else {
+            final boolean exact = roots.keySet().stream().allMatch(ComplexNumber::isExact);
+            this.steps.add(Step.of(exact ? "eigenvalues.otherRoots" : "eigenvalues.approximateRoots", equation));
+        }
     }
 
     /**
@@ -122,20 +191,19 @@ final class Eigenvalues {
     }
 
     /**
-     * {@return the roots of the polynomial with coefficients c, or nothing when a coefficient is not
-     * the number its double stands for}
+     * {@return the polynomial with coefficients c, or nothing when a coefficient is not the number its
+     * double stands for}
      */
-    private static Optional<Map<ComplexNumber, Integer>> solve(final ExactNumber[] c) {
+    private static Optional<PolynomialFunction> withDoubles(final ExactNumber[] c) {
         final List<PolynomialTerm> terms = new ArrayList<>();
         for (int k = 0; k < c.length; k++) {
             final double coefficient = c[k].doubleValue();
             if (!ExactNumber.recognize(coefficient).equals(Optional.of(c[k]))) {
                 return Optional.empty();
             }
-            terms.add(new PolynomialTerm(coefficient, "x", k));
+            terms.add(new PolynomialTerm(coefficient, CharacteristicPolynomial.VARIABLE, k));
         }
-        final PolynomialFunction left = new PolynomialFunction(terms, "p", "x");
-        return Optional.of(new PolynomialEquation(left, PolynomialFunction.constant(0, "z", "x")).solveComplex().roots());
+        return Optional.of(new PolynomialFunction(terms, "p", CharacteristicPolynomial.VARIABLE));
     }
 
     private static Map<ComplexNumber, Integer> counted(final List<NumericEigenvalues.Point> numeric) {

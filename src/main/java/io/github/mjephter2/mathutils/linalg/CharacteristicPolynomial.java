@@ -28,7 +28,7 @@ import java.util.Map;
 final class CharacteristicPolynomial {
 
     /** The variable of the polynomial, λ. */
-    private static final String VARIABLE = "\u03bb";
+    static final String VARIABLE = "\u03bb";
 
     private final int size;
     private final ExactNumber[][] a;
@@ -75,6 +75,11 @@ final class CharacteristicPolynomial {
     /** {@return D, the least common denominator of the entries} */
     BigInteger denominator() {
         return this.denominator;
+    }
+
+    /** {@return the polynomial as LaTeX, with exact coefficients} */
+    String latex() {
+        return latex(this.coefficients);
     }
 
     /** {@return the coefficients of the characteristic polynomial of D·A, whose roots are D times those of A} */
@@ -219,13 +224,17 @@ final class CharacteristicPolynomial {
         for (int i = 0; i < this.size; i++) {
             counts.merge(this.a[i][i], 1, Integer::sum);
         }
+        if (this.size == 1) {
+            return latex(this.coefficients);
+        }
         final StringBuilder latex = new StringBuilder();
-        counts.forEach((entry, count) -> {
-            final String factor = latex(new ExactNumber[] {entry.negate(), ExactNumber.ONE});
-            latex.append(counts.size() == 1 && count == 1 ? factor : factor(factor));
-            latex.append(count == 1 ? "" : "^{" + count + "}");
-        });
+        counts.forEach((entry, count) -> latex.append(power(entry, count)));
         return latex.toString();
+    }
+
+    /** {@return (λ - r)ᵐ as LaTeX, such as \left(\lambda - 2\right)^{3}} */
+    static String power(final ExactNumber r, final int m) {
+        return factor(latex(new ExactNumber[] {r.negate(), ExactNumber.ONE})) + (m == 1 ? "" : "^{" + m + "}");
     }
 
     /** {@return ad - bc for a 2 × 2 matrix, written out} */
@@ -326,7 +335,7 @@ final class CharacteristicPolynomial {
     }
 
     /** {@return a polynomial in λ as LaTeX, highest power first, with exact coefficients} */
-    private static String latex(final ExactNumber[] c) {
+    static String latex(final ExactNumber[] c) {
         final StringBuilder latex = new StringBuilder();
         for (int k = c.length - 1; k >= 0; k--) {
             if (c[k].signum() == 0) {

@@ -493,7 +493,35 @@ public final class Matrix {
      * @since 2.0.0
      */
     public Map<ComplexNumber, Integer> eigenvalues() {
-        return Eigenvalues.of(this);
+        return new Eigenvalues(this, false).values();
+    }
+
+    /**
+     * {@return the eigenvalues of a square matrix, as {@link #eigenvalues()} gives them, with the steps of finding them by
+     * hand}
+     *
+     * <p>The steps for a matrix of up to 25 rows are:</p>
+     * <ul>
+     *   <li>{@code eigenvalues.polynomial}: the characteristic polynomial, with the steps of
+     *       {@link #characteristicPolynomialWithSteps()} as substeps;</li>
+     *   <li>{@code eigenvalues.factor}: the polynomial with a factor λ - r for each eigenvalue r that
+     *       is a fraction, left out when there is none and for a 1 × 1 matrix;</li>
+     *   <li>for the factor that is left, if any, one of {@code eigenvalues.quadratic}, with the steps
+     *       of the quadratic formula as substeps; {@code eigenvalues.otherRoots}, when its
+     *       roots have an exact form; and {@code eigenvalues.approximateRoots}, when they are
+     *       found as decimals;</li>
+     *   <li>{@code eigenvalues.done}: every eigenvalue, with its multiplicity when above 1 (value
+     *       {@code size}, the number of rows).</li>
+     * </ul>
+     * <p>For a larger matrix they are {@code eigenvalues.numeric} (value {@code size}) and
+     * {@code eigenvalues.done}.</p>
+     * @throws IllegalArgumentException when the matrix is not square
+     * @throws ArithmeticException when an eigenvalue or a coefficient of the characteristic polynomial is
+     *         too large for a {@code double}
+     * @since 2.0.0
+     */
+    public Solution<Map<ComplexNumber, Integer>> eigenvaluesWithSteps() {
+        return new Eigenvalues(this, true).solution();
     }
 
     /**

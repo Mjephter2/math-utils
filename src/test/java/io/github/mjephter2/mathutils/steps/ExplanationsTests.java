@@ -140,6 +140,15 @@ class ExplanationsTests {
                 steps.addAll(step.substeps());
             }
         }
+        // Eigenvalues: 5 and 1 ± √2, the roots of λ³ = λ + 1, ±i twice, and a matrix too large to work out by hand
+        for (final Matrix matrix : List.of(
+                Matrix.of(new double[]{1, 2, 0}, new double[]{1, 1, 0}, new double[]{0, 0, 5}),
+                Matrix.of(new double[]{0, 1, 0}, new double[]{0, 0, 1}, new double[]{1, 1, 0}),
+                Matrix.of(new double[]{0, -1, 0, 0}, new double[]{1, 0, 0, 0}, new double[]{0, 0, 0, -1},
+                        new double[]{0, 0, 1, 0}),
+                Matrix.identity(30))) {
+            steps.addAll(matrix.eigenvaluesWithSteps().steps());
+        }
         for (final Step step : Matrix.of(new double[]{0, 0, 2, -4}, new double[]{0, 0, 0, 0},
                 new double[]{0, 3, -1, 1}, new double[]{0, 6, 1, 2}).reducedRowEchelonFormWithSteps().steps()) {
             steps.add(step);
