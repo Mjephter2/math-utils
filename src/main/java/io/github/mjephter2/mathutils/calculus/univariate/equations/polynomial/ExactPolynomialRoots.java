@@ -20,8 +20,10 @@ import java.util.Optional;
  * known exactly. Each rational root is found from the numeric roots, checked by putting it into
  * the polynomial with exact arithmetic, and divided out as many times as it repeats. What is left
  * is solved exactly when it is linear, quadratic, a·xⁿ + c (whose roots are n-th roots, such as
- * 2^(1/3)), or a·x²ᵏ + b·xᵏ + c whose xᵏ comes out as fractions (x⁴ - 5x² + 6 gives ±√2 and ±√3);
- * any other part left over keeps its roots as doubles.
+ * 2^(1/3)), or a·x²ᵏ + b·xᵏ + c whose xᵏ comes out as fractions (x⁴ - 5x² + 6 gives ±√2 and ±√3).
+ * Otherwise it is split into factors with fractions as coefficients (see
+ * {@link ComplexPolynomialRoots}), each solved the same way, so (x² - 2)(x² + x + 1) gives ±√2; a
+ * factor that cannot be solved so keeps its roots as doubles.
  */
 final class ExactPolynomialRoots {
 
@@ -70,9 +72,15 @@ final class ExactPolynomialRoots {
         }
         final Map<Double, Integer> otherRoots = new HashMap<>();
         if (!solveRest(c, exactRoots)) {
-            final PolynomialFunction rest = polynomialOf(c, polynomial.getVarName());
-            for (final double root : PolynomialFunction.realRoots(rest)) {
-                otherRoots.put(root, PolynomialEquation.multiplicity(rest, root));
+            for (final ComplexPolynomialRoots.Factor factor : ComplexPolynomialRoots.factors(c)) {
+                final int multiplicity = factor.multiplicity();
+                final Map<ExactValue, Integer> simpleRoots = new LinkedHashMap<>();
+                if (solveRest(factor.c(), simpleRoots)) {
+                    simpleRoots.keySet().forEach(root -> exactRoots.put(root, multiplicity));
+                } else {
+                    PolynomialFunction.realRoots(polynomialOf(factor.c(), polynomial.getVarName()))
+                            .forEach(root -> otherRoots.put(root, multiplicity));
+                }
             }
         }
         return Optional.of(EquationSolution.ofExactValuesAndRoots(exactRoots, otherRoots));
