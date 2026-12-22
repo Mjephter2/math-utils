@@ -1,5 +1,11 @@
 package io.github.mjephter2.mathutils.parser;
 
+import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
+import io.github.mjephter2.mathutils.calculus.multivariate.combinations.CombinedFunction;
+import io.github.mjephter2.mathutils.calculus.multivariate.combinations.ComposedFunction;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariateConstant;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
+import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.ComplexFunction;
@@ -25,6 +31,7 @@ import io.github.mjephter2.mathutils.parser.Expression.VariableReference;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +53,12 @@ import java.util.stream.Stream;
  * {@code ln} and to base 10 {@code log}.</p>
  *
  * <p>Products of sums are not multiplied out, so (x + 1)(x - 1) stays as it is.</p>
+ *
+ * <p>Functions of several variables, such as those {@link Functions#parse(String)} reads and
+ * their partial derivatives, are written the same way: a function of one variable composed
+ * with another function, such as sin u with u = x*y, is written with that function in place of
+ * u (sin(x*y)), and the terms of a polynomial in several variables are written highest degree
+ * first (x^2 + x*y + y^2).</p>
  */
 public final class FormulaWriter {
 
@@ -69,7 +82,7 @@ public final class FormulaWriter {
      *     this class does not know
      */
     public static Expression tree(final UnivariateFunction function) {
-        return ExpressionParser.parse(text(function));
+        return tree((MultivariateFunction) function);
     }
 
     /**
@@ -81,7 +94,7 @@ public final class FormulaWriter {
      *     this class does not know
      */
     public static String text(final UnivariateFunction function) {
-        return ExpressionPrinter.print(expression(function));
+        return text((MultivariateFunction) function);
     }
 
     /**
@@ -92,12 +105,51 @@ public final class FormulaWriter {
      *     this class does not know
      */
     public static String latex(final UnivariateFunction function) {
+        return latex((MultivariateFunction) function);
+    }
+
+    /**
+     * {@return the function of several variables as a syntax tree, read back from
+     * {@link #text(MultivariateFunction)}}
+     * @param function the function; never null
+     * @throws NullPointerException when the function is null
+     * @throws UnsupportedOperationException when the function, or a part of it, is a kind this
+     *     class does not know
+     * @since 1.1.0
+     */
+    public static Expression tree(final MultivariateFunction function) {
+        return ExpressionParser.parse(text(function));
+    }
+
+    /**
+     * {@return the function of several variables as text in the syntax {@link ExpressionParser}
+     * reads, such as {@code 2*x*y + cos(x*y)*y} for a function that {@link Functions#parse(String)}
+     * read, or one of its partial derivatives}
+     * @param function the function; never null
+     * @throws NullPointerException when the function is null
+     * @throws UnsupportedOperationException when the function, or a part of it, is a kind this
+     *     class does not know
+     * @since 1.1.0
+     */
+    public static String text(final MultivariateFunction function) {
+        return ExpressionPrinter.print(expression(function));
+    }
+
+    /**
+     * {@return the function of several variables as LaTeX, such as {@code 2 x y}}
+     * @param function the function; never null
+     * @throws NullPointerException when the function is null
+     * @throws UnsupportedOperationException when the function, or a part of it, is a kind this
+     *     class does not know
+     * @since 1.1.0
+     */
+    public static String latex(final MultivariateFunction function) {
         return LatexPrinter.print(tree(function));
     }
 
-    private static Expression expression(final UnivariateFunction function) {
+    private static Expression expression(final MultivariateFunction function) {
         Objects.requireNonNull(function, "function");
-        return sum(function).toExpression();
+        return sum(function, Map.of()).toExpression();
     }
 
     /** A factor raised to a whole power; a negative power puts it under the fraction bar. */
@@ -165,11 +217,25 @@ public final class FormulaWriter {
             if (!size.denominator().equals(BigInteger.ONE)) {
                 bottom.add(literal(size.denominator()));
             }
-            for (final Factor factor : this.factors) {
+            for (final Factor factor : inWrittenOrder(this.factors)) {
                 (factor.power() > 0 ? top : bottom).add(factor.toExpression());
             }
             final Expression numerator = product(top);
             return bottom.isEmpty() ? numerator : node(Operator.DIVIDE, numerator, product(bottom));
+        }
+
+        /**
+         * {@return the factors in the order they are written: numbers such as π or ln(2) first,
+         * then the variables by name, then the rest, as in pi*x*y*cos(x*y)}
+         */
+        private static List<Factor> inWrittenOrder(final List<Factor> factors) {
+            final List<Factor> sorted = new ArrayList<>();
+            factors.stream().filter(factor -> !hasVariable(factor.base())).forEach(sorted::add);
+            factors.stream().filter(factor -> factor.base() instanceof VariableReference)
+                    .sorted(Comparator.comparing(Factor::key)).forEach(sorted::add);
+            factors.stream().filter(factor -> hasVariable(factor.base()) && !(factor.base() instanceof VariableReference))
+                    .forEach(sorted::add);
+            return sorted;
         }
 
         /**
@@ -213,6 +279,27 @@ public final class FormulaWriter {
 
         static Sum of(final Term term) {
             return of(List.of(term));
+        }
+
+        Sum plus(final Sum other) {
+            final List<Term> all = new ArrayList<>(this.terms);
+            all.addAll(other.terms);
+            return of(all);
+        }
+
+        /** {@return the sum to a whole power, as one power when it has several terms: (x + y)²} */
+        Sum power(final int exponent) {
+            Sum result = of(Term.number(ExactNumber.ONE));
+            Sum square = this;
+            for (int n = Math.abs(exponent); n > 0; n >>= 1) {
+                if ((n & 1) == 1) {
+                    result = result.times(square);
+                }
+                if (n > 1) {
+                    square = square.times(square);
+                }
+            }
+            return exponent < 0 ? of(Term.number(ExactNumber.ONE)).dividedBy(result) : result;
         }
 
         Sum times(final Sum other) {
@@ -261,23 +348,37 @@ public final class FormulaWriter {
         }
     }
 
-    private static Sum sum(final UnivariateFunction function) {
-        if (function instanceof ConstantFunction constant) {
+    /**
+     * {@return the function as a sum of terms, with each variable named in the map replaced by
+     * the sum it stands for: the u of sin u composed with x*y is x*y}
+     */
+    private static Sum sum(final MultivariateFunction function, final Map<String, Sum> values) {
+        if (function instanceof CombinedFunction combined) {
+            return combined(combined, values);
+        } else if (function instanceof ComposedFunction composed) {
+            final Map<String, Sum> inner = new LinkedHashMap<>(values);
+            composed.getSubstitutions().forEach((variable, part) -> inner.put(variable.getName(), sum(part, values)));
+            return sum(composed.getOuter(), inner);
+        } else if (function instanceof MultivariatePolynomial polynomial) {
+            return multivariatePolynomial(polynomial, values);
+        } else if (function instanceof MultivariateConstant constant) {
+            return Sum.of(numberTerm(constant.getValue()));
+        } else if (function instanceof ConstantFunction constant) {
             return Sum.of(numberTerm(constant.getValue()));
         } else if (function instanceof PolynomialFunction polynomial) {
-            return polynomial(polynomial);
+            return polynomial(polynomial, values);
         } else if (function instanceof ComplexFunction complex) {
-            return Sum.of(complex.getFunctions().stream().flatMap(part -> sum(part).terms().stream()).toList());
+            return Sum.of(complex.getFunctions().stream().flatMap(part -> sum(part, values).terms().stream()).toList());
         } else if (function instanceof CompositeFunction composite) {
-            return product(composite);
+            return product(composite, values);
         } else if (function instanceof RationalFunction quotient) {
-            return sum(quotient.getNumerator()).dividedBy(sum(quotient.getDenominator()));
+            return sum(quotient.getNumerator(), values).dividedBy(sum(quotient.getDenominator(), values));
         } else if (function instanceof ExponentialFunction exponential) {
-            return exponential(exponential);
+            return exponential(exponential, values);
         } else if (function instanceof LogFunction log) {
-            return logarithm(log);
+            return logarithm(log, values);
         } else if (function instanceof RadicalFunction radical) {
-            return radical(radical);
+            return radical(radical, values);
         } else if (function instanceof TrigonometricFunction trigonometric) {
             final MathFunction name = MathFunction.valueOf(switch (trigonometric.getTrigonometricFunctionType()) {
                 case SINE -> "SIN";
@@ -287,50 +388,102 @@ public final class FormulaWriter {
                 case COSECANT -> "CSC";
                 case COTANGENT -> "COT";
             });
-            return call(name, trigonometric.getInnerFunction());
+            return call(name, trigonometric.getInnerFunction(), values);
         } else if (function instanceof ArcTangentFunction arcTangent) {
-            return call(MathFunction.ARCTAN, arcTangent.getInnerFunction());
+            return call(MathFunction.ARCTAN, arcTangent.getInnerFunction(), values);
         } else if (function instanceof AbsoluteValueFunction absolute) {
-            return call(MathFunction.ABS, absolute.getInnerFunction());
+            return call(MathFunction.ABS, absolute.getInnerFunction(), values);
+        } else if (function instanceof UnivariateFunction univariate) {
+            throw new UnsupportedOperationException("No formula is written for a " + univariate.getFuncType()
+                    + " function");
         }
-        throw new UnsupportedOperationException("No formula is written for a " + function.getFuncType()
-                + " function");
+        throw new UnsupportedOperationException("No formula is written for a "
+                + function.getClass().getSimpleName());
     }
 
-    private static Sum polynomial(final PolynomialFunction polynomial) {
+    private static Sum combined(final CombinedFunction combined, final Map<String, Sum> values) {
+        final Sum left = sum(combined.getLeft(), values);
+        final Sum right = sum(combined.getRight(), values);
+        return switch (combined.getOperation()) {
+            case ADD -> left.plus(right);
+            case SUBTRACT -> left.plus(right.times(Sum.of(Term.number(ExactNumber.ONE.negate()))));
+            case MULTIPLY -> left.times(right);
+            case DIVIDE -> left.dividedBy(right);
+        };
+    }
+
+    /** {@return the variable, or the sum it stands for} */
+    private static Sum variable(final String name, final Map<String, Sum> values) {
+        final Sum value = values.get(name);
+        return value != null ? value : Sum.of(Term.of(ExactNumber.ONE, List.of(Factor.of(variable(name)))));
+    }
+
+    private static Sum polynomial(final PolynomialFunction polynomial, final Map<String, Sum> values) {
+        final Sum variable = variable(polynomial.getVarName(), values);
         final List<Term> terms = new ArrayList<>();
         for (final PolynomialTerm term : polynomial.getTerms()) {
-            final Term coefficient = numberTerm(term.getCoefficient());
-            final Expression variable = variable(polynomial.getVarName());
-            final List<Factor> power = term.getExponent() == 0 ? List.of()
-                    : List.of(Factor.of(variable).withPower(term.getExponent()));
-            terms.add(coefficient.times(Term.of(ExactNumber.ONE, power)));
+            terms.addAll(Sum.of(numberTerm(term.getCoefficient())).times(variable.power(term.getExponent())).terms());
         }
         return Sum.of(terms);
     }
 
-    private static Sum product(final CompositeFunction composite) {
+    /**
+     * {@return the polynomial's terms, those of highest degree first, and among those of one degree
+     * the one with the higher power of the first variable first (x² before x·y before y²)}
+     */
+    private static Sum multivariatePolynomial(final MultivariatePolynomial polynomial,
+                                              final Map<String, Sum> values) {
+        Comparator<Map<Variable, Double>> order = Comparator.comparingDouble(
+                (Map<Variable, Double> powers) -> powers.values().stream().mapToDouble(Double::doubleValue).sum()).reversed();
+        final List<Variable> variables = polynomial.getTerms().stream()
+                .flatMap(term -> term.getVariableToExponentMap().keySet().stream()).distinct().sorted().toList();
+        for (final Variable variable : variables) {
+            order = order.thenComparing(Comparator.comparingDouble(
+                    (Map<Variable, Double> powers) -> powers.getOrDefault(variable, 0.0)).reversed());
+        }
+        final List<Term> terms = new ArrayList<>();
+        for (final MultivariatePolynomialTerm term : polynomial.getTerms().stream()
+                .sorted(Comparator.comparing(MultivariatePolynomialTerm::getVariableToExponentMap, order)).toList()) {
+            Sum product = Sum.of(numberTerm(term.getCoefficient()));
+            for (final Map.Entry<Variable, Double> power : term.getVariableToExponentMap().entrySet()) {
+                product = product.times(power(variable(power.getKey().getName(), values), power.getValue()));
+            }
+            terms.addAll(product.terms());
+        }
+        return Sum.of(terms);
+    }
+
+    /** {@return the sum raised to the power: a whole power multiplied out of its factors, any other written as a power} */
+    private static Sum power(final Sum base, final double exponent) {
+        if (exponent == Math.rint(exponent)) {
+            return base.power((int) exponent);
+        }
+        final Expression power = node(Operator.POWER, base.toExpression(), Sum.of(numberTerm(exponent)).toExpression());
+        return Sum.of(Term.of(ExactNumber.ONE, List.of(Factor.of(power))));
+    }
+
+    private static Sum product(final CompositeFunction composite, final Map<String, Sum> values) {
         Sum result = Sum.of(Term.number(ExactNumber.ONE));
         for (final UnivariateFunction factor : Stream.of(composite.getConstantFunctions(),
                         composite.getPolynomialFactors(), composite.getRadicalFactors(),
                         composite.getExponentialFunctions(), composite.getRationalFunctions(),
                         composite.getTrigonometricFunctions(), composite.getOthers())
                 .flatMap(List::stream).toList()) {
-            result = result.times(sum(factor));
+            result = result.times(sum(factor, values));
         }
         return result;
     }
 
-    private static Sum exponential(final ExponentialFunction exponential) {
+    private static Sum exponential(final ExponentialFunction exponential, final Map<String, Sum> values) {
         final boolean natural = Math.abs(exponential.getBase() - Math.E) < E_TOLERANCE;
         final Expression base = natural ? new Constant(MathConstant.E, 0, 1)
                 : Sum.of(numberTerm(exponential.getBase())).toExpression();
-        final Sum exponent = sum(exponential.getExponent());
+        final Sum exponent = sum(exponential.getExponent(), values);
         return Sum.of(Term.of(ExactNumber.ONE, List.of(Factor.of(node(Operator.POWER, base, exponent.toExpression())))));
     }
 
-    private static Sum logarithm(final LogFunction log) {
-        final Expression body = sum(log.getBody()).toExpression();
+    private static Sum logarithm(final LogFunction log, final Map<String, Sum> values) {
+        final Expression body = sum(log.getBody(), values).toExpression();
         final double base = log.getBase();
         if (Math.abs(base - Math.E) < E_TOLERANCE) {
             return Sum.of(Term.of(ExactNumber.ONE, List.of(Factor.of(new FunctionCall(MathFunction.LN, body, 0, 1)))));
@@ -344,8 +497,8 @@ public final class FormulaWriter {
                 Factor.of(lnBase).withPower(-1))));
     }
 
-    private static Sum radical(final RadicalFunction radical) {
-        final Expression body = sum(radical.getBody()).toExpression();
+    private static Sum radical(final RadicalFunction radical, final Map<String, Sum> values) {
+        final Expression body = sum(radical.getBody(), values).toExpression();
         if (radical.getRootIndex() == 2) {
             return Sum.of(Term.of(ExactNumber.ONE, List.of(Factor.of(new FunctionCall(MathFunction.SQRT, body, 0, 1)))));
         }
@@ -354,8 +507,9 @@ public final class FormulaWriter {
         return Sum.of(Term.of(ExactNumber.ONE, List.of(Factor.of(node(Operator.POWER, body, exponent)))));
     }
 
-    private static Sum call(final MathFunction name, final UnivariateFunction inner) {
-        return Sum.of(Term.of(ExactNumber.ONE, List.of(Factor.of(new FunctionCall(name, sum(inner).toExpression(), 0, 1)))));
+    private static Sum call(final MathFunction name, final UnivariateFunction inner, final Map<String, Sum> values) {
+        return Sum.of(Term.of(ExactNumber.ONE, List.of(Factor.of(
+                new FunctionCall(name, sum(inner, values).toExpression(), 0, 1)))));
     }
 
     /**
@@ -430,6 +584,19 @@ public final class FormulaWriter {
         final Expression whole = literal(size.wholePart().abs());
         final Expression first = size.wholePart().signum() < 0 ? new Negation(whole, 0, 1) : whole;
         return node(size.rootCoefficient().signum() < 0 ? Operator.SUBTRACT : Operator.ADD, first, surd);
+    }
+
+    private static boolean hasVariable(final Expression expression) {
+        if (expression instanceof VariableReference) {
+            return true;
+        } else if (expression instanceof Negation negation) {
+            return hasVariable(negation.operand());
+        } else if (expression instanceof BinaryOperation operation) {
+            return hasVariable(operation.left()) || hasVariable(operation.right());
+        } else if (expression instanceof FunctionCall call) {
+            return hasVariable(call.argument());
+        }
+        return false;
     }
 
     private static boolean isUnit(final Expression expression) {
