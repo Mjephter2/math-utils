@@ -179,4 +179,13 @@ class ExtremaTests {
         assertThrows(IllegalArgumentException.class, () -> extrema("x^2", 1, 0));
         assertThrows(IllegalArgumentException.class, () -> extrema("x^2", 0, Double.POSITIVE_INFINITY));
     }
+
+    @Test
+    void findsExtremaWhereTheDomainIsOnlyFoundNumerically() {
+        final List<Extremum> extrema = Extrema.localIn(Functions.parseUnivariate("ln(sin(x))"), -5, 5);
+        assertEquals(2, extrema.size());
+        assertEquals(-3 * Math.PI / 2, extrema.get(0).x(), 1e-9);
+        assertEquals(Math.PI / 2, extrema.get(1).x(), 1e-9);
+        assertEquals(List.of(), Extrema.localIn(Functions.parseUnivariate("1/(x + sin(x))"), -5, 5));
+    }
 }

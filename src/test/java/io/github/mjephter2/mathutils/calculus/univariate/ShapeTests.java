@@ -301,4 +301,22 @@ class ShapeTests {
         // slopes this close are the same slope, each with its own rounding
         assertPoints(List.of(0.0), inflectionsWithSlope(x -> x == 0 ? Double.NaN : x < 0 ? 1 : 1 + 1e-8));
     }
+
+    @Test
+    void breaksTheTrendAtGapsThatAreOnlyFoundNumerically() {
+        assertPieces(List.of(new Piece<>(-5, 0, Trend.FALLING), new Piece<>(0, 5, Trend.FALLING)), trends("1/arctan(x)", -5, 5));
+        assertPieces(List.of(new Piece<>(-5, 0, Bend.DOWN), new Piece<>(0, 5, Bend.UP)), bends("1/arctan(x)", -5, 5));
+        assertPoints(List.of(), inflections("1/arctan(x)", -5, 5));
+        final double gap = Math.PI * Math.PI / 4;
+        assertPieces(List.of(new Piece<>(0, gap, Trend.RISING), new Piece<>(gap, 5, Trend.RISING)), trends("tan(sqrt(x))", -5, 5));
+        assertPieces(List.of(new Piece<>(-5, -3 * Math.PI / 2, Trend.RISING), new Piece<>(-3 * Math.PI / 2, -Math.PI, Trend.FALLING),
+                new Piece<>(0, Math.PI / 2, Trend.RISING), new Piece<>(Math.PI / 2, Math.PI, Trend.FALLING)), trends("ln(sin(x))", -5, 5));
+    }
+
+    @Test
+    void aGapFoundInTwoWaysIsOnePoint() {
+        // the gap at 1/3 is also a gap of f' and f'', each found with its own rounding
+        assertPieces(List.of(new Piece<>(-5, 1 / 3.0, Bend.DOWN), new Piece<>(1 / 3.0, 5, Bend.UP)), bends("x/arctan(3x - 1)", -5, 5));
+        assertPoints(List.of(), inflections("x/arctan(3x - 1)", -5, 5));
+    }
 }

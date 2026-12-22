@@ -3,6 +3,7 @@ package io.github.mjephter2.mathutils.calculus.univariate;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
+import io.github.mjephter2.mathutils.internal.NumericDomains;
 import io.github.mjephter2.mathutils.internal.NumericLimit;
 
 import java.util.ArrayList;
@@ -50,12 +51,7 @@ public final class Asymptotes {
         if (!Double.isFinite(from) || !Double.isFinite(to) || !(from < to)) {
             throw new IllegalArgumentException("The interval needs finite bounds with from below to.");
         }
-        final RealSet domain;
-        try {
-            domain = function.getDomain(Range.closed(from, to));
-        } catch (UnsupportedOperationException e) {
-            return List.of();
-        }
+        final RealSet domain = NumericDomains.within(function, Range.closed(from, to));
         final DoubleUnaryOperator f = function::evaluate;
         final List<Double> lines = new ArrayList<>();
         for (final Range piece : domain.getIntervals()) {

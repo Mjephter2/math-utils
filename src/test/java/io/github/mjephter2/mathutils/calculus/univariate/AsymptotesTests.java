@@ -174,4 +174,13 @@ class AsymptotesTests {
         assertThrows(NullPointerException.class, () -> Asymptotes.horizontalAt(null, End.LEFT));
         assertThrows(NullPointerException.class, () -> Asymptotes.horizontalAt(function, null));
     }
+
+    @Test
+    void findsVerticalAsymptotesWhereTheDomainIsOnlyFoundNumerically() {
+        assertLines(List.of(0.0), Asymptotes.verticalIn(Functions.parseUnivariate("1/arctan(x)"), -5, 5));
+        assertLines(List.of(0.0), Asymptotes.verticalIn(Functions.parseUnivariate("1/(x + sin(x))"), -5, 5));
+        assertLines(List.of(-Math.PI, 0.0, Math.PI), Asymptotes.verticalIn(Functions.parseUnivariate("ln(sin(x))"), -5, 5));
+        assertLines(List.of(-1.0, 1.0), Asymptotes.verticalIn(Functions.parseUnivariate("tan(2arctan(x))"), -5, 5));
+        assertLines(List.of(), Asymptotes.verticalIn(Functions.parseUnivariate("sqrt(arctan(x))"), -5, 5));
+    }
 }

@@ -4,6 +4,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFun
 import io.github.mjephter2.mathutils.calculus.univariate.roots.RootFinding;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
+import io.github.mjephter2.mathutils.internal.NumericDomains;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -64,7 +65,7 @@ public final class Extrema {
             criticalPoints.removeIf(root -> Math.abs(root - corner) < offset);
             criticalPoints.add(corner);
         }
-        final RealSet domain = function.getDomain(Range.closed(from, to));
+        final RealSet domain = NumericDomains.within(function, Range.closed(from, to));
         final List<Extremum> extrema = new ArrayList<>();
         for (final double x : criticalPoints) {
             if (!domain.contains(x)) {

@@ -4,6 +4,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFun
 import io.github.mjephter2.mathutils.calculus.univariate.roots.RootFinding;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
+import io.github.mjephter2.mathutils.internal.NumericDomains;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,6 +32,12 @@ public final class Shape {
 
     /** Relative difference above which two one-sided slopes count as different. */
     private static final double CORNER_TOLERANCE = 1e-6;
+
+    /**
+     * Cuts nearer to each other than this, relative to the interval's length, are one point found in
+     * two ways, each with its own rounding.
+     */
+    private static final double SAME_POINT = 1e-10;
 
     private Shape() {
     }
@@ -93,7 +100,7 @@ public final class Shape {
         Objects.requireNonNull(function, "function");
         checkInterval(from, to);
         final UnivariateFunction slope = function.derivative();
-        final RealSet slopeDomain = domainOf(slope, from, to);
+        final RealSet slopeDomain = NumericDomains.within(slope, Range.closed(from, to));
         return signPieces(function, slope.derivative(), from, to, Bend.UP, Bend.DOWN,
                 (x, bend) -> bendsAcross(slope, slopeDomain, x, bend));
     }
@@ -114,9 +121,9 @@ public final class Shape {
      */
     public static List<Double> inflectionsIn(final UnivariateFunction function, final double from, final double to) {
         final List<Piece<Bend>> bends = bendsIn(function, from, to);
-        final RealSet domain = domainOf(function, from, to);
+        final RealSet domain = NumericDomains.within(function, Range.closed(from, to));
         final UnivariateFunction slope = function.derivative();
-        final RealSet slopeDomain = domainOf(slope, from, to);
+        final RealSet slopeDomain = NumericDomains.within(slope, Range.closed(from, to));
         final List<Double> points = new ArrayList<>();
         for (int i = 1; i < bends.size(); i++) {
             final double x = bends.get(i).from();
@@ -138,21 +145,13 @@ public final class Shape {
                                                  final double from, final double to,
                                                  final T positive, final T negative,
                                                  final BiPredicate<Double, T> joins) {
-        final RealSet domain = domainOf(function, from, to);
-        final TreeSet<Double> cuts = new TreeSet<>(RootFinding.rootsIn(g, from, to));
-        cuts.add(from);
-        cuts.add(to);
+        final RealSet domain = NumericDomains.within(function, Range.closed(from, to));
+        final TreeSet<Double> cuts = new TreeSet<>(List.of(from, to));
+        addEnds(cuts, domain);
         // the slope or the bend can change where f' or f'' is not defined, as the slope of x^(2/3)
         // does at 0, so the gaps in g's domain cut too
-        for (final RealSet set : List.of(domain, domainOf(g, from, to))) {
-            for (final Range interval : set.getIntervals()) {
-                for (final double end : new double[] {interval.getLowerBound(), interval.getUpperBound()}) {
-                    if (end > from && end < to) {
-                        cuts.add(end);
-                    }
-                }
-            }
-        }
+        addEnds(cuts, NumericDomains.within(g, Range.closed(from, to)));
+        RootFinding.rootsIn(g, from, to).forEach(root -> addCut(cuts, root));
         final List<Piece<T>> pieces = new ArrayList<>();
         Double start = null;
         for (final double end : cuts) {
@@ -162,6 +161,21 @@ public final class Shape {
             start = end;
         }
         return pieces;
+    }
+
+    private static void addEnds(final TreeSet<Double> cuts, final RealSet set) {
+        for (final Range interval : set.getIntervals()) {
+            addCut(cuts, interval.getLowerBound());
+            addCut(cuts, interval.getUpperBound());
+        }
+    }
+
+    /** Adds a cut strictly between the first and the last, unless it is the same point as one already there. */
+    private static void addCut(final TreeSet<Double> cuts, final double x) {
+        final double same = SAME_POINT * (cuts.last() - cuts.first());
+        if (x > cuts.first() && x < cuts.last() && x - cuts.floor(x) > same && cuts.ceiling(x) - x > same) {
+            cuts.add(x);
+        }
     }
 
     private static <T> void addPiece(final List<Piece<T>> pieces, final RealSet domain, final UnivariateFunction g,
@@ -231,18 +245,6 @@ public final class Shape {
         return slopesAt(slope, x)
                 .map(slopes -> slopes.areEqual() || (slopes.left() < slopes.right()) == (bend == Bend.UP))
                 .orElseGet(() -> slopeDomain.contains(x));
-    }
-
-    /**
-     * {@return the function's domain within [from, to], or all of [from, to] when it cannot work its
-     * domain out}
-     */
-    private static RealSet domainOf(final UnivariateFunction function, final double from, final double to) {
-        try {
-            return function.getDomain(Range.closed(from, to));
-        } catch (UnsupportedOperationException e) {
-            return RealSet.of(Range.closed(from, to));
-        }
     }
 
     private static void checkInterval(final double from, final double to) {
