@@ -18,7 +18,8 @@ import java.util.Objects;
  *
  * <p>Division is written as a fraction, {@code \frac{a}{b}}, and a power puts its exponent in
  * braces, {@code x^{n}}. A number (or a negated number) times a variable, a constant, a function or a power of a
- * variable or constant is written side by side, as in {@code 2x} or {@code 3\pi}; every other
+ * variable or constant is written side by side, as in {@code 2x} or {@code 3\pi}, and so is a
+ * variable or a power of one after another, as in {@code 2xy} or {@code x^{2}y}; every other
  * product uses {@code \cdot}. Parentheses, written as {@code \left( \right)}, appear only where
  * the tree needs them, the same places {@link ExpressionPrinter} puts them, except around a
  * fraction, which never needs them inside a sum or a product.
@@ -150,8 +151,11 @@ public final class LatexPrinter {
         }
     }
 
-    /** Whether a product of these two is written with no sign between them, as in 2x or -2x. */
+    /** Whether a product of these two is written with no sign between them, as in 2x, -2x or 2xy. */
     private static boolean sideBySide(final Expression product, final Expression right) {
+        if (isVariablePower(right) && isVariablePower(lastFactor(product))) {
+            return true;
+        }
         final Expression left = product instanceof Negation negation && negation.operand() instanceof NumberLiteral
                 ? negation.operand() : product;
         if (!(left instanceof NumberLiteral) || right instanceof FunctionCall) {
@@ -160,6 +164,22 @@ public final class LatexPrinter {
         final Expression base = right instanceof BinaryOperation power && power.operator() == Operator.POWER
                 ? power.left() : right;
         return base instanceof VariableReference || base instanceof Constant;
+    }
+
+    /** {@return the last factor of a product, such as y in 2 * x * y or in -y, or the expression itself} */
+    private static Expression lastFactor(final Expression expression) {
+        if (expression instanceof Negation negation) {
+            return lastFactor(negation.operand());
+        }
+        return expression instanceof BinaryOperation product && product.operator() == Operator.MULTIPLY
+                ? product.right() : expression;
+    }
+
+    /** {@return whether the expression is a variable or a power of a variable, such as y or x^2} */
+    private static boolean isVariablePower(final Expression expression) {
+        final Expression base = expression instanceof BinaryOperation power && power.operator() == Operator.POWER
+                ? power.left() : expression;
+        return base instanceof VariableReference;
     }
 
     private static void operand(final Expression operand, final boolean parenthesized, final Deque<Object> pieces) {

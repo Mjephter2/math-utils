@@ -82,9 +82,9 @@ class LatexPrinterTests {
                 "x - (y - z) | x - \\left(y - z\\right)",
                 "x + (y + z) | x + \\left(y + z\\right)",
                 "(x + y) + z | x + y + z",
-                "x * y | x \\cdot y",
+                "x * y | xy",
                 "(x + 1) * (x - 1) | \\left(x + 1\\right) \\cdot \\left(x - 1\\right)",
-                "x * (y * z) | x \\cdot \\left(y \\cdot z\\right)",
+                "x * (y * z) | x \\cdot \\left(yz\\right)",
                 "x * -y | x \\cdot \\left(-y\\right)",
                 "x - -y | x - \\left(-y\\right)",
                 "x / y | \\frac{x}{y}",
@@ -100,10 +100,10 @@ class LatexPrinterTests {
                 "(-x) ^ 2 | \\left(-x\\right)^{2}",
                 "(x / y) ^ 2 | \\left(\\frac{x}{y}\\right)^{2}",
                 "sin(x) ^ 2 | \\sin\\left(x\\right)^{2}",
-                "x ^ 2 * y | x^{2} \\cdot y",
+                "x ^ 2 * y | x^{2}y",
                 "-x | -x",
                 "-(x + 1) | -\\left(x + 1\\right)",
-                "-(x * y) | -\\left(x \\cdot y\\right)",
+                "-(x * y) | -\\left(xy\\right)",
                 "-x ^ 2 | -x^{2}",
                 "-(-x) | -\\left(-x\\right)"})
         void operationsAndParentheses(final String text, final String expected) {
@@ -124,11 +124,31 @@ class LatexPrinterTests {
                 "x * 2 | x \\cdot 2",
                 "2 * x ^ 2 + 3 * x - 2 | 2x^{2} + 3x - 2",
                 "2x | 2x",
-                "xy | x \\cdot y",
+                "xy | xy",
                 "-2 * x | -2x",
                 "-3 * sin(x) | -3\\sin\\left(x\\right)",
-                "-x * y | -x \\cdot y"})
+                "-x * y | -xy"})
         void aNumberSitsBesideWhatItMultiplies(final String text, final String expected) {
+            assertEquals(expected, latex(text));
+        }
+
+        @ParameterizedTest
+        @CsvSource(delimiter = '|', value = {
+                "x * y * z | xyz",
+                "2 * x * y | 2xy",
+                "-2 * x * y | -2xy",
+                "x * y ^ 2 | xy^{2}",
+                "x ^ 2 * y ^ 3 | x^{2}y^{3}",
+                "-(x ^ 2) * y | -x^{2}y",
+                "x * pi | x \\cdot \\pi",
+                "-x * pi | -x \\cdot \\pi",
+                "x * e ^ y | x \\cdot e^{y}",
+                "x * sin(y) | x \\cdot \\sin\\left(y\\right)",
+                "sin(x) * y | \\sin\\left(x\\right) \\cdot y",
+                "2 * sin(x) * y | 2\\sin\\left(x\\right) \\cdot y",
+                "(x + 1) * y | \\left(x + 1\\right) \\cdot y",
+                "x * (y + 1) | x \\cdot \\left(y + 1\\right)"})
+        void aVariableSitsBesideAVariableBeforeIt(final String text, final String expected) {
             assertEquals(expected, latex(text));
         }
 
