@@ -80,6 +80,7 @@ equation.solve();                                         // {-2, 2}
 equation.solve().roots();                                 // {-2.0=1, 2.0=1}: each root and its multiplicity
 Functions.parseEquation("x^2 = 2").solve();               // {-√2, √2}: exact roots, kept by exactRoots()
 Functions.parseEquation("3x = 1").solve();                // {1/3}
+Functions.parseEquation("2/x + 3/(x + 1) = 1").solve();   // {2 - √6, 2 + √6}: denominators cleared, their zeros thrown out
 Functions.parseEquation("ln(2x + 1) = 3").solve();        // {(e^3 - 1)/2}: powers kept by exactValues()
 
 GeneralInequality inequality = Functions.parseInequality("2x + 1 < 5");
