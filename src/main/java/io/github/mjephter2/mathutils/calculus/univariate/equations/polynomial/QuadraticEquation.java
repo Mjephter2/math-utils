@@ -74,6 +74,7 @@ public final class QuadraticEquation extends PolynomialEquation {
      * or x² = x²
      * @since 2.0.0
      */
+    @Override
     public ComplexSolution solveComplex() {
         final EquationSolution real = solve();
         if (!real.intervals().isEmpty()) {
@@ -142,6 +143,17 @@ public final class QuadraticEquation extends PolynomialEquation {
                 roots.put(minusB.subtract(root).divide(twoA), 1);
             }
             return roots;
+        }
+
+        /** {@return the two roots (-b ± √Δ) / 2a, complex when Δ is negative, for a Δ other than 0} */
+        List<ComplexNumber> complexRoots() {
+            final ExactNumber discriminant = discriminant();
+            final ComplexNumber root = discriminant.signum() > 0
+                    ? ComplexNumber.of(discriminant.sqrt().orElseThrow(), ExactNumber.ZERO)
+                    : ComplexNumber.of(ExactNumber.ZERO, discriminant.negate().sqrt().orElseThrow());
+            final ComplexNumber minusB = ComplexNumber.of(this.b.negate(), ExactNumber.ZERO);
+            final ComplexNumber twoA = ComplexNumber.of(ExactNumber.of(2).multiply(this.a), ExactNumber.ZERO);
+            return List.of(minusB.subtract(root).divide(twoA), minusB.add(root).divide(twoA));
         }
 
         /** {@return the roots from smallest to largest} */

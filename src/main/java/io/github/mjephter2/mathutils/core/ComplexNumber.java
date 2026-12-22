@@ -386,7 +386,7 @@ public final class ComplexNumber {
         /** {@return this part, which is positive, times i as plain text} */
         String timesI() {
             if (this.exact == null) {
-                return this + "i";
+                return this.value == 1 ? "i" : this + "i";
             }
             final Optional<ExactNumber> simple = singleTerm();
             if (simple.isEmpty()) {
@@ -401,7 +401,7 @@ public final class ComplexNumber {
         /** {@return this part, which is positive, times i as LaTeX} */
         String timesILatex() {
             if (this.exact == null) {
-                return toLatex() + "i";
+                return this.value == 1 ? "i" : toLatex() + "i";
             }
             final Optional<ExactNumber> simple = singleTerm();
             if (simple.isEmpty()) {
