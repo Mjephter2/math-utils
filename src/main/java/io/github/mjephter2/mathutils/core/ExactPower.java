@@ -51,10 +51,27 @@ public final class ExactPower implements ExactValue {
         this.radicand = radicand;
         this.base = base;
         this.pi = pi;
-        this.exponent = exponent;
         this.constant = constant;
-        this.coefficient = coefficient;
-        this.denominator = denominator;
+        // whole factors of a whole base B move from the coefficient into a negative exponent, and
+        // from the denominator out of an exponent above 1: 10·2^(-12/5) is 5·2^(-7/5),
+        // 2·2^(-1/3) is 2^(2/3) and 2^(7/3)/4 is 2^(1/3)
+        ExactNumber k = exponent;
+        BigInteger b = coefficient;
+        BigInteger d = denominator;
+        if (constant.signum() == 0 && base != null && base.isInteger()) {
+            final BigInteger whole = base.wholePart();
+            while (b.mod(whole).signum() == 0 && k.signum() < 0 && k.add(ExactNumber.ONE).signum() != 0) {
+                b = b.divide(whole);
+                k = k.add(ExactNumber.ONE);
+            }
+            while (d.mod(whole).signum() == 0 && k.doubleValue() > 1) {
+                d = d.divide(whole);
+                k = k.subtract(ExactNumber.ONE);
+            }
+        }
+        this.exponent = k;
+        this.coefficient = b;
+        this.denominator = d;
     }
 
     /**
