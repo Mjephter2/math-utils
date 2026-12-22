@@ -4,6 +4,7 @@ import io.github.mjephter2.mathutils.core.ExactExponential;
 import io.github.mjephter2.mathutils.core.ExactLogarithm;
 import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.ExactPower;
+import io.github.mjephter2.mathutils.core.ExactScaledPower;
 import io.github.mjephter2.mathutils.core.ExactValue;
 
 import java.math.BigInteger;
@@ -80,6 +81,9 @@ public final class ExactArithmetic {
             final ExactValue other = exponential == a ? b : a;
             return other.isRational() ? Optional.of(exponential.add((ExactNumber) other)) : Optional.empty();
         }
+        if (a instanceof ExactScaledPower || b instanceof ExactScaledPower) {
+            return Optional.empty();
+        }
         if (a instanceof ExactLogarithm || b instanceof ExactLogarithm) {
             return addLogarithm(a, b);
         }
@@ -107,6 +111,12 @@ public final class ExactArithmetic {
             final ExactValue other = exponential == a ? b : a;
             return other.isRational() ? Optional.of(exponential.multiply((ExactNumber) other)) : Optional.empty();
         }
+        if (a instanceof ExactScaledPower || b instanceof ExactScaledPower) {
+            final ExactScaledPower scaled = a instanceof ExactScaledPower first ? first : (ExactScaledPower) b;
+            final ExactValue other = scaled == a ? b : a;
+            return other instanceof ExactNumber number ? scaled.multiply(number)
+                    : other instanceof ExactPower power ? scaled.multiply(power) : Optional.empty();
+        }
         if (a instanceof ExactLogarithm || b instanceof ExactLogarithm) {
             final ExactLogarithm logarithm = a instanceof ExactLogarithm first ? first : (ExactLogarithm) b;
             final ExactValue other = logarithm == a ? b : a;
@@ -118,7 +128,7 @@ public final class ExactArithmetic {
             if (second instanceof ExactPower other) {
                 return power.multiplyPower(other);
             }
-            return power.multiplyRoot((ExactNumber) second);
+            return ExactScaledPower.of((ExactNumber) second, power);
         }
         final ExactNumber x = (ExactNumber) first;
         final ExactNumber y = (ExactNumber) second;
@@ -132,7 +142,12 @@ public final class ExactArithmetic {
      * @param b an exact value
      */
     public static Optional<ExactValue> divide(final ExactValue a, final ExactValue b) {
-        if (b instanceof ExactLogarithm || b instanceof ExactExponential) {
+        if (a instanceof ExactScaledPower scaled) {
+            return b instanceof ExactNumber number && number.signum() != 0
+                    ? divide(ExactNumber.ONE, number).flatMap(inverse -> scaled.multiply((ExactNumber) inverse))
+                    : Optional.empty();
+        }
+        if (b instanceof ExactLogarithm || b instanceof ExactExponential || b instanceof ExactScaledPower) {
             return Optional.empty();
         }
         if (b instanceof ExactPower power) {
@@ -164,6 +179,9 @@ public final class ExactArithmetic {
     public static ExactValue negate(final ExactValue a) {
         if (a instanceof ExactExponential exponential) {
             return exponential.multiply(ExactNumber.of(-1));
+        }
+        if (a instanceof ExactScaledPower scaled) {
+            return scaled.multiply(ExactNumber.of(-1)).orElseThrow();
         }
         if (a instanceof ExactLogarithm logarithm) {
             return logarithm.multiply(ExactNumber.of(-1));
