@@ -183,7 +183,7 @@ public final class PolynomialFunction implements UnivariateFunction {
         if (coefficients.length == 0) {
             throw new ArithmeticException("The zero polynomial is 0 everywhere, so it has no isolated roots.");
         }
-        return realRoots(coefficients);
+        return RealRoots.of(coefficients);
     }
 
     /**
@@ -229,9 +229,9 @@ public final class PolynomialFunction implements UnivariateFunction {
         for (int i = 1; i < c.length; i++) {
             derivative[i - 1] = i * c[i];
         }
-        for (final double criticalPoint : realRoots(derivative)) {
+        for (final double criticalPoint : RealRoots.of(derivative)) {
             if (criticalPoint > range.getLowerBound() && criticalPoint < range.getUpperBound()) {
-                candidates.add(evaluate(c, criticalPoint));
+                candidates.add(RealRoots.evaluate(c, criticalPoint));
             }
         }
         return largest
@@ -247,162 +247,7 @@ public final class PolynomialFunction implements UnivariateFunction {
             final boolean positive = (c[degree] > 0) == (towardsPlusInfinity || degree % 2 == 0);
             return positive ? Double.POSITIVE_INFINITY : Double.NEGATIVE_INFINITY;
         }
-        return evaluate(c, bound);
-    }
-
-    /**
-     * realRoots on coefficients indexed by exponent, with a nonzero leading coefficient. The roots
-     * of each derivative bound the monotonic pieces of the one before it, so the derivatives are
-     * solved from the quadratic one up, in a loop rather than by recursion, which would overflow
-     * the stack for a polynomial of high degree. Each derivative is scaled so its largest
-     * coefficient is 1, which keeps its roots and stops the coefficients from growing past the
-     * range of a double. A polynomial with no constant term is xᵐ·q(x): 0 is a root, exactly, and
-     * the others are the roots of q.
-     */
-    private static List<Double> realRoots(final double[] c) {
-        if (c[0] == 0) {
-            int lowest = 0;
-            while (c[lowest] == 0) {
-                lowest++;
-            }
-            final double[] quotient = new double[c.length - lowest];
-            System.arraycopy(c, lowest, quotient, 0, quotient.length);
-            final List<Double> roots = new ArrayList<>(realRoots(quotient));
-            roots.add(0.0);
-            roots.sort(Double::compare);
-            return roots;
-        }
-        final int degree = c.length - 1;
-        if (degree <= 2) {
-            return lowDegreeRoots(c);
-        }
-        // derivatives[k] is the k-th derivative, of degree degree - k
-        final double[][] derivatives = new double[degree - 1][];
-        derivatives[0] = c;
-        for (int k = 1; k < degree - 1; k++) {
-            derivatives[k] = scaledDerivative(derivatives[k - 1]);
-        }
-        List<Double> roots = lowDegreeRoots(derivatives[degree - 2]);
-        for (int k = degree - 3; k >= 0; k--) {
-            roots = rootsBetween(derivatives[k], roots);
-        }
-        return roots;
-    }
-
-    /** {@return the derivative, scaled so its largest coefficient in size is 1} */
-    private static double[] scaledDerivative(final double[] c) {
-        final double[] derivative = new double[c.length - 1];
-        double largest = 0;
-        for (int i = 1; i < c.length; i++) {
-            derivative[i - 1] = i * c[i];
-            largest = Math.max(largest, Math.abs(derivative[i - 1]));
-        }
-        for (int i = 0; i < derivative.length; i++) {
-            derivative[i] /= largest;
-        }
-        return derivative;
-    }
-
-    /** {@return the roots of a polynomial of degree 0, 1 or 2, by the exact formulas} */
-    private static List<Double> lowDegreeRoots(final double[] c) {
-        final int degree = c.length - 1;
-        final List<Double> roots = new ArrayList<>();
-        if (degree == 1) {
-            roots.add(-c[0] / c[1] + 0.0);
-        } else if (degree == 2) {
-            final double discriminant = c[1] * c[1] - 4 * c[2] * c[0];
-            if (discriminant == 0) {
-                roots.add(-c[1] / (2 * c[2]) + 0.0);
-            } else if (discriminant > 0) {
-                // The stable form, which avoids subtracting two close numbers
-                final double q = -0.5 * (c[1] + Math.copySign(Math.sqrt(discriminant), c[1]));
-                roots.add(q / c[2] + 0.0);
-                // q is not 0: the square root is positive and has the sign of c₁
-                roots.add(c[0] / q + 0.0);
-            }
-            roots.sort(Double::compare);
-        }
-        return roots;
-    }
-
-    /**
-     * {@return the roots of a polynomial of degree 3 or more, given the roots of its derivative:
-     * at most one in each piece between neighbouring critical points, found by bisection, plus
-     * the critical points where the polynomial is also 0}
-     */
-    private static List<Double> rootsBetween(final double[] c, final List<Double> criticalPoints) {
-        final int degree = c.length - 1;
-        // Every root is within 2·max |cᵢ / cₙ|^(1/(n - i)) of 0 (Fujiwara's bound), which, unlike
-        // 1 + max |cᵢ / cₙ|, is about the size of the roots: x³ + 10¹²⁰ gives 2·10⁴⁰, not 10¹²⁰,
-        // whose cube would overflow
-        double bound = 0;
-        for (int i = 0; i < degree; i++) {
-            bound = Math.max(bound, 2 * Math.pow(Math.abs(c[i] / c[degree]), 1.0 / (degree - i)));
-        }
-        if (bound == 0) {
-            // only xⁿ, whose one root is 0
-            bound = 1;
-        }
-
-        final List<Double> roots = new ArrayList<>();
-        final List<Double> points = new ArrayList<>();
-        points.add(-bound);
-        points.addAll(criticalPoints);
-        points.add(bound);
-        for (int i = 0; i < points.size(); i++) {
-            final double point = points.get(i);
-            if (i > 0 && i < points.size() - 1 && isRoot(c, point)) {
-                roots.add(point + 0.0);
-            }
-            if (i < points.size() - 1) {
-                final double next = points.get(i + 1);
-                final double left = evaluate(c, point);
-                final double right = evaluate(c, next);
-                // A sign change with no root at either end: exactly one root inside
-                if (left * right < 0 && !isRoot(c, point) && !isRoot(c, next)) {
-                    roots.add(bisect(c, point, next, left) + 0.0);
-                }
-            }
-        }
-        roots.sort(Double::compare);
-        return roots;
-    }
-
-    /** {@return whether p(x) is 0 up to rounding: within 1e-9 of the size of the terms at x} */
-    private static boolean isRoot(final double[] c, final double x) {
-        double scale = 0;
-        for (int i = 0; i < c.length; i++) {
-            scale += Math.abs(c[i] * Math.pow(x, i));
-        }
-        return Math.abs(evaluate(c, x)) <= 1e-9 * scale;
-    }
-
-    private static double evaluate(final double[] c, final double x) {
-        double value = 0;
-        for (int i = c.length - 1; i >= 0; i--) {
-            value = value * x + c[i];
-        }
-        return value;
-    }
-
-    /** Bisects [low, high], where p changes sign, down to the precision of a double. */
-    private static double bisect(final double[] c, double low, double high, final double lowValue) {
-        final boolean lowIsNegative = lowValue < 0;
-        while (true) {
-            final double middle = low + (high - low) / 2;
-            if (middle <= low || middle >= high) {
-                return middle;
-            }
-            final double value = evaluate(c, middle);
-            if (value == 0) {
-                return middle;
-            }
-            if ((value < 0) == lowIsNegative) {
-                low = middle;
-            } else {
-                high = middle;
-            }
-        }
+        return RealRoots.evaluate(c, bound);
     }
 
     /**
@@ -730,7 +575,7 @@ public final class PolynomialFunction implements UnivariateFunction {
         final double lower = range.getLowerBound();
         final double upper = range.getUpperBound();
         if (lower == upper) {
-            return RealSet.of(Range.singleton(evaluate(c, lower) + 0.0));
+            return RealSet.of(Range.singleton(RealRoots.evaluate(c, lower) + 0.0));
         }
         // each candidate: {value, 1 if reached}
         final List<double[]> candidates = new ArrayList<>();
@@ -740,9 +585,9 @@ public final class PolynomialFunction implements UnivariateFunction {
         for (int i = 1; i < c.length; i++) {
             derivative[i - 1] = i * c[i];
         }
-        for (final double criticalPoint : realRoots(derivative)) {
+        for (final double criticalPoint : RealRoots.of(derivative)) {
             if (criticalPoint > lower && criticalPoint < upper) {
-                candidates.add(new double[] {evaluate(c, criticalPoint), 1});
+                candidates.add(new double[] {RealRoots.evaluate(c, criticalPoint), 1});
             }
         }
         double min = Double.POSITIVE_INFINITY;
