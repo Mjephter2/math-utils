@@ -76,7 +76,7 @@ public final class ComplexFunction implements UnivariateFunction {
     /** {@inheritDoc} The gaps each term has in the window are taken out too. */
     @Override
     public RealSet getDomain(final Range window) {
-        return Domains.within(this, window, this.functions);
+        return Domains.ofParts(window, this.functions);
     }
 
     /** {@inheritDoc} The exact values of its parts' gaps in the window are kept too. */

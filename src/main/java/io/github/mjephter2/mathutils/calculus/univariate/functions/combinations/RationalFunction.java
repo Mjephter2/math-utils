@@ -91,10 +91,21 @@ public final class RationalFunction implements UnivariateFunction {
                 .difference(zeros);
     }
 
-    /** {@inheritDoc} The gaps the numerator or the denominator has in the window are taken out too. */
+    /**
+     * {@inheritDoc} The gaps the numerator or the denominator has in the window are taken out too.
+     * When the zeros of the denominator over all reals are not known, its zeros in the window are
+     * used where they can all be found, so 1/sin x over [-4, 4] leaves out -π, 0 and π.
+     * @throws UnsupportedOperationException when the zeros of the denominator in the window cannot
+     *     be found
+     */
     @Override
     public RealSet getDomain(final Range window) {
-        return Domains.within(this, window, List.of(this.numerator, this.denominator));
+        try {
+            return Domains.within(this, window, List.of(this.numerator, this.denominator));
+        } catch (UnsupportedOperationException e) {
+            final RealSet zeros = Domains.zerosIn(this.denominator, window).orElseThrow(() -> e);
+            return Domains.ofParts(window, List.of(this.numerator, this.denominator)).difference(zeros);
+        }
     }
 
     /** {@inheritDoc} The exact values of its parts' gaps in the window are kept too. */

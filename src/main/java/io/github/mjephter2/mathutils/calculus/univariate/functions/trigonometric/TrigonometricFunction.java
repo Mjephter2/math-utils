@@ -90,24 +90,54 @@ public final class TrigonometricFunction implements UnivariateFunction {
         // tan and sec are undefined where cos is 0, at π/2 + kπ; cot and csc where sin is 0, at kπ.
         final double offset = this.trigonometricFunctionType == TANGENT || this.trigonometricFunctionType == SECANT
                 ? HALF_PI : 0;
+        return defined.difference(anglePoints(polynomial, window, offset, defined, "asymptotes"));
+    }
+
+    /**
+     * {@return the x in the window where this function is 0, when they can all be found} sin and tan
+     * are 0 where the angle is a whole number of π, and cos and cot where it is π/2 plus a whole
+     * number of π; sec and csc are never 0. They are found for an inner function that is a
+     * polynomial of degree 1 or more, so sin x over [-4, 4] gives {-π, 0, π}; for any other
+     * inner function the result is empty, as the zeros are not known.
+     * @param window the values of the variable to look at
+     * @throws IllegalArgumentException when the window holds more than 100,000 zeros
+     */
+    public Optional<RealSet> zerosIn(final Range window) {
+        if (this.trigonometricFunctionType == SECANT || this.trigonometricFunctionType == COSECANT) {
+            return Optional.of(RealSet.of());
+        }
+        if (!(this.innerFunction instanceof PolynomialFunction polynomial) || polynomial.getDegree() < 1) {
+            return Optional.empty();
+        }
+        final double offset = this.trigonometricFunctionType == COSINE || this.trigonometricFunctionType == COTANGENT
+                ? HALF_PI : 0;
+        return Optional.of(anglePoints(polynomial, window, offset, getDomain(window), "zeros"));
+    }
+
+    /**
+     * {@return the x in a set where the polynomial angle is offset plus a whole number of π}
+     * @throws IllegalArgumentException when the window holds more than 100,000 of them
+     */
+    private RealSet anglePoints(final PolynomialFunction polynomial, final Range window, final double offset,
+                                final RealSet keep, final String what) {
         final RealSet angles = polynomial.getRange(window);
         final double first = Math.ceil((angles.infimum() - offset) / Math.PI);
         final double last = Math.floor((angles.supremum() - offset) / Math.PI);
         if (last - first + 1 > MAX_ASYMPTOTES) {
             throw new IllegalArgumentException(this + " has more than " + MAX_ASYMPTOTES
-                    + " asymptotes in " + window);
+                    + " " + what + " in " + window);
         }
-        final List<Double> asymptotes = new ArrayList<>();
+        final List<Double> points = new ArrayList<>();
         for (double k = first; k <= last; k++) {
             final PolynomialFunction shifted = polynomial.subtract(
                     PolynomialFunction.constant(offset + k * Math.PI, this.funcName, polynomial.getVarName()));
             for (final double x : PolynomialFunction.realRoots(shifted)) {
-                if (defined.contains(x)) {
-                    asymptotes.add(x);
+                if (keep.contains(x)) {
+                    points.add(x);
                 }
             }
         }
-        return defined.difference(RealSet.ofValues(asymptotes.stream().mapToDouble(Double::doubleValue).toArray()));
+        return RealSet.ofValues(points.stream().mapToDouble(Double::doubleValue).toArray());
     }
 
     /**
