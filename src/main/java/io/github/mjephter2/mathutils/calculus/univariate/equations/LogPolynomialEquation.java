@@ -10,6 +10,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.N
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.core.ExactExponential;
 import io.github.mjephter2.mathutils.core.ExactPower;
 import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.core.Latex;
@@ -121,7 +122,7 @@ final class LogPolynomialEquation {
                     .rightSide(new ConstantFunction("c", value)).build().solve();
             final ExactValue logValue = values.exactValues().get(value);
             final boolean withRoot = logValue != null && !logValue.isRational();
-            final List<ExactValue> powers = withRoot && logValue instanceof ExactNumber r ? powerRoots(r) : List.of();
+            final List<ExactValue> powers = withRoot ? powerRoots(logValue) : List.of();
             solutions.roots().forEach((root, rootMultiplicity) -> {
                 multiplicities.merge(root, multiplicity * rootMultiplicity, Integer::sum);
                 // the logarithm equation only sees the decimal of a value r with a square root, so
@@ -148,13 +149,13 @@ final class LogPolynomialEquation {
 
     /**
      * {@return the solutions of log_B(p) = r for a value r of the logarithm with a square root,
-     * such as √2 or (-3 + √5)/2, as powers of the base B (e, or a fraction such as 10): x = (B^r - b)/a
+     * such as √2 or (-3 + √5)/2, or that is a power such as 2^(1/3), as powers of the base B (e, or a fraction such as 10): x = (B^r - b)/a
      * for a body p = a·x + b, and x = ±B^(r/n)/s for a body p = a·xⁿ with a = sⁿ for a fraction s
      * (the negative one only for an even n); empty when the base is no fraction, or the body has
      * another form}
-     * @param r the exact value of the logarithm, a number with a square root
+     * @param r the exact value of the logarithm, a number with a square root or a power
      */
-    private List<ExactValue> powerRoots(final ExactNumber r) {
+    private List<ExactValue> powerRoots(final ExactValue r) {
         final Optional<ExactNumber> base = this.log instanceof NaturalLogFunction ? Optional.empty()
                 : ExactNumber.recognize(this.log.getBase());
         if (!(this.log instanceof NaturalLogFunction) && base.isEmpty()) {
@@ -168,7 +169,7 @@ final class LogPolynomialEquation {
         }
         if (degree == 1) {
             return ExactNumber.recognize(coefficient(body, 0))
-                    .flatMap(b -> ExactArithmetic.add(power(base, r), b.negate()))
+                    .flatMap(b -> power(base, r).flatMap(power -> ExactArithmetic.add(power, b.negate())))
                     .flatMap(top -> ExactArithmetic.divide(top, lead.get()))
                     .map(List::of).orElse(List.of());
         }
@@ -181,13 +182,18 @@ final class LogPolynomialEquation {
             return List.of();
         }
         final ExactNumber s = lead.get().signum() < 0 ? ((ExactNumber) scale).negate() : (ExactNumber) scale;
-        final ExactPower root = ((ExactPower) power(base, r.divide(ExactNumber.of(degree)))).divide(s);
-        return degree % 2 == 0 ? List.of(root.divide(ExactNumber.of(-1)), root) : List.of(root);
+        return ExactArithmetic.divide(r, ExactNumber.of(degree)).flatMap(k -> power(base, k))
+                .flatMap(power -> ExactArithmetic.divide(power, s))
+                .map(root -> degree % 2 == 0 ? List.of(ExactArithmetic.negate(root), root) : List.of(root))
+                .orElse(List.of());
     }
 
-    /** {@return B^k for an exponent k with a square root: e^k when there is no fraction base B} */
-    private static ExactValue power(final Optional<ExactNumber> base, final ExactNumber k) {
-        return base.map(b -> ExactPower.power(b, k)).orElseGet(() -> ExactPower.exp(k));
+    /**
+     * {@return B^k for an exponent k with a square root or that is a power such as 2^(1/3): e^k
+     * when there is no fraction base B}
+     */
+    private static Optional<ExactValue> power(final Optional<ExactNumber> base, final ExactValue k) {
+        return base.isPresent() ? ExactExponential.power(base.get(), k) : ExactExponential.exp(k);
     }
 
     /** {@return the coefficient of x^k in the polynomial} */

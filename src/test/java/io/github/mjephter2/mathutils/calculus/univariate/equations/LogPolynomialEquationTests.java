@@ -80,7 +80,7 @@ class LogPolynomialEquationTests {
     @ParameterizedTest
     @ValueSource(strings = {"ln(x^2 + 1)^2 = 2", "ln(2x^2)^2 = 2", "ln(x^3 + x)^2 = 2",
             "ln(pi x)^2 = 2", "ln(x + pi)^2 = 2",
-            "log(x^2 + 1)^2 = 2", "ln(x)^3 = 2"})
+            "log(x^2 + 1)^2 = 2", "ln(x^2 + 1)^3 = 2", "ln(x + pi)^3 = 2", "ln(2x^2)^3 = 2"})
     void otherBodiesOrBasesGiveDecimalsWhenTheLogarithmHasASquareRoot(final String equation) {
         final EquationSolution solution = Functions.parseEquation(equation).solve();
         assertTrue(solution.exactValues().isEmpty(), equation);

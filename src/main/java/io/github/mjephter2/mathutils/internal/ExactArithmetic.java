@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.internal;
 
+import io.github.mjephter2.mathutils.core.ExactExponential;
 import io.github.mjephter2.mathutils.core.ExactLogarithm;
 import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.ExactPower;
@@ -74,6 +75,11 @@ public final class ExactArithmetic {
      * @param b an exact value
      */
     public static Optional<ExactValue> add(final ExactValue a, final ExactValue b) {
+        if (a instanceof ExactExponential || b instanceof ExactExponential) {
+            final ExactExponential exponential = a instanceof ExactExponential first ? first : (ExactExponential) b;
+            final ExactValue other = exponential == a ? b : a;
+            return other.isRational() ? Optional.of(exponential.add((ExactNumber) other)) : Optional.empty();
+        }
         if (a instanceof ExactLogarithm || b instanceof ExactLogarithm) {
             return addLogarithm(a, b);
         }
@@ -96,6 +102,11 @@ public final class ExactArithmetic {
      * @param b an exact value
      */
     public static Optional<ExactValue> multiply(final ExactValue a, final ExactValue b) {
+        if (a instanceof ExactExponential || b instanceof ExactExponential) {
+            final ExactExponential exponential = a instanceof ExactExponential first ? first : (ExactExponential) b;
+            final ExactValue other = exponential == a ? b : a;
+            return other.isRational() ? Optional.of(exponential.multiply((ExactNumber) other)) : Optional.empty();
+        }
         if (a instanceof ExactLogarithm || b instanceof ExactLogarithm) {
             final ExactLogarithm logarithm = a instanceof ExactLogarithm first ? first : (ExactLogarithm) b;
             final ExactValue other = logarithm == a ? b : a;
@@ -121,7 +132,7 @@ public final class ExactArithmetic {
      * @param b an exact value
      */
     public static Optional<ExactValue> divide(final ExactValue a, final ExactValue b) {
-        if (b instanceof ExactLogarithm) {
+        if (b instanceof ExactLogarithm || b instanceof ExactExponential) {
             return Optional.empty();
         }
         if (b instanceof ExactPower power) {
@@ -133,6 +144,9 @@ public final class ExactArithmetic {
         }
         if (a instanceof ExactLogarithm logarithm) {
             return y.isRational() ? Optional.of(logarithm.divide(y)) : Optional.empty();
+        }
+        if (a instanceof ExactExponential exponential) {
+            return y.isRational() ? Optional.of(exponential.multiply(ExactNumber.ONE.divide(y))) : Optional.empty();
         }
         if (a instanceof ExactPower power) {
             // 1/(q√n/r) is r√n/(qn), so a multiple of a root divides as a multiple of a root
@@ -148,6 +162,9 @@ public final class ExactArithmetic {
      * @param a an exact value
      */
     public static ExactValue negate(final ExactValue a) {
+        if (a instanceof ExactExponential exponential) {
+            return exponential.multiply(ExactNumber.of(-1));
+        }
         if (a instanceof ExactLogarithm logarithm) {
             return logarithm.multiply(ExactNumber.of(-1));
         }
