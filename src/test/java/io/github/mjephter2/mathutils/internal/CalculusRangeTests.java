@@ -70,6 +70,23 @@ class CalculusRangeTests {
         assertEquals(expected, rangeOf(function));
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = ';', value = {
+            // the smallest or largest value is at x = 0, where the slope is not defined
+            "x^(1/3) * x^(1/3); [0, ∞)",
+            "(x^(1/3))^2 - 2; [-2, ∞)",
+            "3 - (x^(1/3))^2; (-∞, 3]",
+            "(sqrt(x^2))^2 - 5; [-5, ∞)",
+            "e^x + sqrt(x^2); [1, ∞)",
+            // the smallest value is at x = 2, where the slope is not defined
+            "((x - 2)^(1/3))^2 + 1; [1, ∞)",
+            // values at closed ends such as ±√3, where x³ - 3x rounds to a number just below 0
+            "(sqrt(x^3 - 3x))^2 - 1; [-1, ∞)",
+            "(sqrt(3x - x^3))^2 - 1; [-1, ∞)"})
+    void valuesWhereTheSlopeIsNotDefinedCount(final String function, final String expected) {
+        assertEquals(expected, rangeOf(function));
+    }
+
     @Test
     void rangesWithTurningPointsThatHaveNoExactValueAreNumeric() {
         // turning points that are roots of x³ + 3x² - 3x - 3, found only as decimals
