@@ -3,12 +3,17 @@ package io.github.mjephter2.mathutils.linalg;
 import io.github.mjephter2.mathutils.core.ComplexNumber;
 import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.ExactValue;
+import io.github.mjephter2.mathutils.internal.StringUtils;
+import io.github.mjephter2.mathutils.steps.Solution;
+import io.github.mjephter2.mathutils.steps.Step;
 
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
@@ -19,7 +24,16 @@ import java.util.stream.Stream;
  */
 final class Eigenspaces {
 
-    private Eigenspaces() {
+    private final Matrix matrix;
+    private final boolean withSteps;
+    private final List<Eigenspace> spaces = new ArrayList<>();
+    /** One step for each eigenvalue. */
+    private final List<Step> steps = new ArrayList<>();
+
+    private Eigenspaces(final Matrix matrix, final Map<ComplexNumber, Integer> eigenvalues, final boolean withSteps) {
+        this.matrix = matrix;
+        this.withSteps = withSteps;
+        eigenvalues.forEach(this::add);
     }
 
     /**
@@ -28,10 +42,40 @@ final class Eigenspaces {
      * @throws ArithmeticException when an eigenvalue or an entry of an eigenvector is too large for a double
      */
     static List<Eigenspace> of(final Matrix matrix) {
-        final List<Eigenspace> spaces = new ArrayList<>();
-        matrix.eigenvalues().forEach((value, multiplicity) -> spaces.add(new Eigenspace(value, multiplicity,
-                staysExact(value) ? exactBasis(matrix, value) : NumericEigenvectors.of(matrix, value, multiplicity))));
-        return List.copyOf(spaces);
+        return List.copyOf(new Eigenspaces(matrix, matrix.eigenvalues(), false).spaces);
+    }
+
+    /** {@return the eigenspaces with the steps that find them (see {@link Matrix#eigenspacesWithSteps()})} */
+    static Solution<List<Eigenspace>> withSteps(final Matrix matrix) {
+        final Solution<Map<ComplexNumber, Integer>> eigenvalues = matrix.eigenvaluesWithSteps();
+        final Eigenspaces work = new Eigenspaces(matrix, eigenvalues.result(), true);
+        final List<Step> steps = new ArrayList<>();
+        final List<Step> found = eigenvalues.steps();
+        steps.add(new Step("eigenspaces.eigenvalues", found.get(found.size() - 1).latex(), Map.of(), found));
+        steps.addAll(work.steps);
+        return new Solution<>(List.copyOf(work.spaces), steps);
+    }
+
+    private void add(final ComplexNumber eigenvalue, final int multiplicity) {
+        final List<Step> parts = new ArrayList<>();
+        final List<List<ComplexNumber>> basis = staysExact(eigenvalue) ? exactBasis(eigenvalue, parts)
+                : NumericEigenvectors.of(this.matrix, eigenvalue, multiplicity);
+        this.spaces.add(new Eigenspace(eigenvalue, multiplicity, basis));
+        if (!this.withSteps) {
+            return;
+        }
+        final String vectors = StringUtils.join(basis.stream().map(Eigenspaces::latex).toList(), ", \\quad ", "", "");
+        final String rule = parts.isEmpty() ? "eigenspaces.numeric"
+                : basis.size() == 1 ? "eigenspaces.vector" : "eigenspaces.vectors";
+        parts.add(Step.of(rule, vectors, Map.of("count", Integer.toString(basis.size()))));
+        this.steps.add(new Step("eigenspaces.solve", "\\lambda = " + eigenvalue.toLatex() + ": \\quad " + vectors,
+                Map.of("eigenvalue", eigenvalue.toString()), parts));
+    }
+
+    /** {@return a vector as a column in LaTeX} */
+    private static String latex(final List<ComplexNumber> vector) {
+        return StringUtils.join(vector.stream().map(ComplexNumber::toLatex).toList(), " \\\\ ",
+                "\\begin{bmatrix} ", " \\end{bmatrix}");
     }
 
     /** {@return whether sums, products and quotients of the number and fractions can all be held exactly} */
@@ -43,82 +87,79 @@ final class Eigenspaces {
                         .filter(radicand -> !radicand.equals(BigInteger.ONE)).distinct().count() <= 1;
     }
 
-    private static List<List<ComplexNumber>> exactBasis(final Matrix matrix, final ComplexNumber eigenvalue) {
-        final int n = matrix.rows();
-        final ComplexNumber[][] a = new ComplexNumber[n][n];
+    /** {@return the eigenvectors, worked out exactly, after adding the steps to a list if there are to be any} */
+    private List<List<ComplexNumber>> exactBasis(final ComplexNumber eigenvalue, final List<Step> parts) {
+        final int n = this.matrix.rows();
+        final ExactComplex lambda = new ExactComplex((ExactNumber) eigenvalue.exactReal().orElseThrow(),
+                (ExactNumber) eigenvalue.exactImaginary().orElseThrow());
+        final ExactComplex[][] a = ExactRowReduction.entries(this.matrix);
         for (int i = 0; i < n; i++) {
-            for (int j = 0; j < n; j++) {
-                final ComplexNumber entry = ComplexNumber.of(ExactNumber.of(matrix.get(i, j)), ExactNumber.ZERO);
-                a[i][j] = i == j ? entry.subtract(eigenvalue) : entry;
-            }
+            a[i][i] = a[i][i].subtract(lambda);
         }
-        final List<Integer> pivots = reduce(a);
+        final String start = this.withSteps ? "A - \\lambda I = " + ExactRowReduction.latex(a) : "";
+        final ExactRowReduction reduction = new ExactRowReduction(a, this.withSteps);
+        final List<Integer> pivots = reduction.pivots();
+        final List<Integer> free = IntStream.range(0, n).filter(column -> !pivots.contains(column)).boxed().toList();
+        if (this.withSteps) {
+            parts.add(Step.of("eigenspaces.subtract", start, Map.of("eigenvalue", eigenvalue.toString())));
+            parts.addAll(reduction.steps());
+            parts.add(solutionStep(a, pivots, free));
+        }
         final List<List<ComplexNumber>> basis = new ArrayList<>();
-        for (int free = 0; free < n; free++) {
-            if (pivots.contains(free)) {
-                continue;
-            }
+        for (final int column : free) {
             // The unknown without a pivot is 1, the others without one are 0
-            final ComplexNumber[] vector = new ComplexNumber[n];
-            Arrays.fill(vector, ComplexNumber.ZERO);
-            vector[free] = ComplexNumber.ONE;
+            final ExactComplex[] vector = new ExactComplex[n];
+            Arrays.fill(vector, ExactComplex.ZERO);
+            vector[column] = ExactComplex.ONE;
             for (int r = 0; r < pivots.size(); r++) {
-                vector[pivots.get(r)] = a[r][free].negate();
+                vector[pivots.get(r)] = a[r][column].negate();
             }
             basis.add(withoutFractions(vector));
         }
         return basis;
     }
 
-    /** Brings the rows to reduced row echelon form, and returns the column of each row's leading 1. */
-    private static List<Integer> reduce(final ComplexNumber[][] a) {
-        final int n = a.length;
-        final List<Integer> pivots = new ArrayList<>();
-        for (int c = 0; c < n; c++) {
-            final int r = pivots.size();
-            int pivotRow = r;
-            while (pivotRow < n && isZero(a[pivotRow][c])) {
-                pivotRow++;
-            }
-            if (pivotRow == n) {
-                continue;
-            }
-            final ComplexNumber[] row = a[pivotRow];
-            a[pivotRow] = a[r];
-            a[r] = row;
-            final ComplexNumber pivot = row[c];
-            for (int j = c; j < n; j++) {
-                row[j] = row[j].divide(pivot);
-            }
-            for (int i = 0; i < n; i++) {
-                final ComplexNumber factor = a[i][c].negate();
-                if (i == r || isZero(factor)) {
+    /**
+     * {@return the step that reads the solutions from the reduced matrix: each unknown with a pivot in terms of
+     * those without, such as v_{1} = -v_{2} - 2v_{3}}
+     */
+    private static Step solutionStep(final ExactComplex[][] a, final List<Integer> pivots, final List<Integer> free) {
+        final List<String> equations = new ArrayList<>();
+        for (int r = 0; r < pivots.size(); r++) {
+            final StringBuilder right = new StringBuilder();
+            for (final int column : free) {
+                final ExactComplex coefficient = a[r][column].negate();
+                if (coefficient.isZero()) {
                     continue;
                 }
-                for (int j = c; j < n; j++) {
-                    if (!isZero(row[j])) {
-                        a[i][j] = a[i][j].add(factor.multiply(row[j]));
-                    }
-                }
+                final boolean minus = coefficient.toString().startsWith("-");
+                right.append(right.isEmpty() ? minus ? "-" : "" : minus ? " - " : " + ")
+                        .append(ExactRowReduction.coefficient(minus ? coefficient.negate() : coefficient))
+                        .append(unknown(column));
             }
-            pivots.add(c);
+            equations.add(unknown(pivots.get(r)) + " = " + (right.isEmpty() ? "0" : right));
         }
-        return pivots;
+        final String names = StringUtils.join(free.stream().map(Eigenspaces::plainUnknown).toList(), ", ", "", "");
+        return Step.of("eigenspaces.free", StringUtils.join(equations, ", \\quad ", "", ""), Map.of("free", names));
     }
 
-    /** {@return whether an exact number is 0; a nonzero one can have 0 as its nearest double} */
-    private static boolean isZero(final ComplexNumber number) {
-        return number.isReal() && number.exactReal().orElseThrow().signum() == 0;
+    private static String unknown(final int column) {
+        return "v_{" + (column + 1) + "}";
+    }
+
+    /** {@return an unknown as plain text, such as v₁₂ for column 11} */
+    private static String plainUnknown(final int column) {
+        final StringBuilder text = new StringBuilder("v");
+        Integer.toString(column + 1).chars().forEach(digit -> text.append((char) (digit - '0' + '\u2080')));
+        return text.toString();
     }
 
     /**
      * {@return the vector times the smallest positive fraction that leaves no denominators, so that
      * (-1/2, 1) becomes (-1, 2)}
      */
-    private static List<ComplexNumber> withoutFractions(final ComplexNumber[] vector) {
-        final List<ExactNumber> parts = Arrays.stream(vector)
-                .flatMap(entry -> Stream.of(entry.exactReal(), entry.exactImaginary()))
-                .map(part -> (ExactNumber) part.orElseThrow()).toList();
+    private static List<ComplexNumber> withoutFractions(final ExactComplex[] vector) {
+        final List<ExactNumber> parts = Arrays.stream(vector).flatMap(entry -> Stream.of(entry.re(), entry.im())).toList();
         BigInteger multiple = BigInteger.ONE;
         for (final ExactNumber part : parts) {
             multiple = multiple.divide(multiple.gcd(part.denominator())).multiply(part.denominator());
@@ -128,7 +169,7 @@ final class Eigenspaces {
             final BigInteger scale = multiple.divide(part.denominator());
             divisor = divisor.gcd(part.wholePart().multiply(scale)).gcd(part.rootCoefficient().multiply(scale));
         }
-        final ComplexNumber factor = ComplexNumber.of(CharacteristicPolynomial.fraction(multiple, divisor), ExactNumber.ZERO);
-        return Arrays.stream(vector).map(factor::multiply).toList();
+        final ExactComplex factor = ExactComplex.real(CharacteristicPolynomial.fraction(multiple, divisor));
+        return Arrays.stream(vector).map(entry -> factor.multiply(entry).toComplexNumber()).toList();
     }
 }

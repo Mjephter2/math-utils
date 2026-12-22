@@ -1,6 +1,7 @@
 package io.github.mjephter2.mathutils.linalg;
 
 import io.github.mjephter2.mathutils.core.ComplexNumber;
+import io.github.mjephter2.mathutils.steps.Step;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -9,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -171,6 +173,128 @@ class EigenspacesTests {
     }
 
     @Nested
+    class Steps {
+
+        private static List<Step> steps(final double[]... rows) {
+            return Matrix.of(rows).eigenspacesWithSteps().steps();
+        }
+
+        private static List<String> rules(final List<Step> steps) {
+            return steps.stream().map(Step::rule).toList();
+        }
+
+        private static Step substep(final Step step, final String rule) {
+            return step.substeps().stream().filter(part -> part.rule().equals(rule)).findFirst().orElseThrow();
+        }
+
+        @Test
+        void theResultIsThatOfEigenspaces() {
+            for (int n = 1; n <= 6; n++) {
+                final Matrix a = random(n, n);
+                assertEquals(a.eigenspaces(), a.eigenspacesWithSteps().result());
+            }
+        }
+
+        @Test
+        void theEigenvaluesComeFirstWithTheirOwnSteps() {
+            final Matrix a = Matrix.of(row(2, 1), row(1, 2));
+            final Step first = a.eigenspacesWithSteps().steps().get(0);
+            assertEquals("eigenspaces.eigenvalues", first.rule());
+            assertEquals("\\lambda = 1, \\quad \\lambda = 3", first.latex());
+            assertEquals(a.eigenvaluesWithSteps().steps(), first.substeps());
+        }
+
+        @Test
+        void eachEigenvalueHasItsSystemSolved() {
+            final List<Step> steps = steps(row(3, 1), row(2, 2));
+            assertEquals(List.of("eigenspaces.eigenvalues", "eigenspaces.solve", "eigenspaces.solve"), rules(steps));
+            final Step solve = steps.get(1);
+            assertEquals("\\lambda = 1: \\quad \\begin{bmatrix} -1 \\\\ 2 \\end{bmatrix}", solve.latex());
+            assertEquals(Map.of("eigenvalue", "1"), solve.values());
+            assertEquals(List.of("eigenspaces.subtract", "rref.pivot", "rref.noPivot", "eigenspaces.free",
+                    "eigenspaces.vector"), rules(solve.substeps()));
+            assertEquals("A - \\lambda I = \\begin{bmatrix} 2 & 1 \\\\ 2 & 1 \\end{bmatrix}",
+                    solve.substeps().get(0).latex());
+            assertEquals("v_{1} = -\\frac{1}{2}v_{2}", substep(solve, "eigenspaces.free").latex());
+            assertEquals(Map.of("free", "v\u2082"), substep(solve, "eigenspaces.free").values());
+            assertEquals("\\begin{bmatrix} -1 \\\\ 2 \\end{bmatrix}", substep(solve, "eigenspaces.vector").latex());
+        }
+
+        @Test
+        void severalEigenvectorsAreListedTogether() {
+            final Step solve = steps(row(2, 1, 1), row(1, 2, 1), row(1, 1, 2)).get(1);
+            assertEquals("v_{1} = -v_{2} - v_{3}", substep(solve, "eigenspaces.free").latex());
+            assertEquals(Map.of("free", "v\u2082, v\u2083"), substep(solve, "eigenspaces.free").values());
+            final Step vectors = substep(solve, "eigenspaces.vectors");
+            assertEquals("\\begin{bmatrix} -1 \\\\ 1 \\\\ 0 \\end{bmatrix}, \\quad "
+                    + "\\begin{bmatrix} -1 \\\\ 0 \\\\ 1 \\end{bmatrix}", vectors.latex());
+            assertEquals(Map.of("count", "2"), vectors.values());
+        }
+
+        @Test
+        void theUnknownsAreAddedOrSubtractedByTheirSign() {
+            // A = A - 0I has the rows (1, -2, 3) and 0, so v₁ = 2v₂ - 3v₃; with -3 it is 2v₂ + 3v₃
+            assertEquals("v_{1} = 2v_{2} - 3v_{3}",
+                    substep(steps(row(1, -2, 3), row(0, 0, 0), row(0, 0, 0)).get(1), "eigenspaces.free").latex());
+            assertEquals("v_{1} = 2v_{2} + 3v_{3}",
+                    substep(steps(row(1, -2, -3), row(0, 0, 0), row(0, 0, 0)).get(1), "eigenspaces.free").latex());
+        }
+
+        @Test
+        void anUnknownThatMustBeZeroIsSaidToBeZero() {
+            final Step free = substep(steps(row(3, 1), row(0, 3)).get(1), "eigenspaces.free");
+            assertEquals("v_{2} = 0", free.latex());
+            assertEquals(Map.of("free", "v\u2081"), free.values());
+        }
+
+        @Test
+        void rootsAndComplexNumbersStayExactInEveryStep() {
+            final Step root = steps(row(1, 2), row(1, 1)).get(1);
+            assertEquals("A - \\lambda I = \\begin{bmatrix} \\sqrt{2} & 2 \\\\ 1 & \\sqrt{2} \\end{bmatrix}",
+                    root.substeps().get(0).latex());
+            assertEquals("v_{1} = -\\sqrt{2}v_{2}", substep(root, "eigenspaces.free").latex());
+            final Step complex = steps(row(2, -3), row(3, 2)).get(2);
+            assertEquals("\\lambda = 2 + 3i: \\quad \\begin{bmatrix} i \\\\ 1 \\end{bmatrix}", complex.latex());
+            assertEquals("A - \\lambda I = \\begin{bmatrix} -3i & -3 \\\\ 3 & -3i \\end{bmatrix}",
+                    complex.substeps().get(0).latex());
+            assertEquals("R_{1} \\to \\frac{i}{3}R_{1}", complex.substeps().get(1).substeps().get(0).latex());
+            assertEquals("v_{1} = iv_{2}", substep(complex, "eigenspaces.free").latex());
+        }
+
+        @Test
+        void aFactorWithTwoPartsIsPutInParentheses() {
+            // the eigenvalues are 1 ± i, and the rows of A - λI are multiples of each other by 1 ± i
+            final List<Step> steps = steps(row(0, -2), row(1, 2));
+            assertEquals("v_{1} = -\\left(1 + i\\right)v_{2}", substep(steps.get(1), "eigenspaces.free").latex());
+        }
+
+        @Test
+        void decimalEigenvectorsHaveOneStep() {
+            for (final Step solve : steps(row(0, 1, 0), row(0, 0, 1), row(1, 1, 0)).subList(1, 4)) {
+                assertEquals(List.of("eigenspaces.numeric"), rules(solve.substeps()));
+                assertTrue(solve.latex().endsWith(": \\quad " + solve.substeps().get(0).latex()));
+            }
+        }
+
+        @Test
+        @Timeout(20)
+        void aMatrixOfTheLargestExactSizeHasSteps() {
+            final double[][] rows = new double[Eigenvalues.LARGEST_EXACT_SIZE][Eigenvalues.LARGEST_EXACT_SIZE];
+            for (final double[] row : rows) {
+                Arrays.fill(row, 1);
+            }
+            final Step solve = steps(rows).get(1);
+            assertEquals(Map.of("count", "24"), substep(solve, "eigenspaces.vectors").values());
+            assertTrue(substep(solve, "eigenspaces.free").values().get("free").endsWith("v\u2082\u2085"));
+        }
+
+        @Test
+        void aMatrixThatIsNotSquareHasNone() {
+            assertThrows(IllegalArgumentException.class, Matrix.zero(2, 3)::eigenspacesWithSteps);
+        }
+    }
+
+    @Nested
     class Large {
 
         @Test
@@ -199,6 +323,15 @@ class EigenspacesTests {
 
     @Nested
     class Limits {
+
+        @Test
+        void anEntryTooLargeForADoubleIsRejected() {
+            // the eigenvector for 1e-300 is (1e600, 1)
+            final Matrix a = Matrix.of(row(0, 1e300), row(0, 1e-300));
+            assertEquals(2, a.eigenvalues().size());
+            assertThrows(ArithmeticException.class, a::eigenspaces);
+            assertThrows(ArithmeticException.class, a::eigenspacesWithSteps);
+        }
 
         @Test
         void aMatrixThatIsNotSquareHasNone() {

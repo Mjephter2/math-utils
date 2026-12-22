@@ -543,6 +543,37 @@ public final class Matrix {
     }
 
     /**
+     * {@return the eigenvalues of a square matrix with a basis of eigenvectors for each, as {@link #eigenspaces()}
+     * gives them, with the steps of finding them by hand}
+     *
+     * <p>The steps are:</p>
+     * <ul>
+     *   <li>{@code eigenspaces.eigenvalues}: the eigenvalues, with the steps of
+     *       {@link #eigenvaluesWithSteps()} as substeps;</li>
+     *   <li>{@code eigenspaces.solve} for each eigenvalue λ (value {@code eigenvalue}): its
+     *       eigenvectors, found by solving (A - λI) · v = 0, with these substeps:
+     *     <ul>
+     *       <li>{@code eigenspaces.subtract} (value {@code eigenvalue}): the matrix A - λI;</li>
+     *       <li>its row reduction, as {@code rref.pivot} and {@code rref.noPivot} steps (see
+     *           {@link #reducedRowEchelonFormWithSteps()});</li>
+     *       <li>{@code eigenspaces.free} (value {@code free}, such as "v₂, v₃"): the solutions, with
+     *           each unknown that has a pivot written in terms of those that have none;</li>
+     *       <li>{@code eigenspaces.vector} or {@code eigenspaces.vectors} (value {@code count}): the
+     *           basis.</li>
+     *     </ul>
+     *     When the eigenvectors are found as decimals, {@code eigenspaces.numeric} (value {@code count})
+     *     is the only substep.</li>
+     * </ul>
+     * @throws IllegalArgumentException when the matrix is not square
+     * @throws ArithmeticException when an eigenvalue, a coefficient of the characteristic polynomial or an
+     *         entry of an eigenvector is too large for a {@code double}
+     * @since 2.0.0
+     */
+    public Solution<List<Eigenspace>> eigenspacesWithSteps() {
+        return Eigenspaces.withSteps(this);
+    }
+
+    /**
      * {@return whether the two matrices have the same size and each pair of entries differs by at most
      * the tolerance}
      * @param other the other matrix
