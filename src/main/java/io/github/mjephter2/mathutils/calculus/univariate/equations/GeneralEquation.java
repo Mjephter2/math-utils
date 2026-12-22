@@ -26,6 +26,8 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.
 import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.core.RealSet;
+import io.github.mjephter2.mathutils.internal.ZeroTerms;
+import io.github.mjephter2.mathutils.parser.FormulaWriter;
 import io.github.mjephter2.mathutils.steps.Solution;
 import io.github.mjephter2.mathutils.steps.Step;
 
@@ -79,6 +81,10 @@ public final class GeneralEquation implements Equation {
         final Optional<PolynomialFunction> right = asPolynomial(this.rightSide, varName);
         if (left.isPresent() && right.isPresent()) {
             return new PolynomialEquation(left.get(), right.get()).solve();
+        }
+        final Optional<GeneralEquation> withoutZeros = withoutZeroTerms(varName);
+        if (withoutZeros.isPresent()) {
+            return whereDefined(withoutZeros.get().solve());
         }
         final Optional<ZeroProduct> product = zeroProduct(left, right, varName);
         if (product.isPresent()) {
@@ -150,6 +156,9 @@ public final class GeneralEquation implements Equation {
      *   every x, {@code fractionEquation.solutions} gives every x where no denominator is 0;</li>
      *   <li>any other pair of equal sides: no steps.</li>
      * </ul>
+     * When a side has terms that are 0 wherever they are defined, such as 0·ln(x), the steps start
+     * with {@code equation.zeroTerms}, giving the equation without them, and end with
+     * {@code equation.whereDefined} when that takes solutions out.
      * When numbers are moved to the other side first, the steps start with
      * {@code equation.isolate}, giving the logarithm, square root or fraction alone on the left.
      * When one side is 0 and the other a product, such as 2x·e^(x² + 1), the one step is
@@ -173,6 +182,19 @@ public final class GeneralEquation implements Equation {
             return new Solution<>(answer, steps);
         } else if (this.leftSide.equals(this.rightSide)) {
             return new Solution<>(answer, List.of());
+        }
+        final Optional<GeneralEquation> withoutZeros = withoutZeroTerms(varName);
+        if (withoutZeros.isPresent()) {
+            final GeneralEquation rest = withoutZeros.get();
+            final List<Step> steps = new ArrayList<>();
+            steps.add(Step.of("equation.zeroTerms", FormulaWriter.latex(rest.leftSide) + " = " + FormulaWriter.latex(rest.rightSide)));
+            final Solution<EquationSolution> restSolution = rest.solveWithSteps();
+            steps.addAll(restSolution.steps());
+            if (!restSolution.result().equals(answer)) {
+                steps.add(Step.of("equation.whereDefined", Latex.variable(varName) + " \\in "
+                        + (answer.intervals().isEmpty() ? pointsLatex(answer) : Latex.set(answer.intervals()))));
+            }
+            return new Solution<>(answer, steps);
         }
         final Optional<ZeroProduct> product = zeroProduct(left, right, varName);
         if (product.isPresent()) {
@@ -363,6 +385,21 @@ public final class GeneralEquation implements Equation {
             return Optional.of(total);
         }
         return Optional.empty();
+    }
+
+    /**
+     * {@return the equation without the terms that are 0 wherever they are defined, such as
+     * 0·ln(x), when a side has one} An equation between fractions of polynomials keeps
+     * them, since clearing its denominators takes care of them.
+     * @param varName the variable of the equation
+     */
+    private Optional<GeneralEquation> withoutZeroTerms(final String varName) {
+        final Optional<UnivariateFunction> left = ZeroTerms.leaveOut(this.leftSide, varName);
+        final Optional<UnivariateFunction> right = ZeroTerms.leaveOut(this.rightSide, varName);
+        if (left.isEmpty() && right.isEmpty() || FractionEquation.of(this.leftSide, this.rightSide, varName).isPresent()) {
+            return Optional.empty();
+        }
+        return Optional.of(new GeneralEquation(left.orElse(this.leftSide), right.orElse(this.rightSide)));
     }
 
     /**
@@ -623,12 +660,19 @@ public final class GeneralEquation implements Equation {
     /**
      * {@return the solution with only the roots and intervals where both sides are defined}
      * @param solution the solution of an equation with the same variable
+     * @throws UnsupportedOperationException when the solutions repeat and a side is not defined
+     * everywhere, as for sin(x) + 0·ln(x) = 0
      */
     private EquationSolution whereDefined(final EquationSolution solution) {
         // the sides of an equation that is isolated are made of parts whose domains are known
         final RealSet domain = this.leftSide.getDomain().intersection(this.rightSide.getDomain());
-        // families only come from sin, cos and tan of a linear angle, which are defined at each of their roots
+        // families only come from sin, cos and tan of a linear angle, which are defined at each of their roots,
+        // so only another term can leave some of them out
         if (!solution.families().isEmpty()) {
+            if (!domain.isAll()) {
+                throw new UnsupportedOperationException(
+                        "GeneralEquation does not support solutions that repeat only where both sides are defined: " + this);
+            }
             return solution;
         }
         if (!solution.intervals().isEmpty()) {

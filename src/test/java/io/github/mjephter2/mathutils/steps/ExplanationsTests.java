@@ -102,6 +102,7 @@ class ExplanationsTests {
         steps.addAll(Functions.solveEquationWithSteps("2^x = 8").steps());
         steps.addAll(Functions.solveEquationWithSteps("exp(-x) - x*exp(-x) = 0").steps());
         steps.addAll(Functions.solveEquationWithSteps("sqrt(x) + (x - 1)*(1/(x - 1)) = 2").steps());
+        steps.addAll(Functions.solveEquationWithSteps("x^2 + 0*ln(x) = 4").steps());
         // Odd and even roots, and a raised equation that holds for every x
         steps.addAll(Functions.solveEquationWithSteps("x^(1/3) = 2").steps());
         steps.addAll(Functions.solveEquationWithSteps("x^(1/4) = x").steps());

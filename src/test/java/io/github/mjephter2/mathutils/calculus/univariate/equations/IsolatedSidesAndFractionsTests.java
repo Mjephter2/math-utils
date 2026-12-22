@@ -193,10 +193,10 @@ public class IsolatedSidesAndFractionsTests {
 
         @Test
         void onlyVariableTermMultipliedByZero() {
-            // 0·ln(x) - 1 = 2 has no term left that can be 3
+            // 0·ln(x) - 1 = 2 is -1 = 2 wherever ln(x) is defined
             final ComplexFunction left = new ComplexFunction("s", "x", List.of(
                     term(constant(0), new NaturalLogFunction("l", "x", x())), term(constant(-1))));
-            assertThrows(UnsupportedOperationException.class, () -> solve(left, constant(2)));
+            assertTrue(solve(left, constant(2)).isEmpty());
         }
 
         @Test
