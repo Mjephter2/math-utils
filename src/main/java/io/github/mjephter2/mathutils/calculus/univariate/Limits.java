@@ -87,6 +87,9 @@ public final class Limits {
         if (!reaches(function, end)) {
             throw new ArithmeticException("The function is not defined as x goes to " + (right ? "+∞" : "-∞"));
         }
+        if (right && slowerOverFaster(function)) {
+            return 0.0;
+        }
         // x = 1/t, so x → +∞ as t → 0 from above and x → -∞ as t → 0 from below.
         final DoubleUnaryOperator g = defined(function, t -> 1 / t);
         try {
@@ -238,14 +241,7 @@ public final class Limits {
                     .map(term -> new PowerAndLogs(0, true))
                     : Optional.empty();
         } else if (function instanceof CompositeFunction product) {
-            final List<UnivariateFunction> factors = new ArrayList<>();
-            factors.addAll(product.getConstantFunctions());
-            factors.addAll(product.getPolynomialFactors());
-            factors.addAll(product.getRadicalFactors());
-            factors.addAll(product.getRationalFunctions());
-            factors.addAll(product.getExponentialFunctions());
-            factors.addAll(product.getTrigonometricFunctions());
-            factors.addAll(product.getOthers());
+            final List<UnivariateFunction> factors = factorsOf(product);
             double total = 0;
             boolean logs = false;
             for (final UnivariateFunction factor : factors) {
@@ -259,6 +255,65 @@ public final class Limits {
             return Optional.of(new PowerAndLogs(total, logs));
         }
         return Optional.empty();
+    }
+
+    /**
+     * {@return whether the function is a quotient p/q of products x^a·ln(x)^j and x^b·ln(x)^k whose
+     * denominator grows faster as x goes to +∞: b above a, or b = a and k above j} Its limit there
+     * is then 0, which the numeric limit is too slow to reach for ln(x)/√x, as a power of x
+     * outgrows any power of ln(x) only far out.
+     */
+    static boolean slowerOverFaster(final UnivariateFunction function) {
+        if (!(function instanceof RationalFunction quotient)) {
+            return false;
+        }
+        final Optional<double[]> top = growth(quotient.getNumerator());
+        final Optional<double[]> bottom = growth(quotient.getDenominator());
+        if (top.isEmpty() || bottom.isEmpty()) {
+            return false;
+        }
+        final double power = bottom.get()[0] - top.get()[0];
+        return power > 0 || power == 0 && bottom.get()[1] > top.get()[1];
+    }
+
+    /**
+     * {@return the power of x and the number of logarithms of x in a product of numbers, powers of
+     * x, roots of powers of x and logarithms of a multiple of a power of x, such as 1 and 2
+     * for x·ln(x)²; nothing for any other function}
+     */
+    private static Optional<double[]> growth(final UnivariateFunction function) {
+        if (function instanceof LogFunction log) {
+            return log.getBody() instanceof PolynomialFunction body
+                    && monomial(body).filter(term -> term.getExponent() > 0).isPresent()
+                    ? Optional.of(new double[] {0, 1}) : Optional.empty();
+        }
+        if (function instanceof CompositeFunction product) {
+            final double[] total = {0, 0};
+            for (final UnivariateFunction factor : factorsOf(product)) {
+                final Optional<double[]> part = growth(factor);
+                if (part.isEmpty()) {
+                    return Optional.empty();
+                }
+                total[0] += part.get()[0];
+                total[1] += part.get()[1];
+            }
+            return Optional.of(total);
+        }
+        // what is left is a number, a power of x or a root of one, without logarithms
+        return powerTimesLogs(function).map(found -> new double[] {found.power(), 0});
+    }
+
+    /** {@return every factor of a product} */
+    private static List<UnivariateFunction> factorsOf(final CompositeFunction product) {
+        final List<UnivariateFunction> factors = new ArrayList<>();
+        factors.addAll(product.getConstantFunctions());
+        factors.addAll(product.getPolynomialFactors());
+        factors.addAll(product.getRadicalFactors());
+        factors.addAll(product.getRationalFunctions());
+        factors.addAll(product.getExponentialFunctions());
+        factors.addAll(product.getTrigonometricFunctions());
+        factors.addAll(product.getOthers());
+        return factors;
     }
 
     /** {@return the polynomial's one term, when it has exactly one} */

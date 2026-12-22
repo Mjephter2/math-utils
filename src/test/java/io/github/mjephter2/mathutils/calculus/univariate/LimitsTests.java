@@ -2,6 +2,9 @@ package io.github.mjephter2.mathutils.calculus.univariate;
 
 import io.github.mjephter2.mathutils.calculus.univariate.Asymptotes.End;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.RationalFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.NaturalLogFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.parser.Functions;
 import org.junit.jupiter.api.Test;
@@ -255,5 +258,36 @@ class LimitsTests {
         assertEquals(0.0, right("x ln(x + x^2)", 0), TOLERANCE);
         assertEquals(0.0, right("x (x + x^2)^(1/3)", 0), TOLERANCE);
         assertEquals(0.0, right("x^2 (-x)^(1/3)", 0), TOLERANCE);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = ';', value = {
+        "ln(x)/sqrt(x)",
+        "ln(x)/x^(1/3)",
+        "ln(x)^3/sqrt(x)",
+        "ln(x)^2/(x ln(x)^3)",
+        "ln(5x^2)/x",
+        "3/(x^2 sqrt(x))",
+    })
+    void givesExactlyZeroAtInfinityWhenTheDenominatorOutgrowsTheNumerator(final String function) {
+        assertEquals(0.0, atInfinity(function, End.RIGHT));
+        assertEquals(0.0, Asymptotes.horizontalAt(Functions.parseUnivariate(function), End.RIGHT).orElseThrow());
+    }
+
+    @Test
+    void comparesOnlyQuotientsOfPowersAndLogarithms() {
+        // same growth, a log body that is not a positive power of x, and factors that are not powers or logs
+        assertEquals(2.0, atInfinity("(2x)/x", End.RIGHT), TOLERANCE);
+        assertEquals(Double.POSITIVE_INFINITY, atInfinity("x/ln(x)", End.RIGHT));
+        assertEquals(Double.POSITIVE_INFINITY, atInfinity("x^2/(x ln(x))", End.RIGHT));
+        assertEquals(0.0, atInfinity("ln(x + 1)/x", End.RIGHT), 1e-6);
+        assertEquals(0.0, atInfinity("(x e^(-x))/x", End.RIGHT), 1e-6);
+        assertEquals(0.0, atInfinity("(sin(x) x)/x^3", End.RIGHT), 1e-6);
+        assertEquals(1.0, atInfinity("ln(x)/ln(x)", End.RIGHT), TOLERANCE);
+        assertEquals(0.0, atInfinity("ln(sqrt(x))/x", End.RIGHT), 1e-6);
+        // ln of a constant body is a number, not a logarithm of x
+        final UnivariateFunction lnOfTwo = new NaturalLogFunction("f", "x", PolynomialFunction.constant(2, "c", "x"));
+        assertEquals(Math.log(2), Limits.atInfinity(
+                new RationalFunction(lnOfTwo, PolynomialFunction.constant(1, "c", "x"), "f", "x"), End.RIGHT), TOLERANCE);
     }
 }
