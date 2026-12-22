@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -128,6 +129,17 @@ class ExplanationsTests {
         steps.addAll(NumberStrings.gcdWithSteps("9", "4", "100").steps());
         // Row reduction with a column without a pivot, a swap, a scaling, a subtraction and an addition,
         // whose row operations are substeps of the pivot steps
+        final double[][] full = {{1, 2, 3, 4}, {5, 6, 7, 8}, {9, 1, 2, 3}, {4, 5, 6, 7}};
+        for (int size = 1; size <= 4; size++) {
+            final double[][] rows = new double[size][];
+            for (int i = 0; i < size; i++) {
+                rows[i] = Arrays.copyOf(full[i], size);
+            }
+            for (final Step step : Matrix.of(rows).characteristicPolynomialWithSteps().steps()) {
+                steps.add(step);
+                steps.addAll(step.substeps());
+            }
+        }
         for (final Step step : Matrix.of(new double[]{0, 0, 2, -4}, new double[]{0, 0, 0, 0},
                 new double[]{0, 3, -1, 1}, new double[]{0, 6, 1, 2}).reducedRowEchelonFormWithSteps().steps()) {
             steps.add(step);

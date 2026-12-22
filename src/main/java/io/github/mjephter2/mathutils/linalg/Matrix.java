@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.linalg;
 
+import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.internal.StringUtils;
 import io.github.mjephter2.mathutils.steps.Solution;
 
@@ -421,6 +422,53 @@ public final class Matrix {
      */
     public int rank() {
         return new RowReduction(this).rank();
+    }
+
+    /**
+     * {@return the characteristic polynomial p(λ) = det(λI - A) of a square matrix, whose roots are the
+     * eigenvalues of A} It has degree n and starts with λⁿ; the coefficient of λⁿ⁻¹ is minus the
+     * {@linkplain #trace() trace}, and the constant is the determinant times (-1)ⁿ. The variable is
+     * named {@code λ}.
+     *
+     * <p>The coefficients are worked out in exact fractions, with each entry read as the number it
+     * is written as (0.1 is 1/10), and rounded once to a {@code double} at the end. One too small
+     * for a {@code double} is 0.</p>
+     * @throws IllegalArgumentException when the matrix is not square
+     * @throws ArithmeticException when a coefficient is too large for a {@code double}
+     * @since 2.0.0
+     */
+    public PolynomialFunction characteristicPolynomial() {
+        return new CharacteristicPolynomial(this, false).polynomial();
+    }
+
+    /**
+     * {@return the characteristic polynomial det(λI - A), as {@link #characteristicPolynomial()} gives it, with
+     * the steps of working it out by hand}
+     *
+     * <p>The steps are:</p>
+     * <ul>
+     *   <li>{@code charpoly.matrix}: the matrix λI - A, with value {@code size} such as "2 × 2";</li>
+     *   <li>its determinant, in one of these ways:
+     *     <ul>
+     *       <li>{@code charpoly.triangular} for a triangular matrix: the product of the diagonal
+     *           entries;</li>
+     *       <li>{@code charpoly.twoByTwo} for any other 2 × 2 matrix: the products of the diagonals;</li>
+     *       <li>{@code charpoly.expandRow} for any other 3 × 3 matrix: the expansion along the first
+     *           row, with each 2 × 2 determinant as a substep {@code charpoly.minor} (value
+     *           {@code column}, counted from 1), then {@code charpoly.substituteMinors};</li>
+     *       <li>{@code charpoly.coefficients} for a larger matrix (value {@code size}, the number of
+     *           rows), with a substep {@code charpoly.coefficient} (values {@code k},
+     *           {@code coefficient}) for each coefficient after the first, by the Faddeev–LeVerrier
+     *           method;</li>
+     *     </ul></li>
+     *   <li>{@code charpoly.done}: the polynomial multiplied out, left out for a 1 × 1 matrix.</li>
+     * </ul>
+     * @throws IllegalArgumentException when the matrix is not square
+     * @throws ArithmeticException when a coefficient is too large for a {@code double}
+     * @since 2.0.0
+     */
+    public Solution<PolynomialFunction> characteristicPolynomialWithSteps() {
+        return new CharacteristicPolynomial(this, true).withSteps();
     }
 
     /**
