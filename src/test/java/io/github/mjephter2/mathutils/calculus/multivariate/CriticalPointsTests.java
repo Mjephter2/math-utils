@@ -8,6 +8,7 @@ import io.github.mjephter2.mathutils.calculus.multivariate.functions.Multivariat
 import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.linalg.Matrix;
 import io.github.mjephter2.mathutils.linalg.RealVector;
+import io.github.mjephter2.mathutils.parser.Functions;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -108,6 +109,35 @@ class CriticalPointsTests {
             final List<CriticalPoint> points = find(polynomial(term(1, 4, 0), term(1, 0, 2)), -1, 1);
             assertEquals(1, points.size());
             assertPoint(points.get(0), 0, 0, 0, Type.DEGENERATE);
+        }
+
+        /** x⁴ + y⁴: Newton's method stops near 0, where the Hessian is tiny but positive definite, so the test cannot tell */
+        @Test
+        void hessianThatIsZeroAtThePointIsDegenerate() {
+            final List<CriticalPoint> points = find(polynomial(term(1, 4, 0), term(1, 0, 4)), -1, 1);
+            assertEquals(1, points.size());
+            assertEquals(0, points.get(0).point().get(0), 1e-3);
+            assertEquals(0, points.get(0).point().get(1), 1e-3);
+            assertEquals(Type.DEGENERATE, points.get(0).type());
+            final List<CriticalPoint> maximum = find(polynomial(term(-1, 4, 0), term(-1, 0, 4)), -1, 1);
+            assertEquals(Type.DEGENERATE, maximum.get(0).type());
+        }
+
+        /** A minimum whose curvature is small but steady is still a minimum */
+        @Test
+        void smallSteadyCurvatureIsNotDegenerate() {
+            final List<CriticalPoint> points = find(polynomial(term(1e-6, 2, 0), term(1e-6, 0, 2), term(1, 4, 0)), -1, 1);
+            assertEquals(1, points.size());
+            assertPoint(points.get(0), 0, 0, 0, Type.LOCAL_MINIMUM);
+        }
+
+        /** (x - 0.00005)² + y² + 10⁻¹² √x: the Hessian is not defined just left of the minimum, which is ignored */
+        @Test
+        void undefinedHessianNearThePointIsIgnored() {
+            final MultivariateFunction f = Functions.parse("(x - 0.00005)^2 + y^2 + 0.000000000001 * sqrt(x)");
+            final List<CriticalPoint> points = CriticalPoints.find(f, X, Y, 0.00001, 1, -1, 1);
+            assertEquals(1, points.size());
+            assertEquals(Type.LOCAL_MINIMUM, points.get(0).type());
         }
 
         @Test
