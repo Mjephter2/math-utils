@@ -17,11 +17,20 @@ final class CurveText {
      * @param shift the value subtracted from the variable
      */
     static String shiftedSquare(final String variable, final double shift) {
+        return shift == 0 ? variable + "^2" : "(" + shifted(variable, shift) + ")^2";
+    }
+
+    /**
+     * {@return a variable minus a shift, such as "x - 1", "y + 2" or, for a shift of 0, "x"}
+     * @param variable the variable's name
+     * @param shift the value subtracted from the variable
+     */
+    static String shifted(final String variable, final double shift) {
         if (shift == 0) {
-            return variable + "^2";
+            return variable;
         }
         final String sign = shift > 0 ? " - " : " + ";
-        return "(" + variable + sign + Latex.plainNumber(Math.abs(shift)) + ")^2";
+        return variable + sign + Latex.plainNumber(Math.abs(shift));
     }
 
     /**
