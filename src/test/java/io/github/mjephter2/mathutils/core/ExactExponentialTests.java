@@ -117,4 +117,16 @@ class ExactExponentialTests {
         assertEquals(Optional.empty(), ExactArithmetic.root(E_CUBE_ROOT_2, 2));
         assertEquals("e^(2^(1/3)) + 1", E_CUBE_ROOT_2.plus(ExactNumber.ONE).orElseThrow().toString());
     }
+
+    @Test
+    void signOfNumbersTooSmallForADouble() {
+        // e^(-1000·2^(1/3)) is about 10^(-547)
+        final ExactExponential tiny = (ExactExponential) ExactExponential.exp(CUBE_ROOT_2.multiply(ExactNumber.of(-1000)))
+                .orElseThrow();
+        assertEquals(0, tiny.doubleValue());
+        assertEquals(1, tiny.signum());
+        assertEquals(-1, tiny.multiply(ExactNumber.fraction(-2, 3)).signum());
+        assertEquals(1, tiny.add(ExactNumber.ONE).signum());
+        assertEquals(-1, tiny.add(ExactNumber.of(-1)).signum());
+    }
 }

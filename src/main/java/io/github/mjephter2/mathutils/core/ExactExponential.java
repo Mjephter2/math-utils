@@ -126,7 +126,9 @@ public final class ExactExponential implements ExactValue {
 
     @Override
     public int signum() {
-        return (int) Math.signum(doubleValue());
+        // a multiple of the power alone has the sign of its coefficient, even when it is too small for a
+        // double, as e^(-1000) is
+        return this.constant.signum() == 0 ? this.coefficient.signum() : (int) Math.signum(doubleValue());
     }
 
     /**

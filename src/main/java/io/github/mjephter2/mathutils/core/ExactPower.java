@@ -492,10 +492,15 @@ public final class ExactPower implements ExactValue {
         return false;
     }
 
-    /** {@return -1, 0 or 1 as the number is negative, zero or positive, as its double value tells} */
+    /**
+     * {@return -1, 0 or 1 as the number is negative, zero or positive} When a number is added to the
+     * power, as in e - 2, its double value tells.
+     */
     @Override
     public int signum() {
-        return (int) Math.signum(doubleValue());
+        // a multiple of the power alone has the sign of its coefficient, even when it is too small for a
+        // double, as e^(-1000) is
+        return this.constant.signum() == 0 ? this.coefficient.signum() : (int) Math.signum(doubleValue());
     }
 
     @Override

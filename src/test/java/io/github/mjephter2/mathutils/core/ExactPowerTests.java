@@ -483,4 +483,29 @@ class ExactPowerTests {
             assertEquals("2^64", big.divide(ExactNumber.of(2)).toString());
         }
     }
+
+    @Test
+    void signOfNumbersTooSmallForADouble() {
+        final ExactPower tiny = (ExactPower) ExactPower.exp(ExactNumber.of(-1000));
+        assertEquals(0, tiny.doubleValue());
+        assertEquals(1, tiny.signum());
+        assertEquals(-1, tiny.multiply(ExactNumber.fraction(-2, 3)).signum());
+        assertEquals(1, ExactPower.power(ExactNumber.fraction(1, 10), ExactNumber.fraction(2001, 2)).signum());
+        assertEquals(1, ExactPower.piPower(ExactNumber.of(-1000)).signum());
+        // √2·e^(-1000), and (1 - √2)·e^(-1000)
+        final ExactNumber root = ExactNumber.of(2).sqrt().orElseThrow();
+        assertEquals(1, tiny.multiplyRoot(root).orElseThrow().signum());
+        assertEquals(-1, ExactScaledPower.of(ExactNumber.ONE.subtract(root), tiny).orElseThrow().signum());
+        assertEquals(1, tiny.plus(ExactNumber.ONE).orElseThrow().signum());
+        assertEquals(-1, tiny.plus(ExactNumber.of(-1)).orElseThrow().signum());
+    }
+
+    @Test
+    void signOfNumbersTooLargeForADouble() {
+        final ExactPower huge = (ExactPower) ExactPower.exp(ExactNumber.of(1000));
+        assertEquals(1, huge.signum());
+        assertEquals(-1, huge.multiply(ExactNumber.of(-3)).signum());
+        assertEquals(1, huge.plus(ExactNumber.of(-5)).orElseThrow().signum());
+        assertEquals(-1, huge.multiply(ExactNumber.of(-1)).plus(ExactNumber.of(5)).orElseThrow().signum());
+    }
 }
