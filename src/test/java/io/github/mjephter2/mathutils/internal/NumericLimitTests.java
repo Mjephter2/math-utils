@@ -12,6 +12,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.LinkedList;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.List;
 import java.util.function.DoubleUnaryOperator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -336,6 +337,36 @@ public class NumericLimitTests {
         @Test
         void limitAtALargePointUsesARelativeStep() {
             assertEquals(2e15, NumericLimit.limit(x -> 2 * x, 1e15), 1e15 * ALLOWED_ERROR);
+        }
+    }
+
+    @Nested
+    class RootsAtZero {
+
+        @Test
+        void functionsOfRootsOfXSettleAsAccuratelyAsSmoothOnes() {
+            assertEquals(1, NumericLimit.rightLimit(x -> 1 + Math.sqrt(x), 0), ALLOWED_ERROR);
+            assertEquals(2, NumericLimit.limit(x -> 2 + Math.cbrt(x), 0), ALLOWED_ERROR);
+            assertEquals(3, NumericLimit.leftLimit(x -> 3 + Math.pow(-x, 0.25), 0), ALLOWED_ERROR);
+            assertEquals(Math.PI / 2, NumericLimit.rightLimit(x -> Math.atan(1 / Math.sqrt(x)), 0), ALLOWED_ERROR);
+        }
+
+        @Test
+        void theFirstEstimateStaysWhenTheFunctionCannotBeFollowedCloserToZero() {
+            // not defined, elsewhere, or swinging nearer to 0 than the first estimate looks
+            for (final DoubleUnaryOperator near : List.<DoubleUnaryOperator>of(
+                    x -> Double.NaN, x -> 5, x -> Math.sin(1 / x))) {
+                assertEquals(1, NumericLimit.rightLimit(
+                        x -> x < 1e-20 ? near.applyAsDouble(x) : 1 + Math.sqrt(x), 0), 1e-5);
+                assertThrows(ArithmeticException.class, () -> NumericLimit.rightLimit(
+                        x -> x < 1e-20 ? near.applyAsDouble(x) : 1 + Math.pow(x, 0.25), 0));
+            }
+        }
+
+        @Test
+        void rootsAtOtherPointsKeepTheFirstEstimate() {
+            assertEquals(1, NumericLimit.rightLimit(x -> 1 + Math.sqrt(x - 1), 1), 1e-5);
+            assertThrows(ArithmeticException.class, () -> NumericLimit.rightLimit(x -> 1 + Math.pow(x - 1, 0.25), 1));
         }
     }
 }

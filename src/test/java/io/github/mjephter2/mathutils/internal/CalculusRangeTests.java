@@ -80,6 +80,9 @@ class CalculusRangeTests {
             "e^x + sqrt(x^2); [1, ∞)",
             // the smallest value is at x = 2, where the slope is not defined
             "((x - 2)^(1/3))^2 + 1; [1, ∞)",
+            // far limits that settle as slowly as a root of x
+            "1/(sqrt(x) - 1); (-∞, -1] ∪ (0, ∞)",
+            "1/sqrt(x) + 1; (1, ∞)",
             // values at closed ends such as ±√3, where x³ - 3x rounds to a number just below 0
             "(sqrt(x^3 - 3x))^2 - 1; [-1, ∞)",
             "(sqrt(3x - x^3))^2 - 1; [-1, ∞)"})
