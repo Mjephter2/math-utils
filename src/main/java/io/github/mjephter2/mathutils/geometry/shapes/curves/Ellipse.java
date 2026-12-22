@@ -20,7 +20,7 @@ import static java.lang.Math.PI;
  * <p>Turning an ellipse by π gives the same ellipse, so the angle is kept in [0, π), and a circle's
  * angle is always 0.
  */
-public final class Ellipse implements ClosedCurve {
+public final class Ellipse implements ClosedCurve, Conic {
 
     /**
      * How far from 1 the left side of the ellipse's equation may be at a point that counts as on
@@ -255,6 +255,7 @@ public final class Ellipse implements ClosedCurve {
      * @param point the point
      * @throws NullPointerException when the point is null
      */
+    @Override
     public boolean contains(final Point2D point) {
         return this.level(point) <= 1 + TOLERANCE;
     }

@@ -20,7 +20,7 @@ import static java.lang.Math.PI;
  *
  * <p>A hyperbola is the set of points whose distances to its two foci differ by 2a.
  */
-public final class Hyperbola {
+public final class Hyperbola implements Conic {
 
     /**
      * How far the difference of a point's distances to the foci may be from 2a, relative to the
@@ -214,6 +214,7 @@ public final class Hyperbola {
      * @param point the point
      * @throws NullPointerException when the point is null
      */
+    @Override
     public boolean contains(final Point2D point) {
         final List<Point2D> foci = this.foci();
         final double first = point.distanceTo(foci.get(0));

@@ -10,7 +10,7 @@ import static java.lang.Math.PI;
  * A circle, given by its center and radius: the points at distance r from the center (h, k), so
  * those that satisfy (x - h)^2 + (y - k)^2 = r^2.
  */
-public final class Circle implements ClosedCurve {
+public final class Circle implements ClosedCurve, Conic {
 
     /**
      * How far a point may be from the circle, relative to the larger of 1 and the radius, and
@@ -90,6 +90,7 @@ public final class Circle implements ClosedCurve {
      * @param point the point
      * @throws NullPointerException when the point is null
      */
+    @Override
     public boolean contains(final Point2D point) {
         return this.center.distanceTo(point) - this.radius <= this.tolerance();
     }

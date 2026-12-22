@@ -19,7 +19,7 @@ import static java.lang.Math.PI;
  * {@link #vertical} and {@link #horizontal} make the parabolas of the familiar equations
  * (x - h)^2 = 4p(y - k) and (y - k)^2 = 4p(x - h).
  */
-public final class Parabola {
+public final class Parabola implements Conic {
 
     /**
      * How far apart a point's distances to the focus and to the directrix may be, relative to the
@@ -169,6 +169,7 @@ public final class Parabola {
      * @param point the point
      * @throws NullPointerException when the point is null
      */
+    @Override
     public boolean contains(final Point2D point) {
         final double toFocus = point.distanceTo(this.focus());
         return toFocus - this.distanceToDirectrix(point) <= TOLERANCE * Math.max(1, toFocus);
