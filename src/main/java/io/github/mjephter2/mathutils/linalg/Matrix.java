@@ -485,8 +485,9 @@ public final class Matrix {
      * [1, 1]] gives 1 - √2 and 1 + √2, and [[0, -1], [1, 0]] gives -i and i. Any other eigenvalue is
      * the {@code double} nearest to it, up to a rounding error.</p>
      *
-     * <p>The eigenvalues of a larger matrix are doubles, worked out with the QR algorithm. Rounding can
-     * then split an eigenvalue that repeats into several close to each other. Those of a
+     * <p>The eigenvalues of a larger matrix are doubles, worked out with the QR algorithm. Those that
+     * agree up to rounding errors count as one that repeats, but an eigenvalue that repeats and has
+     * too few eigenvectors can still come out as several close to each other. Those of a
      * symmetric matrix are real.</p>
      * @throws IllegalArgumentException when the matrix is not square
      * @throws ArithmeticException when an eigenvalue is too large for a {@code double}
@@ -522,6 +523,23 @@ public final class Matrix {
      */
     public Solution<Map<ComplexNumber, Integer>> eigenvaluesWithSteps() {
         return new Eigenvalues(this, true).solution();
+    }
+
+    /**
+     * {@return the eigenvalues of a square matrix with a basis of eigenvectors for each, in the order of
+     * {@link #eigenvalues()}} An eigenvector for λ is a vector v other than 0 with A · v = λv.
+     *
+     * <p>When the parts of λ are fractions, or numbers a + b√n with the same n, the eigenvectors are
+     * exact and written without fractions: [[1, 2], [1, 1]] gives (-√2, 1) for 1 - √2 and (√2, 1)
+     * for 1 + √2. For any other λ the entries are doubles, the eigenvectors have length 1, and the
+     * largest entry of each is a positive real number.</p>
+     * @throws IllegalArgumentException when the matrix is not square
+     * @throws ArithmeticException when an eigenvalue or an entry of an eigenvector is too large for a
+     *         {@code double}
+     * @since 2.0.0
+     */
+    public List<Eigenspace> eigenspaces() {
+        return Eigenspaces.of(this);
     }
 
     /**

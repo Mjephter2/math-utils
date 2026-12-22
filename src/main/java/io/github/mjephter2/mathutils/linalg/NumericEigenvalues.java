@@ -51,16 +51,14 @@ final class NumericEigenvalues {
     static List<Point> of(final Matrix matrix) {
         final int n = matrix.rows();
         final double[][] h = matrix.toArray();
-        double largest = 0.0;
         boolean symmetric = true;
         for (int i = 0; i < n; i++) {
             for (int j = 0; j < n; j++) {
-                largest = Math.max(largest, Math.abs(h[i][j]));
                 symmetric &= h[i][j] == h[j][i];
             }
         }
         // Scaled by a power of two so that the largest entry is between 1 and 2 and nothing overflows
-        final int exponent = Math.getExponent(largest);
+        final int exponent = Math.getExponent(largestEntry(matrix));
         for (final double[] row : h) {
             for (int j = 0; j < n; j++) {
                 row[j] = NumberUtils.scalb(row[j], -exponent);
@@ -72,6 +70,17 @@ final class NumericEigenvalues {
         final boolean real = symmetric;
         return work.eigenvalues.stream().map(z -> new Point(NumberUtils.scalb(z.re, exponent),
                 real ? 0.0 : NumberUtils.scalb(z.im, exponent))).toList();
+    }
+
+    /** {@return the largest absolute value of an entry} */
+    static double largestEntry(final Matrix matrix) {
+        double largest = 0.0;
+        for (int i = 0; i < matrix.rows(); i++) {
+            for (int j = 0; j < matrix.columns(); j++) {
+                largest = Math.max(largest, Math.abs(matrix.get(i, j)));
+            }
+        }
+        return largest;
     }
 
     private void toHessenbergForm() {
