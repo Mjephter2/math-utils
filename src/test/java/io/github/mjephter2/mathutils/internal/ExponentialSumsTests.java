@@ -59,7 +59,8 @@ class ExponentialSumsTests {
             // a term with no power of e decides where the powers go to 0
             "e^x - x^3; Infinity; Infinity",
             "e^(-x) + 2; Infinity; 2",
-            "e^(-x^2) - 3; -3; -3"})
+            "e^(-x^2) - 3; -3; -3",
+            "e^x + x; -Infinity; Infinity"})
     void findsTheLimitAtEachEnd(final String function, final double atMinusInfinity, final double atPlusInfinity) {
         final UnivariateFunction parsed = Functions.parseUnivariate(function);
         assertEquals(atMinusInfinity, limits(parsed, false).orElseThrow(), 1e-12, function);
@@ -97,6 +98,16 @@ class ExponentialSumsTests {
                 product(new ConstantFunction("c", -1), power(Math.E, Functions.parseUnivariate("0.3x"))),
                 product(new ConstantFunction("c", -1), power(Math.E, Functions.parseUnivariate("0.1x"))));
         assertEquals(Double.NEGATIVE_INFINITY, limits(sum, true).orElseThrow());
+    }
+
+    @Test
+    void readsPowersThatMultiplyToAnotherAsTheSameExponent() {
+        // ln(2) + ln(5) and ln(10) differ in the last digit as doubles, so 2^x·5^x cancels 10^x and -3^x is left
+        final ComplexFunction sum = sum(product(power(2, x()), power(5, x())),
+                product(new ConstantFunction("c", -1), power(10, x())),
+                product(new ConstantFunction("c", -1), power(3, x())));
+        assertEquals(Double.NEGATIVE_INFINITY, limits(sum, true).orElseThrow());
+        assertEquals(0.0, limits(sum, false).orElseThrow());
     }
 
     @Test
