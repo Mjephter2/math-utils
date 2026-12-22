@@ -224,7 +224,7 @@ public class QuotientRuleTests {
     @Test
     void printsTheSubtraction() {
         final UnivariateFunction derivative = ratio(x(), polynomial(1, 1)).derivative();
-        assertEquals("(p / p)'(x) = ( 1 )( ( ( 1 )( 1 )( x + 1 ) + ( -1 )( x )( 1 ) ) / ( ( 1 )( x + 1 )( x + 1 ) ) )",
+        assertEquals("(p / p)'(x) = ( x + 1 + ( -1 )( x ) ) / ( ( x + 1 )( x + 1 ) )",
                 derivative.toString());
     }
 }

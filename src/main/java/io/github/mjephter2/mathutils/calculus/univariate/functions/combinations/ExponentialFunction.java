@@ -19,6 +19,7 @@ import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.internal.NumberUtils;
 import io.github.mjephter2.mathutils.internal.NumericExtremes;
+import io.github.mjephter2.mathutils.internal.StringUtils;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -260,7 +261,7 @@ public final class ExponentialFunction implements UnivariateFunction {
 
     @Override
     public String formula() {
-        return String.format("%s^(%s)", NumberUtils.round(base, 2), exponent.formula());
+        return String.format("%s^(%s)", StringUtils.number(NumberUtils.round(base, 2)), exponent.formula());
     }
 
     @Override

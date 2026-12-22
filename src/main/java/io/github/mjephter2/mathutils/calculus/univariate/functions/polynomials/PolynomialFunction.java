@@ -940,7 +940,7 @@ public final class PolynomialFunction implements UnivariateFunction {
     @Override
     public String formula() {
         if (isZeroFunction()) {
-            return "0.0";
+            return "0";
         }
 
         if (this.terms.size() == 1) {

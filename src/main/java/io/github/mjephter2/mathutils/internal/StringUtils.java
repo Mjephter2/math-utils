@@ -101,6 +101,19 @@ public final class StringUtils {
         return joining(delimiter, "", "");
     }
 
+    /**
+     * {@return a number as text, without ".0" when it is whole: "2" rather than "2.0", "0" for -0.0,
+     * and "2.5" as it is} Whole numbers from 10¹⁵ on are written as Java writes them, such as
+     * "1.0E15".
+     * @param value the number
+     */
+    public static String number(final double value) {
+        if (value == Math.rint(value) && Math.abs(value) < 1e15) {
+            return Long.toString((long) value);
+        }
+        return Double.toString(value);
+    }
+
     private StringUtils() {
     }
 }

@@ -505,8 +505,8 @@ public class PolynomialFunctionTests {
         assertEquals("S(x) = 3.2x³ + 3.1x² + 3.3x", func3.toString());
 
         PolynomialFunction zeroFunc = functionSample1().get(3);
-        assertEquals("S(x) = 0.0", zeroFunc.toString());
-        assertEquals("S(x) = 0.0", zeroFunc.toString());
+        assertEquals("S(x) = 0", zeroFunc.toString());
+        assertEquals("S(x) = 0", zeroFunc.toString());
     }
 
     @Test

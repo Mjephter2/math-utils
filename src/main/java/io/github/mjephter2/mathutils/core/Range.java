@@ -1,6 +1,8 @@
 package io.github.mjephter2.mathutils.core;
 
 
+import io.github.mjephter2.mathutils.internal.StringUtils;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -394,8 +396,8 @@ public final class Range implements Comparable<Range> {
     }
 
     /**
-     * Returns a string representation of this range
-     * @return a string of the form `Range::[lowerBound --> upperBound]`
+     * Returns a string representation of this range, with whole bounds written without ".0"
+     * @return a string of the form `Range::[lowerBound --> upperBound]`, such as `Range::[0 --> 2.5]`
      */
     @Override
     public String toString() {
@@ -411,7 +413,7 @@ public final class Range implements Comparable<Range> {
             return "-∞";
         }
 
-        return Double.toString(value);
+        return StringUtils.number(value);
     }
 
     /**

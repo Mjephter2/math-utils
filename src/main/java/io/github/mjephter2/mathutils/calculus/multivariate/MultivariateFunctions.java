@@ -48,7 +48,7 @@ public final class MultivariateFunctions {
             throw new IllegalArgumentException("A constant must be a finite number, not " + value);
         }
         return ConstantFunction.builder()
-                .funcName(format(value))
+                .funcName(StringUtils.number(value))
                 .value(value + 0.0)
                 .build();
     }
@@ -214,7 +214,7 @@ public final class MultivariateFunctions {
      */
     public static String formula(final MultivariateFunction function) {
         if (isConstant(function)) {
-            return format(function.evaluate(Map.of()));
+            return StringUtils.number(function.evaluate(Map.of()));
         }
         if (function instanceof CombinedFunction combined) {
             return combined.formula();
@@ -291,13 +291,5 @@ public final class MultivariateFunctions {
 
     private static boolean isOne(final MultivariateFunction function) {
         return isConstant(function) && function.evaluate(Map.of()) == 1.0;
-    }
-
-    /** {@return a whole number without ".0" ("2"), any other number as Java writes it ("0.5")} */
-    private static String format(final double value) {
-        if (value == Math.rint(value) && Math.abs(value) < 1e15) {
-            return Long.toString((long) value);
-        }
-        return Double.toString(value);
     }
 }

@@ -78,7 +78,7 @@ class RootEquationTests {
 
     @Test
     void aRaisedEquationThatAlwaysHoldsGivesWhereTheOriginalHolds() {
-        assertEquals("[0.0, ∞)", solved("(x^4)^(1/4) = x"));
+        assertEquals("[0, ∞)", solved("(x^4)^(1/4) = x"));
         assertEquals("(-∞, ∞)", solved("(x^3)^(1/3) = x"));
         assertEquals(List.of("rootEquation.raiseEven", "rootEquation.identity"), rules("(x^4)^(1/4) = x"));
         assertEquals(List.of("rootEquation.raiseOdd", "rootEquation.identity"), rules("(x^3)^(1/3) = x"));

@@ -15,7 +15,6 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.internal.NumericExtremes;
-import io.github.mjephter2.mathutils.internal.StringUtils;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -237,11 +236,24 @@ public final class ComplexFunction implements UnivariateFunction {
                 .sum();
     }
 
+    /**
+     * {@return the terms joined with + signs, or with a - sign before a term that starts with one,
+     * such as {@code "x² - 3x + ( 2 )( sin(x) )"}}
+     */
     @Override
     public String formula() {
-        return functions.stream()
-                .map(CompositeFunction::formula)
-                .collect(StringUtils.joining(" + "));
+        final StringBuilder text = new StringBuilder();
+        for (final CompositeFunction function : functions) {
+            final String term = function.formula();
+            if (text.isEmpty()) {
+                text.append(term);
+            } else if (term.startsWith("-")) {
+                text.append(" - ").append(term.substring(1).stripLeading());
+            } else {
+                text.append(" + ").append(term);
+            }
+        }
+        return text.toString();
     }
 
     @Override

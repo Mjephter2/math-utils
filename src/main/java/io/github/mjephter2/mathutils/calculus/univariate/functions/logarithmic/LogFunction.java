@@ -22,6 +22,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.inequalities.Inequality
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.internal.NumericExtremes;
+import io.github.mjephter2.mathutils.internal.StringUtils;
 
 import java.util.ArrayList;
 import java.util.LinkedList;
@@ -248,7 +249,7 @@ public class LogFunction implements UnivariateFunction {
 
     @Override
     public String formula() {
-        return "log_" + this.base + "(" + body.formula() + ")";
+        return "log_" + StringUtils.number(this.base) + "(" + body.formula() + ")";
     }
 
     @Override

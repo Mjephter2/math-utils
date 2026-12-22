@@ -322,7 +322,7 @@ public final class EquationSolution {
         return this.roots.entrySet().stream()
                 .map(root -> {
                     final ExactValue exact = this.exactValues.get(root.getKey());
-                    final String value = exact != null ? exact.toString() : root.getKey().toString();
+                    final String value = exact != null ? exact.toString() : StringUtils.number(root.getKey());
                     return root.getValue() == 1 ? value : value + " (×" + root.getValue() + ")";
                 })
                 .collect(StringUtils.joining(", ", "{", "}"));

@@ -54,7 +54,7 @@ public class ExponentialFunctionTests {
         assertEquals("f'", derivative.getFuncName());
         assertEquals("x", derivative.getVarName());
 
-        assertEquals("f'(x) = ( 1 )( 0.6931 )( 4x + 1 )( 2.0^(2x² + x) )", derivative.toString());
+        assertEquals("f'(x) = ( 0.6931 )( 4x + 1 )( 2^(2x² + x) )", derivative.toString());
     }
 
     @Test
@@ -130,7 +130,7 @@ public class ExponentialFunctionTests {
         final ExponentialFunction func1 = exponentialFuncSample().get(0); // f(x) = 2^(2x^2 + x)
         final ExponentialFunction func2 = exponentialFuncSample().get(2); // f(x) = 2^(5)
 
-        assertEquals("f(x) = 2.0^(2x² + x)", func1.simplify().toString());
+        assertEquals("f(x) = 2^(2x² + x)", func1.simplify().toString());
         assertEquals("f() = 32", func2.simplify().toString());
     }
 

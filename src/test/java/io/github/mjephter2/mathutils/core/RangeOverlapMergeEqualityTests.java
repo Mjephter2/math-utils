@@ -135,7 +135,7 @@ public class RangeOverlapMergeEqualityTests {
 
         @Test
         void otherTypesAreNotEqual() {
-            assertNotEquals(Range.closed(0, 1), "Range::[0.0 --> 1.0]");
+            assertNotEquals(Range.closed(0, 1), "Range::[0 --> 1]");
             assertNotEquals(Range.closed(0, 1), null);
         }
 

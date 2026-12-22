@@ -421,7 +421,7 @@ class RealSetTests {
         void complementOutsideTheUniverseThrows() {
             final IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                     () -> oneToThree.complementIn(zeroToTwo));
-            assertEquals("[1.0, 3.0] is not a subset of the universe [0.0, 2.0]", error.getMessage());
+            assertEquals("[1, 3] is not a subset of the universe [0, 2]", error.getMessage());
         }
 
         @Test
@@ -542,12 +542,12 @@ class RealSetTests {
         @Test
         void intervalsAndValuesJoinedByUnion() {
             final RealSet set = RealSet.of(Range.lessThan(0), Range.singleton(1.0), Range.closedOpen(2, 3), Range.openClosed(4, 5));
-            assertEquals("(-∞, 0.0) ∪ {1.0} ∪ [2.0, 3.0) ∪ (4.0, 5.0]", set.toString());
+            assertEquals("(-∞, 0) ∪ {1} ∪ [2, 3) ∪ (4, 5]", set.toString());
         }
 
         @Test
         void negativeZeroPrintsAsZero() {
-            assertEquals("{0.0}", RealSet.of(new Range(-0.0, -0.0, true, true)).toString());
+            assertEquals("{0}", RealSet.of(new Range(-0.0, -0.0, true, true)).toString());
         }
     }
 

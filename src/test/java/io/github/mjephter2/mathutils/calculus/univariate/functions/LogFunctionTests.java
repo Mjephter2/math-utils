@@ -41,7 +41,7 @@ public class LogFunctionTests {
         assertEquals("x", logFunction.getVarName());
         assertEquals(10.0, logFunction.getBase(), 0.0);
         assertEquals(innerFunc, logFunction.getBody());
-        assertEquals("f(x) = log_10.0(4x²)", logFunction.toString());
+        assertEquals("f(x) = log_10(4x²)", logFunction.toString());
 
         assertEquals(Range.all(), logFunction.getRange().getIntervals().get(0));
 
@@ -80,7 +80,7 @@ public class LogFunctionTests {
                 .base(10)
                 .build();
 
-        assertEquals("f(x) = log_10.0(10)", logFunction.toString());
+        assertEquals("f(x) = log_10(10)", logFunction.toString());
         final UnivariateFunction simplified = logFunction.simplify();
         assertEquals("f() = 1", simplified.toString());
 
@@ -127,7 +127,7 @@ public class LogFunctionTests {
         final UnivariateFunction derivative = func.derivative();
 
         assertTrue(derivative instanceof RationalFunction);
-        assertEquals("func'(x) = ( 4x ) / ( ( 1 )( 2x² + 1 ) )", derivative.toString());
+        assertEquals("func'(x) = ( 4x ) / ( 2x² + 1 )", derivative.toString());
     }
 
     @Test
@@ -162,7 +162,7 @@ public class LogFunctionTests {
                 .base(10)
                 .build();
         final UnivariateFunction copy = logFunction.withName("g");
-        assertEquals("g(x) = log_10.0(10)", copy.toString());
+        assertEquals("g(x) = log_10(10)", copy.toString());
         assertEquals(logFunction, copy);
 
         assertNotEquals(logFunction, new Object());

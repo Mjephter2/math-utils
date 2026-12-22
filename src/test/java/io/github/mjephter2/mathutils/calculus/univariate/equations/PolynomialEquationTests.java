@@ -46,7 +46,7 @@ public class PolynomialEquationTests {
 
         final PolynomialEquation equation = new PolynomialEquation(lhs, rhs);
 
-        assertEquals("x² + x - 2 = 0.0", equation.toString());
+        assertEquals("x² + x - 2 = 0", equation.toString());
 
         // The sides are reduced to left - right = 0; the polynomials passed in are unchanged
         assertEquals(lhs.subtract(rhs), equation.getLeftSide());

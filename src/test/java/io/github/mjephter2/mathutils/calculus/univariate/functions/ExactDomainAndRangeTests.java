@@ -110,7 +110,7 @@ class ExactDomainAndRangeTests {
     @Test
     void coefficientsThatAreNoFractionKeepDecimalBounds() {
         assertEquals("[-1, ∞)", range("pi x^2 - 1"));
-        assertEquals("[0.0, 1.7724538509055159]", Functions.parseUnivariate("sqrt(pi - x^2)").getRange()
+        assertEquals("[0, 1.7724538509055159]", Functions.parseUnivariate("sqrt(pi - x^2)").getRange()
                 .toString(Map.of()));
         assertEquals("[0, 1.7724538509055159]", range("sqrt(pi - x^2)"));
     }
