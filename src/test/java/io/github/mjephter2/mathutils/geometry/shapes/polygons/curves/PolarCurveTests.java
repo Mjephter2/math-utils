@@ -61,6 +61,15 @@ public class PolarCurveTests {
         assertEquals(8, cardioid.arcLength(0, TURN), TOLERANCE);
     }
 
+    // The angle can be written θ or theta, and π can be written as a symbol.
+    @Test
+    public void writtenWithTheta() {
+        assertEquals(1.5 * Math.PI, curve("1 + cos(\u03b8)").area(0, TURN), TOLERANCE);
+        assertEquals(1.5 * Math.PI, curve("1 + cos(theta)").area(0, TURN), TOLERANCE);
+        assertEquals(Math.PI, curve("2sin(3\u03b8)").area(0, Math.PI), TOLERANCE);
+        assertEquals(2, curve("\u03b8/\u03c0").pointAt(2 * Math.PI).x(), TOLERANCE);
+    }
+
     // The rose r = 2 sin 3θ traces its three petals once over [0, π], with area π.
     @Test
     public void rose() {

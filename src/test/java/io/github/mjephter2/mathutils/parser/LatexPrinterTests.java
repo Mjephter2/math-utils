@@ -33,7 +33,8 @@ class LatexPrinterTests {
         }
 
         @ParameterizedTest
-        @CsvSource({"x, x", "x1, x_{1}", "x_1, x_{1}", "y22, y_{22}"})
+        @CsvSource({"x, x", "x1, x_{1}", "x_1, x_{1}", "y22, y_{22}", "theta, \\theta", "\u03b8, \\theta",
+                "\u03c0, \\pi", "2\u03b8, 2\\theta"})
         void parsedVariables(final String text, final String expected) {
             assertEquals(expected, latex(text));
         }

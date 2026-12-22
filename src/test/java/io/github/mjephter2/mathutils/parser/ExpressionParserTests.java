@@ -51,6 +51,41 @@ class ExpressionParserTests {
     }
 
     @Nested
+    class GreekLetters {
+
+        // A lowercase Greek letter is a one-letter variable.
+        @Test
+        void greekVariables() {
+            assertEquals("((2.0 * \u03b8) + \u03b1)", parsed("2\u03b8 + \u03b1"));
+            assertEquals("(\u03c9_1 * \u03b2)", parsed("\u03c9_1 \u03b2"));
+            assertEquals("(\u03b1 ^ 2.0)", parsed("\u03b1^2"));
+        }
+
+        // theta is spelled out θ, not a product of five letters, and keeps digits and subscripts.
+        @Test
+        void spelledTheta() {
+            assertEquals(new VariableReference(new Variable("\u03b8"), 4, 9), ((FunctionCall) ExpressionParser.parse("cos(theta)")).argument());
+            assertEquals("(\u03b8_1 + \u03b82)", parsed("theta_1 + theta2"));
+            assertEquals("(\u03b8 * x)", parsed("thetax"));
+            assertEquals("(2.0 * cos[\u03b8])", parsed("2cos(theta)"));
+        }
+
+        // π is the constant pi.
+        @Test
+        void piSymbol() {
+            assertEquals(new Constant(MathConstant.PI, 0, 1), ExpressionParser.parse("\u03c0"));
+            assertEquals("((2.0 * pi) * \u03b8)", parsed("2\u03c0\u03b8"));
+        }
+
+        // Letters outside the Greek range stay errors.
+        @Test
+        void otherSymbols() {
+            assertEquals(0, error("\u0391").getMessage().indexOf("Unexpected character"));
+            assertEquals(0, error("\u03ca").getMessage().indexOf("Unexpected character"));
+        }
+    }
+
+    @Nested
     class Numbers {
 
         @Test
@@ -496,7 +531,7 @@ class ExpressionParserTests {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = {"x # 2", "x , 2", "x ! 2", "x [ 2", "x é 2", "x π 2"})
+        @ValueSource(strings = {"x # 2", "x , 2", "x ! 2", "x [ 2", "x é 2", "x Ω 2"})
         void unexpectedCharactersThrow(final String text) {
             final ParseException e = error(text);
             assertEquals(2, e.getIndex());

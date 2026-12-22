@@ -14,7 +14,9 @@ class LatexTests {
 
     @ParameterizedTest
     @CsvSource({"x, x", "speed, \\mathit{speed}", "x1, x_{1}", "x_1, x_{1}", "theta, \\theta",
-            "Omega, \\Omega", "theta2, \\theta_{2}", "v_max, v_{max}", "rate_2, \\mathit{rate}_{2}"})
+            "Omega, \\Omega", "theta2, \\theta_{2}", "v_max, v_{max}", "rate_2, \\mathit{rate}_{2}",
+            "\u03b8, \\theta", "\u03b1, \\alpha", "\u03c9_1, \\omega_{1}", "\u03bf, o", "\u03c2, \\varsigma",
+            "\u03b8\u03b8, \\mathit{\u03b8\u03b8}", "\u03d5, \u03d5"})
     void variableNames(final String name, final String expected) {
         assertEquals(expected, Latex.variable(name));
     }
