@@ -52,7 +52,7 @@ public sealed interface ExactValue
 
     /**
      * {@return this number times another, when the product can be held exactly, such as
-     * e^2 · 3/2 = 3e^2/2; empty when it cannot, such as e · ln(2)}
+     * e^2 · 3/2 = 3e^2/2 or √2 · √3 = √6; empty when it cannot, such as e · ln(2)}
      * @param other the number to multiply by
      */
     default Optional<ExactValue> times(final ExactValue other) {

@@ -83,10 +83,10 @@ class ExactValueAtTests {
             "exp(x)/(x + 1); 1; e/2",
             "x/exp(x); 1; e^(-1)",
             "x/(exp(x) + 1); 1; none",
-            "sqrt(x)/sqrt(x + 1); 2; none",
+            "sqrt(x)/sqrt(x + 1); 2; √6/3",
             // products and sums
             "(x - 1)(x + 3); 1/2; -7/4",
-            "sqrt(x) * sqrt(x + 1); 2; none",
+            "sqrt(x) * sqrt(x + 1); 2; √6",
             "sqrt(x) + sqrt(x + 1); 2; none",
             "exp(x) * exp(x); 1; e^2",
             "exp(x) + exp(x); 1; 2e",

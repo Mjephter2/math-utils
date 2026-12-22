@@ -13,7 +13,7 @@ import java.util.Optional;
 /**
  * Sums, products, quotients and roots of exact values, for working out a function's value
  * exactly. Each gives nothing when the result has no exact form these values can hold, such as
- * √2 + √3 (two different square roots) or e² · √2 (a power times a square root).
+ * √2 + √3 (two different square roots) or e² + 2^(1/3) (two different powers).
  */
 public final class ExactArithmetic {
 
@@ -132,7 +132,7 @@ public final class ExactArithmetic {
         }
         final ExactNumber x = (ExactNumber) first;
         final ExactNumber y = (ExactNumber) second;
-        return combinable(x, y) ? Optional.of(x.multiply(y)) : Optional.empty();
+        return combinable(x, y) ? Optional.of(x.multiply(y)) : multiplyRoots(x, y);
     }
 
     /**
@@ -169,7 +169,9 @@ public final class ExactArithmetic {
                     : y.wholePart().signum() == 0 ? power.multiplyRoot(ExactNumber.ONE.divide(y)) : Optional.empty();
         }
         final ExactNumber x = (ExactNumber) a;
-        return combinable(x, y) ? Optional.of(x.divide(y)) : Optional.empty();
+        // √2/√3 is √2·√3/3
+        return combinable(x, y) ? Optional.of(x.divide(y))
+                : multiplyRoots(x, y).map(product -> ((ExactNumber) product).divide(y.multiply(y)));
     }
 
     /**
@@ -229,6 +231,19 @@ public final class ExactArithmetic {
             return logarithm.addLogarithm(second);
         }
         return other.isRational() ? Optional.of(logarithm.add((ExactNumber) other)) : Optional.empty();
+    }
+
+    /**
+     * {@return x · y for multiples of two different square roots, as √2 · √3 = √6 and
+     * 2√6 · √2 = 4√3; nothing when a whole number is added to either root, as in (1 + √2) · √3}
+     */
+    private static Optional<ExactValue> multiplyRoots(final ExactNumber x, final ExactNumber y) {
+        if (x.wholePart().signum() != 0 || y.wholePart().signum() != 0) {
+            return Optional.empty();
+        }
+        // x² and y² are fractions, and |x·y| is the root of their product
+        final ExactNumber size = x.multiply(x).multiply(y.multiply(y)).sqrt().orElseThrow();
+        return Optional.of(x.signum() == y.signum() ? size : size.negate());
     }
 
     /** {@return whether two exact numbers hold at most one square root between them, so they can be combined} */
