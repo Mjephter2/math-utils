@@ -351,8 +351,8 @@ class ExactPowerTests {
         assertNotEquals(e, rootTwoE);
         assertNotEquals(e.hashCode(), rootTwoE.hashCode());
         assertEquals(rootTwoE, e.multiplyRoot(ExactNumber.of(2).sqrt().orElseThrow()).orElseThrow());
-        assertEquals(Optional.empty(), rootTwoE.multiplyPower(e));
-        assertEquals(Optional.empty(), e.multiplyPower(rootTwoE));
+        assertEquals("√2·e^2", rootTwoE.multiplyPower(e).orElseThrow().toString());
+        assertEquals("√2·e^2", e.multiplyPower(rootTwoE).orElseThrow().toString());
         assertEquals(Optional.empty(), rootTwoE.root(2));
         assertEquals(Optional.empty(), rootTwoE.naturalLogarithm());
         final ExactPower rootTwoPi = (ExactPower) ExactPower.pi().multiplyRoot(ExactNumber.of(2).sqrt().orElseThrow()).orElseThrow();

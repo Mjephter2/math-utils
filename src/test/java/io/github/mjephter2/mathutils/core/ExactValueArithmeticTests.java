@@ -1,6 +1,7 @@
 package io.github.mjephter2.mathutils.core;
 
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
+import io.github.mjephter2.mathutils.internal.ExactArithmetic;
 import io.github.mjephter2.mathutils.parser.Functions;
 import org.junit.jupiter.api.Test;
 
@@ -37,6 +38,52 @@ class ExactValueArithmeticTests {
         assertEquals("4", text(root(2).times(root(8))));
         assertEquals("-2/9", text(ExactNumber.fraction(1, 3).times(ExactNumber.fraction(-2, 3))));
         assertEquals("none", text(root(2).plus(root(3))));
+    }
+
+    @Test
+    void differentRootsMultiply() {
+        assertEquals("√6", text(root(2).times(root(3))));
+        assertEquals("4√3", text(root(24).times(root(2))));
+        final ExactNumber minusRootTwo = root(2).negate();
+        assertEquals("-√6", text(minusRootTwo.times(root(3))));
+        assertEquals("-√6", text(root(3).times(minusRootTwo)));
+        assertEquals("√6", text(minusRootTwo.times(root(3).negate())));
+        assertEquals("√6/8", text(root(2).divide(ExactNumber.of(4)).times(root(3).divide(ExactNumber.of(2)))));
+        // (1 + √2) · √3 would be √3 + √6
+        assertEquals("none", text(ExactNumber.ONE.add(root(2)).times(root(3))));
+        assertEquals("none", text(root(3).times(ExactNumber.ONE.add(root(2)))));
+    }
+
+    @Test
+    void differentRootsDivide() {
+        assertEquals("√6/3", text(ExactArithmetic.divide(root(2), root(3))));
+        assertEquals("-√6/2", text(ExactArithmetic.divide(root(3).negate(), root(2))));
+        assertEquals("none", text(ExactArithmetic.divide(ExactNumber.ONE.add(root(2)), root(3))));
+    }
+
+    /** Every product and quotient of ±√m and √n with m and n from 1 to 60, against doubles. */
+    @Test
+    void productsAndQuotientsOfRootsMatchDoubles() {
+        for (int m = 1; m <= 60; m++) {
+            for (int n = 1; n <= 60; n++) {
+                final ExactNumber x = m % 2 == 0 ? root(m) : root(m).negate();
+                assertEquals(x.doubleValue() * Math.sqrt(n), x.times(root(n)).orElseThrow().doubleValue(), 1e-12);
+                assertEquals(x.doubleValue() / Math.sqrt(n),
+                        ExactArithmetic.divide(x, root(n)).orElseThrow().doubleValue(), 1e-12);
+            }
+        }
+    }
+
+    @Test
+    void powersWithRootsMultiply() {
+        final ExactValue cubeRoot = ExactPower.power(ExactNumber.of(2), ExactNumber.fraction(1, 3));
+        final ExactValue rootThree = root(3).times(cubeRoot).orElseThrow();
+        assertEquals("3·2^(2/3)", text(rootThree.times(rootThree)));
+        assertEquals("√3·2^(2/3)", text(rootThree.times(cubeRoot)));
+        assertEquals("√6·e^2", text(root(2).times(E).flatMap(x -> root(3).times(E).flatMap(x::times))));
+        // √3·e · √2·e^(-1), where the powers cancel
+        assertEquals("√6", text(root(3).times(E).flatMap(x -> root(2).times(ExactPower.exp(ExactNumber.of(-1)))
+                .flatMap(x::times))));
     }
 
     @Test
