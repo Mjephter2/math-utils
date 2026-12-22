@@ -1,8 +1,11 @@
 package io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial;
 
+import io.github.mjephter2.mathutils.calculus.univariate.equations.ComplexSolution;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.EquationSolution;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.core.ComplexNumber;
 import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.steps.Solution;
 import io.github.mjephter2.mathutils.steps.Step;
@@ -60,6 +63,52 @@ public final class QuadraticEquation extends PolynomialEquation {
             roots.put(-b / (2 * a), 2);
         }
         return EquationSolution.ofRoots(roots);
+    }
+
+    /**
+     * Solves a·x² + b·x + c = 0 over the complex numbers. When the discriminant Δ = b² - 4ac is
+     * negative, the roots are the pair (-b ± i√(-Δ)) / 2a, each with multiplicity 1, so x² + 1 = 0
+     * gives -i and i and x² + 2x + 5 = 0 gives -1 - 2i and -1 + 2i; otherwise they are the real roots
+     * {@link #solve()} gives. They are exact when a, b and c are known exactly.
+     * @return the roots; no root or every number for an equation without the variable, such as 1 = 0
+     * or x² = x²
+     * @since 2.0.0
+     */
+    public ComplexSolution solveComplex() {
+        final EquationSolution real = solve();
+        if (!real.intervals().isEmpty()) {
+            return ComplexSolution.everyNumber();
+        }
+        final Map<ComplexNumber, Integer> roots = new HashMap<>();
+        real.roots().forEach((root, multiplicity) -> {
+            final ExactValue exact = real.exactValues().get(root);
+            roots.put(exact != null ? ComplexNumber.of(exact, ExactNumber.ZERO) : ComplexNumber.approximate(root, 0),
+                    multiplicity);
+        });
+        if (roots.isEmpty() && this.getDegree() == 2) {
+            final ComplexNumber root = upperRoot();
+            roots.put(root.conjugate(), 1);
+            roots.put(root, 1);
+        }
+        return ComplexSolution.ofRoots(roots);
+    }
+
+    /** {@return √Δ = i√(-Δ), for a negative discriminant Δ; exact when a, b and c are known exactly} */
+    private ComplexNumber rootOfDiscriminant() {
+        final double a = coefficient(this.getLeftSide(), 2);
+        final double b = coefficient(this.getLeftSide(), 1);
+        final double c = coefficient(this.getLeftSide(), 0);
+        return Coefficients.of(this.getLeftSide())
+                .map(exact -> ComplexNumber.of(ExactNumber.ZERO, exact.discriminant().negate().sqrt().orElseThrow()))
+                .orElseGet(() -> ComplexNumber.I.multiply(ComplexNumber.approximate(Math.sqrt(4 * a * c - b * b), 0)));
+    }
+
+    /** {@return the one of the roots (-b ± √Δ) / 2a above the real axis, for a negative discriminant Δ} */
+    private ComplexNumber upperRoot() {
+        final ComplexNumber minusB = ComplexNumber.of(-coefficient(this.getLeftSide(), 1), 0);
+        final ComplexNumber twoA = ComplexNumber.of(2 * coefficient(this.getLeftSide(), 2), 0);
+        final ComplexNumber root = minusB.add(rootOfDiscriminant()).divide(twoA);
+        return root.imaginary() < 0 ? root.conjugate() : root;
     }
 
     /** The coefficients a, b and c of a·x² + b·x + c, a not 0, known exactly. */
@@ -126,6 +175,37 @@ public final class QuadraticEquation extends PolynomialEquation {
      * @return the solution and its steps
      */
     public Solution<EquationSolution> solveWithSteps() {
+        return new Solution<>(solve(), steps(false));
+    }
+
+    /**
+     * Solves the equation as {@link #solveComplex()} does and records each step, written as LaTeX.
+     * The steps are those of {@link #solveWithSteps()}, except that when Δ &lt; 0 the discriminant is
+     * followed by:
+     * <ol>
+     *   <li>{@code quadratic.complexFormula}, the quadratic formula with the numbers put in;</li>
+     *   <li>{@code quadratic.imaginaryRoot}, √Δ written with i, as in √(-16) = i√16 = 4i;</li>
+     *   <li>{@code quadratic.complexRoots}, the two roots in the order the answer lists them (values
+     *   {@code x₁}, {@code x₂});</li>
+     * </ol>
+     * and that an equation every number solves ends with {@code equation.alwaysTrueComplex}.
+     * @return the solution and its steps
+     * @since 2.0.0
+     */
+    public Solution<ComplexSolution> solveComplexWithSteps() {
+        final ComplexSolution solution = solveComplex();
+        final List<Step> steps = steps(true);
+        if (solution.isEveryNumber()) {
+            steps.set(steps.size() - 1, Step.of("equation.alwaysTrueComplex", variableLatex() + " \\in \\mathbb{C}"));
+        }
+        return new Solution<>(solution, steps);
+    }
+
+    /**
+     * {@return the steps that solve the equation}
+     * @param complex whether a negative discriminant gives complex roots rather than no solution
+     */
+    private List<Step> steps(final boolean complex) {
         final List<Step> steps = new ArrayList<>();
         addMoveTermsLeftStep(steps);
         final String x = variableLatex();
@@ -133,7 +213,7 @@ public final class QuadraticEquation extends PolynomialEquation {
         final double a = coefficient(left, 2);
         if (a == 0) {
             LinearEquation.addSteps(left, x, steps);
-            return new Solution<>(solve(), steps);
+            return steps;
         }
         final double b = coefficient(left, 1);
         final double c = coefficient(left, 0);
@@ -149,7 +229,9 @@ public final class QuadraticEquation extends PolynomialEquation {
                 exactDiscriminant.isPresent() ? values("Δ", exactDiscriminant.get()) : values("Δ", approximate)));
 
         final String twoA = Latex.number(2 * a);
-        if (sign < 0) {
+        if (sign < 0 && complex) {
+            addComplexSteps(discriminant, Latex.number(-b), twoA, steps);
+        } else if (sign < 0) {
             steps.add(Step.of("quadratic.noRealRoots", "\\Delta < 0 \\Rightarrow " + x + " \\in \\varnothing"));
         } else if (sign == 0) {
             final String root = exact.map(e -> e.sortedRoots().get(0).toLatex()).orElseGet(() -> Latex.number(-b / (2 * a)));
@@ -176,6 +258,24 @@ public final class QuadraticEquation extends PolynomialEquation {
                         + Latex.number(larger), values("x₁", smaller, "x₂", larger)));
             }
         }
-        return new Solution<>(solve(), steps);
+        return steps;
+    }
+
+    /** Adds the steps after a negative discriminant that give the two complex roots. */
+    private void addComplexSteps(final String discriminant, final String minusB, final String twoA,
+                                 final List<Step> steps) {
+        final String x = variableLatex();
+        final String radical = "\\sqrt{" + discriminant + "}";
+        steps.add(Step.of("quadratic.complexFormula", x + " = \\frac{-b \\pm \\sqrt{\\Delta}}{2a} = \\frac{"
+                + minusB + " \\pm " + radical + "}{" + twoA + "}"));
+        // A negative number starts with its sign, so what follows is its absolute value
+        final String withI = "i\\sqrt{" + discriminant.substring(1) + "}";
+        final String simplified = rootOfDiscriminant().toLatex();
+        steps.add(Step.of("quadratic.imaginaryRoot", radical + " = " + withI
+                + (simplified.equals(withI) ? "" : " = " + simplified)));
+        final ComplexNumber upper = upperRoot();
+        final ComplexNumber lower = upper.conjugate();
+        steps.add(Step.of("quadratic.complexRoots", x + " = " + lower.toLatex() + " \\text{ or } " + x + " = "
+                + upper.toLatex(), values("x₁", lower, "x₂", upper)));
     }
 }
