@@ -176,6 +176,21 @@ z.exactModulus();                                          // Optional[√5]
 ComplexNumber.I.multiply(ComplexNumber.I);                 // -1
 ```
 
+`solveComplex` gives every root of a polynomial equation, complex ones included, so a polynomial
+of degree n has n roots counted with their multiplicities. `solve` gives the real ones alone:
+
+```java
+PolynomialFunction left = (PolynomialFunction) Functions.parseUnivariate("x^2");
+PolynomialFunction right = (PolynomialFunction) Functions.parseUnivariate("2x - 2");
+QuadraticEquation equation = new QuadraticEquation(left, right);
+equation.solve();                                          // ∅: no real roots
+equation.solveComplex();                                   // {1 - i, 1 + i}
+equation.solveComplexWithSteps().steps();                  // the quadratic formula, √(-4) = 2i, the roots
+```
+
+Higher degrees use `PolynomialEquation`: x³ = 8 gives `{-1 - i√3, -1 + i√3, 2}`. A root with no
+exact form, such as those of x⁵ = x + 1, is given with decimals.
+
 ### Arithmetic on number strings
 
 Numbers of any length can be written as strings of digits, with or without a decimal point:

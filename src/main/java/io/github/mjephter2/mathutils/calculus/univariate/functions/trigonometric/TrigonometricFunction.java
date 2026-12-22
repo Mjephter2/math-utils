@@ -18,8 +18,6 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 
-import java.math.BigInteger;
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
@@ -409,13 +407,13 @@ public final class TrigonometricFunction implements UnivariateFunction {
         if (multiple.isEmpty()) {
             return Optional.empty();
         }
-        final Optional<ExactNumber> sine = sineOfPiTimes(multiple.get());
+        final Optional<ExactNumber> sine = ExactArithmetic.sineOfPiTimes(multiple.get());
         if (sine.isEmpty()) {
             return Optional.empty();
         }
         final ExactNumber sin = sine.get();
         // cos(rπ) = sin((r + 1/2)π), and r + 1/2 has a denominator of 1, 2, 3, 4 or 6 whenever r has
-        final ExactNumber cos = sineOfPiTimes(multiple.get().add(ExactNumber.fraction(1, 2))).orElseThrow();
+        final ExactNumber cos = ExactArithmetic.sineOfPiTimes(multiple.get().add(ExactNumber.fraction(1, 2))).orElseThrow();
         return switch (this.trigonometricFunctionType) {
             case SINE -> Optional.of(sin);
             case COSINE -> Optional.of(cos);
@@ -424,42 +422,6 @@ public final class TrigonometricFunction implements UnivariateFunction {
             case COSECANT -> ExactArithmetic.divide(ExactNumber.ONE, sin);
             case COTANGENT -> ExactArithmetic.divide(cos, sin);
         };
-    }
-
-    /**
-     * {@return sin(r·π) exactly, when the fraction r has a denominator of 1, 2, 3, 4 or 6}
-     * The angle is brought into [0, 2) turns of π, then to its reference angle in [0, 1/2].
-     */
-    private static Optional<ExactNumber> sineOfPiTimes(final ExactNumber r) {
-        final ExactNumber half = ExactNumber.fraction(1, 2);
-        // taking away the even part of r's whole number (rounded toward 0) leaves r mod 2 in (-2, 2)
-        final BigInteger turns = r.wholePart().divide(r.denominator());
-        ExactNumber reduced = r.subtract(ExactNumber.of(new BigDecimal(turns.subtract(turns.mod(BigInteger.TWO)))));
-        if (reduced.signum() < 0) {
-            reduced = reduced.add(ExactNumber.of(2));
-        }
-        final boolean negative = reduced.subtract(ExactNumber.ONE).signum() >= 0;
-        if (negative) {
-            reduced = reduced.subtract(ExactNumber.ONE);
-        }
-        final ExactNumber reference = reduced.subtract(half).signum() > 0 ? ExactNumber.ONE.subtract(reduced) : reduced;
-        final Optional<ExactNumber> value = firstQuadrantSine(reference);
-        return negative ? value.map(ExactNumber::negate) : value;
-    }
-
-    /** {@return sin(t·π) for t of 0, 1/6, 1/4, 1/3 or 1/2} */
-    private static Optional<ExactNumber> firstQuadrantSine(final ExactNumber t) {
-        final ExactNumber half = ExactNumber.fraction(1, 2);
-        if (t.signum() == 0) {
-            return Optional.of(ExactNumber.ZERO);
-        } else if (t.equals(ExactNumber.fraction(1, 6))) {
-            return Optional.of(half);
-        } else if (t.equals(ExactNumber.fraction(1, 4))) {
-            return ExactNumber.of(2).sqrt().map(root -> root.multiply(half));
-        } else if (t.equals(ExactNumber.fraction(1, 3))) {
-            return ExactNumber.of(3).sqrt().map(root -> root.multiply(half));
-        }
-        return t.equals(half) ? Optional.of(ExactNumber.ONE) : Optional.empty();
     }
 
     @Override

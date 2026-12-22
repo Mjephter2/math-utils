@@ -7,6 +7,7 @@ import io.github.mjephter2.mathutils.core.ExactPower;
 import io.github.mjephter2.mathutils.core.ExactScaledPower;
 import io.github.mjephter2.mathutils.core.ExactValue;
 
+import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.Optional;
 
@@ -221,6 +222,43 @@ public final class ExactArithmetic {
             index /= 2;
         }
         return Optional.of(base.signum() == 0 ? ExactNumber.ZERO : ExactPower.power(base, ExactNumber.fraction(1, index)));
+    }
+
+    /**
+     * {@return sin(r·π) exactly, when the fraction r has a denominator of 1, 2, 3, 4 or 6}
+     * The angle is brought into [0, 2) turns of π, then to its reference angle in [0, 1/2].
+     * @param r the fraction r
+     */
+    public static Optional<ExactNumber> sineOfPiTimes(final ExactNumber r) {
+        final ExactNumber half = ExactNumber.fraction(1, 2);
+        // taking away the even part of r's whole number (rounded toward 0) leaves r mod 2 in (-2, 2)
+        final BigInteger turns = r.wholePart().divide(r.denominator());
+        ExactNumber reduced = r.subtract(ExactNumber.of(new BigDecimal(turns.subtract(turns.mod(BigInteger.TWO)))));
+        if (reduced.signum() < 0) {
+            reduced = reduced.add(ExactNumber.of(2));
+        }
+        final boolean negative = reduced.subtract(ExactNumber.ONE).signum() >= 0;
+        if (negative) {
+            reduced = reduced.subtract(ExactNumber.ONE);
+        }
+        final ExactNumber reference = reduced.subtract(half).signum() > 0 ? ExactNumber.ONE.subtract(reduced) : reduced;
+        final Optional<ExactNumber> value = firstQuadrantSine(reference);
+        return negative ? value.map(ExactNumber::negate) : value;
+    }
+
+    /** {@return sin(t·π) for t of 0, 1/6, 1/4, 1/3 or 1/2} */
+    private static Optional<ExactNumber> firstQuadrantSine(final ExactNumber t) {
+        final ExactNumber half = ExactNumber.fraction(1, 2);
+        if (t.signum() == 0) {
+            return Optional.of(ExactNumber.ZERO);
+        } else if (t.equals(ExactNumber.fraction(1, 6))) {
+            return Optional.of(half);
+        } else if (t.equals(ExactNumber.fraction(1, 4))) {
+            return ExactNumber.of(2).sqrt().map(root -> root.multiply(half));
+        } else if (t.equals(ExactNumber.fraction(1, 3))) {
+            return ExactNumber.of(3).sqrt().map(root -> root.multiply(half));
+        }
+        return t.equals(half) ? Optional.of(ExactNumber.ONE) : Optional.empty();
     }
 
     /** {@return a + b where one of them is a logarithm: with a fraction, or with a logarithm of the same number} */

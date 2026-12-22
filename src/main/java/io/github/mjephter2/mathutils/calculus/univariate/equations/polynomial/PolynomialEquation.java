@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial;
 
+import io.github.mjephter2.mathutils.calculus.univariate.equations.ComplexSolution;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.Equation;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.EquationSolution;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
@@ -84,6 +85,29 @@ public class PolynomialEquation implements Equation {
             roots.put(root, multiplicity(this.leftSide, root));
         }
         return EquationSolution.ofRoots(roots);
+    }
+
+    /**
+     * Solves left - right = 0 over the complex numbers, giving every root with its multiplicity, so
+     * a polynomial of degree n has n roots counted that way: x³ = 8 gives -1 - i√3, -1 + i√3 and 2.
+     * Degrees 1 and 2 are solved as {@link QuadraticEquation#solveComplex()} does.
+     *
+     * <p>When the coefficients are known exactly (see {@link ExactNumber#recognize(double)}), so are
+     * the multiplicities, and these roots are given exactly:
+     * <ul>
+     *   <li>fractions, and the roots of quadratic factors with fractions as coefficients, such as
+     *   x² + x + 1 in x⁵ + x + 1;</li>
+     *   <li>the roots of a·xⁿ + c whose parts have an exact form, as all have for n = 3, 4 and 6;</li>
+     *   <li>the roots of a·x²ᵏ + b·xᵏ + c when those of a·y² + b·y + c have exact k-th roots.</li>
+     * </ul>
+     * Any other root is worked out numerically and has doubles as parts.
+     * @return the roots; no root or every number for an equation without the variable, such as 1 = 0
+     * or x³ = x³
+     * @since 2.0.0
+     */
+    public ComplexSolution solveComplex() {
+        return this.degree <= 2 ? new QuadraticEquation(this.leftSide, this.rightSide).solveComplex()
+                : ComplexSolution.ofRoots(ComplexPolynomialRoots.solve(this.leftSide));
     }
 
     /**

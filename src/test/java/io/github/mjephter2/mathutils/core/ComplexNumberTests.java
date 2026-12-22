@@ -316,6 +316,8 @@ class ComplexNumberTests {
         assertEquals("0.3333333333333333 - 0.25i", z.toString());
         assertEquals("0.3333333333333333 - 0.25i", z.toLatex());
         assertEquals("0", ComplexNumber.approximate(-0.0, -0.0).toString());
+        assertEquals("2 - i", ComplexNumber.approximate(2, -1).toString());
+        assertEquals("2 - i", ComplexNumber.approximate(2, -1).toLatex());
     }
 
     // ---- comparing ----

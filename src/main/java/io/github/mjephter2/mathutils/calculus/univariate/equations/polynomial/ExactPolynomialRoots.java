@@ -122,7 +122,7 @@ final class ExactPolynomialRoots {
      * the nearest fractions with denominators 1 to {@value #LARGEST_GUESSED_DENOMINATOR}, since a
      * repeated root is found less precisely}
      */
-    private static List<ExactNumber> candidates(final double root) {
+    static List<ExactNumber> candidates(final double root) {
         final List<ExactNumber> candidates = new ArrayList<>();
         ExactNumber.recognize(root).filter(ExactNumber::isRational).ifPresent(candidates::add);
         for (int q = 1; q <= LARGEST_GUESSED_DENOMINATOR; q++) {
@@ -135,7 +135,7 @@ final class ExactPolynomialRoots {
     }
 
     /** {@return whether every term of the polynomial with coefficients c has an exponent that is a multiple of k} */
-    private static boolean onlyPowersOf(final ExactNumber[] c, final int k) {
+    static boolean onlyPowersOf(final ExactNumber[] c, final int k) {
         for (int j = 1; j < c.length; j++) {
             if (j % k != 0 && c[j].signum() != 0) {
                 return false;
@@ -195,7 +195,7 @@ final class ExactPolynomialRoots {
     }
 
     /** {@return the coefficients c[k] of xᵏ, when every one is known exactly} */
-    private static Optional<ExactNumber[]> coefficients(final PolynomialFunction polynomial) {
+    static Optional<ExactNumber[]> coefficients(final PolynomialFunction polynomial) {
         final ExactNumber[] c = new ExactNumber[polynomial.getDegree() + 1];
         for (int k = 0; k < c.length; k++) {
             final Optional<ExactNumber> coefficient = PolynomialEquation.exactCoefficient(polynomial, k);
@@ -208,7 +208,7 @@ final class ExactPolynomialRoots {
     }
 
     /** {@return the value of the polynomial with coefficients c at x, worked out exactly by Horner's rule} */
-    private static ExactNumber valueAt(final ExactNumber[] c, final ExactNumber x) {
+    static ExactNumber valueAt(final ExactNumber[] c, final ExactNumber x) {
         ExactNumber value = ExactNumber.ZERO;
         for (int k = c.length - 1; k >= 0; k--) {
             value = value.multiply(x).add(c[k]);
@@ -217,7 +217,7 @@ final class ExactPolynomialRoots {
     }
 
     /** {@return the coefficients of p(x) / (x - r), for a root r of p (synthetic division)} */
-    private static ExactNumber[] divideByRoot(final ExactNumber[] c, final ExactNumber r) {
+    static ExactNumber[] divideByRoot(final ExactNumber[] c, final ExactNumber r) {
         final ExactNumber[] quotient = new ExactNumber[c.length - 1];
         ExactNumber carry = ExactNumber.ZERO;
         for (int k = c.length - 1; k >= 1; k--) {
