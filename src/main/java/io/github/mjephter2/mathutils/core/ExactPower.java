@@ -132,6 +132,24 @@ public final class ExactPower implements ExactValue {
     }
 
     /** {@return whether a root √m, m above 1, multiplies the power} */
+    /**
+     * {@return the number s with this number = s·B^k, when no whole number is added: b√m/d; nothing
+     * for a number such as e + 1}
+     */
+    Optional<ExactNumber> scale() {
+        if (this.constant.signum() != 0) {
+            return Optional.empty();
+        }
+        return Optional.of(ExactNumber.of(new BigDecimal(this.radicand)).sqrt().orElseThrow()
+                .multiply(ExactNumber.of(new BigDecimal(this.coefficient)))
+                .divide(ExactNumber.of(new BigDecimal(this.denominator))));
+    }
+
+    /** {@return the power B^k alone, with no number added and no coefficient} */
+    ExactPower unit() {
+        return new ExactPower(this.base, this.pi, this.exponent, BigInteger.ZERO, BigInteger.ONE, BigInteger.ONE);
+    }
+
     private boolean hasRoot() {
         return !this.radicand.equals(BigInteger.ONE);
     }
