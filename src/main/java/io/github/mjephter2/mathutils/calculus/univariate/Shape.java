@@ -8,7 +8,9 @@ import io.github.mjephter2.mathutils.core.RealSet;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.TreeSet;
+import java.util.function.BiPredicate;
 
 /**
  * The shape of a function of one variable in an interval: where it rises and falls, where it
@@ -21,7 +23,9 @@ import java.util.TreeSet;
  * its steps can be missed. The interval is cut at those roots and at the ends of the pieces of
  * the function's domain, and each part takes the sign of the derivative at its middle. Two parts
  * side by side with the same sign join into one when the point between them is in the domain, so
- * x³ rises across 0 although its derivative is 0 there, but 1/x falls on two separate pieces.
+ * x³ rises across 0 although its derivative is 0 there, but 1/x falls on two separate pieces. Two
+ * bends with the same sign also stay apart at a corner or cusp that turns the graph the other way:
+ * x^(2/3) bends down on each side of 0, but not across it, as its slope jumps from -∞ up to +∞.
  */
 public final class Shape {
 
@@ -71,7 +75,7 @@ public final class Shape {
     public static List<Piece<Trend>> trendsIn(final UnivariateFunction function, final double from, final double to) {
         Objects.requireNonNull(function, "function");
         checkInterval(from, to);
-        return signPieces(function, function.derivative(), from, to, Trend.RISING, Trend.FALLING);
+        return signPieces(function, function.derivative(), from, to, Trend.RISING, Trend.FALLING, (x, trend) -> true);
     }
 
     /**
@@ -88,7 +92,10 @@ public final class Shape {
     public static List<Piece<Bend>> bendsIn(final UnivariateFunction function, final double from, final double to) {
         Objects.requireNonNull(function, "function");
         checkInterval(from, to);
-        return signPieces(function, function.derivative().derivative(), from, to, Bend.UP, Bend.DOWN);
+        final UnivariateFunction slope = function.derivative();
+        final RealSet slopeDomain = domainOf(slope, from, to);
+        return signPieces(function, slope.derivative(), from, to, Bend.UP, Bend.DOWN,
+                (x, bend) -> bendsAcross(slope, slopeDomain, x, bend));
     }
 
     /**
@@ -124,11 +131,13 @@ public final class Shape {
     /**
      * {@return the parts of [from, to] where g is positive (labelled {@code positive}) or negative
      * (labelled {@code negative}), cut at g's roots and at the ends of f's and g's domain pieces, and
-     * keeping only parts inside f's domain}
+     * keeping only parts inside f's domain; two parts side by side with the same label join into one
+     * where the point between them is in f's domain and {@code joins} says so}
      */
     private static <T> List<Piece<T>> signPieces(final UnivariateFunction function, final UnivariateFunction g,
                                                  final double from, final double to,
-                                                 final T positive, final T negative) {
+                                                 final T positive, final T negative,
+                                                 final BiPredicate<Double, T> joins) {
         final RealSet domain = domainOf(function, from, to);
         final TreeSet<Double> cuts = new TreeSet<>(RootFinding.rootsIn(g, from, to));
         cuts.add(from);
@@ -148,7 +157,7 @@ public final class Shape {
         Double start = null;
         for (final double end : cuts) {
             if (start != null) {
-                addPiece(pieces, domain, g, start, end, positive, negative);
+                addPiece(pieces, domain, g, start, end, positive, negative, joins);
             }
             start = end;
         }
@@ -156,7 +165,8 @@ public final class Shape {
     }
 
     private static <T> void addPiece(final List<Piece<T>> pieces, final RealSet domain, final UnivariateFunction g,
-                                     final double start, final double end, final T positive, final T negative) {
+                                     final double start, final double end, final T positive, final T negative,
+                                     final BiPredicate<Double, T> joins) {
         final double middle = start + (end - start) / 2;
         if (!domain.contains(middle)) {
             return;
@@ -168,7 +178,8 @@ public final class Shape {
         final T kind = sign > 0 ? positive : negative;
         if (!pieces.isEmpty()) {
             final Piece<T> last = pieces.get(pieces.size() - 1);
-            if (last.kind() == kind && last.to() == start && domain.contains(start)) {
+            if (last.kind() == kind && last.to() == start && domain.contains(start)
+                    && joins.test(start, kind)) {
                 pieces.set(pieces.size() - 1, new Piece<>(last.from(), end, kind));
                 return;
             }
@@ -185,26 +196,47 @@ public final class Shape {
         }
     }
 
+    /** The slopes of a graph just left and just right of a point, each a number, -∞ or +∞. */
+    private record Slopes(double left, double right) {
+
+        /** {@return whether they are the same number, or the same infinity} */
+        private boolean areEqual() {
+            return this.left == this.right || Math.abs(this.left - this.right)
+                    < CORNER_TOLERANCE * Math.max(1, Math.min(Math.abs(this.left), Math.abs(this.right)));
+        }
+    }
+
+    /** {@return the slopes on both sides of x, or nothing when one of them has no limit there} */
+    private static Optional<Slopes> slopesAt(final UnivariateFunction slope, final double x) {
+        try {
+            return Optional.of(new Slopes(Limits.left(slope, x), Limits.right(slope, x)));
+        } catch (ArithmeticException e) {
+            return Optional.empty();
+        }
+    }
+
+    /** {@return whether the slopes from the left and from the right of x are different numbers} */
+    private static boolean isCorner(final UnivariateFunction slope, final double x) {
+        return slopesAt(slope, x).filter(slopes -> Double.isFinite(slopes.left()) && Double.isFinite(slopes.right())
+                && !slopes.areEqual()).isPresent();
+    }
+
+    /**
+     * {@return whether a graph that bends one way on both sides of x bends that way across x too: where
+     * the slope is the same on both sides, or goes up at a corner between two parts that bend up, as
+     * for |x| + x², or down between two that bend down}
+     */
+    private static boolean bendsAcross(final UnivariateFunction slope, final RealSet slopeDomain, final double x,
+                                       final Bend bend) {
+        return slopesAt(slope, x)
+                .map(slopes -> slopes.areEqual() || (slopes.left() < slopes.right()) == (bend == Bend.UP))
+                .orElseGet(() -> slopeDomain.contains(x));
+    }
+
     /**
      * {@return the function's domain within [from, to], or all of [from, to] when it cannot work its
      * domain out}
      */
-    /**
-     * {@return whether the slopes from the left and from the right of x are different numbers}
-     */
-    private static boolean isCorner(final UnivariateFunction slope, final double x) {
-        final double left;
-        final double right;
-        try {
-            left = Limits.left(slope, x);
-            right = Limits.right(slope, x);
-        } catch (ArithmeticException e) {
-            return false;
-        }
-        return Double.isFinite(left) && Double.isFinite(right)
-                && Math.abs(left - right) > CORNER_TOLERANCE * Math.max(1, Math.abs(left) + Math.abs(right));
-    }
-
     private static RealSet domainOf(final UnivariateFunction function, final double from, final double to) {
         try {
             return function.getDomain(Range.closed(from, to));
