@@ -6,8 +6,11 @@ import io.github.mjephter2.mathutils.geometry.shapes.curves.PolarCurve;
 import io.github.mjephter2.mathutils.parser.Functions;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 public class PolarCurveTests {
 
@@ -105,5 +108,20 @@ public class PolarCurveTests {
         assertThrows(IllegalArgumentException.class, () -> cardioid.area(0, Double.POSITIVE_INFINITY));
         assertThrows(IllegalArgumentException.class, () -> cardioid.arcLength(Double.NaN, 1));
         assertThrows(ArithmeticException.class, () -> curve("1/t").area(-1, 1));
+    }
+
+    // A very large curve is measured as quickly as a small one, and as accurately relative to its size.
+    @Test
+    public void largeCurvesAreMeasuredQuickly() {
+        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> {
+            final PolarCurve large = curve("1000000t^3");
+            final double area = large.area(0, 2 * Math.PI);
+            final double exactArea = 1e12 * Math.pow(2 * Math.PI, 7) / 14;
+            assertEquals(exactArea, area, 1e-12 * exactArea);
+            // the length of r = c t^3 is c times the length of r = t^3
+            final double length = large.arcLength(0, 2 * Math.PI);
+            final double small = curve("t^3").arcLength(0, 2 * Math.PI);
+            assertEquals(1e6 * small, length, 1e-12 * length);
+        });
     }
 }

@@ -430,4 +430,29 @@ public class NumericIntegrationTests {
             assertEquals(1 - Math.PI / 4, result, 0.1);
         }
     }
+
+    // A large integral stops once each piece is accurate relative to its own size, so it needs a
+    // number of evaluations like a small one's, and is still accurate to about 13 digits.
+    @Nested
+    public class LargeIntegrals {
+
+        @ParameterizedTest
+        @ValueSource(doubles = {1, 1e6, 1e12, 1e30})
+        public void scaledCubeTakesAboutAsLongAtAnySize(final double scale) {
+            final AtomicInteger evaluations = new AtomicInteger();
+            final double result = NumericIntegration.integrate(x -> {
+                evaluations.incrementAndGet();
+                return scale * x * x * x * x * x * x;
+            }, 0, 2 * Math.PI);
+            final double exact = scale * Math.pow(2 * Math.PI, 7) / 7;
+            assertEquals(exact, result, 1e-12 * exact);
+            assertTrue(evaluations.get() < 20_000, "evaluations: " + evaluations.get());
+        }
+
+        @Test
+        public void smallIntegralsStillUseTheAbsoluteTolerance() {
+            final double result = NumericIntegration.integrate(x -> 1e-6 * Math.sin(x) * Math.sin(x), 0, Math.PI);
+            assertEquals(1e-6 * Math.PI / 2, result, 1e-15);
+        }
+    }
 }
