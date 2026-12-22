@@ -3,8 +3,7 @@ package io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.core.ComplexNumber;
 import io.github.mjephter2.mathutils.core.ExactNumber;
-import io.github.mjephter2.mathutils.core.ExactValue;
-import io.github.mjephter2.mathutils.internal.ExactArithmetic;
+import io.github.mjephter2.mathutils.internal.ComplexRoots;
 
 import java.math.BigInteger;
 import java.util.ArrayList;
@@ -151,82 +150,20 @@ final class ComplexPolynomialRoots {
             return Optional.of(List.of());
         }
         if (ExactPolynomialRoots.onlyPowersOf(c, degree)) {
-            return rootsOf(ComplexNumber.of(c[0].negate().divide(c[degree]), ExactNumber.ZERO), degree);
+            return ComplexRoots.of(ComplexNumber.of(c[0].negate().divide(c[degree]), ExactNumber.ZERO), degree);
         }
         if (degree % 2 != 0 || !ExactPolynomialRoots.onlyPowersOf(c, degree / 2)) {
             return Optional.empty();
         }
         final List<ComplexNumber> roots = new ArrayList<>();
         for (final ComplexNumber y : new QuadraticEquation.Coefficients(c[degree], c[degree / 2], c[0]).complexRoots()) {
-            final Optional<List<ComplexNumber>> powers = rootsOf(y, degree / 2);
+            final Optional<List<ComplexNumber>> powers = ComplexRoots.of(y, degree / 2);
             if (powers.isEmpty()) {
                 return Optional.empty();
             }
             roots.addAll(powers.get());
         }
         return Optional.of(roots);
-    }
-
-    /** {@return the n solutions of xⁿ = y, for an exact y other than 0, when they can be worked out} */
-    private static Optional<List<ComplexNumber>> rootsOf(final ComplexNumber y, final int n) {
-        if (n == 1) {
-            return Optional.of(List.of(y));
-        }
-        if (y.isReal()) {
-            return rootsOfReal(y.exactReal().orElseThrow(), n);
-        }
-        // The n-th roots for an even n are the n/2-th roots of the two square roots
-        return n % 2 != 0 ? Optional.empty() : squareRoot(y).flatMap(root -> rootsOf(root, n / 2)
-                .flatMap(first -> rootsOf(root.negate(), n / 2).map(second -> {
-                    final List<ComplexNumber> all = new ArrayList<>(first);
-                    all.addAll(second);
-                    return all;
-                })));
-    }
-
-    /**
-     * {@return a square root of a + bi, b not 0, when it can be held exactly: with m = |a + bi| it is
-     * √((m + a)/2) ± i√((m - a)/2), with the sign of b}
-     */
-    private static Optional<ComplexNumber> squareRoot(final ComplexNumber z) {
-        final ExactValue a = z.exactReal().orElseThrow();
-        final Optional<ExactValue> m = z.exactModulus();
-        final Optional<ExactNumber> real = m.flatMap(size -> rootOfHalf(size.plus(a)));
-        final Optional<ExactNumber> imaginary = m.flatMap(size -> rootOfHalf(size.plus(ExactArithmetic.negate(a))));
-        return real.flatMap(x -> imaginary.map(y -> ComplexNumber.of(x, z.imaginary() < 0 ? y.negate() : y)));
-    }
-
-    private static Optional<ExactNumber> rootOfHalf(final Optional<ExactValue> value) {
-        return value.filter(ExactValue::isRational)
-                .flatMap(number -> ((ExactNumber) number).divide(ExactNumber.of(2)).sqrt());
-    }
-
-    /**
-     * {@return the n solutions of xⁿ = v for a real v other than 0, when |v| has an exact n-th root r:
-     * r·(cos(tπ) + i·sin(tπ)), where t is 0, 2/n, 4/n, .. for a positive v and 1/n, 3/n, .. for a
-     * negative one} A part whose sine or cosine has no exact form is a double.
-     */
-    private static Optional<List<ComplexNumber>> rootsOfReal(final ExactValue v, final int n) {
-        return ExactArithmetic.root(v.signum() < 0 ? ExactArithmetic.negate(v) : v, n).map(r -> {
-            final ComplexNumber size = ComplexNumber.of(r, ExactNumber.ZERO);
-            final List<ComplexNumber> roots = new ArrayList<>();
-            for (int k = v.signum() < 0 ? 1 : 0; k <= n; k += 2) {
-                final ExactNumber turn = ExactNumber.fraction(k, n);
-                final ComplexNumber cosine = sine(turn.add(ExactNumber.fraction(1, 2)));
-                final ComplexNumber root = size.multiply(cosine.add(ComplexNumber.I.multiply(sine(turn))));
-                roots.add(root);
-                if (!root.isReal()) {
-                    roots.add(root.conjugate());
-                }
-            }
-            return roots;
-        });
-    }
-
-    /** {@return sin(tπ) as a real number, exact when it is known exactly} */
-    private static ComplexNumber sine(final ExactNumber t) {
-        return ExactArithmetic.sineOfPiTimes(t).map(exact -> ComplexNumber.of(exact, ExactNumber.ZERO))
-                .orElseGet(() -> ComplexNumber.approximate(Math.sin(t.doubleValue() * Math.PI), 0));
     }
 
     // ---- arithmetic on polynomials ----

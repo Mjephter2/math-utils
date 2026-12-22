@@ -101,7 +101,7 @@ public final class ArcTangentFunction implements UnivariateFunction {
     @Override
     public Optional<ExactValue> exactValueAt(final ExactNumber x) {
         ExactArithmetic.checked(x);
-        return this.innerFunction.exactValueAt(x).flatMap(ArcTangentFunction::angle);
+        return this.innerFunction.exactValueAt(x).flatMap(ExactArithmetic::arcTangent);
     }
 
     /**
@@ -115,30 +115,8 @@ public final class ArcTangentFunction implements UnivariateFunction {
         final ExactPower halfPi = ExactPower.pi().divide(ExactNumber.of(2));
         known.add(halfPi);
         known.add(ExactArithmetic.negate(halfPi));
-        this.innerFunction.exactRangeValues().values().forEach(bound -> angle(bound).ifPresent(known::add));
+        this.innerFunction.exactRangeValues().values().forEach(bound -> ExactArithmetic.arcTangent(bound).ifPresent(known::add));
         return ExactBounds.valuesOf(getRange(), known);
-    }
-
-    /** {@return the angle whose tangent is the value, when it is 0 or ±π/6, ±π/4 or ±π/3} */
-    private static Optional<ExactValue> angle(final ExactValue tangent) {
-        if (tangent.signum() == 0) {
-            return Optional.of(ExactNumber.ZERO);
-        }
-        if (tangent.signum() < 0) {
-            return angle(ExactArithmetic.negate(tangent)).map(ExactArithmetic::negate);
-        }
-        final ExactNumber root3 = ExactNumber.of(3).sqrt().orElseThrow();
-        final int sixths;
-        if (tangent.equals(root3.divide(ExactNumber.of(3)))) {
-            sixths = 1;
-        } else if (tangent.equals(ExactNumber.ONE)) {
-            return Optional.of(ExactPower.pi().divide(ExactNumber.of(4)));
-        } else if (tangent.equals(root3)) {
-            sixths = 2;
-        } else {
-            return Optional.empty();
-        }
-        return Optional.of(ExactPower.pi().multiply(ExactNumber.fraction(sixths, 6)));
     }
 
     @Override

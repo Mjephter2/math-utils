@@ -261,6 +261,31 @@ public final class ExactArithmetic {
         return t.equals(half) ? Optional.of(ExactNumber.ONE) : Optional.empty();
     }
 
+    /**
+     * {@return the angle in (-π/2, π/2) whose tangent is the value, when it is 0 or ±π/6, ±π/4 or ±π/3}
+     * @param tangent the tangent
+     */
+    public static Optional<ExactValue> arcTangent(final ExactValue tangent) {
+        if (tangent.signum() == 0) {
+            return Optional.of(ExactNumber.ZERO);
+        }
+        if (tangent.signum() < 0) {
+            return arcTangent(negate(tangent)).map(ExactArithmetic::negate);
+        }
+        final ExactNumber root3 = ExactNumber.of(3).sqrt().orElseThrow();
+        final int sixths;
+        if (tangent.equals(root3.divide(ExactNumber.of(3)))) {
+            sixths = 1;
+        } else if (tangent.equals(ExactNumber.ONE)) {
+            return Optional.of(ExactPower.pi().divide(ExactNumber.of(4)));
+        } else if (tangent.equals(root3)) {
+            sixths = 2;
+        } else {
+            return Optional.empty();
+        }
+        return Optional.of(ExactPower.pi().multiply(ExactNumber.fraction(sixths, 6)));
+    }
+
     /** {@return a + b where one of them is a logarithm: with a fraction, or with a logarithm of the same number} */
     private static Optional<ExactValue> addLogarithm(final ExactValue a, final ExactValue b) {
         final ExactLogarithm logarithm = a instanceof ExactLogarithm first ? first : (ExactLogarithm) b;
