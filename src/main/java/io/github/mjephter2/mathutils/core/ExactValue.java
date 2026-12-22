@@ -8,10 +8,17 @@ import java.util.Optional;
  * A number known exactly, such as 1/3, (1 + √5)/2 or e², that can be written in full as plain
  * text ({@link Object#toString()}) and as LaTeX, and approximated as a double.
  *
+ * <p>These are the only kinds of exact value, as the arithmetic between them has to know each one.
+ * A later version may add another kind, so code that tells them apart needs a default case.
+ *
  * @see ExactNumber
  * @see ExactPower
+ * @see ExactScaledPower
+ * @see ExactExponential
+ * @see ExactLogarithm
  */
-public interface ExactValue {
+public sealed interface ExactValue
+        permits ExactNumber, ExactPower, ExactScaledPower, ExactExponential, ExactLogarithm {
 
     /**
      * {@return the double nearest this number}
