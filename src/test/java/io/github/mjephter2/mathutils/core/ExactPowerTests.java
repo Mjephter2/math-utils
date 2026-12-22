@@ -438,4 +438,49 @@ class ExactPowerTests {
         assertEquals(Optional.empty(), low.addPower((ExactPower) ExactPower.power(TWO, root.add(root))));
         assertEquals(Optional.empty(), low.addPower((ExactPower) ExactPower.power(TWO, THIRD)));
     }
+
+    @org.junit.jupiter.api.Nested
+    class WholeFactorsOfTheBase {
+
+        private ExactPower twoTo(final long numerator, final long denominator) {
+            return (ExactPower) ExactPower.power(ExactNumber.of(2), ExactNumber.fraction(numerator, denominator));
+        }
+
+        @Test
+        void moveFromTheCoefficientIntoANegativeExponent() {
+            assertEquals("5·2^(-7/5)", twoTo(-12, 5).multiply(ExactNumber.of(10)).toString());
+            assertEquals("2^(2/3)", twoTo(-1, 3).multiply(ExactNumber.of(2)).toString());
+            assertEquals("10^(2/3)", ((ExactPower) ExactPower.power(ExactNumber.of(10), ExactNumber.fraction(-7, 3)))
+                    .multiply(ExactNumber.of(1000)).toString());
+            assertEquals("3·2^(-1/3)", twoTo(-1, 3).multiply(ExactNumber.of(3)).toString());
+            assertEquals(10 * Math.pow(2, -2.4), twoTo(-12, 5).multiply(ExactNumber.of(10)).doubleValue(), 1e-12);
+        }
+
+        @Test
+        void moveFromTheDenominatorOutOfAnExponentAboveOne() {
+            assertEquals("2^(1/3)", twoTo(7, 3).divide(ExactNumber.of(4)).toString());
+            assertEquals("2^(1/3)/3", twoTo(7, 3).divide(ExactNumber.of(12)).toString());
+            assertEquals("2^(1/3)/2", twoTo(1, 3).divide(ExactNumber.of(2)).toString());
+            assertEquals("2^(7/3)", twoTo(7, 3).toString());
+        }
+
+        @Test
+        void stayWhenANumberIsAddedOrTheBaseIsNotWhole() {
+            assertEquals("2·2^(-1/3) + 2", twoTo(-1, 3).add(ExactNumber.ONE).multiply(ExactNumber.of(2)).toString());
+            final ExactPower half = (ExactPower) ExactPower.power(ExactNumber.fraction(1, 2), ExactNumber.fraction(-1, 3));
+            assertEquals("2·" + half, half.multiply(ExactNumber.of(2)).toString());
+            assertEquals("2e^(-1/3)", ((ExactPower) ExactPower.exp(ExactNumber.fraction(-1, 3))).multiply(ExactNumber.of(2)).toString());
+        }
+
+        @Test
+        void neverReachAnExponentOfZero() {
+            final ExactPower tiny = (ExactPower) ExactPower.power(ExactNumber.of(2), ExactNumber.of(-65));
+            assertEquals("2^(-64)", tiny.multiply(ExactNumber.of(2)).toString());
+            final ExactNumber twoToThe65 = ExactNumber.of(new java.math.BigDecimal(java.math.BigInteger.TWO.pow(65)));
+            assertEquals("2·2^(-1)", tiny.multiply(twoToThe65).toString());
+            assertEquals(1, tiny.multiply(twoToThe65).doubleValue(), 1e-12);
+            final ExactPower big = (ExactPower) ExactPower.power(ExactNumber.of(2), ExactNumber.of(65));
+            assertEquals("2^64", big.divide(ExactNumber.of(2)).toString());
+        }
+    }
 }

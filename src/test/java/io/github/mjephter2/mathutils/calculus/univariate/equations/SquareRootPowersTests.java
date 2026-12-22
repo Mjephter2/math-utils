@@ -58,7 +58,7 @@ class SquareRootPowersTests {
             "x sqrt(x); [0, ∞)",
             "x/sqrt(x); (0, ∞)",
             "sqrt(x) + 1/x; [3·2^(-2/3), ∞)",
-            "sqrt(x) + 2/x^2; [10·2^(-12/5), ∞)"})
+            "sqrt(x) + 2/x^2; [5·2^(-7/5), ∞)"})
     void exactRanges(final String function, final String expected) {
         assertEquals(expected, rangeOf(function));
     }
