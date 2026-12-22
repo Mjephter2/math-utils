@@ -7,6 +7,8 @@ import io.github.mjephter2.mathutils.calculus.univariate.equations.polynomial.Qu
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.specials.AbsoluteValueFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.ComplexFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.combinations.CompositeFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.LogFunction;
@@ -34,6 +36,7 @@ import java.util.LinkedList;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 /**
  * An equation between any two functions, solved by handing it to the solver for its kind:
@@ -90,6 +93,10 @@ public final class GeneralEquation implements Equation {
         final Optional<AbsoluteValueEquation> absolute = AbsoluteValueEquation.of(this.leftSide, this.rightSide, varName);
         if (absolute.isPresent()) {
             return absolute.get().solve();
+        }
+        final Optional<TrigonometricEquation> trigonometric = TrigonometricEquation.of(this.leftSide, this.rightSide, varName);
+        if (trigonometric.isPresent()) {
+            return trigonometric.get().solve();
         }
         final Optional<GeneralEquation> isolated = isolated(varName);
         final Optional<PowerRootEquation> powerRoot = powerRoot(varName);
@@ -189,6 +196,10 @@ public final class GeneralEquation implements Equation {
         final Optional<AbsoluteValueEquation> absolute = AbsoluteValueEquation.of(this.leftSide, this.rightSide, varName);
         if (absolute.isPresent()) {
             return absolute.get().solveWithSteps(varName);
+        }
+        final Optional<TrigonometricEquation> trigonometric = TrigonometricEquation.of(this.leftSide, this.rightSide, varName);
+        if (trigonometric.isPresent()) {
+            return trigonometric.get().solveWithSteps(varName);
         }
         final Optional<PowerRootEquation> powerRoot = powerRoot(varName);
         if (powerRoot.isPresent()) {
@@ -539,6 +550,10 @@ public final class GeneralEquation implements Equation {
     private EquationSolution whereDefined(final EquationSolution solution) {
         // the sides of an equation that is isolated are made of parts whose domains are known
         final RealSet domain = this.leftSide.getDomain().intersection(this.rightSide.getDomain());
+        // families only come from sin, cos and tan of a linear angle, which are defined at each of their roots
+        if (!solution.families().isEmpty()) {
+            return solution;
+        }
         if (!solution.intervals().isEmpty()) {
             return EquationSolution.everywhereOn(solution.intervals().intersection(domain));
         }
@@ -559,6 +574,10 @@ public final class GeneralEquation implements Equation {
 
     /** {@return the roots of a solution as a LaTeX set, each written exactly when it is known exactly} */
     static String pointsLatex(final EquationSolution solution) {
+        if (!solution.families().isEmpty()) {
+            return solution.families().stream().map(RootFamily::toLatex)
+                    .collect(Collectors.joining(", ", "\\{", "\\}"));
+        }
         if (solution.roots().isEmpty()) {
             return "\\varnothing";
         }
@@ -605,6 +624,9 @@ public final class GeneralEquation implements Equation {
             return powerLatex(power, varName);
         } else if (side instanceof RadicalFunction root) {
             return RootEquation.rootLatex(root, varName);
+        } else if (side instanceof TrigonometricFunction trig) {
+            return "\\" + TrigonometricFunctionType.toShortName(trig.getTrigonometricFunctionType()) + "\\left("
+                    + sideLatex(trig.getInnerFunction(), varName) + "\\right)";
         }
         final RationalFunction fraction = (RationalFunction) side;
         return "\\frac{" + asPolynomial(fraction.getNumerator(), varName).orElseThrow().toLatex() + "}{"

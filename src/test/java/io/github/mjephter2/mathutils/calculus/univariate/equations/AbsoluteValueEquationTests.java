@@ -58,7 +58,7 @@ class AbsoluteValueEquationTests {
 
     @Test
     void aCaseThatCannotBeSolvedIsReported() {
-        assertThrows(UnsupportedOperationException.class, () -> solved("abs(sin(x)) = 1"));
+        assertThrows(UnsupportedOperationException.class, () -> solved("abs(sin(x^2)) = 1"));
     }
 
     @Test

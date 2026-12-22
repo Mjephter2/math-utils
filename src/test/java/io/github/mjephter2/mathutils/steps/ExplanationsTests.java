@@ -102,6 +102,10 @@ class ExplanationsTests {
         steps.addAll(Functions.solveEquationWithSteps("(x^4)^(1/4) = x").steps());
         // A power of x times an even root, raised and checked against the original
         steps.addAll(Functions.solveEquationWithSteps("x sqrt(x) = 2").steps());
+        // Sin, cos and tan equal to a number, out of range and with a linear angle
+        for (final String trigonometric : List.of("sin(x) = 1/2", "cos(x) = 2", "cos(2x) = -1/2")) {
+            steps.addAll(Functions.solveEquationWithSteps(trigonometric).steps());
+        }
         // A polynomial in a logarithm
         steps.addAll(Functions.solveEquationWithSteps("ln(x)^2 - 3ln(x) + 2 = 0").steps());
         for (final String absolute : List.of("abs(x - 3) = 2", "abs(x) = -1", "abs(x^2 - 4) = 0")) {

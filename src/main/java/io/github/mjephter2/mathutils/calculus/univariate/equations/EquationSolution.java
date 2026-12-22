@@ -2,10 +2,14 @@ package io.github.mjephter2.mathutils.calculus.univariate.equations;
 
 import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.ExactValue;
+import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.internal.StringUtils;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.SortedMap;
@@ -23,6 +27,10 @@ import java.util.TreeMap;
  * A solution has roots or intervals, not both. An equation with no solution has no roots and
  * empty intervals.
  *
+ * <p>An equation such as sin x = 1/2 has infinitely many roots, which come in {@linkplain
+ * #families() families} such as π/6 + 2kπ for every whole number k. Such a solution has families
+ * and no roots or intervals; {@link #rootsIn(Range)} lists the roots of every kind in a window.
+ *
  * <p>A root can also carry its {@linkplain #exactValues() exact value}, such as 1/3, √2 or e², when
  * the solver worked it out exactly. {@link #toString()} then shows that value instead of the decimal.
  */
@@ -31,13 +39,21 @@ public final class EquationSolution {
     private static final EquationSolution NONE = new EquationSolution(new TreeMap<>(), new TreeMap<>(),
             RealSet.empty());
 
+
     private final SortedMap<Double, Integer> roots;
     private final SortedMap<Double, ExactValue> exactValues;
     private final SortedMap<Double, ExactNumber> exactRoots;
     private final RealSet intervals;
+    private final List<RootFamily> families;
 
     private EquationSolution(final SortedMap<Double, Integer> roots, final SortedMap<Double, ExactValue> exactValues,
                              final RealSet intervals) {
+        this(roots, exactValues, intervals, List.of());
+    }
+
+    private EquationSolution(final SortedMap<Double, Integer> roots, final SortedMap<Double, ExactValue> exactValues,
+                             final RealSet intervals, final List<RootFamily> families) {
+        this.families = families;
         this.roots = Collections.unmodifiableSortedMap(roots);
         this.exactValues = Collections.unmodifiableSortedMap(exactValues);
         final SortedMap<Double, ExactNumber> numbers = new TreeMap<>();
@@ -150,6 +166,20 @@ public final class EquationSolution {
     }
 
     /**
+     * The solution made of families of roots, such as π/6 + 2kπ and 5π/6 + 2kπ for sin x = 1/2.
+     * @param families the families, in any order; the same family given twice counts once
+     * @return the solution made of these families alone, with the families sorted by their first root
+     * @throws IllegalArgumentException when the list is null or holds null
+     */
+    public static EquationSolution ofFamilies(final List<RootFamily> families) {
+        if (families == null || families.stream().anyMatch(Objects::isNull)) {
+            throw new IllegalArgumentException("The families cannot be null");
+        }
+        return new EquationSolution(new TreeMap<>(), new TreeMap<>(), RealSet.empty(), families.stream().distinct()
+                .sorted(Comparator.comparingDouble(RootFamily::first)).toList());
+    }
+
+    /**
      * The solution where every x in the given set solves the equation.
      * @param intervals the values where every x solves the equation
      * @return the solution made of these intervals alone
@@ -166,9 +196,11 @@ public final class EquationSolution {
      * The roots of the equation.
      * @return the roots in increasing order, each mapped to its multiplicity; the map cannot be
      * changed
+     * @throws UnsupportedOperationException when the solution has {@linkplain #families() families};
+     *     the same holds for {@link #exactRoots()}, {@link #exactValues()} and {@link #intervals()}
      */
     public Map<Double, Integer> roots() {
-        return this.roots;
+        return finite(this.roots);
     }
 
     /**
@@ -177,7 +209,7 @@ public final class EquationSolution {
      * root is known exactly; the map cannot be changed
      */
     public Map<Double, ExactNumber> exactRoots() {
-        return this.exactRoots;
+        return finite(this.exactRoots);
     }
 
     /**
@@ -187,55 +219,103 @@ public final class EquationSolution {
      * root is known exactly; the map cannot be changed
      */
     public Map<Double, ExactValue> exactValues() {
-        return this.exactValues;
+        return finite(this.exactValues);
     }
 
     /**
      * {@return the values where every x solves the equation (empty when there are none)}
      */
     public RealSet intervals() {
-        return this.intervals;
+        return finite(this.intervals);
+    }
+
+    /**
+     * {@return the families of roots, such as π/6 + 2kπ, sorted by their first root; empty when the
+     * solution has none} The list cannot be changed.
+     */
+    public List<RootFamily> families() {
+        return this.families;
+    }
+
+    /**
+     * {@return every value in a window that solves the equation: the roots and the roots of every
+     * family there, together with the intervals}
+     * @param window the values to look at
+     * @throws IllegalArgumentException when the window is null, or a family has more than
+     *     {@value RootFamily#MAX_LISTED} roots there
+     */
+    public RealSet rootsIn(final Range window) {
+        if (window == null) {
+            throw new IllegalArgumentException("The window cannot be null");
+        }
+        final List<Double> values = new ArrayList<>(this.roots.keySet());
+        this.families.forEach(family -> values.addAll(family.rootsIn(window)));
+        return RealSet.ofValues(values.stream().mapToDouble(Double::doubleValue).toArray()).union(this.intervals)
+                .intersection(RealSet.of(window));
+    }
+
+    /**
+     * {@return a part of a solution that has no families, for readers that know only roots and
+     * intervals}
+     * @throws UnsupportedOperationException when the solution has families, so that such a reader
+     *     does not take the solution for one with no roots
+     */
+    private <T> T finite(final T part) {
+        if (!this.families.isEmpty()) {
+            throw new UnsupportedOperationException("The solution " + this + " has infinitely many roots;"
+                    + " read them with families() or list those in a window with rootsIn");
+        }
+        return part;
     }
 
     /**
      * {@return every value that solves the equation: the roots together with the intervals}
+     * @throws UnsupportedOperationException when the solution has {@linkplain #families() families},
+     *     whose infinitely many roots a set of intervals cannot hold; {@link #rootsIn(Range)} lists
+     *     them in a window
      */
     public RealSet solutionSet() {
-        return RealSet.ofValues(this.roots.keySet().stream().mapToDouble(Double::doubleValue).toArray())
-                .union(this.intervals);
+        return finite(RealSet.ofValues(this.roots.keySet().stream().mapToDouble(Double::doubleValue).toArray())
+                .union(this.intervals));
     }
 
     /**
      * {@return whether no x solves the equation}
      */
     public boolean isEmpty() {
-        return this.roots.isEmpty() && this.intervals.isEmpty();
+        return this.roots.isEmpty() && this.intervals.isEmpty() && this.families.isEmpty();
     }
 
     /**
-     * {@return whether the other object is a solution with the same roots, multiplicities and
-     * intervals} Exact values do not count, since they only name the same roots more precisely.
+     * {@return whether the other object is a solution with the same roots, multiplicities,
+     * intervals and families} Exact values do not count, since they only name the same roots more precisely.
      * @param other the object to compare with
      */
     @Override
     public boolean equals(final Object other) {
         return other instanceof EquationSolution that
-                && this.roots.equals(that.roots) && this.intervals.equals(that.intervals);
+                && this.roots.equals(that.roots) && this.intervals.equals(that.intervals)
+                && this.families.equals(that.families);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(this.roots, this.intervals);
+        return Objects.hash(this.roots, this.intervals, this.families);
     }
 
     /**
      * @return the roots, each written exactly when its {@linkplain #exactValues() exact value} is
      * known and as a double otherwise, and followed by its multiplicity when above 1, such as
      * {@code {-√2, 1/3 (×2)}}, {@code {e^2}} or {@code {-2.0, 0.0 (×2)}}, or else the intervals, such as {@code [1.0, ∞)}; {@code ∅} when
-     * nothing solves the equation
+     * nothing solves the equation; the families with the whole numbers k they run over, such as
+     * {@code {π/6 + 2kπ, 5π/6 + 2kπ : k ∈ ℤ}}
      */
     @Override
     public String toString() {
+        if (!this.families.isEmpty()) {
+            return this.families.stream().map(RootFamily::toString)
+                    .collect(StringUtils.joining(", ", "{", " : k ∈ ℤ}"));
+        }
         if (this.roots.isEmpty()) {
             return this.intervals.toString();
         }

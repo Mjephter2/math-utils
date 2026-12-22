@@ -158,7 +158,7 @@ public class IsolatedSidesAndFractionsTests {
         @Test
         void loneFunctionWithNoSolver() {
             final UnsupportedOperationException error =
-                    assertThrows(UnsupportedOperationException.class, () -> solve("sin(x) - 0.5 = 0"));
+                    assertThrows(UnsupportedOperationException.class, () -> solve("sec(x) - 2 = 0"));
             assertTrue(error.getMessage().contains("TrigonometricFunction = ConstantFunction"), error.getMessage());
         }
 
