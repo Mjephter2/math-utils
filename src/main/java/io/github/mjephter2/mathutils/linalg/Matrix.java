@@ -1,12 +1,14 @@
 package io.github.mjephter2.mathutils.linalg;
 
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
+import io.github.mjephter2.mathutils.core.ComplexNumber;
 import io.github.mjephter2.mathutils.internal.StringUtils;
 import io.github.mjephter2.mathutils.steps.Solution;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 /**
  * An immutable m × n matrix of real numbers, with at least one row and one column.
@@ -469,6 +471,29 @@ public final class Matrix {
      */
     public Solution<PolynomialFunction> characteristicPolynomialWithSteps() {
         return new CharacteristicPolynomial(this, true).withSteps();
+    }
+
+    /**
+     * {@return the eigenvalues of a square matrix, each mapped to its multiplicity as a root of the
+     * {@linkplain #characteristicPolynomial() characteristic polynomial}, by increasing real part and then by
+     * increasing imaginary part} An eigenvalue is a number λ with A · v = λv for some vector v other
+     * than 0. The multiplicities add up to the number of rows, and the map cannot be changed.
+     *
+     * <p>For a matrix of up to 25 rows, with each entry read as the number it is written as,
+     * eigenvalues that are fractions are always exact, and so are others with a simple exact form
+     * when the coefficients of the characteristic polynomial fit in a {@code double}: [[1, 2],
+     * [1, 1]] gives 1 - √2 and 1 + √2, and [[0, -1], [1, 0]] gives -i and i. Any other eigenvalue is
+     * the {@code double} nearest to it, up to a rounding error.</p>
+     *
+     * <p>The eigenvalues of a larger matrix are doubles, worked out with the QR algorithm. Rounding can
+     * then split an eigenvalue that repeats into several close to each other. Those of a
+     * symmetric matrix are real.</p>
+     * @throws IllegalArgumentException when the matrix is not square
+     * @throws ArithmeticException when an eigenvalue is too large for a {@code double}
+     * @since 2.0.0
+     */
+    public Map<ComplexNumber, Integer> eigenvalues() {
+        return Eigenvalues.of(this);
     }
 
     /**

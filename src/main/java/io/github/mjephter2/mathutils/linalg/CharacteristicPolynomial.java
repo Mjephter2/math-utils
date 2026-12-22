@@ -36,6 +36,8 @@ final class CharacteristicPolynomial {
     private final BigInteger denominator;
     /** D·A. */
     private final BigInteger[][] scaled;
+    /** The coefficients of the polynomial of D·A, which are whole numbers; the last is 1. */
+    private final BigInteger[] scaledCoefficients;
     /** The exact coefficients; the last is 1. */
     private final ExactNumber[] coefficients;
     /** The steps of the Faddeev–LeVerrier method, one for each coefficient after the first. */
@@ -66,7 +68,30 @@ final class CharacteristicPolynomial {
                 this.scaled[i][j] = this.a[i][j].wholePart().multiply(common.divide(this.a[i][j].denominator()));
             }
         }
-        this.coefficients = faddeevLeVerrier(withSteps);
+        this.scaledCoefficients = faddeevLeVerrier(withSteps);
+        this.coefficients = unscaled(this.scaledCoefficients, common);
+    }
+
+    /** {@return D, the least common denominator of the entries} */
+    BigInteger denominator() {
+        return this.denominator;
+    }
+
+    /** {@return the coefficients of the characteristic polynomial of D·A, whose roots are D times those of A} */
+    BigInteger[] scaledCoefficients() {
+        return this.scaledCoefficients.clone();
+    }
+
+    /**
+     * {@return the coefficients of the polynomial with leading coefficient 1 whose roots are 1/D times those of
+     * the polynomial with coefficients c}
+     */
+    static ExactNumber[] unscaled(final BigInteger[] c, final BigInteger denominator) {
+        final ExactNumber[] unscaled = new ExactNumber[c.length];
+        for (int k = 0; k < c.length; k++) {
+            unscaled[k] = fraction(c[k], denominator.pow(c.length - 1 - k));
+        }
+        return unscaled;
     }
 
     /**
@@ -85,17 +110,16 @@ final class CharacteristicPolynomial {
         return new PolynomialFunction(terms, "p", VARIABLE);
     }
 
-    private ExactNumber[] faddeevLeVerrier(final boolean withSteps) {
+    /** {@return the coefficients of the characteristic polynomial of D·A} */
+    private BigInteger[] faddeevLeVerrier(final boolean withSteps) {
         final int n = this.size;
-        final ExactNumber[] c = new ExactNumber[n + 1];
-        c[n] = ExactNumber.ONE;
+        final BigInteger[] c = new BigInteger[n + 1];
+        c[n] = BigInteger.ONE;
         BigInteger[][] m = new BigInteger[n][n];
         for (int i = 0; i < n; i++) {
             Arrays.fill(m[i], BigInteger.ZERO);
             m[i][i] = BigInteger.ONE;
         }
-        // Mₖ and the k-th coefficient of D·A are Dᵏ⁻¹ and Dᵏ times those of A
-        BigInteger power = BigInteger.ONE;
         for (int k = 1; k <= n; k++) {
             final BigInteger[][] product = multiply(this.scaled, m);
             BigInteger trace = BigInteger.ZERO;
@@ -103,15 +127,14 @@ final class CharacteristicPolynomial {
                 trace = trace.add(product[i][i]);
             }
             // The division leaves no remainder, since the polynomial of a whole-number matrix has whole coefficients
-            final BigInteger coefficient = trace.negate().divide(BigInteger.valueOf(k));
-            final BigInteger previousPower = power;
-            power = power.multiply(this.denominator);
-            c[n - k] = fraction(coefficient, power);
+            c[n - k] = trace.negate().divide(BigInteger.valueOf(k));
             if (withSteps) {
-                this.coefficientSteps.add(coefficientStep(k, m, previousPower, c[n - k]));
+                // Mₖ and the k-th coefficient of D·A are Dᵏ⁻¹ and Dᵏ times those of A
+                this.coefficientSteps.add(coefficientStep(k, m, this.denominator.pow(k - 1),
+                        fraction(c[n - k], this.denominator.pow(k))));
             }
             for (int i = 0; i < n; i++) {
-                product[i][i] = product[i][i].add(coefficient);
+                product[i][i] = product[i][i].add(c[n - k]);
             }
             m = product;
         }
@@ -134,7 +157,8 @@ final class CharacteristicPolynomial {
         return product;
     }
 
-    private static ExactNumber fraction(final BigInteger top, final BigInteger bottom) {
+    /** {@return top/bottom in lowest terms} */
+    static ExactNumber fraction(final BigInteger top, final BigInteger bottom) {
         return ExactNumber.of(new BigDecimal(top)).divide(ExactNumber.of(new BigDecimal(bottom)));
     }
 
