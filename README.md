@@ -174,6 +174,10 @@ z.divide(ComplexNumber.of(3, -4));                         // -1/5 + 2i/5
 z.conjugate();                                             // 1 - 2i
 z.exactModulus();                                          // Optional[√5]
 ComplexNumber.I.multiply(ComplexNumber.I);                 // -1
+ComplexNumber.of(1, 1).pow(4);                             // -4
+ComplexNumber.of(1, 1).exactArgument();                    // Optional[π/4]
+ComplexNumber.ofPolar(2, Math.PI / 3);                     // 1 + i√3
+ComplexNumber.of(8, 0).roots(3);                           // [2, -1 + i√3, -1 - i√3]
 ```
 
 `solveComplex` gives every root of a polynomial equation, complex ones included, so a polynomial

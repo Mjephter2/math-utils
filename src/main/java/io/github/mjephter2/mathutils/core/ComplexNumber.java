@@ -1,9 +1,12 @@
 package io.github.mjephter2.mathutils.core;
 
+import io.github.mjephter2.mathutils.internal.ComplexRoots;
 import io.github.mjephter2.mathutils.internal.ExactArithmetic;
 
 import java.math.BigInteger;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 /**
  * A complex number a + bi, where i² = -1. It is immutable.
@@ -26,6 +29,12 @@ public final class ComplexNumber {
 
     /** The imaginary unit i, whose square is -1. */
     public static final ComplexNumber I = of(ExactNumber.ZERO, ExactNumber.ONE);
+
+    /** The largest angle, in units of π/12, that {@link #ofPolar} takes to be a multiple of π/6 or π/4. */
+    private static final double LARGEST_TWELFTHS = 1e6;
+
+    /** The longest denominator, in bits, that {@link #pow} keeps exactly. */
+    private static final int LONGEST_DENOMINATOR = 4096;
 
     private final Part real;
     private final Part imaginary;
@@ -67,6 +76,36 @@ public final class ComplexNumber {
      */
     public static ComplexNumber approximate(final double real, final double imaginary) {
         return new ComplexNumber(Part.given(real), Part.given(imaginary));
+    }
+
+    /**
+     * {@return the number r·(cos θ + i·sin θ), at distance r from 0 in the direction of the angle θ}
+     * An angle that is a multiple of π/6 or π/4 as closely as a double can tell is taken to be it, so
+     * {@code ofPolar(2, Math.PI / 3)} is 1 + i√3 exactly; the parts are doubles for any other angle.
+     * @param modulus the distance r, 0 or more
+     * @param argument the angle θ in radians
+     * @throws IllegalArgumentException when the modulus is negative, or either is NaN (not a number)
+     * or infinite
+     * @see #modulus()
+     * @see #argument()
+     */
+    public static ComplexNumber ofPolar(final double modulus, final double argument) {
+        if (!(modulus >= 0)) {
+            throw new IllegalArgumentException("The modulus must be 0 or more, not " + modulus);
+        }
+        if (!Double.isFinite(argument)) {
+            throw new IllegalArgumentException("The argument must be a finite number, not " + argument);
+        }
+        // every multiple of π/6 and π/4 is one of π/12
+        final double twelfths = Math.rint(argument / Math.PI * 12);
+        if (Math.abs(twelfths) <= LARGEST_TWELFTHS
+                && Math.abs(twelfths * Math.PI / 12 - argument) <= 2 * Math.ulp(argument)) {
+            final ComplexNumber direction = ComplexRoots.unit(ExactNumber.fraction((long) twelfths, 12));
+            if (direction.isExact()) {
+                return of(modulus, 0).multiply(direction);
+            }
+        }
+        return approximate(modulus * Math.cos(argument), modulus * Math.sin(argument));
     }
 
     /** {@return the real part a of a + bi, as the nearest double} */
@@ -211,6 +250,104 @@ public final class ComplexNumber {
     }
 
     /**
+     * {@return the argument of the number: the angle in (-π, π] from the positive real axis to it, in
+     * radians, such as π/2 for i and π for -1}
+     * @throws ArithmeticException when the number is 0, which has no argument
+     */
+    public double argument() {
+        return exactArgument().map(ExactValue::doubleValue).orElseGet(() -> Math.atan2(imaginary(), real()));
+    }
+
+    /**
+     * {@return the exact argument, when it is a multiple of π/6 or π/4, such as π/4 for 1 + i and
+     * -2π/3 for -1 - i√3; nothing for any other number, or when a part is not exact and neither is 0}
+     * @throws ArithmeticException when the number is 0, which has no argument
+     */
+    public Optional<ExactValue> exactArgument() {
+        if (isReal()) {
+            if (this.real.isZero()) {
+                throw new ArithmeticException("0 has no argument");
+            }
+            return Optional.of(this.real.signum() > 0 ? ExactNumber.ZERO : ExactPower.pi());
+        }
+        final Optional<ExactValue> above;
+        if (this.real.isZero()) {
+            above = Optional.of(ExactPower.pi().divide(ExactNumber.of(2)));
+        } else if (isExact()) {
+            // the angle to the real axis, measured from its negative half when the real part is negative
+            above = ExactArithmetic.divide(this.imaginary.abs().exact, this.real.abs().exact)
+                    .flatMap(ExactArithmetic::arcTangent)
+                    .map(angle -> this.real.signum() > 0 ? angle : ExactPower.pi().multiply(
+                            ExactNumber.ONE.subtract(((ExactPower) angle).piMultiple().orElseThrow())));
+        } else {
+            above = Optional.empty();
+        }
+        return this.imaginary.signum() > 0 ? above : above.map(ExactArithmetic::negate);
+    }
+
+    /**
+     * {@return this number to the power n, such as -4 for (1 + i)⁴; 1 for n = 0} A power of an exact
+     * number is exact as long as products of its parts are and its denominators stay shorter than
+     * about 1200 digits.
+     * @param n the power, which can be negative unless this number is 0
+     * @throws ArithmeticException when a part of the power is too large for a double, or the number is
+     * 0 and n is negative
+     */
+    public ComplexNumber pow(final int n) {
+        ComplexNumber square = n < 0 ? ONE.divide(this) : this;
+        ComplexNumber power = ONE;
+        for (long rest = Math.abs((long) n); rest > 0; rest /= 2) {
+            if (rest % 2 == 1) {
+                power = power.multiply(square).shortened();
+            }
+            if (rest > 1) {
+                square = square.multiply(square).shortened();
+            }
+        }
+        return power;
+    }
+
+    /** {@return this number, with doubles as parts when a denominator is too long to go on with} */
+    private ComplexNumber shortened() {
+        return this.real.isLong() || this.imaginary.isLong() ? approximate(real(), imaginary()) : this;
+    }
+
+    /**
+     * {@return the n numbers whose n-th power is this number, anticlockwise from the principal root, whose
+     * argument is that of this number divided by n} The cube roots of 8 are 2, -1 + i√3 and -1 - i√3;
+     * 0 has the one root 0. A part is exact when it is known exactly, as for numbers whose
+     * {@linkplain #exactArgument() argument} is and for roots whose parts are fractions, and a double
+     * otherwise.
+     * @param n the index, 1 or more: 2 for square roots, 3 for cube roots
+     * @throws IllegalArgumentException when n is below 1
+     */
+    public List<ComplexNumber> roots(final int n) {
+        if (n < 1) {
+            throw new IllegalArgumentException("The index of a root must be 1 or more, not " + n);
+        }
+        if (isReal() && this.real.isZero()) {
+            return List.of(ZERO);
+        }
+        final double principal = argument() / n;
+        final Optional<List<ComplexNumber>> exact = isExact() ? ComplexRoots.of(this, n) : Optional.empty();
+        if (exact.isPresent()) {
+            // the root turned k times by 2π/n from the principal one goes to place k
+            final ComplexNumber[] ordered = new ComplexNumber[n];
+            for (final ComplexNumber root : exact.get()) {
+                final long turns = Math.round((root.argument() - principal) / (2 * Math.PI) * n);
+                ordered[Math.floorMod(turns, n)] = root;
+            }
+            return List.of(ordered);
+        }
+        // halved first, so that the modulus does not overflow
+        final double size = Math.pow(Math.hypot(real() / 2, imaginary() / 2), 1.0 / n) * Math.pow(2, 1.0 / n);
+        return IntStream.range(0, n).mapToObj(k -> {
+            final double angle = principal + 2 * Math.PI * k / n;
+            return approximate(size * Math.cos(angle), size * Math.sin(angle));
+        }).toList();
+    }
+
+    /**
      * {@return the number as plain text, with a part that is 0 left out: {@code "1/2 + 3i"},
      * {@code "-i"}, {@code "1 - i√2"}, {@code "-1/2 + i√3/2"} or {@code "2"}} An imaginary part that
      * is not a fraction or a multiple of one square root is written after a dot, as in
@@ -334,6 +471,10 @@ public final class ComplexNumber {
         /** {@return -1, 0 or 1; an exact part can be too small for a double and still not be 0} */
         int signum() {
             return this.exact != null ? this.exact.signum() : (int) Math.signum(this.value);
+        }
+
+        boolean isLong() {
+            return this.exact instanceof ExactNumber number && number.denominator().bitLength() > LONGEST_DENOMINATOR;
         }
 
         Part negate() {
