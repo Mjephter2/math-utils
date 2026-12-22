@@ -69,7 +69,7 @@ final class Eigenvalues {
         if (matrix.rows() <= LARGEST_EXACT_SIZE) {
             addFromPolynomial(new CharacteristicPolynomial(matrix, withSteps), numeric);
         } else {
-            this.eigenvalues.putAll(counted(numeric));
+            this.eigenvalues.putAll(counted(merged(numeric, matrix)));
             this.steps.add(Step.of("eigenvalues.numeric", "", Map.of("size", Integer.toString(matrix.rows()))));
         }
     }
@@ -204,6 +204,22 @@ final class Eigenvalues {
             terms.add(new PolynomialTerm(coefficient, CharacteristicPolynomial.VARIABLE, k));
         }
         return Optional.of(new PolynomialFunction(terms, "p", CharacteristicPolynomial.VARIABLE));
+    }
+
+    /**
+     * {@return the numeric eigenvalues of a large matrix, with the same doubles for those that rounding errors of the
+     * usual size can have moved apart, and real when they can have moved off the real axis}
+     */
+    private static List<NumericEigenvalues.Point> merged(final List<NumericEigenvalues.Point> numeric,
+                                                         final Matrix matrix) {
+        final double tolerance = 4 * matrix.rows() * Math.ulp(1.0) * NumericEigenvalues.largestEntry(matrix);
+        final List<NumericEigenvalues.Point> merged = new ArrayList<>();
+        for (final NumericEigenvalues.Point z : numeric) {
+            final double im = Math.abs(z.im()) <= tolerance ? 0.0 : z.im();
+            merged.add(merged.stream().filter(w -> Math.hypot(w.re() - z.re(), w.im() - im) <= tolerance).findFirst()
+                    .orElse(new NumericEigenvalues.Point(z.re(), im)));
+        }
+        return merged;
     }
 
     private static Map<ComplexNumber, Integer> counted(final List<NumericEigenvalues.Point> numeric) {
