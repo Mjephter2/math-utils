@@ -70,6 +70,11 @@ final class AbsoluteValueEquation {
     }
 
     private static EquationSolution combined(final List<EquationSolution> solutions) {
+        // every case has the same inner function, so either all cases give families, as for
+        // |sin x| = 1/2, or none does
+        if (solutions.stream().anyMatch(solution -> !solution.families().isEmpty())) {
+            return EquationSolution.ofFamilies(solutions.stream().flatMap(solution -> solution.families().stream()).toList());
+        }
         final Map<Double, Integer> multiplicities = new TreeMap<>();
         final Map<Double, ExactValue> exactValues = new LinkedHashMap<>();
         for (final EquationSolution solution : solutions) {

@@ -189,8 +189,9 @@ public class GeneralEquationTests {
     class Unsupported {
 
         @Test
-        void trigonometric() {
-            assertThrows(UnsupportedOperationException.class, () -> solve(sine(), constant(0.5)));
+        void trigonometricOfAPolynomialOfDegreeTwo() {
+            assertThrows(UnsupportedOperationException.class, () -> solve(TrigonometricFunction.builder().funcName("s").varName("x")
+                    .trigonometricFunctionType(TrigonometricFunctionType.SINE).innerFunction(polynomial(1, 0, 0)).build(), constant(0.5)));
         }
 
         @Test
