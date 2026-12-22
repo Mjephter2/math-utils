@@ -217,8 +217,8 @@ class ShapeTests {
         // x^(1/3) bends up left of 0 and down right of it, with no f'' at 0
         assertPieces(List.of(new Piece<>(-8.0, 0.0, Bend.UP), new Piece<>(0.0, 8.0, Bend.DOWN)), bends("x^(1/3)", -8, 8));
         assertPoints(List.of(0.0), inflections("x^(1/3)", -8, 8));
-        // x^(2/3) bends down on both sides of 0
-        assertPieces(List.of(new Piece<>(-8.0, 8.0, Bend.DOWN)), bends("x^(2/3)", -8, 8));
+        // x^(2/3) bends down on each side of its cusp at 0, but not across it
+        assertPieces(List.of(new Piece<>(-8.0, 0.0, Bend.DOWN), new Piece<>(0.0, 8.0, Bend.DOWN)), bends("x^(2/3)", -8, 8));
         assertPoints(List.of(), inflections("x^(2/3)", -8, 8));
         // the gap need not be in view
         assertPieces(List.of(new Piece<>(1.0, 8.0, Bend.DOWN)), bends("x^(1/3)", 1, 8));
@@ -239,6 +239,40 @@ class ShapeTests {
                         new Piece<>(2.0, 3.0, Bend.UP)),
                 Shape.bendsIn(Functions.parseUnivariate("abs(x^2 - 4)"), -3, 3));
         assertPoints(List.of(), inflections("abs(x^2 - 4)", -3, 3));
+    }
+
+    @Test
+    void bendsStayApartAtCornersThatTurnTheOtherWay() {
+        // the slope jumps up at 0, between two parts that bend down
+        final double root = Math.sqrt(3);
+        assertPieces(List.of(new Piece<>(-3.0, -root, Bend.UP), new Piece<>(-root, 0.0, Bend.DOWN),
+                new Piece<>(0.0, root, Bend.DOWN), new Piece<>(root, 3.0, Bend.UP)), bends("abs(x^3 - 3x)", -3, 3));
+        assertPieces(List.of(new Piece<>(-2.0, 0.0, Bend.DOWN), new Piece<>(0.0, 2.0, Bend.DOWN)),
+                bends("abs(x) + sqrt(4 - x^2)", -5, 5));
+        // the slope jumps down at 0, between two parts that bend up
+        assertPieces(List.of(new Piece<>(-1.0, 0.0, Bend.UP), new Piece<>(0.0, 1.0, Bend.UP)), bends("x^2 - abs(x)", -1, 1));
+    }
+
+    @Test
+    void bendsGoOnAcrossCornersThatTurnTheSameWay() {
+        assertPieces(List.of(new Piece<>(-1.0, 1.0, Bend.UP)), bends("x^2 + abs(x)", -1, 1));
+        assertPieces(List.of(new Piece<>(-1.0, 1.0, Bend.DOWN)), bends("-x^2 - abs(x)", -1, 1));
+        // the slope 3x|x| of |x|³ is 0 from both sides of 0
+        assertPieces(List.of(new Piece<>(-1.0, 1.0, Bend.UP)), bends("abs(x) x^2", -1, 1));
+    }
+
+    /** {@return the bends in [-1, 1] of a function whose slope has no limit from the right at 0} */
+    private static List<Piece<Bend>> bendsWithSlopeWithoutLimit(final RealSet slopeDomain) {
+        final UnivariateFunction bend = new StubFunction(x -> x * x, RealSet.all(), null);
+        final UnivariateFunction slope = new StubFunction(x -> x > 0 ? Double.NaN : x, slopeDomain, bend);
+        return Shape.bendsIn(new StubFunction(x -> x, RealSet.all(), slope), -1, 1);
+    }
+
+    @Test
+    void bendsWithoutKnownSlopesOnBothSidesJoinWhereTheSlopeIsDefined() {
+        assertPieces(List.of(new Piece<>(-1.0, 1.0, Bend.UP)), bendsWithSlopeWithoutLimit(RealSet.all()));
+        assertPieces(List.of(new Piece<>(-1.0, 0.0, Bend.UP), new Piece<>(0.0, 1.0, Bend.UP)),
+                bendsWithSlopeWithoutLimit(RealSet.of(Range.lessThan(0), Range.greaterThan(0))));
     }
 
     @Test
@@ -264,5 +298,7 @@ class ShapeTests {
         assertPoints(List.of(0.0), inflectionsWithSlope(x -> Double.NaN));
         assertPoints(List.of(0.0), inflectionsWithSlope(x -> x < 0 ? 1 : 1 / x));
         assertPoints(List.of(), inflectionsWithSlope(x -> x < 0 ? 1 : 2));
+        // slopes this close are the same slope, each with its own rounding
+        assertPoints(List.of(0.0), inflectionsWithSlope(x -> x == 0 ? Double.NaN : x < 0 ? 1 : 1 + 1e-8));
     }
 }
