@@ -26,6 +26,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.inequalities.GeneralIne
 import io.github.mjephter2.mathutils.calculus.univariate.inequalities.InequalityType;
 import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.core.Variable;
+import io.github.mjephter2.mathutils.geometry.shapes.curves.ConicEquation;
 import io.github.mjephter2.mathutils.parser.Expression.BinaryOperation;
 import io.github.mjephter2.mathutils.parser.Expression.Constant;
 import io.github.mjephter2.mathutils.parser.Expression.FunctionCall;
@@ -229,6 +230,44 @@ public final class Functions {
                 .rightSide(polynomialIfConstant(new UnivariateBuilder(text, variable).fold(relation.right()), variable))
                 .type(InequalityType.fromSymbol(relation.operator().symbol()))
                 .build();
+    }
+
+    /**
+     * {@return the conic written in the given text as an equation in x and y, such as
+     * {@code "x^2 + y^2 - 4x + 6y = 3"}, in general form} Both sides may hold numbers, the
+     * constants pi and e, x, y, +, -, *, division by a number and whole-number powers, as long as
+     * no term has a degree higher than 2. Call {@link ConicEquation#shape()} for the curve.
+     * @param text the text to parse
+     * @throws NullPointerException when the text is null
+     * @throws ParseException when the text is not two valid expressions joined by =, uses a
+     * variable other than x and y, a function, division by an expression with a variable, a power
+     * that is not a whole number, or a term of degree higher than 2, or has no x^2, xy or y^2 term
+     * once both sides are brought to one side
+     */
+    public static ConicEquation parseConic(final String text) {
+        final Relation relation = ExpressionParser.parseRelation(text);
+        if (relation.operator() != RelationOperator.EQUAL_TO) {
+            throw new ParseException("Expected '=' in a conic's equation but found '" + relation.operator().symbol()
+                    + "'", text, relation.operatorIndex());
+        }
+        final QuadraticBuilder builder = new QuadraticBuilder(text);
+        final double[][] left = builder.fold(relation.left());
+        final double[][] right = builder.fold(relation.right());
+        final double[] coefficients = new double[6];
+        final int[][] terms = {{2, 0}, {1, 1}, {0, 2}, {1, 0}, {0, 1}, {0, 0}};
+        for (int i = 0; i < terms.length; i++) {
+            final double value = left[terms[i][0]][terms[i][1]] - right[terms[i][0]][terms[i][1]];
+            if (!Double.isFinite(value)) {
+                throw new ParseException("A coefficient of the conic is not a finite number", text, 0);
+            }
+            coefficients[i] = value;
+        }
+        if (coefficients[0] == 0 && coefficients[1] == 0 && coefficients[2] == 0) {
+            throw new ParseException("A conic's equation needs an x^2, xy or y^2 term once both sides are "
+                    + "brought together", text, relation.operatorIndex());
+        }
+        return new ConicEquation(coefficients[0], coefficients[1], coefficients[2], coefficients[3],
+                coefficients[4], coefficients[5]);
     }
 
     private static UnivariateFunction polynomialIfConstant(final UnivariateFunction side, final String variable) {
