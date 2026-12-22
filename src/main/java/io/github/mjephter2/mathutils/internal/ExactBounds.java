@@ -13,10 +13,13 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NavigableMap;
 import java.util.Optional;
+import java.util.TreeMap;
 
 /**
  * Finds the exact values of the finite bounds of a set of real numbers, such as the √2 in
@@ -34,7 +37,7 @@ public final class ExactBounds {
     }
 
     /**
-     * {@return each finite bound of a set mapped to its exact value} A bound takes the known exact
+     * {@return each finite bound of a set mapped to its exact value} A bound takes the nearest known exact
      * value whose double is within a few units in the last place of it; otherwise it is recognized
      * as a fraction ({@link ExactNumber#recognize(double)}); a bound that is neither is left out.
      * @param set the set whose bounds are looked up; never null
@@ -43,10 +46,11 @@ public final class ExactBounds {
      */
     public static Map<Double, ExactNumber> of(final RealSet set, final Collection<ExactNumber> known) {
         final Map<Double, ExactNumber> exact = new HashMap<>();
+        final Known<ExactNumber> sorted = new Known<>(known);
         for (final Range range : set.getIntervals()) {
             for (final double bound : new double[] {range.getLowerBound(), range.getUpperBound()}) {
                 if (Double.isFinite(bound) && !exact.containsKey(bound)) {
-                    final Optional<ExactNumber> match = known.stream().filter(value -> close(value, bound)).findFirst();
+                    final Optional<ExactNumber> match = sorted.at(bound);
                     (match.isPresent() ? match : ExactNumber.recognize(bound)).ifPresent(value -> exact.put(bound, value));
                 }
             }
@@ -62,11 +66,11 @@ public final class ExactBounds {
      */
     public static Map<Double, ExactValue> valuesOf(final RealSet set, final Collection<? extends ExactValue> known) {
         final Map<Double, ExactValue> exact = new HashMap<>();
+        final Known<ExactValue> sorted = new Known<>(known);
         for (final Range range : set.getIntervals()) {
             for (final double bound : new double[] {range.getLowerBound(), range.getUpperBound()}) {
                 if (Double.isFinite(bound) && !exact.containsKey(bound)) {
-                    final Optional<ExactValue> match = known.stream().filter(value -> close(value, bound))
-                            .map(ExactValue.class::cast).findFirst();
+                    final Optional<ExactValue> match = sorted.at(bound);
                     (match.isPresent() ? match : ExactNumber.recognize(bound)).ifPresent(value -> exact.put(bound, value));
                 }
             }
@@ -75,14 +79,35 @@ public final class ExactBounds {
     }
 
     /**
-     * {@return whether the bound is the value's double: within a few units in the last place for a
-     * number, or within {@value #POWER_TOLERANCE} relative for a power, whose double is worked out
-     * from an approximate base}
+     * Known exact values, sorted by size so that the one a bound stands for is found without going
+     * through all of them.
+     * @param <T> the kind of the values
      */
-    private static boolean close(final ExactValue value, final double bound) {
-        final double difference = Math.abs(value.doubleValue() - bound);
-        return value instanceof ExactNumber ? difference <= CLOSE_ULPS * Math.ulp(bound)
-                : difference <= POWER_TOLERANCE * Math.abs(bound);
+    private static final class Known<T extends ExactValue> {
+
+        /** The doubles of the values, each with the values that have it, in the order given. */
+        private final NavigableMap<Double, List<T>> bySize = new TreeMap<>();
+
+        Known(final Collection<? extends T> values) {
+            values.forEach(value -> this.bySize.computeIfAbsent(value.doubleValue(), size -> new ArrayList<>(1)).add(value));
+        }
+
+        /**
+         * {@return the known value that a bound is the double of, when there is one: the nearest, and the
+         * first of those given} The double of a number may be a few units in the last place away, that of
+         * a power {@value #POWER_TOLERANCE} relative, since it is worked out from an approximate base.
+         */
+        Optional<T> at(final double bound) {
+            final double numberReach = CLOSE_ULPS * Math.ulp(bound);
+            final double reach = Math.max(numberReach, POWER_TOLERANCE * Math.abs(bound));
+            return this.bySize.subMap(bound - reach, true, bound + reach, true).values().stream().flatMap(List::stream)
+                    .filter(value -> !(value instanceof ExactNumber) || distance(value, bound) <= numberReach)
+                    .min(Comparator.comparingDouble(value -> distance(value, bound)));
+        }
+
+        private static double distance(final ExactValue value, final double bound) {
+            return Math.abs(value.doubleValue() - bound);
+        }
     }
 
     /**
