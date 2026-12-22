@@ -5,6 +5,7 @@ import io.github.mjephter2.mathutils.calculus.multivariate.MultivariateFunctions
 import io.github.mjephter2.mathutils.calculus.multivariate.combinations.CombinedFunction.Operation;
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomial;
 import io.github.mjephter2.mathutils.calculus.multivariate.functions.MultivariatePolynomialTerm;
+import io.github.mjephter2.mathutils.calculus.univariate.equations.ComplexSolution;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.EquationSolution;
 import io.github.mjephter2.mathutils.calculus.univariate.equations.GeneralEquation;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.ConstantFunction;
@@ -150,7 +151,33 @@ public final class Functions {
      */
     public static Solution<EquationSolution> solveEquationWithSteps(final String text) {
         final GeneralEquation equation = parseEquation(text);
-        final Solution<EquationSolution> solved = equation.solveWithSteps();
+        return expandedFirst(text, equation, equation.solveWithSteps());
+    }
+
+    /**
+     * Solves the equation written in the given text over the complex numbers and records its steps,
+     * as {@link GeneralEquation#solveComplexWithSteps()} does: {@code "x^2 + 1 = 0"} gives -i and i.
+     * The steps start with {@code equation.expand} when those of {@link #solveEquationWithSteps} do.
+     * @param text the text to parse
+     * @return the solution and its steps
+     * @throws NullPointerException when the text is null
+     * @throws ParseException when {@link #parseEquation} does
+     * @throws UnsupportedOperationException when {@link GeneralEquation#solveComplex()} does
+     * @since 2.0.0
+     */
+    public static Solution<ComplexSolution> solveComplexEquationWithSteps(final String text) {
+        final GeneralEquation equation = parseEquation(text);
+        return expandedFirst(text, equation, equation.solveComplexWithSteps());
+    }
+
+    /**
+     * {@return the solution with an {@code equation.expand} step first, when both sides are
+     * polynomials and the text has a product or power of a sum}
+     * @param text the text of the equation
+     * @param equation the equation read from it
+     * @param solved its solution and steps
+     */
+    private static <T> Solution<T> expandedFirst(final String text, final GeneralEquation equation, final Solution<T> solved) {
         final Relation relation = ExpressionParser.parseRelation(text);
         final String left = polynomialLatex(equation.getLeftSide());
         final String right = polynomialLatex(equation.getRightSide());

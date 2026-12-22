@@ -128,4 +128,17 @@ public final class ComplexSolution {
                         : root.getKey() + " (\u00d7" + root.getValue() + ")")
                 .collect(StringUtils.joining(", ", "{", "}"));
     }
+
+    /**
+     * {@return the solution as a LaTeX set, such as {@code \{-i, i\}}, without multiplicities;
+     * {@code \varnothing} when nothing solves the equation and {@code \mathbb{C}} when every
+     * number does}
+     */
+    public String toLatex() {
+        if (this.everyNumber) {
+            return "\\mathbb{C}";
+        }
+        return this.roots.isEmpty() ? "\\varnothing" : this.roots.keySet().stream().map(ComplexNumber::toLatex)
+                .collect(StringUtils.joining(", ", "\\{", "\\}"));
+    }
 }

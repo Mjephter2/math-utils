@@ -191,6 +191,14 @@ equation.solveComplexWithSteps().steps();                  // the quadratic form
 Higher degrees use `PolynomialEquation`: x³ = 8 gives `{-1 - i√3, -1 + i√3, 2}`. A root with no
 exact form, such as those of x⁵ = x + 1, is given with decimals.
 
+An equation written as text works too, also with fractions of polynomials on its sides:
+
+```java
+Functions.parseEquation("x^2 + 1 = 0").solveComplex();     // {-i, i}
+Functions.parseEquation("x + 1/x = 0").solveComplex();     // {-i, i}
+Functions.solveComplexEquationWithSteps("(x + 1)^2 = -4"); // {-1 - 2i, -1 + 2i}, multiplying out first
+```
+
 ### Arithmetic on number strings
 
 Numbers of any length can be written as strings of digits, with or without a decimal point:
