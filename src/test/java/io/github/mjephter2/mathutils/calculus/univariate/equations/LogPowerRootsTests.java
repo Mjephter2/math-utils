@@ -58,6 +58,33 @@ class LogPowerRootsTests {
         assertEquals(expected, Functions.parseEquation(equation).solve().toString());
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = ';', value = {
+            "ln(x)^3 = 2; {e^(2^(1/3))}",
+            "ln(x)^3 = -2; {e^(-2^(1/3))}",
+            "ln(x)^3 = 16; {e^(2^(4/3))}",
+            "ln(x)^5 = 3; {e^(3^(1/5))}",
+            "log(x)^3 = 2; {10^(2^(1/3))}",
+            "ln(2x + 1)^3 = 2; {(e^(2^(1/3)) - 1)/2}",
+            "ln(x^3)^3 = 2; {e^(2^(1/3)/3)}",
+            "ln(x^2)^3 = 2; {-e^(2^(1/3)/2), e^(2^(1/3)/2)}",
+            "ln(8x^3)^3 = 2; {e^(2^(1/3)/3)/2}"})
+    void powersOfALogarithmGiveAPowerOfAPower(final String equation, final String expected) {
+        final EquationSolution solution = Functions.parseEquation(equation).solve();
+        assertEquals(expected, solution.toString());
+        final GeneralEquation parsed = Functions.parseEquation(equation);
+        solution.exactValues().forEach((root, exact) -> {
+            assertEquals(root, exact.doubleValue(), 1e-9 * Math.abs(root));
+            assertEquals(0, parsed.getLeftSide().evaluate(root) - parsed.getRightSide().evaluate(root), 1e-9);
+        });
+    }
+
+    @Test
+    void stepsShowThePowerOfAPower() {
+        final List<Step> steps = Functions.solveEquationWithSteps("ln(x)^3 = 2").steps();
+        assertEquals("u \\in \\{2^{\\frac{1}{3}}\\}, \\quad x \\in \\{e^{2^{\\frac{1}{3}}}\\}", steps.get(steps.size() - 1).latex());
+    }
+
     @Test
     void theExactPowerIsTheDoubleRoot() {
         final EquationSolution solution = Functions.parseEquation("ln(2x + 1) = 3").solve();
