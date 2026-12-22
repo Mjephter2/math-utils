@@ -293,6 +293,27 @@ CriticalPoints.find(c, x, y, -2, 2, -2, 2);
 // (-1, -1) LOCAL_MAXIMUM, (-1, 1) SADDLE_POINT, (1, -1) SADDLE_POINT, (1, 1) LOCAL_MINIMUM
 ```
 
+### Conic sections
+
+Circles, ellipses, parabolas and hyperbolas can be built directly or read from their equation.
+`shapeWithSteps` completes the square by hand with exact numbers, and `Intersections` finds
+where lines and conics meet, with exact points:
+
+```java
+import io.github.mjephter2.mathutils.geometry.shapes.curves.ConicEquation;
+import io.github.mjephter2.mathutils.geometry.shapes.curves.Intersections;
+import io.github.mjephter2.mathutils.geometry.shapes.curves.Line;
+import io.github.mjephter2.mathutils.parser.Functions;
+
+ConicEquation circle = Functions.parseConic("x^2 + y^2 - 2x - 6y = -8");
+circle.kind();                         // CIRCLE
+circle.shape();                        // Optional[(x - 1)^2 + (y - 3)^2 = 2]
+circle.shapeWithSteps().steps();       // (x² - 2x + 1) + (y² - 6y + 9) = -8 + 1 + 9, ..., r = √2
+
+Intersections.of(new Line(0, 1, 3), circle);    // (1 - √2, 3), (1 + √2, 3): where y = 3 meets it
+Intersections.of(circle, Functions.parseConic("x^2 + y^2 = 4"));  // (0, 2), (6/5, 8/5)
+```
+
 ### Roots and Taylor polynomials
 
 `RootFinding` solves f(x) = 0 for a function of one variable with bisection, Newton's method
@@ -427,7 +448,8 @@ All code lives under `io.github.mjephter2.mathutils`:
 | `calculus.multivariate` | Functions of several variables: polynomials (`MultivariatePolynomial`), `MultivariateFunctions` (building and combining functions), `MultivariateDerivatives`, `MultivariateIntegrals`, `MultivariateTaylorSeries` and `CriticalPoints` |
 | `calculus.multivariate.combinations` | `CombinedFunction` (sums, differences, products, quotients) and `ComposedFunction` |
 | `parser` | Reading math written as text: `Functions` (text to functions, equations and inequalities), `ExpressionParser`, `Expression` (the syntax tree) and `ExpressionPrinter` |
-| `geometry` | Shapes such as circles, triangles and rectangles |
+| `geometry` | Points (`Point2D`, `ExactPoint`) and shapes such as triangles and rectangles |
+| `geometry.shapes.curves` | Conic sections (`Circle`, `Ellipse`, `Parabola`, `Hyperbola`), `ConicEquation`, `Line` and `Intersections` |
 | `internal` | Helpers used by the library itself; not part of the public API and may change in any release |
 
 ## Building
