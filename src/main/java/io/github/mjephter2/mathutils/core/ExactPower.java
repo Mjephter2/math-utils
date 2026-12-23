@@ -1,9 +1,11 @@
 package io.github.mjephter2.mathutils.core;
 
+import io.github.mjephter2.mathutils.internal.BigExponential;
 import io.github.mjephter2.mathutils.internal.ExactArithmetic;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.math.MathContext;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -22,6 +24,12 @@ public final class ExactPower implements ExactValue {
 
     /** The largest whole exponent worked out in full; a larger one stays a power. */
     private static final int LARGEST_WHOLE_EXPONENT = 64;
+
+    /** The most bits a whole number can have and surely fit in a double. */
+    private static final int LONGEST_DOUBLE_BITS = 1_000;
+
+    /** The largest exponent of e, up to sign, whose power is worked out with more digits than a double has. */
+    private static final double LARGEST_LONG_EXPONENT = 1_000_000;
 
     /** The base B; null for e or π. */
     private final ExactNumber base;
@@ -480,10 +488,44 @@ public final class ExactPower implements ExactValue {
                 : Math.pow(this.base.doubleValue(), this.exponent.doubleValue());
     }
 
+    /**
+     * {@return the double nearest this number, up to rounding errors} When the whole numbers in it are too
+     * long for a double, or the number added nearly cancels a power of e with a fraction as exponent, as in
+     * 1 - 2.5e^(-1), it is worked out with more digits.
+     */
     @Override
     public double doubleValue() {
-        return (this.constant.doubleValue() + this.coefficient.doubleValue() * Math.sqrt(this.radicand.doubleValue()) * powerValue())
-                / this.denominator.doubleValue();
+        final double added = this.constant.doubleValue();
+        final double sum = added + this.coefficient.doubleValue() * Math.sqrt(this.radicand.doubleValue()) * powerValue();
+        final boolean isLong = Math.max(Math.max(this.constant.bitLength(), this.coefficient.bitLength()),
+                this.denominator.bitLength()) > LONGEST_DOUBLE_BITS;
+        final boolean cancels = this.constant.signum() != 0 && Math.abs(sum) < Math.abs(added) / 8;
+        return isLong || cancels ? longValue() : sum / this.denominator.doubleValue();
+    }
+
+    /** {@return the number as a double, worked out with as many digits as it takes to keep the last ones right} */
+    private double longValue() {
+        final boolean anyDigits = this.base == null && !this.pi && !hasRoot() && this.exponent.isRational()
+                && Math.abs(this.exponent.doubleValue()) <= LARGEST_LONG_EXPONENT;
+        if (!anyDigits && Double.isInfinite(powerValue())) {
+            return this.coefficient.signum() * powerValue();
+        }
+        final BigDecimal root = BigDecimal.valueOf(Math.sqrt(this.radicand.doubleValue()));
+        final BigDecimal added = new BigDecimal(this.constant);
+        int digits = 40;
+        while (true) {
+            final MathContext context = new MathContext(digits);
+            final BigDecimal power = anyDigits ? BigExponential.exp(new BigDecimal(this.exponent.wholePart())
+                    .divide(new BigDecimal(this.exponent.denominator()), context), context)
+                    : BigDecimal.valueOf(powerValue()).multiply(root);
+            final BigDecimal term = new BigDecimal(this.coefficient).multiply(power, context);
+            final BigDecimal sum = added.add(term);
+            // The term is right to all but its last few digits, so the sum is when it is not much smaller
+            if (!anyDigits || sum.abs().compareTo(term.abs().scaleByPowerOfTen(25 - digits)) > 0) {
+                return sum.divide(new BigDecimal(this.denominator), MathContext.DECIMAL128).doubleValue();
+            }
+            digits *= 2;
+        }
     }
 
     /** {@return false: a power that has no simpler exact form is never a fraction} */
