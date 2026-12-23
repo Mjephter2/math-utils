@@ -43,6 +43,11 @@ class PairedDataTests {
         }
 
         @Test
+        void giveTheirChanges() {
+            assertEquals(DataSet.of(-4, 1.5), PairedData.of(numbers(3, 0.5), numbers(-1, 2)).changes());
+        }
+
+        @Test
         void areEqualWhenAllNumbersAre() {
             assertEquals(THREE, PairedData.of(numbers(1, 2, 3), numbers(1, 3, 2)));
             assertNotEquals(THREE, PairedData.of(numbers(1, 2, 3), numbers(1, 2, 3)));

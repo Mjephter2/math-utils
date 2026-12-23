@@ -53,6 +53,14 @@ public record PairedData(DataSet x, DataSet y) {
     }
 
     /**
+     * {@return how much each value changes from x to y: the differences y − x, in the order of the pairs}
+     */
+    public DataSet changes() {
+        return DataSet.of(IntStream.range(0, size())
+                .mapToObj(i -> this.y.values().get(i).subtract(this.x.values().get(i))).toList());
+    }
+
+    /**
      * {@return the covariance of a whole population: the mean of (x − x̄)(y − ȳ), where x̄ and ȳ are the
      * means} It is above 0 when x and y tend to grow together, and below 0 when one tends to fall as the
      * other grows. Use it when the pairs hold every member of the group they describe, and
@@ -91,8 +99,7 @@ public record PairedData(DataSet x, DataSet y) {
             throw new IllegalStateException("A correlation needs x values that are not all the same, and y values"
                     + " that are not all the same");
         }
-        final ExactNumber size = products.multiply(products).divide(squares).sqrt().orElseThrow();
-        return products.signum() < 0 ? size.negate() : size;
+        return Fractions.quotientByRoot(products, squares);
     }
 
     /**

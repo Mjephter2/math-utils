@@ -1,0 +1,229 @@
+package io.github.mjephter2.mathutils.statistics;
+
+import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.statistics.HypothesisTest.Alternative;
+import io.github.mjephter2.mathutils.steps.Explanations;
+import io.github.mjephter2.mathutils.steps.Solution;
+import io.github.mjephter2.mathutils.steps.Step;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import java.util.List;
+import java.util.Random;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** The expected decimals come from SciPy. */
+class HypothesisTestTests {
+
+    private static final ExactNumber FIVE = ExactNumber.of(5);
+    private static final ExactNumber ROOT = ExactNumber.of(2).sqrt().orElseThrow();
+    private static final DataSet WEIGHTS = DataSet.of(5.1, 4.9, 5.6, 5.8, 5.3, 5.2);
+    private static final PairedData BEFORE_AND_AFTER =
+            PairedData.of(new double[] {3, 5, 6, 5, 4}, new double[] {4, 6, 5, 9, 7});
+
+    private static List<String> latex(final Solution<?> solution) {
+        return solution.steps().stream().map(Step::latex).toList();
+    }
+
+    @Nested
+    class AnyTest {
+
+        private static final NormalDistribution NORMAL = new NormalDistribution(0, 1);
+        private static final ChiSquaredDistribution CHI_SQUARED = new ChiSquaredDistribution(2);
+
+        @Test
+        void countsTheSideThatTheAlternativeNames() {
+            for (final ExactNumber statistic : List.of(ExactNumber.of(2), ExactNumber.of(-2))) {
+                final double less = new HypothesisTest(statistic, NORMAL, Alternative.LESS).pValue();
+                final double greater = new HypothesisTest(statistic, NORMAL, Alternative.GREATER).pValue();
+                assertEquals(statistic.signum() < 0, less < greater);
+                assertEquals(1, less + greater, 1e-15);
+                assertEquals(2 * Math.min(less, greater),
+                        new HypothesisTest(statistic, NORMAL, Alternative.DIFFERENT).pValue(), 1e-15);
+            }
+        }
+
+        @Test
+        void canHaveADistributionWithOneSide() {
+            assertEquals(Math.exp(-1),
+                    new HypothesisTest(ExactNumber.of(2), CHI_SQUARED, Alternative.GREATER).pValue(), 1e-15);
+        }
+
+        @Test
+        void looksAtBothSidesOnlyOfASymmetricDistribution() {
+            for (final ContinuousDistribution distribution
+                    : List.of(CHI_SQUARED, new NormalDistribution(1, 1), new UniformDistribution(0, 1))) {
+                assertThrows(IllegalArgumentException.class,
+                        () -> new HypothesisTest(FIVE, distribution, Alternative.DIFFERENT));
+            }
+        }
+
+        @Test
+        void needsAllItsParts() {
+            assertThrows(IllegalArgumentException.class, () -> new HypothesisTest(null, NORMAL, Alternative.LESS));
+            assertThrows(IllegalArgumentException.class, () -> new HypothesisTest(FIVE, null, Alternative.LESS));
+            assertThrows(IllegalArgumentException.class, () -> new HypothesisTest(FIVE, NORMAL, null));
+        }
+
+        @Test
+        void isSignificantUpToTheLevel() {
+            // the p-value is exactly 1/2
+            final HypothesisTest test = new HypothesisTest(ExactNumber.ZERO, NORMAL, Alternative.LESS);
+            assertTrue(test.isSignificant(0.6));
+            assertTrue(test.isSignificant(0.5));
+            assertFalse(test.isSignificant(0.4));
+        }
+
+        @ParameterizedTest
+        @CsvSource({"0", "1", "-0.1", "5", "NaN"})
+        void rejectsALevelThatIsNotBetweenZeroAndOne(final double level) {
+            final HypothesisTest test = new HypothesisTest(ExactNumber.ZERO, NORMAL, Alternative.LESS);
+            assertThrows(IllegalArgumentException.class, () -> test.isSignificant(level));
+        }
+    }
+
+    @Nested
+    class OneMean {
+
+        @ParameterizedTest
+        @CsvSource({"DIFFERENT, 0.06619142326250807", "LESS, 0.966904288368746", "GREATER, 0.033095711631254035"})
+        void withTheStandardDeviationOfTheSample(final Alternative alternative, final double pValue) {
+            final HypothesisTest test = HypothesisTest.ofMean(WEIGHTS, FIVE, alternative);
+            assertEquals(2.3422899454273045, test.statistic().doubleValue(), 1e-13);
+            assertEquals(new StudentTDistribution(5), test.distribution());
+            assertEquals(alternative, test.alternative());
+            assertEquals(pValue, test.pValue(), 1e-13);
+        }
+
+        @ParameterizedTest
+        @CsvSource({"DIFFERENT, 0.05247949955924678", "LESS, 0.9737602502203766", "GREATER, 0.02623974977962339"})
+        void withAKnownStandardDeviation(final Alternative alternative, final double pValue) {
+            final HypothesisTest test = HypothesisTest.ofMean(WEIGHTS, FIVE, ExactNumber.fraction(2, 5), alternative);
+            assertEquals("19\u221A6/24", test.statistic().toString());
+            assertEquals(new NormalDistribution(0, 1), test.distribution());
+            assertEquals(pValue, test.pValue(), 1e-13);
+        }
+
+        @Test
+        void aMeanBelowTheClaimedOneGivesANegativeStatistic() {
+            final HypothesisTest test = HypothesisTest.ofMean(DataSet.of(1, 2, 3), ExactNumber.of(3), Alternative.LESS);
+            assertEquals("-\u221A3", test.statistic().toString());
+        }
+
+        @Test
+        void aMeanEqualToTheClaimedOneSaysNothingAgainstIt() {
+            final DataSet sample = DataSet.of(4, 5, 6);
+            assertEquals(1, HypothesisTest.ofMean(sample, FIVE, Alternative.DIFFERENT).pValue());
+            assertEquals(0.5, HypothesisTest.ofMean(sample, FIVE, Alternative.LESS).pValue());
+            assertEquals(0.5, HypothesisTest.ofMean(sample, FIVE, ExactNumber.ONE, Alternative.GREATER).pValue());
+        }
+
+        @Test
+        void oneNumberIsEnoughForAKnownStandardDeviation() {
+            assertEquals("2", HypothesisTest.ofMean(DataSet.of(9), FIVE, ExactNumber.of(2), Alternative.GREATER)
+                    .statistic().toString());
+        }
+
+        @Test
+        void numbersThatAreAllTheSameDoNotTellHowMuchTheyVary() {
+            for (final DataSet same : List.of(DataSet.of(1), DataSet.of(2, 2, 2))) {
+                assertEquals("The test needs at least two different numbers, to tell how much they vary",
+                        assertThrows(IllegalArgumentException.class,
+                                () -> HypothesisTest.ofMean(same, FIVE, Alternative.LESS)).getMessage());
+            }
+        }
+
+        @Test
+        void rejectsMissingAndWrongNumbers() {
+            final Alternative less = Alternative.LESS;
+            assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofMean(null, FIVE, less));
+            assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofMean(WEIGHTS, null, less));
+            assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofMean(WEIGHTS, ROOT, less));
+            assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofMean(WEIGHTS, FIVE, null));
+            assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofMean(WEIGHTS, FIVE, null, less));
+            assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofMean(WEIGHTS, FIVE, ROOT, less));
+            assertThrows(IllegalArgumentException.class,
+                    () -> HypothesisTest.ofMean(WEIGHTS, FIVE, ExactNumber.ZERO, less));
+        }
+
+        @Test
+        void steps() {
+            final Solution<HypothesisTest> solution =
+                    HypothesisTest.ofMeanWithSteps(DataSet.of(1, 2, 3), ExactNumber.of(-1), Alternative.DIFFERENT);
+            assertEquals(List.of("H_0: \\mu = -1, \\quad H_1: \\mu \\ne -1", "\\bar{x} = 2", "s = 1",
+                    "t = \\frac{2 - \\left(-1\\right)}{1 / \\sqrt{3}} = 3\\sqrt{3} \\approx 5.196", "3 - 1 = 2",
+                    "p = 2 \\cdot P(T \\ge 5.196) \\approx 0.0351"), latex(solution));
+            assertEquals(DataSet.of(1, 2, 3).meanWithSteps().steps(), solution.steps().get(1).substeps());
+            assertEquals(DataSet.of(1, 2, 3).sampleStandardDeviationWithSteps().steps(),
+                    solution.steps().get(2).substeps());
+            assertEquals("Write down the claim to test, H0: the true mean is -1. H1 is what the data may show instead.",
+                    Explanations.of(solution.steps().get(0)));
+        }
+
+        @Test
+        void stepsWithAKnownStandardDeviation() {
+            assertEquals(List.of("H_0: \\mu = 5, \\quad H_1: \\mu < 5", "\\bar{x} = 2",
+                    "z = \\frac{2 - 5}{2 / \\sqrt{3}} = -\\frac{3\\sqrt{3}}{2} \\approx -2.598",
+                    "p = P(Z \\le -2.598) \\approx 0.004687"),
+                    latex(HypothesisTest.ofMeanWithSteps(DataSet.of(1, 2, 3), FIVE, ExactNumber.of(2), Alternative.LESS)));
+        }
+
+        @Test
+        void stepsForAStatisticOfZeroAndANegativeOne() {
+            final DataSet sample = DataSet.of(4, 5, 6);
+            assertEquals("p = 2 \\cdot P(T \\ge 0) = 1",
+                    latex(HypothesisTest.ofMeanWithSteps(sample, FIVE, Alternative.DIFFERENT)).get(5));
+            assertEquals("p = P(T \\ge 0) = 0.5",
+                    latex(HypothesisTest.ofMeanWithSteps(sample, FIVE, Alternative.GREATER)).get(5));
+            assertEquals("p = 2 \\cdot P(T \\ge 1.732) \\approx 0.2254",
+                    latex(HypothesisTest.ofMeanWithSteps(sample, ExactNumber.of(6), Alternative.DIFFERENT)).get(5));
+        }
+
+        @Test
+        @Timeout(10)
+        void aHundredThousandNumbers() {
+            final DataSet sample = DataSet.of(new Random(1).doubles(100_000).map(x -> Math.rint(x * 1000) / 1000)
+                    .toArray());
+            assertTrue(HypothesisTest.ofMean(sample, ExactNumber.fraction(51, 100), Alternative.DIFFERENT)
+                    .isSignificant(1e-9));
+        }
+    }
+
+    @Nested
+    class Change {
+
+        @ParameterizedTest
+        @CsvSource({"DIFFERENT, 0.14035738661899447", "LESS, 0.9298213066905028", "GREATER, 0.07017869330949723"})
+        void beforeAndAfter(final Alternative alternative, final double pValue) {
+            final HypothesisTest test = HypothesisTest.ofChange(BEFORE_AND_AFTER, alternative);
+            assertEquals(1.8353258709644944, test.statistic().doubleValue(), 1e-13);
+            assertEquals(new StudentTDistribution(4), test.distribution());
+            assertEquals(pValue, test.pValue(), 1e-13);
+        }
+
+        @Test
+        void steps() {
+            final Solution<HypothesisTest> solution = HypothesisTest.ofChangeWithSteps(
+                    PairedData.of(new double[] {1, 2, 3}, new double[] {2, 4, 6}), Alternative.GREATER);
+            assertEquals(List.of("H_0: \\mu_d = 0, \\quad H_1: \\mu_d > 0", "d = y - x: \\quad 1,\\; 2,\\; 3",
+                    "\\bar{d} = 2", "s = 1", "t = \\frac{2 - 0}{1 / \\sqrt{3}} = 2\\sqrt{3} \\approx 3.464",
+                    "3 - 1 = 2", "p = P(T \\ge 3.464) \\approx 0.03709"), latex(solution));
+            assertEquals("\\bar{d} = 2", solution.steps().get(3).substeps().get(0).substeps().get(0).latex());
+        }
+
+        @Test
+        void needsPairsWithDifferentChanges() {
+            assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofChange(null, Alternative.LESS));
+            assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofChange(BEFORE_AND_AFTER, null));
+            assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofChange(
+                    PairedData.of(new double[] {1, 2}, new double[] {3, 4}), Alternative.LESS));
+        }
+    }
+}
