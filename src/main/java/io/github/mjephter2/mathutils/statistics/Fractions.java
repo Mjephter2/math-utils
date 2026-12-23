@@ -25,6 +25,16 @@ final class Fractions {
         }
     }
 
+    /**
+     * Checks that a number is a fraction or a whole number.
+     * @throws IllegalArgumentException when the number is null or holds a square root
+     */
+    static void requireFraction(final ExactNumber value) {
+        if (value == null || !value.isRational()) {
+            throw new IllegalArgumentException("A whole number or fraction is needed, not " + value);
+        }
+    }
+
     /** {@return the fraction top/bottom, in lowest terms} */
     static ExactNumber of(final BigInteger top, final BigInteger bottom) {
         return ExactNumber.of(new BigDecimal(top)).divide(ExactNumber.of(new BigDecimal(bottom)));
@@ -39,6 +49,16 @@ final class Fractions {
     static void requireFewDigits(final long count, final int bits) {
         if (count > LARGEST_BITS / bits) {
             throw new ArithmeticException("The probability has too many digits to be worked out exactly");
+        }
+    }
+
+    /**
+     * Checks that a double is a number, which can be infinite.
+     * @throws IllegalArgumentException when it is NaN (not a number)
+     */
+    static void requireNumber(final double value) {
+        if (Double.isNaN(value)) {
+            throw new IllegalArgumentException("A number is needed, not NaN");
         }
     }
 }
