@@ -11,9 +11,11 @@ import io.github.mjephter2.mathutils.core.ExactValue;
  *
  * @see BinomialDistribution
  * @see GeometricDistribution
+ * @see PoissonDistribution
  * @since 2.0.0
  */
-public sealed interface DiscreteDistribution permits BinomialDistribution, GeometricDistribution {
+public sealed interface DiscreteDistribution
+        permits BinomialDistribution, GeometricDistribution, PoissonDistribution {
 
     /**
      * {@return P(X = value), the probability that the count is exactly the value; 0 for a value the

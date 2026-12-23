@@ -19,9 +19,6 @@ import java.math.BigInteger;
  */
 public record GeometricDistribution(ExactNumber success) implements DiscreteDistribution {
 
-    /** The most bits the denominator of a probability can have; 100,000 digits have about 332,000. */
-    private static final int LARGEST_BITS = 332_000;
-
     /**
      * Checks the probability.
      * @param success the probability that a trial succeeds
@@ -74,7 +71,7 @@ public record GeometricDistribution(ExactNumber success) implements DiscreteDist
             return before == 0 ? ExactNumber.ONE : ExactNumber.ZERO;
         }
         // With 1 - p = c/d, c^b/d^b - c^h/d^h = c^b·(d^(h - b) - c^(h - b))/d^h
-        requireFewDigits(high);
+        Fractions.requireFewDigits(high, this.success.denominator().bitLength());
         final int more = (int) (high - before);
         final BigInteger top = failures().pow((int) before)
                 .multiply(this.success.denominator().pow(more).subtract(failures().pow(more)));
@@ -101,7 +98,7 @@ public record GeometricDistribution(ExactNumber success) implements DiscreteDist
         if (isCertain()) {
             return before == 0 ? ExactNumber.ONE : ExactNumber.ZERO;
         }
-        requireFewDigits(before);
+        Fractions.requireFewDigits(before, this.success.denominator().bitLength());
         return Fractions.of(failures().pow((int) before), this.success.denominator().pow((int) before));
     }
 
@@ -113,13 +110,6 @@ public record GeometricDistribution(ExactNumber success) implements DiscreteDist
     /** {@return the top of the fraction 1 − p, over the same denominator as p} */
     private BigInteger failures() {
         return this.success.denominator().subtract(this.success.wholePart());
-    }
-
-    /** Checks that the denominator of p to a power is not too long to work with. */
-    private void requireFewDigits(final long power) {
-        if (power > LARGEST_BITS / this.success.denominator().bitLength()) {
-            throw new ArithmeticException("The probability has too many digits to be worked out exactly");
-        }
     }
 
     /** {@return the mean 1/p} */

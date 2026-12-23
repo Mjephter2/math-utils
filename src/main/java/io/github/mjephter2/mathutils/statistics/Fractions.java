@@ -8,6 +8,9 @@ import java.math.BigInteger;
 /** Helpers for the fractions that distributions are made of. */
 final class Fractions {
 
+    /** The most bits the denominator of a probability can have; 100,000 digits have about 332,000. */
+    private static final int LARGEST_BITS = 332_000;
+
     private Fractions() {
     }
 
@@ -25,5 +28,17 @@ final class Fractions {
     /** {@return the fraction top/bottom, in lowest terms} */
     static ExactNumber of(final BigInteger top, final BigInteger bottom) {
         return ExactNumber.of(new BigDecimal(top)).divide(ExactNumber.of(new BigDecimal(bottom)));
+    }
+
+    /**
+     * Checks that a product of many numbers is not too long to work with.
+     * @param count how many numbers are multiplied
+     * @param bits the most bits one of them has
+     * @throws ArithmeticException when the product can have more than about 100,000 digits
+     */
+    static void requireFewDigits(final long count, final int bits) {
+        if (count > LARGEST_BITS / bits) {
+            throw new ArithmeticException("The probability has too many digits to be worked out exactly");
+        }
     }
 }
