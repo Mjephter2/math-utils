@@ -43,8 +43,12 @@ public final class FiniteRelation<A, B> implements MathSet<OrderedPair<A, B>, Fi
 
     private final long cardinality;
 
-    private FiniteRelation(final FiniteSet<A> source, final FiniteSet<B> target,
-                           final Function<A, FiniteSet<B>> imageOf) {
+    /**
+     * Makes the relation that relates each element of the source to the elements {@code imageOf} gives
+     * for it, all of which must be in the target.
+     */
+    FiniteRelation(final FiniteSet<A> source, final FiniteSet<B> target,
+                   final Function<A, FiniteSet<B>> imageOf) {
         this.source = source;
         this.target = target;
         this.images = new LinkedHashMap<>();
