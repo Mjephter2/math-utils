@@ -2,6 +2,7 @@ package io.github.mjephter2.mathutils.statistics;
 
 import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.ExactValue;
+import io.github.mjephter2.mathutils.steps.Solution;
 
 import java.util.Optional;
 
@@ -90,6 +91,43 @@ public sealed interface ContinuousDistribution permits UniformDistribution, Expo
      * @throws IllegalArgumentException when the probability is null, not a fraction, or not from 0 to 1
      */
     Optional<ExactValue> exactQuantile(ExactNumber probability);
+
+    /**
+     * {@return P(X ≤ value), as {@link #probabilityAtMost(double)} gives it, with the steps that find it by hand}
+     * @param value the value, which can be infinite
+     * @throws IllegalArgumentException when the value is NaN (not a number)
+     */
+    default Solution<Double> probabilityAtMostWithSteps(final double value) {
+        return ContinuousSteps.between(this, Double.NEGATIVE_INFINITY, value);
+    }
+
+    /**
+     * {@return P(X ≥ value), as {@link #probabilityAtLeast(double)} gives it, with the steps that find it by hand}
+     * @param value the value, which can be infinite
+     * @throws IllegalArgumentException when the value is NaN (not a number)
+     */
+    default Solution<Double> probabilityAtLeastWithSteps(final double value) {
+        return ContinuousSteps.between(this, value, Double.POSITIVE_INFINITY);
+    }
+
+    /**
+     * {@return P(low ≤ X ≤ high), as {@link #probabilityBetween(double, double)} gives it, with the steps that find it by hand}
+     * @param low the lower end, which can be infinite
+     * @param high the upper end, which can be infinite
+     * @throws IllegalArgumentException when an end is NaN (not a number)
+     */
+    default Solution<Double> probabilityBetweenWithSteps(final double low, final double high) {
+        return ContinuousSteps.between(this, low, high);
+    }
+
+    /**
+     * {@return the quantile of a probability, as {@link #quantile(double)} gives it, with the steps that find it by hand}
+     * @param probability the probability, from 0 to 1
+     * @throws IllegalArgumentException when the probability is not from 0 to 1
+     */
+    default Solution<Double> quantileWithSteps(final double probability) {
+        return ContinuousSteps.quantile(this, probability);
+    }
 
     /** {@return the mean of the measurement, also called its expected value} */
     ExactNumber mean();
