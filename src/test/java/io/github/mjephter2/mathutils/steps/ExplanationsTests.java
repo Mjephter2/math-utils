@@ -24,6 +24,7 @@ import io.github.mjephter2.mathutils.sets.EquivalenceRelation;
 import io.github.mjephter2.mathutils.sets.FiniteRelation;
 import io.github.mjephter2.mathutils.sets.FiniteSet;
 import io.github.mjephter2.mathutils.statistics.BinomialDistribution;
+import io.github.mjephter2.mathutils.statistics.ChiSquaredDistribution;
 import io.github.mjephter2.mathutils.statistics.ContinuousDistribution;
 import io.github.mjephter2.mathutils.statistics.DataSet;
 import io.github.mjephter2.mathutils.statistics.DiscreteDistribution;
@@ -235,7 +236,8 @@ class ExplanationsTests {
         }
         // Measurements: ranges on one side and between two ends, inside and beyond where X can be, and quantiles
         for (final ContinuousDistribution distribution : List.of(new UniformDistribution(0, 10),
-                new ExponentialDistribution(4), new NormalDistribution(100, 15), new StudentTDistribution(4))) {
+                new ExponentialDistribution(4), new NormalDistribution(100, 15), new StudentTDistribution(4),
+                new ChiSquaredDistribution(3))) {
             steps.addAll(distribution.probabilityAtMostWithSteps(-1).steps());
             steps.addAll(distribution.probabilityAtLeastWithSteps(-1).steps());
             steps.addAll(distribution.probabilityBetweenWithSteps(-1, 2).steps());

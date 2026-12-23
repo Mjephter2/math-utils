@@ -230,4 +230,31 @@ class ContinuousStepsTests {
             assertEquals(List.of("x = 0"), latex(FOUR.quantileWithSteps(0.5)));
         }
     }
+
+    @Nested
+    class ChiSquared {
+
+        private static final ChiSquaredDistribution THREE = new ChiSquaredDistribution(3);
+
+        @Test
+        void probabilitiesAreLookedUp() {
+            final Solution<Double> solution = THREE.probabilityAtLeastWithSteps(7.815);
+            assertEquals(List.of("P(X \\ge \\frac{1563}{200}) \\approx 0.04999"), latex(solution));
+            assertEquals("Look this probability up in a table of the chi-squared distribution for 3 degrees of freedom, "
+                    + "or use a calculator.", Explanations.of(solution.steps().get(0)));
+            assertEquals(List.of("P(-1 \\le X \\le 2) \\approx 0.4276"), latex(THREE.probabilityBetweenWithSteps(-1, 2)));
+        }
+
+        @Test
+        void neverAndAlways() {
+            assertEquals(List.of("P(X \\le 0) = 0"), latex(THREE.probabilityAtMostWithSteps(0)));
+            assertEquals(List.of("P(X \\ge -1) = 1"), latex(THREE.probabilityAtLeastWithSteps(-1)));
+        }
+
+        @Test
+        void quantiles() {
+            assertEquals(List.of("x \\approx 7.815"), latex(THREE.quantileWithSteps(0.95)));
+            assertEquals(List.of("x = 0"), latex(THREE.quantileWithSteps(0)));
+        }
+    }
 }
