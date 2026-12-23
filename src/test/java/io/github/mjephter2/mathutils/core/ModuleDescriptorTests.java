@@ -65,6 +65,7 @@ class ModuleDescriptorTests {
                 "linalg",
                 "parser",
                 "sets",
+                "statistics",
                 "steps"}) {
             expected.add(ROOT + "." + name);
         }

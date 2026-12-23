@@ -3,7 +3,7 @@
  *
  * <p>It reads math written as text, evaluates functions, solves equations and inequalities, finds
  * derivatives and integrals of functions of one or several variables, finds roots and Taylor
- * polynomials, and covers set theory, counting and primes, and linear algebra.
+ * polynomials, and covers set theory, counting and primes, linear algebra, and statistics.
  *
  * <p>Every package is exported except {@code io.github.mjephter2.mathutils.internal}, which holds
  * numeric helpers the library uses itself and is not part of the public API.
@@ -36,5 +36,6 @@ module io.github.mjephter2.mathutils {
     exports io.github.mjephter2.mathutils.linalg;
     exports io.github.mjephter2.mathutils.parser;
     exports io.github.mjephter2.mathutils.sets;
+    exports io.github.mjephter2.mathutils.statistics;
     exports io.github.mjephter2.mathutils.steps;
 }
