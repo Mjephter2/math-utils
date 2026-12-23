@@ -63,6 +63,10 @@ class AntiderivativeTests {
         "sec(x)^2               | sin(x)/cos(x)",
         "sin(x)^2               | x/2 - cos(x)*sin(x)/2",
         "sin(x)*cos(x)          | -(cos(x)^2/2)",
+        // waves of several angles
+        "sin(2x)/cos(x)         | -2*cos(x)",
+        "x*sin(2x)/sin(x)       | 2*x*sin(x) + 2*cos(x)",
+        "e^x*cos(3x)/cos(x)     | 4*cos(x)^2*e^x/5 + 8*cos(x)*sin(x)*e^x/5 - 7*e^x/5",
         // exponentials below the line
         "e^x/(e^x + 1)          | ln(e^x + 1)",
         "1/(1 + e^x)            | -ln(1 + e^x) + x",
@@ -89,7 +93,7 @@ class AntiderivativeTests {
 
     @ParameterizedTest
     @ValueSource(strings = {"e^x/x", "e^(x^2)", "sin(x)/x", "1/ln(x)", "sqrt(x^3 + 1)", "1/(x^2 + sqrt(2)x + sqrt(3))",
-        "1/(x^4 + x + 1)", "1/(x^2 - pi)", "1/(sqrt(2)x^2 + x + 1)",
+        "1/(x^4 + x + 1)", "sin(x^2)*sin(x)/x", "sin(12x)/(x*sin(x))", "sin(2x)/(x*cos(3x))", "1/(x^2 - pi)", "1/(sqrt(2)x^2 + x + 1)",
         "x^3/(x^3/(x + 1) + ln(x))"})
     void formulasWithNoneThatIsFound(final String text) {
         assertEquals(Optional.empty(), Antiderivative.of(read(text), "x"));

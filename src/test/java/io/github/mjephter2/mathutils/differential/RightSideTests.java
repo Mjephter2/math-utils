@@ -80,12 +80,12 @@ class RightSideTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"y' + y = tan(x)", "y' + y = ln(x)", "y' + y = 1/x", "y' + y = pi", "y' + y = e^(x + 1)",
-        "y' + y = sin(1)", "y' + y = sin(x^2)", "y' + y = cos(1)", "y' + y = cos(x + 1)", "y' + y = sqrt(x)",
-        "y' + y = sqrt(-1)", "y' + y = x^x", "y' + y = x^(1/2)", "y' + y = x^101", "y' + y = 2^x", "y' + y = 1/0",
-        "y' + y = 1/(x + 1)", "y' + y = 1/cos(x)", "y' + y = x^-1", "y' + y = e", "y' + y = tan(x) + 1",
-        "y' + y = (cos(x) + e^x + x)^60", "y' + y = sqrt(2) + sqrt(3)", "y' - sqrt(2)y = sqrt(3)", "y' = sin(tan(x))",
-        "y' = -tan(x)", "y' = 2/tan(x)"})
+    @ValueSource(strings = {"y'' + y = tan(x)", "y'' + y = ln(x)", "y'' + y = 1/x", "y'' + y = pi", "y'' + y = e^(x + 1)",
+        "y'' + y = sin(1)", "y'' + y = sin(x^2)", "y'' + y = cos(1)", "y'' + y = cos(x + 1)", "y'' + y = sqrt(x)",
+        "y'' + y = sqrt(-1)", "y'' + y = x^x", "y'' + y = x^(1/2)", "y'' + y = x^101", "y'' + y = 2^x", "y'' + y = 1/0",
+        "y'' + y = 1/(x + 1)", "y'' + y = 1/cos(x)", "y'' + y = x^-1", "y'' + y = e", "y'' + y = tan(x) + 1",
+        "y'' + y = (cos(x) + e^x + x)^60", "y'' + y = sqrt(2) + sqrt(3)", "y'' - sqrt(2)y = sqrt(3)", "y'' = sin(tan(x))",
+        "y'' = -tan(x)", "y'' = 2/tan(x)"})
     void refusesOtherRightSides(final String text) {
         final DifferentialEquation equation = DifferentialEquation.parse(text);
         assertEquals("The terms without y can only be sums and products of powers of x, e^(kx), sin(kx) and cos(kx), "

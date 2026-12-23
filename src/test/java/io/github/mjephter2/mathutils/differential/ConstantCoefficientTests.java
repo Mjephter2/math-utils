@@ -126,12 +126,12 @@ class ConstantCoefficientTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"x*y' = y", "y' = pi*y", "y'' + sin(x)y = 0", "y' = (sqrt(2) + sqrt(3))y",
-        "y' = y/0", "y' = sqrt(-2)y", "y' = 2^(1/2)y", "y' = 1.5^200*y", "y' = cos(1)y", "y' = -(x)y", "y' = 2^x*y",
-        "y' = sqrt(x)*y"})
+    @ValueSource(strings = {"x*y'' = y", "y'' = pi*y", "y'' + sin(x)y = 0", "y'' = (sqrt(2) + sqrt(3))y",
+        "y'' = y/0", "y'' = sqrt(-2)y", "y'' = 2^(1/2)y", "y'' = 1.5^200*y", "y'' = cos(1)y", "y'' = -(x)y", "y'' = 2^x*y",
+        "y'' = sqrt(x)*y"})
     void refusesACoefficientThatIsNotAnExactConstant(final String text) {
         final DifferentialEquation equation = DifferentialEquation.parse(text);
-        assertEquals("Only differential equations whose coefficients are fractions or square roots can be solved: "
-                + text, assertThrows(UnsupportedOperationException.class, equation::solve).getMessage());
+        assertEquals("Only differential equations of order 1, or whose coefficients are fractions or square roots, can be "
+                + "solved: " + text, assertThrows(UnsupportedOperationException.class, equation::solve).getMessage());
     }
 }

@@ -28,7 +28,7 @@ import java.util.stream.Stream;
  * Solves a linear differential equation with constant coefficients, a_n·y⁽ⁿ⁾ + … + a_0·y = f(x), and shows the
  * work the way it is done by hand.
  */
-final class LinearSolver {
+final class LinearSolver implements EquationSolver {
 
     /** The most unknown coefficients of a guess that are written out as letters. */
     private static final int MAX_UNKNOWNS = 8;
@@ -69,13 +69,13 @@ final class LinearSolver {
                 ExponentialPolynomial::plus);
     }
 
-    /** {@return the general solution} */
-    DifferentialSolution general() {
+    @Override
+    public DifferentialSolution general() {
         return solution(SolutionText.plus(homogeneous(), this.particular, this.variable), this.constants);
     }
 
-    /** {@return the solution with the given starting values} */
-    DifferentialSolution starting(final InitialConditions conditions) {
+    @Override
+    public DifferentialSolution starting(final InitialConditions conditions) {
         return solution(StartingValues.find(this.roots, this.particular, conditions, this.variable).formula(), List.of());
     }
 
@@ -88,8 +88,8 @@ final class LinearSolver {
         return SolutionText.homogeneous(this.roots, this.constants, this.variable);
     }
 
-    /** {@return the steps to the general solution} */
-    List<Step> steps() {
+    @Override
+    public List<Step> steps() {
         final List<Step> steps = new ArrayList<>();
         final String left = leftSide(EquationReader::mark, this.equation.functionName());
         final String standard = EquationReader.withDerivatives(latex(left) + " = "
@@ -121,8 +121,8 @@ final class LinearSolver {
         return steps;
     }
 
-    /** {@return the steps to the solution with the given starting values} */
-    List<Step> steps(final InitialConditions conditions) {
+    @Override
+    public List<Step> steps(final InitialConditions conditions) {
         final List<Step> steps = steps();
         final Found found = StartingValues.find(this.roots, this.particular, conditions, this.variable);
         final String name = functionLatex();

@@ -59,7 +59,9 @@ final class Antiderivative {
      */
     static Optional<FormulaSum> of(final FormulaSum formula, final String variable) {
         try {
-            return new Antiderivative(formula, variable).find();
+            final Optional<FormulaSum> found = new Antiderivative(formula, variable).find();
+            return found.isPresent() ? found
+                    : Angles.ofOneAngle(formula).flatMap(other -> new Antiderivative(other, variable).find());
         } catch (ArithmeticException | UnsupportedOperationException e) {
             // two different square roots meet, or a formula gets too long
             return Optional.empty();

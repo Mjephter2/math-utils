@@ -2,6 +2,7 @@ package io.github.mjephter2.mathutils.differential;
 
 import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.Variable;
+import io.github.mjephter2.mathutils.parser.Expression;
 import io.github.mjephter2.mathutils.parser.ExpressionParser;
 import io.github.mjephter2.mathutils.parser.LatexPrinter;
 import io.github.mjephter2.mathutils.parser.ParseException;
@@ -19,9 +20,12 @@ import java.util.stream.Stream;
  * its derivatives, such as y'' + 3y' + 2y = 0. {@link #parse(String)} reads one, {@link #solve()}
  * finds every function that solves it, and {@link #solve(InitialConditions)} the one with given starting values.
  *
- * <p>So far, the equations that can be solved are the linear ones with constant coefficients:
- * a_n·y⁽ⁿ⁾ + … + a_1·y' + a_0·y = f(x), where f is made of powers of x, exponentials, sines and cosines,
- * such as x·eˣ or cos²(x).
+ * <p>So far, these equations can be solved:
+ * <ul>
+ *   <li>linear ones with constant coefficients, a_n·y⁽ⁿ⁾ + … + a_1·y' + a_0·y = f(x), where f is made of powers of
+ *       x, exponentials, sines and cosines, such as x·eˣ or cos²(x)</li>
+ *   <li>linear ones of order 1, a(x)·y' + b(x)·y = c(x), when a formula is found for the integrals they need</li>
+ * </ul>
  *
  * @since 2.0.0
  */
@@ -95,23 +99,27 @@ public final class DifferentialEquation {
      * They are exact when {@code PolynomialEquation.solveComplex()} finds them exactly, and decimals
      * otherwise. For a right side f(x), one solution of the full equation is added, found by the method of
      * undetermined coefficients, so y'' + y = x gives y = C_1·cos(x) + C_2·sin(x) + x.
-     * @throws UnsupportedOperationException when the equation is not linear, a coefficient is not a
-     * constant known exactly, such as x or π, or the terms without the unknown function are not sums and
-     * products of numbers known exactly, powers of the variable x, and e^(kx), sin(kx) and cos(kx)
+     *
+     * <p>Other linear equations of order 1 are solved with an integrating factor: x·y' + 2y = x² gives
+     * y = C/x² + x²/4. The solution holds on each interval where the coefficients are defined and that of y' is not 0.
+     * When it has a root in it, such as √x, it holds where what is under the root is above 0.
+     * @throws UnsupportedOperationException when the equation is not one of those listed for this class, or a
+     * number in it or in its solution has no exact form
      */
     public DifferentialSolution solve() {
-        return linear().general();
+        return solver().general();
     }
 
     /**
      * Solves the equation as {@link #solve()} does and records each step, written as LaTeX. The steps bring the
      * equation to its standard form, solve the characteristic equation, and add up the solutions its roots
-     * give. For a right side, they then guess the form of one solution and find its coefficients.
+     * give. For a right side, they then guess the form of one solution and find its coefficients. For an equation
+     * solved with an integrating factor, they find that factor, multiply by it and integrate.
      * @return the solution and its steps
      * @throws UnsupportedOperationException when {@link #solve()} does
      */
     public Solution<DifferentialSolution> solveWithSteps() {
-        final LinearSolver solver = linear();
+        final EquationSolver solver = solver();
         return new Solution<>(solver.general(), solver.steps());
     }
 
@@ -123,11 +131,14 @@ public final class DifferentialEquation {
      * @throws NullPointerException when the conditions are null
      * @throws IllegalArgumentException when they are for a function with another name, or when there are more or
      * fewer of them than the order
-     * @throws UnsupportedOperationException when {@link #solve()} does
+     * @throws UnsupportedOperationException when {@link #solve()} does, or when the starting point is where a root in
+     * the solution is not defined
+     * @throws ArithmeticException when the starting values do not give the constants, as y(0) = 1 does not for
+     * the solution y = C/x
      */
     public DifferentialSolution solve(final InitialConditions conditions) {
         check(conditions);
-        return linear().starting(conditions);
+        return solver().starting(conditions);
     }
 
     /**
@@ -137,11 +148,12 @@ public final class DifferentialEquation {
      * @return the solution and its steps
      * @throws NullPointerException when {@link #solve(InitialConditions)} does
      * @throws IllegalArgumentException when {@link #solve(InitialConditions)} does
-     * @throws UnsupportedOperationException when {@link #solve()} does
+     * @throws UnsupportedOperationException when {@link #solve(InitialConditions)} does
+     * @throws ArithmeticException when {@link #solve(InitialConditions)} does
      */
     public Solution<DifferentialSolution> solveWithSteps(final InitialConditions conditions) {
         check(conditions);
-        final LinearSolver solver = linear();
+        final EquationSolver solver = solver();
         return new Solution<>(solver.starting(conditions), solver.steps(conditions));
     }
 
@@ -156,19 +168,49 @@ public final class DifferentialEquation {
         }
     }
 
-    private LinearSolver linear() {
+    private EquationSolver solver() {
         final LinearForm form = this.linear.orElseThrow(() -> new UnsupportedOperationException(
                 "Only linear differential equations can be solved, and this one is not linear: " + this.text));
-        final List<ExactNumber> coefficients = form.constants().orElseThrow(() -> new UnsupportedOperationException(
-                "Only differential equations whose coefficients are fractions or square roots can be solved: "
-                        + this.text));
-        final ExponentialPolynomial rest = form.rest().map(terms -> ExponentialPolynomial.of(terms)
-                .orElseThrow(() -> unsupportedRightSide())).orElse(ExponentialPolynomial.ZERO);
+        final Optional<EquationSolver> solver = withConstantCoefficients(form);
+        if (solver.isPresent()) {
+            return solver.get();
+        }
+        if (this.order > 1) {
+            throw form.constants().isPresent() ? unsupportedRightSide() : new UnsupportedOperationException(
+                    "Only differential equations of order 1, or whose coefficients are fractions or square roots, can be "
+                            + "solved: " + this.text);
+        }
         try {
-            return new LinearSolver(this, coefficients, rest.negate(), constants(this.order));
+            return new IntegratingFactorSolver(this, read(form.coefficients().get(1)), read(form.coefficients().get(0)),
+                    read(form.rest().orElse(null)).times(ExactNumber.of(-1)), constants(1).get(0));
+        } catch (ArithmeticException e) {
+            throw new UnsupportedOperationException("A number in this equation or its solution has no "
+                    + "exact form: " + this.text, e);
+        }
+    }
+
+    /** {@return the solver for constant coefficients and a right side of powers, exponentials and waves} */
+    private Optional<EquationSolver> withConstantCoefficients(final LinearForm form) {
+        final Optional<ExponentialPolynomial> rest = form.rest().map(ExponentialPolynomial::of)
+                .orElse(Optional.of(ExponentialPolynomial.ZERO));
+        if (rest.isEmpty()) {
+            return Optional.empty();
+        }
+        try {
+            return form.constants().map(coefficients -> new LinearSolver(this, coefficients, rest.get().negate(),
+                    constants(this.order)));
         } catch (ArithmeticException e) {
             // two different square roots meet, such as √2 and √3
-            throw unsupportedRightSide();
+            return Optional.empty();
+        }
+    }
+
+    private FormulaSum read(final Expression part) {
+        try {
+            return part == null ? FormulaSum.ZERO : FormulaReader.read(part);
+        } catch (UnsupportedOperationException e) {
+            throw new UnsupportedOperationException("This differential equation cannot be solved: " + this.text + " ("
+                    + e.getMessage() + ")", e);
         }
     }
 
