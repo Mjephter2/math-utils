@@ -1,6 +1,7 @@
 package io.github.mjephter2.mathutils.linalg;
 
 import io.github.mjephter2.mathutils.core.ComplexNumber;
+import io.github.mjephter2.mathutils.internal.ExactComplex;
 import io.github.mjephter2.mathutils.internal.StringUtils;
 import io.github.mjephter2.mathutils.steps.Solution;
 import io.github.mjephter2.mathutils.steps.Step;

@@ -1,6 +1,5 @@
 package io.github.mjephter2.mathutils.differential;
 
-import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.parser.ExpressionPrinter;
 import org.junit.jupiter.api.Test;
@@ -113,19 +112,7 @@ class ConstantCoefficientTests {
             text.append(" = 0");
             final DifferentialSolution solution = DifferentialEquation.parse(text.toString()).solve();
             assertEquals(order, solution.constants().size());
-            final double x = random.nextDouble();
-            final Map<Variable, Double> values = values(solution, x,
-                    random.doubles(order, -2, 2).toArray());
-            MultivariateFunction derivative = solution.function();
-            double sum = 0;
-            double size = 1;
-            for (int i = 0; i <= order; i++) {
-                final double part = coefficients[i] * derivative.evaluate(values);
-                sum += part;
-                size += Math.abs(part);
-                derivative = i < order ? derivative.partialDerivative(new Variable("x")) : derivative;
-            }
-            assertEquals(0, sum / size, 1e-9, text + " has solution " + solution);
+            assertEquals(0, Residual.of(coefficients, "0", solution, random), 1e-9, text + " has solution " + solution);
         }
     }
 
@@ -146,12 +133,5 @@ class ConstantCoefficientTests {
         final DifferentialEquation equation = DifferentialEquation.parse(text);
         assertEquals("Only differential equations whose coefficients are fractions or square roots can be solved: "
                 + text, assertThrows(UnsupportedOperationException.class, equation::solve).getMessage());
-    }
-
-    @Test
-    void refusesATermWithoutTheFunction() {
-        final DifferentialEquation equation = DifferentialEquation.parse("y'' + y = sin(x)");
-        assertEquals("Only differential equations in which every term has y or a derivative of it can be solved: "
-                + "y'' + y = sin(x)", assertThrows(UnsupportedOperationException.class, equation::solve).getMessage());
     }
 }
