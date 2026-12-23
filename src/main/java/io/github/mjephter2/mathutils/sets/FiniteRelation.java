@@ -416,6 +416,68 @@ public final class FiniteRelation<A, B> implements MathSet<OrderedPair<A, B>, Fi
                 .allMatch(entry -> entry.getValue().isDisjointFrom(other.imageOf(entry.getKey())));
     }
 
+    /**
+     * {@return whether every element of the source is related to at least one element, so the domain
+     * is the whole source}
+     */
+    public boolean isTotal() {
+        return this.images.size() == this.source.cardinality();
+    }
+
+    /**
+     * {@return whether no element is related to more than one element} A partial function gives each
+     * element of its domain one value, and may leave out elements of the source.
+     */
+    public boolean isPartialFunction() {
+        return this.cardinality == this.images.size();
+    }
+
+    /**
+     * {@return whether every element of the source is related to exactly one element: a function
+     * f: A → B}
+     */
+    public boolean isFunction() {
+        return this.isTotal() && this.isPartialFunction();
+    }
+
+    /**
+     * {@return whether no two elements are related to the same element} A function with this property
+     * is one-to-one: different elements have different values.
+     */
+    public boolean isInjective() {
+        return this.cardinality == this.range().cardinality();
+    }
+
+    /**
+     * {@return whether at least one element is related to each element of the target, so the range is
+     * the whole target} A function with this property is onto.
+     */
+    public boolean isSurjective() {
+        return this.range().cardinality() == this.target.cardinality();
+    }
+
+    /**
+     * {@return whether the relation is a function that is one-to-one and onto} It pairs up the
+     * elements of A and B with none left over, and its inverse is a function too.
+     */
+    public boolean isBijection() {
+        return this.isFunction() && this.isInjective() && this.isSurjective();
+    }
+
+    /**
+     * {@return the one element that a is related to: f(a) for a function f}
+     * @param a an element of the domain
+     * @throws IllegalArgumentException when a is related to no element or to more than one
+     */
+    public B valueAt(final A a) {
+        final FiniteSet<B> image = this.imageOf(a);
+        if (image.cardinality() != 1) {
+            throw new IllegalArgumentException(a + " is related to " + image.cardinality()
+                    + " elements, so it has no single value");
+        }
+        return image.iterator().next();
+    }
+
     private void requireSameSets(final FiniteRelation<A, B> other) {
         if (!this.source.equals(other.source) || !this.target.equals(other.target)) {
             throw new IllegalArgumentException("The relations are between different sets: from " + this.source + " to "

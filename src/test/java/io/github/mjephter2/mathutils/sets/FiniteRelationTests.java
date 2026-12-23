@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -287,6 +288,92 @@ class FiniteRelationTests {
     }
 
     @Nested
+    class Functions {
+
+        private final FiniteSet<Integer> four = FiniteSet.of(1, 2, 3, 4);
+
+        /** The relation from {1, 2, 3} to {1, 2, 3, 4} with these pairs, each written as two digits. */
+        private FiniteRelation<Integer, Integer> relation(final int... pairs) {
+            return FiniteRelation.of(NUMBERS, four, FiniteSet.of(
+                    IntStream.of(pairs).mapToObj(digits -> pair(digits / 10, digits % 10)).toList()));
+        }
+
+        @Test
+        void aFunctionGivesEveryElementOneValue() {
+            assertTrue(relation(11, 21, 34).isFunction());
+            assertFalse(relation(11, 34).isFunction());
+            assertFalse(relation(11, 12, 21, 34).isFunction());
+        }
+
+        @Test
+        void aTotalRelationLeavesNoElementOut() {
+            assertTrue(relation(11, 12, 21, 34).isTotal());
+            assertFalse(relation(11, 12, 13).isTotal());
+        }
+
+        @Test
+        void aPartialFunctionMayLeaveElementsOut() {
+            assertTrue(relation(11, 34).isPartialFunction());
+            assertTrue(relation().isPartialFunction());
+            assertFalse(relation(11, 12).isPartialFunction());
+        }
+
+        @Test
+        void anInjectiveRelationReachesNoElementTwice() {
+            assertTrue(relation(11, 22, 34).isInjective());
+            assertTrue(relation(11, 12, 33).isInjective());
+            assertFalse(relation(11, 21, 34).isInjective());
+        }
+
+        @Test
+        void aSurjectiveRelationReachesEveryElement() {
+            assertTrue(relation(11, 12, 23, 34).isSurjective());
+            assertFalse(relation(11, 22, 33).isSurjective());
+        }
+
+        @Test
+        void aBijectionPairsUpTheElements() {
+            final FiniteRelation<Integer, Integer> shift = FiniteRelation.where(NUMBERS, NUMBERS, (a, b) -> b == a % 3 + 1);
+            assertTrue(shift.isBijection());
+            assertTrue(shift.inverse().isFunction());
+            assertFalse(relation(11, 22, 33).isBijection());
+            assertFalse(relation(11, 12, 23, 34).isBijection());
+            assertFalse(FiniteRelation.where(NUMBERS, FiniteSet.of(0, 1), (a, b) -> b == a % 2).isBijection());
+        }
+
+        @Test
+        void theEmptyRelationFromTheEmptySet() {
+            final FiniteRelation<Integer, Integer> none = FiniteRelation.of(FiniteSet.empty(), four);
+            assertTrue(none.isFunction());
+            assertTrue(none.isInjective());
+            assertFalse(none.isSurjective());
+            assertTrue(FiniteRelation.of(FiniteSet.empty(), FiniteSet.empty()).isBijection());
+        }
+
+        @Test
+        void valueAtGivesTheOneValue() {
+            assertEquals(4, relation(11, 12, 34).valueAt(3));
+            assertEquals("1 is related to 2 elements, so it has no single value", assertThrows(
+                    IllegalArgumentException.class, () -> relation(11, 12, 34).valueAt(1)).getMessage());
+            assertEquals("2 is related to 0 elements, so it has no single value", assertThrows(
+                    IllegalArgumentException.class, () -> relation(11, 12, 34).valueAt(2)).getMessage());
+        }
+
+        /** There are 4³ functions from 3 to 4 elements, 4·3·2 of them one-to-one, and 3! bijections of 3 elements. */
+        @Test
+        void countingTheFunctionsAmongAllRelations() {
+            assertEquals(64, all(four).filter(FiniteRelation::isFunction).count());
+            assertEquals(24, all(four).filter(FiniteRelation::isFunction).filter(FiniteRelation::isInjective).count());
+            assertEquals(6, all(NUMBERS).filter(FiniteRelation::isBijection).count());
+            assertEquals(6, all(NUMBERS).filter(FiniteRelation::isFunction).filter(FiniteRelation::isSurjective).count());
+        }
+
+        private Stream<FiniteRelation<Integer, Integer>> all(final FiniteSet<Integer> target) {
+            return NUMBERS.cartesianProduct(target).subsets().map(pairs -> FiniteRelation.of(NUMBERS, target, pairs));
+        }
+    }
+
+    @Nested
     class EqualityAndText {
 
         @Test
@@ -346,6 +433,16 @@ class FiniteRelationTests {
             assertEquals(size - 2, afterNext.cardinality());
             assertTrue(afterNext.relates(5, 7));
             assertEquals(next, next.inverse().inverse());
+        }
+
+        @Test
+        void aBijectionOfAHundredThousandElements() {
+            final int size = 100_000;
+            final FiniteSet<Integer> set = range(size);
+            final FiniteRelation<Integer, Integer> reversed = FiniteRelation.of(set, set,
+                    FiniteSet.of(IntStream.range(0, size).mapToObj(i -> pair(i, size - 1 - i)).toList()));
+            assertTrue(reversed.isBijection());
+            assertEquals(size - 1, reversed.valueAt(0));
         }
 
         @Test
