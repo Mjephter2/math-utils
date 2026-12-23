@@ -196,6 +196,16 @@ public final class DataSet {
     }
 
     /**
+     * {@return the interquartile range, as {@link #interquartileRange()} gives it, with its steps:
+     * {@code median.sort}; {@code quartiles.halves}, or {@code quartiles.halvesWithoutMiddle} for an odd
+     * number of numbers; {@code quartiles.first}, {@code quartiles.third} and {@code quartiles.range}}
+     * @throws IllegalStateException when there is only one number
+     */
+    public Solution<ExactNumber> interquartileRangeWithSteps() {
+        return DataSetSteps.interquartileRange(this);
+    }
+
+    /**
      * {@return the lower fence: 1.5 times the interquartile range below the first quartile} A number
      * below it is an outlier.
      * @throws IllegalStateException when there is only one number
@@ -226,12 +236,31 @@ public final class DataSet {
     }
 
     /**
+     * {@return the outliers, as {@link #outliers()} gives them, with their steps:
+     * {@code outliers.quartiles} (with the steps of the interquartile range inside),
+     * {@code outliers.fences}, and {@code outliers.found} or {@code outliers.none}}
+     * @throws IllegalStateException when there is only one number
+     */
+    public Solution<List<ExactNumber>> outliersWithSteps() {
+        return DataSetSteps.outliers(this);
+    }
+
+    /**
      * {@return the variance of a whole population: the mean of the squares of the distances from the
      * mean} Use it when the data set holds every member of the group it describes, and
      * {@link #sampleVariance()} when it holds only some of them.
      */
     public ExactNumber populationVariance() {
         return squaredDeviations().divide(ExactNumber.of(size()));
+    }
+
+    /**
+     * {@return the variance of a whole population, as {@link #populationVariance()} gives it, with its
+     * steps: {@code variance.mean} (with the steps of the mean inside), {@code variance.squares} and
+     * {@code variance.population}}
+     */
+    public Solution<ExactNumber> populationVarianceWithSteps() {
+        return DataSetSteps.variance(this, false);
     }
 
     /**
@@ -249,11 +278,30 @@ public final class DataSet {
     }
 
     /**
+     * {@return the variance of a sample, as {@link #sampleVariance()} gives it, with its steps:
+     * {@code variance.mean} (with the steps of the mean inside), {@code variance.squares} and
+     * {@code variance.sample}}
+     * @throws IllegalStateException when there is only one number
+     */
+    public Solution<ExactNumber> sampleVarianceWithSteps() {
+        return DataSetSteps.variance(this, true);
+    }
+
+    /**
      * {@return the standard deviation of a whole population: the square root of
      * {@link #populationVariance()}, kept exactly, such as √5/2 for 1, 2, 3, 4}
      */
     public ExactNumber populationStandardDeviation() {
         return populationVariance().sqrt().orElseThrow();
+    }
+
+    /**
+     * {@return the standard deviation of a whole population, as {@link #populationStandardDeviation()}
+     * gives it, with its steps: {@code deviation.variance} (with the steps of the variance inside) and
+     * {@code deviation.root}}
+     */
+    public Solution<ExactNumber> populationStandardDeviationWithSteps() {
+        return DataSetSteps.standardDeviation(this, false);
     }
 
     /**
@@ -263,6 +311,16 @@ public final class DataSet {
      */
     public ExactNumber sampleStandardDeviation() {
         return sampleVariance().sqrt().orElseThrow();
+    }
+
+    /**
+     * {@return the standard deviation of a sample, as {@link #sampleStandardDeviation()} gives it, with
+     * its steps: {@code deviation.variance} (with the steps of the variance inside) and
+     * {@code deviation.root}}
+     * @throws IllegalStateException when there is only one number
+     */
+    public Solution<ExactNumber> sampleStandardDeviationWithSteps() {
+        return DataSetSteps.standardDeviation(this, true);
     }
 
     /**

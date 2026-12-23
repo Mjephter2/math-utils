@@ -191,6 +191,15 @@ class ExplanationsTests {
             steps.addAll(data.modesWithSteps().steps());
             steps.addAll(data.rangeWithSteps().steps());
         }
+        // The spread of a sample and a population, and quartiles with and without an outlier
+        for (final DataSet data : List.of(DataSet.of(1, 2, 3, 4), DataSet.of(1, 2, 3, 4, 50))) {
+            steps.addAll(data.populationStandardDeviationWithSteps().steps());
+            steps.addAll(data.populationVarianceWithSteps().steps());
+            steps.addAll(data.sampleVarianceWithSteps().steps());
+            steps.addAll(data.interquartileRangeWithSteps().steps());
+            steps.addAll(data.outliersWithSteps().steps());
+        }
+        steps.addAll(DataSet.of(1, 2, 3, 4, 5, 6, 7, 50).outliersWithSteps().steps());
         return steps;
     }
 
