@@ -1,0 +1,183 @@
+package io.github.mjephter2.mathutils.statistics;
+
+import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.steps.Solution;
+
+/**
+ * A hypothesis test: how well data agrees with a claim, such as that an average is 5. The claim is also
+ * called the null hypothesis H₀, and what the data may show instead the alternative hypothesis H₁.
+ *
+ * <p>The test works out one number from the data, its statistic, which has a known distribution when the claim
+ * is right. The {@linkplain #pValue() p-value} is the probability that chance alone then gives a statistic at
+ * least as far out. A small p-value speaks against the claim. A large one does not show that the claim is
+ * right, only that this data does not speak against it.
+ *
+ * <p>The statistic is kept exactly, such as 3√5/2.
+ *
+ * @param statistic the statistic, such as the t of a test about an average
+ * @param distribution the distribution of the statistic when the claim is right
+ * @param alternative what the test looks for
+ * @since 2.0.0
+ */
+public record HypothesisTest(ExactNumber statistic, ContinuousDistribution distribution, Alternative alternative) {
+
+    /** What a test looks for, in place of the claim. */
+    public enum Alternative {
+
+        /** The true value is not the claimed one: it can lie on either side. */
+        DIFFERENT,
+
+        /** The true value is less than the claimed one. */
+        LESS,
+
+        /** The true value is greater than the claimed one. */
+        GREATER
+    }
+
+    /**
+     * Checks the parts of the test.
+     * @param statistic the statistic
+     * @param distribution the distribution of the statistic when the claim is right
+     * @param alternative what the test looks for
+     * @throws IllegalArgumentException when one of them is null, or the test looks at both sides of a
+     *     distribution that is not symmetric around 0
+     */
+    public HypothesisTest {
+        if (statistic == null || distribution == null || alternative == null) {
+            throw new IllegalArgumentException("A test needs a statistic, its distribution and an alternative");
+        }
+        if (alternative == Alternative.DIFFERENT && !isSymmetric(distribution)) {
+            throw new IllegalArgumentException("Looking at both sides needs a distribution that is symmetric around 0,"
+                    + " not " + distribution);
+        }
+    }
+
+    private static boolean isSymmetric(final ContinuousDistribution distribution) {
+        return distribution instanceof StudentTDistribution
+                || distribution instanceof NormalDistribution normal && normal.mean().signum() == 0;
+    }
+
+    /**
+     * {@return the p-value: the probability of a statistic at least as far out as this one, when the claim is
+     * right} It counts both sides for {@link Alternative#DIFFERENT}, lower values for {@link Alternative#LESS}
+     * and higher ones for {@link Alternative#GREATER}.
+     */
+    public double pValue() {
+        final double value = this.statistic.doubleValue();
+        return switch (this.alternative) {
+            case DIFFERENT -> 2 * this.distribution.probabilityAtLeast(Math.abs(value));
+            case LESS -> this.distribution.probabilityAtMost(value);
+            case GREATER -> this.distribution.probabilityAtLeast(value);
+        };
+    }
+
+    /**
+     * {@return whether the p-value is at most the significance level, so that the data speaks against the
+     * claim}
+     * @param level the significance level: how often a test may speak against a claim that is right, chosen
+     *     before looking at the data. Many people use 0.05
+     * @throws IllegalArgumentException when the level is not above 0 and below 1
+     */
+    public boolean isSignificant(final double level) {
+        if (!(level > 0 && level < 1)) {
+            throw new IllegalArgumentException("A significance level lies between 0 and 1, not " + level);
+        }
+        return pValue() <= level;
+    }
+
+    /**
+     * {@return a test of the claim that the numbers come from a group with the given mean, also called a
+     * one-sample t-test} Its statistic is t = (x̄ − μ₀)/(s/√n), with Student's t distribution for n − 1 degrees
+     * of freedom, where s is the standard deviation of the sample.
+     *
+     * <p>The numbers should be a random sample. For a small one, they should also come from a group that is
+     * roughly normally distributed.
+     * @param sample the numbers
+     * @param claimed the claimed mean μ₀
+     * @param alternative what to look for: a true mean that is different, less or greater
+     * @throws IllegalArgumentException when an argument is null, the claimed mean is not a fraction, or the
+     *     numbers are all the same, as for a single number
+     */
+    public static HypothesisTest ofMean(final DataSet sample, final ExactNumber claimed,
+                                        final Alternative alternative) {
+        return ofMeanWithSteps(sample, claimed, alternative).result();
+    }
+
+    /**
+     * {@return the test {@link #ofMean(DataSet, ExactNumber, Alternative)} with its steps: {@code test.claimMean},
+     * {@code test.mean} and {@code test.deviation} (with the steps of each inside), {@code test.t},
+     * {@code test.degrees} and one of {@code test.pValueDifferent}, {@code test.pValueLess} and
+     * {@code test.pValueGreater}}
+     * @param sample the numbers
+     * @param claimed the claimed mean
+     * @param alternative what to look for
+     * @throws IllegalArgumentException when an argument is null, the claimed mean is not a fraction, or the
+     *     numbers are all the same
+     */
+    public static Solution<HypothesisTest> ofMeanWithSteps(final DataSet sample, final ExactNumber claimed,
+                                                           final Alternative alternative) {
+        return MeanHypotheses.oneMean(sample, claimed, alternative);
+    }
+
+    /**
+     * {@return a test of the claim that the numbers come from a group with the given mean, when the standard
+     * deviation of the whole group is known, also called a z-test} Its statistic is z = (x̄ − μ₀)/(σ/√n), with
+     * the standard normal distribution.
+     *
+     * <p>The standard deviation is rarely known. When it comes from the same numbers, use
+     * {@link #ofMean(DataSet, ExactNumber, Alternative)}.
+     * @param sample the numbers
+     * @param claimed the claimed mean μ₀
+     * @param standardDeviation the known standard deviation σ
+     * @param alternative what to look for: a true mean that is different, less or greater
+     * @throws IllegalArgumentException when an argument is null, the claimed mean or the standard deviation is
+     *     not a fraction, or the standard deviation is not above 0
+     */
+    public static HypothesisTest ofMean(final DataSet sample, final ExactNumber claimed,
+                                        final ExactNumber standardDeviation, final Alternative alternative) {
+        return ofMeanWithSteps(sample, claimed, standardDeviation, alternative).result();
+    }
+
+    /**
+     * {@return the test {@link #ofMean(DataSet, ExactNumber, ExactNumber, Alternative)} with its steps:
+     * {@code test.claimMean}, {@code test.mean} (with the steps of the mean inside), {@code test.z} and one of
+     * {@code test.pValueDifferent}, {@code test.pValueLess} and {@code test.pValueGreater}}
+     * @param sample the numbers
+     * @param claimed the claimed mean
+     * @param standardDeviation the known standard deviation
+     * @param alternative what to look for
+     * @throws IllegalArgumentException when an argument is null, the claimed mean or the standard deviation is
+     *     not a fraction, or the standard deviation is not above 0
+     */
+    public static Solution<HypothesisTest> ofMeanWithSteps(final DataSet sample, final ExactNumber claimed,
+                                                           final ExactNumber standardDeviation,
+                                                           final Alternative alternative) {
+        return MeanHypotheses.oneMean(sample, claimed, standardDeviation, alternative);
+    }
+
+    /**
+     * {@return a test of the claim that nothing changes on average between two measurements of the same
+     * things, such as before and after a treatment, also called a paired t-test} It is the test
+     * {@link #ofMean(DataSet, ExactNumber, Alternative)} of the {@linkplain PairedData#changes() changes}
+     * y − x with the claimed mean 0.
+     * @param data the pairs, with the first measurement as x and the second as y
+     * @param alternative what to look for: an average change that is different from 0, less or greater
+     * @throws IllegalArgumentException when an argument is null, or the changes are all the same, as for a
+     *     single pair
+     */
+    public static HypothesisTest ofChange(final PairedData data, final Alternative alternative) {
+        return ofChangeWithSteps(data, alternative).result();
+    }
+
+    /**
+     * {@return the test {@link #ofChange(PairedData, Alternative)} with its steps: {@code test.claimChange},
+     * {@code test.changes}, and then those of {@link #ofMeanWithSteps(DataSet, ExactNumber, Alternative)} from
+     * {@code test.mean} on}
+     * @param data the pairs, with the first measurement as x and the second as y
+     * @param alternative what to look for
+     * @throws IllegalArgumentException when an argument is null, or the changes are all the same
+     */
+    public static Solution<HypothesisTest> ofChangeWithSteps(final PairedData data, final Alternative alternative) {
+        return MeanHypotheses.change(data, alternative);
+    }
+}

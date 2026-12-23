@@ -30,6 +30,7 @@ import io.github.mjephter2.mathutils.statistics.DataSet;
 import io.github.mjephter2.mathutils.statistics.DiscreteDistribution;
 import io.github.mjephter2.mathutils.statistics.ExponentialDistribution;
 import io.github.mjephter2.mathutils.statistics.GeometricDistribution;
+import io.github.mjephter2.mathutils.statistics.HypothesisTest;
 import io.github.mjephter2.mathutils.statistics.NormalDistribution;
 import io.github.mjephter2.mathutils.statistics.PairedData;
 import io.github.mjephter2.mathutils.statistics.PoissonDistribution;
@@ -221,6 +222,13 @@ class ExplanationsTests {
         steps.addAll(DataSet.of(1, 2, 3, 4, 5, 6, 7, 50).outliersWithSteps().steps());
         steps.addAll(new PairedData(DataSet.of(1, 2, 3), DataSet.of(1, 3, 2)).correlationWithSteps().steps());
         steps.addAll(new PairedData(DataSet.of(1, 2, 3), DataSet.of(1, 3, 2)).regressionLineWithSteps().steps());
+        for (final HypothesisTest.Alternative alternative : HypothesisTest.Alternative.values()) {
+            final PairedData pairs = new PairedData(DataSet.of(1, 2, 3), DataSet.of(1, 3, 2));
+            addAll(steps, HypothesisTest.ofChangeWithSteps(pairs, alternative).steps());
+            addAll(steps, HypothesisTest.ofMeanWithSteps(pairs.x(), ExactNumber.ONE, alternative).steps());
+            addAll(steps, HypothesisTest.ofMeanWithSteps(pairs.x(), ExactNumber.ONE, ExactNumber.ONE, alternative)
+                    .steps());
+        }
         steps.addAll(new RegressionLine(ExactNumber.ONE, ExactNumber.ONE).predictWithSteps(ExactNumber.ZERO).steps());
         // Counts: single values, sums, long sums, complements, and ranges that never or always hold
         final DiscreteDistribution rolls = new GeometricDistribution(0.5);

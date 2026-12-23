@@ -93,13 +93,17 @@ final class DataSetSteps {
 
     /** {@return the variance with its steps, of a sample or of a whole population} */
     static Solution<ExactNumber> variance(final DataSet data, final boolean sample) {
+        return variance(data, sample, "x");
+    }
+
+    private static Solution<ExactNumber> variance(final DataSet data, final boolean sample, final String letter) {
         final ExactNumber variance = sample ? data.sampleVariance() : data.populationVariance();
-        final Solution<ExactNumber> mean = mean(data);
+        final Solution<ExactNumber> mean = mean(data, letter);
         final int divisor = sample ? data.size() - 1 : data.size();
         final String sum = variance.multiply(ExactNumber.of(divisor)).toLatex();
         final String quotient = quotient(sum, Integer.toString(divisor), variance);
         return Solution.of(variance,
-                new Step("variance.mean", "\\bar{x} = " + mean.result().toLatex(), Map.of(), mean.steps()),
+                new Step("variance.mean", "\\bar{" + letter + "} = " + mean.result().toLatex(), Map.of(), mean.steps()),
                 Step.of("variance.squares", squares(data) + " = " + sum),
                 sample ? Step.of("variance.sample", "s^2 = " + quotient, Map.of("divisor", Integer.toString(divisor)))
                         : Step.of("variance.population", "\\sigma^2 = " + quotient,
@@ -119,7 +123,12 @@ final class DataSetSteps {
 
     /** {@return the standard deviation with its steps, of a sample or of a whole population} */
     static Solution<ExactNumber> standardDeviation(final DataSet data, final boolean sample) {
-        final Solution<ExactNumber> variance = variance(data, sample);
+        return standardDeviation(data, sample, "x");
+    }
+
+    /** {@return the standard deviation of numbers named by a letter, with its steps} */
+    static Solution<ExactNumber> standardDeviation(final DataSet data, final boolean sample, final String letter) {
+        final Solution<ExactNumber> variance = variance(data, sample, letter);
         final ExactNumber deviation = variance.result().sqrt().orElseThrow();
         final String symbol = sample ? "s" : "\\sigma";
         final String root = "\\sqrt{" + variance.result().toLatex() + "}";
@@ -186,7 +195,7 @@ final class DataSetSteps {
     }
 
     /** {@return the numbers in LaTeX with commas between them} */
-    private static String list(final List<ExactNumber> numbers) {
+    static String list(final List<ExactNumber> numbers) {
         return shortened(numbers, ExactNumber::toLatex, "\\ldots", ",\\; ");
     }
 

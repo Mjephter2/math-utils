@@ -40,6 +40,12 @@ final class Fractions {
         return ExactNumber.of(new BigDecimal(top)).divide(ExactNumber.of(new BigDecimal(bottom)));
     }
 
+    /** {@return top/√square, exactly, for a square above 0} */
+    static ExactNumber quotientByRoot(final ExactNumber top, final ExactNumber square) {
+        final ExactNumber size = top.multiply(top).divide(square).sqrt().orElseThrow();
+        return top.signum() < 0 ? size.negate() : size;
+    }
+
     /**
      * Checks that a product of many numbers is not too long to work with.
      * @param count how many numbers are multiplied
