@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
 
-/** Writes probabilities and correlations in LaTeX: exactly, and as decimals that show even very small ones. */
+/** Writes probabilities and other results in LaTeX: exactly, and as decimals that show even very small ones. */
 final class ProbabilityLatex {
 
     /** The longest LaTeX of an exact value that is shown. */
@@ -54,6 +54,16 @@ final class ProbabilityLatex {
     /** {@return a number as a decimal with 4 digits, or with more when it would look like 1} */
     static String decimal(final double value) {
         return decimal(rounded(ExactNumber.of(value)));
+    }
+
+    /** {@return a fraction as a decimal, the way {@link #decimal(double)} writes it} */
+    static String decimal(final ExactNumber value) {
+        return decimal(rounded(value));
+    }
+
+    /** {@return whether the decimal of a fraction is not rounded} */
+    static boolean isDecimal(final ExactNumber value) {
+        return ExactNumber.of(rounded(value)).equals(value);
     }
 
     /** {@return a value rounded to 4 digits, or to more when it would round to 1 or -1} */

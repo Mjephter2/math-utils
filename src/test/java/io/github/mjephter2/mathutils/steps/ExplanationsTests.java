@@ -16,6 +16,7 @@ import io.github.mjephter2.mathutils.core.NumberStrings;
 import io.github.mjephter2.mathutils.differential.DifferentialEquation;
 import io.github.mjephter2.mathutils.differential.InitialConditions;
 import io.github.mjephter2.mathutils.linalg.Matrix;
+import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.parser.Functions;
 import io.github.mjephter2.mathutils.parser.SetExpressions;
@@ -31,6 +32,7 @@ import io.github.mjephter2.mathutils.statistics.GeometricDistribution;
 import io.github.mjephter2.mathutils.statistics.NormalDistribution;
 import io.github.mjephter2.mathutils.statistics.PairedData;
 import io.github.mjephter2.mathutils.statistics.PoissonDistribution;
+import io.github.mjephter2.mathutils.statistics.RegressionLine;
 import io.github.mjephter2.mathutils.statistics.UniformDistribution;
 import org.junit.jupiter.api.Test;
 
@@ -216,6 +218,8 @@ class ExplanationsTests {
         }
         steps.addAll(DataSet.of(1, 2, 3, 4, 5, 6, 7, 50).outliersWithSteps().steps());
         steps.addAll(new PairedData(DataSet.of(1, 2, 3), DataSet.of(1, 3, 2)).correlationWithSteps().steps());
+        steps.addAll(new PairedData(DataSet.of(1, 2, 3), DataSet.of(1, 3, 2)).regressionLineWithSteps().steps());
+        steps.addAll(new RegressionLine(ExactNumber.ONE, ExactNumber.ONE).predictWithSteps(ExactNumber.ZERO).steps());
         // Counts: single values, sums, long sums, complements, and ranges that never or always hold
         final DiscreteDistribution rolls = new GeometricDistribution(0.5);
         for (final Solution<ExactValue> solution : List.of(
