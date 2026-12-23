@@ -2,6 +2,7 @@ package io.github.mjephter2.mathutils.statistics;
 
 import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.ExactValue;
+import io.github.mjephter2.mathutils.steps.Solution;
 
 /**
  * A probability distribution of a count X: a whole number, 0 or more, that depends on chance, such as
@@ -43,6 +44,39 @@ public sealed interface DiscreteDistribution
      * @param value the smallest value counted
      */
     ExactValue probabilityAtLeast(long value);
+
+    /**
+     * {@return P(X = value), as {@link #probability(long)} gives it, with the steps that find it by hand}
+     * @param value the value
+     */
+    default Solution<ExactValue> probabilityWithSteps(final long value) {
+        return DiscreteSteps.exactly(this, value);
+    }
+
+    /**
+     * {@return P(low ≤ X ≤ high), as {@link #probabilityBetween(long, long)} gives it, with the steps that find it by hand}
+     * @param low the smallest value counted
+     * @param high the largest value counted
+     */
+    default Solution<ExactValue> probabilityBetweenWithSteps(final long low, final long high) {
+        return DiscreteSteps.between(this, low, high);
+    }
+
+    /**
+     * {@return P(X ≤ value), as {@link #probabilityAtMost(long)} gives it, with the steps that find it by hand}
+     * @param value the largest value counted
+     */
+    default Solution<ExactValue> probabilityAtMostWithSteps(final long value) {
+        return DiscreteSteps.atMost(this, value);
+    }
+
+    /**
+     * {@return P(X ≥ value), as {@link #probabilityAtLeast(long)} gives it, with the steps that find it by hand}
+     * @param value the smallest value counted
+     */
+    default Solution<ExactValue> probabilityAtLeastWithSteps(final long value) {
+        return DiscreteSteps.atLeast(this, value);
+    }
 
     /** {@return the mean of the count, also called its expected value} */
     ExactNumber mean();
