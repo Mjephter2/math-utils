@@ -151,6 +151,22 @@ final class SolutionText {
         return isWhole ? written : written + "/" + number.denominator();
     }
 
+    /**
+     * Adds the text of a number to the factors above and below a fraction line.
+     * @param number the number, which is above 0 unless it is a sum such as 1 - sqrt(2)
+     * @param top the factors above the line; a 1 is not added
+     * @param bottom the factors below it
+     */
+    static void addNumber(final ExactNumber number, final List<String> top, final List<String> bottom) {
+        final ExactNumber above = number.multiply(ExactNumber.of(new BigDecimal(number.denominator())));
+        if (!above.equals(ExactNumber.ONE)) {
+            top.add(isSum(above) ? "(" + readable(above.toString()) + ")" : readable(above.toString()));
+        }
+        if (!number.denominator().equals(BigInteger.ONE)) {
+            bottom.add(number.denominator().toString());
+        }
+    }
+
     /** {@return whether the number is written with a minus sign in front of all of it} */
     private static boolean isNegative(final ExactNumber number) {
         return !isSum(number) && number.signum() < 0;
