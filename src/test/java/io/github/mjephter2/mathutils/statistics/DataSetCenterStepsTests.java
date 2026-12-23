@@ -50,7 +50,6 @@ class DataSetCenterStepsTests {
         void simplifiesTheQuotient() {
             assertEquals("\\bar{x} = \\frac{10}{4} = \\frac{5}{2}",
                     DataSet.of(1, 2, 3, 4).meanWithSteps().steps().get(1).latex());
-            assertEquals("\\bar{x} = \\frac{7}{1} = 7", DataSet.of(7).meanWithSteps().steps().get(1).latex());
         }
 
         @Test
@@ -60,8 +59,15 @@ class DataSetCenterStepsTests {
         }
 
         @Test
-        void oneNumberIsItsOwnSum() {
-            assertEquals("7", DataSet.of(7).meanWithSteps().steps().get(0).latex());
+        void oneNumberIsItsOwnMeanAndMedian() {
+            final Solution<ExactNumber> mean = DataSet.of(7).meanWithSteps();
+            assertEquals(ExactNumber.of(7), mean.result());
+            assertEquals(List.of("\\bar{x} = 7"), latex(mean));
+            assertEquals("There is only one number, so it is the mean.", lastExplanation(mean));
+            final Solution<ExactNumber> median = DataSet.of(7).medianWithSteps();
+            assertEquals(ExactNumber.of(7), median.result());
+            assertEquals(List.of("7"), latex(median));
+            assertEquals("There is only one number, so it is the median.", lastExplanation(median));
         }
 
         @Test

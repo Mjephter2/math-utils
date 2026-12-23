@@ -29,11 +29,14 @@ final class DataSetSteps {
     /** {@return the mean with its steps (see {@link DataSet#meanWithSteps()})} */
     static Solution<ExactNumber> mean(final DataSet data) {
         final ExactNumber mean = data.mean();
+        if (data.size() == 1) {
+            return Solution.of(mean, Step.of("mean.only", "\\bar{x} = " + mean.toLatex()));
+        }
         final String size = Integer.toString(data.size());
         final String sum = data.sum().toLatex();
         final String terms = shortened(data.values(), DataSetSteps::term, "\\cdots", " + ");
         return Solution.of(mean,
-                Step.of("mean.add", data.size() == 1 ? sum : terms + " = " + sum, Map.of("size", size)),
+                Step.of("mean.add", terms + " = " + sum, Map.of("size", size)),
                 Step.of("mean.divide", "\\bar{x} = " + quotient(sum, size, mean), Map.of("size", size)));
     }
 
@@ -42,6 +45,9 @@ final class DataSetSteps {
         final List<ExactNumber> sorted = data.sorted();
         final ExactNumber median = data.median();
         final int size = data.size();
+        if (size == 1) {
+            return Solution.of(median, Step.of("median.only", median.toLatex()));
+        }
         final Step sort = Step.of("median.sort", list(sorted));
         final String count = Integer.toString(size);
         return Solution.of(median, sort, size % 2 == 1
