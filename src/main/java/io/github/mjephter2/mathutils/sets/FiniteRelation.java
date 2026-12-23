@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.sets;
 
+import io.github.mjephter2.mathutils.internal.SetLatex;
 import io.github.mjephter2.mathutils.internal.StringUtils;
 
 import java.util.ArrayList;
@@ -713,6 +714,13 @@ public final class FiniteRelation<A, B> implements MathSet<OrderedPair<A, B>, Fi
     @Override
     public int hashCode() {
         return 31 * (31 * this.source.hashCode() + this.target.hashCode()) + this.images.hashCode();
+    }
+
+    /**
+     * {@return the relation as LaTeX, such as \{(1, 2), (2, 3)\}, or \varnothing when it has no pairs}
+     */
+    public String toLatex() {
+        return SetLatex.braces(SetLatex.list(this.pairList()));
     }
 
     /**

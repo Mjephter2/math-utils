@@ -1,5 +1,7 @@
 package io.github.mjephter2.mathutils.sets;
 
+import io.github.mjephter2.mathutils.internal.SetLatex;
+
 /**
  * An ordered pair (a, b): two values where order matters, so (1, 2) and (2, 1) differ.
  * Pairs are the elements of a Cartesian product A × B.
@@ -21,6 +23,13 @@ public record OrderedPair<A, B>(A first, B second) {
         if (first == null || second == null) {
             throw new IllegalArgumentException("An ordered pair cannot hold null");
         }
+    }
+
+    /**
+     * {@return the pair as LaTeX, such as (1, 2)}
+     */
+    public String toLatex() {
+        return "(" + SetLatex.of(this.first) + ", " + SetLatex.of(this.second) + ")";
     }
 
     /**

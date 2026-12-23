@@ -1,6 +1,7 @@
 package io.github.mjephter2.mathutils.parser;
 
 import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.internal.SetLatex;
 import io.github.mjephter2.mathutils.sets.FiniteSet;
 import io.github.mjephter2.mathutils.sets.OrderedPair;
 import io.github.mjephter2.mathutils.steps.Solution;
@@ -10,7 +11,6 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -142,24 +142,7 @@ public final class SetExpressions {
      *     {@link FiniteSet}
      */
     public static String latex(final Object element) {
-        if (element instanceof FiniteSet<?> set) {
-            if (set.isEmpty()) {
-                return "\\varnothing";
-            }
-            final StringBuilder latex = new StringBuilder("\\{");
-            final Iterator<?> elements = set.iterator();
-            while (elements.hasNext()) {
-                latex.append(latex(elements.next())).append(elements.hasNext() ? ", " : "");
-            }
-            return latex.append("\\}").toString();
-        }
-        if (element instanceof OrderedPair<?, ?> pair) {
-            return "(" + latex(pair.first()) + ", " + latex(pair.second()) + ")";
-        }
-        if (element instanceof ExactNumber number) {
-            return number.toLatex();
-        }
-        return "\\text{" + element + "}";
+        return SetLatex.of(element);
     }
 
     /** A set with the ways to write it in a step: as text and as LaTeX. */
