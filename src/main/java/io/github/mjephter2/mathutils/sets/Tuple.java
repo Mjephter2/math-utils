@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.sets;
 
+import io.github.mjephter2.mathutils.internal.SetLatex;
 import io.github.mjephter2.mathutils.internal.StringUtils;
 
 import java.util.Arrays;
@@ -78,6 +79,13 @@ public final class Tuple<T> {
     @Override
     public int hashCode() {
         return this.values.hashCode();
+    }
+
+    /**
+     * {@return the tuple as LaTeX, such as (1, 2, 3)}
+     */
+    public String toLatex() {
+        return "(" + SetLatex.list(this.values) + ")";
     }
 
     /**

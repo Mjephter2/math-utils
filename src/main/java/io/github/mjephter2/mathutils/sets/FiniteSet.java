@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.sets;
 
+import io.github.mjephter2.mathutils.internal.SetLatex;
 import io.github.mjephter2.mathutils.internal.StringUtils;
 
 import java.math.BigInteger;
@@ -545,6 +546,13 @@ public final class FiniteSet<T> implements MathSet<T, FiniteSet<T>>, Iterable<T>
     @Override
     public int hashCode() {
         return this.hash;
+    }
+
+    /**
+     * {@return the set as LaTeX, such as \{1, 2, 3\}, or \varnothing when it is empty}
+     */
+    public String toLatex() {
+        return SetLatex.braces(SetLatex.list(this.elements));
     }
 
     /**
