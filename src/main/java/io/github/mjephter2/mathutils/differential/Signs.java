@@ -49,6 +49,18 @@ final class Signs {
                 ExactNumber.of(4).multiply(c.get().get(2)).multiply(c.get().get(0))).signum() < 0;
     }
 
+    /** {@return u, when a formula is |u|, and the formula itself otherwise} */
+    static FormulaSum withoutAbsoluteValue(final FormulaSum formula) {
+        return onlyAtom(formula).filter(atom -> atom instanceof Call call && call.function() == MathFunction.ABS)
+                .map(atom -> ((Call) atom).argument()).orElse(formula);
+    }
+
+    /** {@return the atom that a formula consists of, when it is just one} */
+    static Optional<Atom> onlyAtom(final FormulaSum formula) {
+        return formula.single().flatMap(term -> term.getKey().powers().keySet().stream().findFirst())
+                .filter(atom -> formula.equals(FormulaSum.atom(atom)));
+    }
+
     /** {@return whether a formula takes the logarithm or a root of u, and so is only defined where u is above 0} */
     static boolean needsPositive(final FormulaSum formula, final FormulaSum u) {
         for (final Product product : formula.terms().keySet()) {
