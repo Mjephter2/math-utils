@@ -1,6 +1,7 @@
 package io.github.mjephter2.mathutils.statistics;
 
 import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.internal.StringUtils;
 import io.github.mjephter2.mathutils.steps.Solution;
 import io.github.mjephter2.mathutils.steps.Step;
@@ -42,13 +43,11 @@ final class DataSetSteps {
         final ExactNumber median = data.median();
         final int size = data.size();
         final Step sort = Step.of("median.sort", list(sorted));
-        if (size % 2 == 1) {
-            return Solution.of(median, sort, Step.of("median.middle", median.toLatex(),
-                    Map.of("size", Integer.toString(size), "position", Integer.toString(size / 2 + 1))));
-        }
-        final String sum = sorted.get(size / 2 - 1).toLatex() + " + " + term(sorted.get(size / 2));
-        return Solution.of(median, sort, Step.of("median.halfway", quotient(sum, "2", median),
-                Map.of("size", Integer.toString(size))));
+        final String count = Integer.toString(size);
+        return Solution.of(median, sort, size % 2 == 1
+                ? Step.of("median.middle", middle(sorted, median),
+                        Map.of("size", count, "position", Integer.toString(size / 2 + 1)))
+                : Step.of("median.halfway", middle(sorted, median), Map.of("size", count)));
     }
 
     /** {@return the modes with their steps (see {@link DataSet#modesWithSteps()})} */
@@ -79,6 +78,80 @@ final class DataSetSteps {
         return Solution.of(range, Step.of("range.subtract",
                 data.max().toLatex() + " - " + term(data.min()) + " = " + range.toLatex(),
                 Map.of("max", data.max().toString(), "min", data.min().toString())));
+    }
+
+    /** {@return the variance with its steps, of a sample or of a whole population} */
+    static Solution<ExactNumber> variance(final DataSet data, final boolean sample) {
+        final ExactNumber variance = sample ? data.sampleVariance() : data.populationVariance();
+        final Solution<ExactNumber> mean = mean(data);
+        final int divisor = sample ? data.size() - 1 : data.size();
+        final String sum = variance.multiply(ExactNumber.of(divisor)).toLatex();
+        final String minusMean = " - " + term(mean.result()) + "\\right)^2";
+        final String squares = shortened(data.values(), value -> "\\left(" + value.toLatex() + minusMean,
+                "\\cdots", " + ");
+        final String quotient = quotient(sum, Integer.toString(divisor), variance);
+        return Solution.of(variance,
+                new Step("variance.mean", "\\bar{x} = " + mean.result().toLatex(), Map.of(), mean.steps()),
+                Step.of("variance.squares", squares + " = " + sum),
+                sample ? Step.of("variance.sample", "s^2 = " + quotient, Map.of("divisor", Integer.toString(divisor)))
+                        : Step.of("variance.population", "\\sigma^2 = " + quotient,
+                                Map.of("size", Integer.toString(divisor))));
+    }
+
+    /** {@return the standard deviation with its steps, of a sample or of a whole population} */
+    static Solution<ExactNumber> standardDeviation(final DataSet data, final boolean sample) {
+        final Solution<ExactNumber> variance = variance(data, sample);
+        final ExactNumber deviation = variance.result().sqrt().orElseThrow();
+        final String symbol = sample ? "s" : "\\sigma";
+        final String root = "\\sqrt{" + variance.result().toLatex() + "}";
+        final String simplified = Latex.approximateLatex(deviation);
+        return Solution.of(deviation,
+                new Step("deviation.variance", symbol + "^2 = " + variance.result().toLatex(), Map.of(),
+                        variance.steps()),
+                Step.of("deviation.root", symbol + " = "
+                        + (root.equals(deviation.toLatex()) ? simplified : root + " = " + simplified)));
+    }
+
+    /** {@return the interquartile range with its steps (see {@link DataSet#interquartileRangeWithSteps()})} */
+    static Solution<ExactNumber> interquartileRange(final DataSet data) {
+        final ExactNumber range = data.interquartileRange();
+        final List<ExactNumber> sorted = data.sorted();
+        final int size = sorted.size();
+        final int half = size / 2;
+        final List<ExactNumber> lower = sorted.subList(0, half);
+        final List<ExactNumber> upper = sorted.subList(size - half, size);
+        final String halves = list(lower) + " \\;\\big|\\; " + list(upper);
+        return Solution.of(range,
+                Step.of("median.sort", list(sorted)),
+                size % 2 == 0 ? Step.of("quartiles.halves", halves)
+                        : Step.of("quartiles.halvesWithoutMiddle", halves, Map.of("middle", sorted.get(half).toString())),
+                Step.of("quartiles.first", "Q_1 = " + middle(lower, data.firstQuartile())),
+                Step.of("quartiles.third", "Q_3 = " + middle(upper, data.thirdQuartile())),
+                Step.of("quartiles.range", "Q_3 - Q_1 = " + data.thirdQuartile().toLatex() + " - "
+                        + term(data.firstQuartile()) + " = " + range.toLatex()));
+    }
+
+    /** {@return the outliers with their steps (see {@link DataSet#outliersWithSteps()})} */
+    static Solution<List<ExactNumber>> outliers(final DataSet data) {
+        final Solution<ExactNumber> range = interquartileRange(data);
+        final List<ExactNumber> outliers = data.outliers();
+        final String distance = " \\frac{3}{2} \\cdot " + range.result().toLatex() + " = ";
+        return Solution.of(outliers,
+                new Step("outliers.quartiles", "Q_1 = " + data.firstQuartile().toLatex() + ", \\quad Q_3 = "
+                        + data.thirdQuartile().toLatex() + ", \\quad Q_3 - Q_1 = " + range.result().toLatex(), Map.of(),
+                        range.steps()),
+                Step.of("outliers.fences", data.firstQuartile().toLatex() + " -" + distance
+                        + data.lowerFence().toLatex() + ", \\quad " + data.thirdQuartile().toLatex() + " +" + distance
+                        + data.upperFence().toLatex(), Map.of("lower", data.lowerFence().toString(),
+                        "upper", data.upperFence().toString())),
+                outliers.isEmpty() ? Step.of("outliers.none", "") : Step.of("outliers.found", list(outliers)));
+    }
+
+    /** {@return how the median of sorted numbers is worked out, such as (2 + 3)/2 = 5/2, or just the middle number} */
+    private static String middle(final List<ExactNumber> sorted, final ExactNumber median) {
+        final int middle = sorted.size() / 2;
+        return sorted.size() % 2 == 1 ? median.toLatex()
+                : quotient(sorted.get(middle - 1).toLatex() + " + " + term(sorted.get(middle)), "2", median);
     }
 
     /** {@return top / bottom = the answer in LaTeX, without the answer when it is the same fraction} */
