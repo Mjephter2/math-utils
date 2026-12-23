@@ -4,6 +4,7 @@
  *
  * <p>{@link io.github.mjephter2.mathutils.differential.DifferentialEquation} reads one from text and
  * solves it. Answers are exact: the solution of y'' - y' - y = 0 holds (1 + √5)/2, not 1.618.
+ * {@link io.github.mjephter2.mathutils.differential.LaplaceTransform} finds Laplace transforms.
  * Every type here is immutable.
  */
 package io.github.mjephter2.mathutils.differential;

@@ -15,6 +15,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.Squa
 import io.github.mjephter2.mathutils.core.NumberStrings;
 import io.github.mjephter2.mathutils.differential.DifferentialEquation;
 import io.github.mjephter2.mathutils.differential.InitialConditions;
+import io.github.mjephter2.mathutils.differential.LaplaceTransform;
 import io.github.mjephter2.mathutils.linalg.Matrix;
 import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.ExactValue;
@@ -278,6 +279,9 @@ class ExplanationsTests {
         }
         steps.addAll(DifferentialEquation.parse("y'' + 2y' + 5y = 0")
                 .solveWithSteps(InitialConditions.parse("y(0) = 1, y'(0) = 0")).steps());
+        for (final String function : List.of("0", "sin(t)^2 + sin(t) + t^2", "e^t*(1 + t + cos(t) + sin(t))", "t*cos(t)")) {
+            steps.addAll(LaplaceTransform.ofWithSteps(function).steps());
+        }
         steps.addAll(DifferentialEquation.parse("y'' - 2y = 0")
                 .solveWithSteps(InitialConditions.parse("y(0) = 1, y'(0) = sqrt(3)")).steps());
         // Every relation on {1, 2, 3}, which between them have and lack every property
