@@ -3,6 +3,8 @@ package io.github.mjephter2.mathutils.statistics;
 import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.steps.Solution;
 
+import java.util.List;
+
 /**
  * A hypothesis test: how well data agrees with a claim, such as that an average is 5. The claim is also
  * called the null hypothesis H₀, and what the data may show instead the alternative hypothesis H₁.
@@ -284,5 +286,85 @@ public record HypothesisTest(ExactNumber statistic, ContinuousDistribution distr
                                                                  final ExactNumber claimed,
                                                                  final Alternative alternative) {
         return ProportionHypotheses.proportion(successes, trials, claimed, alternative);
+    }
+
+    /**
+     * {@return a test of the claim that every kind of result is equally likely, such as the six sides of a
+     * die} It is the test {@link #ofCounts(long[], List)} with equal shares.
+     * @param observed how often each kind of result came up
+     * @throws IllegalArgumentException when there are fewer than two counts, one is below 0, or all are 0
+     */
+    public static HypothesisTest ofCounts(final long[] observed) {
+        return ofCountsWithSteps(observed).result();
+    }
+
+    /**
+     * {@return a test of the claim that the kinds of results have the given shares, also called a chi-squared
+     * goodness of fit test} Its statistic is χ², the sum of (observed − expected)²/expected over all kinds, with
+     * the {@linkplain ChiSquaredDistribution chi-squared distribution} for one less degree of freedom than there
+     * are kinds. It is 0 when every count is exactly as expected, and only grows from there, so the test looks at
+     * large values only: its alternative is {@link Alternative#GREATER}.
+     *
+     * <p>The distribution fits well when every count is expected to be at least 5.
+     * @param observed how often each kind of result came up
+     * @param shares the claimed share of each kind, above 0. They do not have to add up to 1: 9, 3, 3 and 1 say
+     *     that the first kind is 9 times as common as the last one
+     * @throws IllegalArgumentException when an argument is null, there are fewer than two counts, one is below
+     *     0, all are 0, or the shares are not as many fractions above 0
+     */
+    public static HypothesisTest ofCounts(final long[] observed, final List<ExactNumber> shares) {
+        return ofCountsWithSteps(observed, shares).result();
+    }
+
+    /**
+     * {@return the test {@link #ofCounts(long[])} with the steps of {@link #ofCountsWithSteps(long[], List)}}
+     * @param observed how often each kind of result came up
+     * @throws IllegalArgumentException when there are fewer than two counts, one is below 0, or all are 0
+     */
+    public static Solution<HypothesisTest> ofCountsWithSteps(final long[] observed) {
+        return CountHypotheses.counts(observed);
+    }
+
+    /**
+     * {@return the test {@link #ofCounts(long[], List)} with its steps: {@code test.claimCounts},
+     * {@code test.expectedCounts}, {@code test.chiSquared}, {@code test.degreesCounts},
+     * {@code test.pValueGreater}, and {@code test.smallCounts} when a count is expected to be below 5}
+     * @param observed how often each kind of result came up
+     * @param shares the claimed share of each kind, above 0
+     * @throws IllegalArgumentException when an argument is null, there are fewer than two counts, one is below
+     *     0, all are 0, or the shares are not as many fractions above 0
+     */
+    public static Solution<HypothesisTest> ofCountsWithSteps(final long[] observed, final List<ExactNumber> shares) {
+        return CountHypotheses.counts(observed, shares);
+    }
+
+    /**
+     * {@return a test of the claim that the rows and the columns of a table of counts have nothing to do with
+     * each other, also called a chi-squared test of independence} For example, the rows can be two treatments, and
+     * the columns how many people got better and how many did not.
+     *
+     * <p>The count expected in each cell is the total of its row times the total of its column, over the total
+     * of the table. The statistic is χ², the sum of (observed − expected)²/expected over all cells, with the
+     * {@linkplain ChiSquaredDistribution chi-squared distribution} for (rows − 1) · (columns − 1) degrees of
+     * freedom. As in {@link #ofCounts(long[], List)}, the alternative is {@link Alternative#GREATER}, and the
+     * distribution fits well when every count is expected to be at least 5.
+     * @param observed the rows of the table, all of the same length
+     * @throws IllegalArgumentException when the table has fewer than two rows or columns, a row is null or not as
+     *     long as the first one, a count is below 0, or a row or column holds only 0
+     */
+    public static HypothesisTest ofTable(final long[][] observed) {
+        return ofTableWithSteps(observed).result();
+    }
+
+    /**
+     * {@return the test {@link #ofTable(long[][])} with its steps: {@code test.claimTable}, {@code test.totals},
+     * {@code test.expectedTable}, {@code test.chiSquared}, {@code test.degreesTable},
+     * {@code test.pValueGreater}, and {@code test.smallCounts} when a count is expected to be below 5}
+     * @param observed the rows of the table, all of the same length
+     * @throws IllegalArgumentException when the table has fewer than two rows or columns, a row is null or not as
+     *     long as the first one, a count is below 0, or a row or column holds only 0
+     */
+    public static Solution<HypothesisTest> ofTableWithSteps(final long[][] observed) {
+        return CountHypotheses.table(observed);
     }
 }
