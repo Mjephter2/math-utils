@@ -33,6 +33,8 @@ final class ContinuousSteps {
             steps = uniform(uniform, low, high);
         } else if (distribution instanceof ExponentialDistribution exponential) {
             steps = exponential(exponential, low, high);
+        } else if (distribution instanceof StudentTDistribution student) {
+            steps = List.of(studentT(student, low, high, result));
         } else {
             steps = normal((NormalDistribution) distribution, low, high, result);
         }
@@ -54,6 +56,10 @@ final class ContinuousSteps {
                     Map.of("probability", exact.toString(), "low", uniform.low().toString())));
         } else if (distribution instanceof ExponentialDistribution exponential) {
             steps = exponentialQuantile(exponential, exact, result);
+        } else if (distribution instanceof StudentTDistribution student) {
+            steps = List.of(Step.of("studentT.quantile", "x" + student.exactQuantile(exact).map(ProbabilityLatex::equal)
+                    .orElse(" \\approx " + ProbabilityLatex.decimal(result)),
+                    Map.of("probability", exact.toString(), "degrees", student.degreesOfFreedom().toString())));
         } else {
             steps = normalQuantile((NormalDistribution) distribution, probability, result);
         }
@@ -174,6 +180,18 @@ final class ContinuousSteps {
                         + (z < 0 ? "\\left(" + score + "\\right)" : score) + " \\cdot "
                         + grouped(distribution.standardDeviation()) + distribution.exactQuantile(exact)
                                 .map(ProbabilityLatex::equal).orElse(" \\approx " + ProbabilityLatex.decimal(result))));
+    }
+
+    private static Step studentT(final StudentTDistribution distribution, final double low, final double high,
+                                 final double result) {
+        final String event = probability(low, high);
+        if (Double.isInfinite(low) && Double.isInfinite(high)) {
+            return certain(event);
+        }
+        // exact on both sides of 0
+        final boolean isHalf = (low == 0 && Double.isInfinite(high)) || (high == 0 && Double.isInfinite(low));
+        return Step.of("studentT.lookUp", event + (isHalf ? ProbabilityLatex.equal(ExactNumber.fraction(1, 2))
+                : ProbabilityLatex.about(result)), Map.of("degrees", distribution.degreesOfFreedom().toString()));
     }
 
     private static Step impossible(final String event) {
