@@ -19,10 +19,11 @@ import java.util.Optional;
  * @see ExponentialDistribution
  * @see NormalDistribution
  * @see StudentTDistribution
+ * @see ChiSquaredDistribution
  * @since 2.0.0
  */
 public sealed interface ContinuousDistribution permits UniformDistribution, ExponentialDistribution,
-        NormalDistribution, StudentTDistribution {
+        NormalDistribution, StudentTDistribution, ChiSquaredDistribution {
 
     /**
      * {@return the density at a value: the height of the curve whose area over a range is the

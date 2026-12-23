@@ -35,6 +35,8 @@ final class ContinuousSteps {
             steps = exponential(exponential, low, high);
         } else if (distribution instanceof StudentTDistribution student) {
             steps = List.of(studentT(student, low, high, result));
+        } else if (distribution instanceof ChiSquaredDistribution chiSquared) {
+            steps = List.of(chiSquared(chiSquared, low, high, result));
         } else {
             steps = normal((NormalDistribution) distribution, low, high, result);
         }
@@ -60,6 +62,9 @@ final class ContinuousSteps {
             steps = List.of(Step.of("studentT.quantile", "x" + student.exactQuantile(exact).map(ProbabilityLatex::equal)
                     .orElse(" \\approx " + ProbabilityLatex.decimal(result)),
                     Map.of("probability", exact.toString(), "degrees", student.degreesOfFreedom().toString())));
+        } else if (distribution instanceof ChiSquaredDistribution chiSquared) {
+            steps = List.of(Step.of("chiSquared.quantile", "x" + equal(chiSquared.exactQuantile(exact), result),
+                    Map.of("probability", exact.toString(), "degrees", Long.toString(chiSquared.degreesOfFreedom()))));
         } else {
             steps = normalQuantile((NormalDistribution) distribution, probability, result);
         }
@@ -192,6 +197,19 @@ final class ContinuousSteps {
         final boolean isHalf = (low == 0 && Double.isInfinite(high)) || (high == 0 && Double.isInfinite(low));
         return Step.of("studentT.lookUp", event + (isHalf ? ProbabilityLatex.equal(ExactNumber.fraction(1, 2))
                 : ProbabilityLatex.about(result)), Map.of("degrees", distribution.degreesOfFreedom().toString()));
+    }
+
+    private static Step chiSquared(final ChiSquaredDistribution distribution, final double low, final double high,
+                                   final double result) {
+        final String event = probability(low, high);
+        if (high <= 0) {
+            return impossible(event);
+        }
+        if (low <= 0 && Double.isInfinite(high)) {
+            return certain(event);
+        }
+        return Step.of("chiSquared.lookUp", event + ProbabilityLatex.about(result),
+                Map.of("degrees", Long.toString(distribution.degreesOfFreedom())));
     }
 
     private static Step impossible(final String event) {
