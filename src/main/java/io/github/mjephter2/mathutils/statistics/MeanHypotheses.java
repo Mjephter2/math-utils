@@ -47,7 +47,7 @@ final class MeanHypotheses {
         final HypothesisTest test = new HypothesisTest(statistic(sample, claimed, sample.sampleVariance()),
                 new StudentTDistribution(degrees), alternative);
         final List<Step> steps = new ArrayList<>(firstSteps);
-        steps.add(mean(sample, letter));
+        steps.add(mean("test.mean", sample, letter));
         steps.add(new Step("test.deviation", "s = " + deviation.result().toLatex(), Map.of(), deviation.steps()));
         steps.add(Step.of("test.t", "t = " + score(sample, claimed, deviation.result(), test)));
         steps.add(Step.of("test.degrees", sample.size() + " - 1 = " + degrees,
@@ -69,9 +69,58 @@ final class MeanHypotheses {
                 new NormalDistribution(0, 1), alternative);
         return Solution.of(test,
                 HypothesisSteps.claim("test.claimMean", "\\mu", claimed, alternative),
-                mean(sample, "x"),
+                mean("test.mean", sample, "x"),
                 Step.of("test.z", "z = " + score(sample, claimed, standardDeviation, test)),
                 HypothesisSteps.pValue(test, "Z"));
+    }
+
+    /** {@return Welch's t-test of {@link HypothesisTest#ofMeansWithSteps(DataSet, DataSet, Alternative)}} */
+    static Solution<HypothesisTest> twoMeans(final DataSet first, final DataSet second,
+                                             final Alternative alternative) {
+        requireArguments(first, ExactNumber.ZERO, alternative);
+        requireArguments(second, ExactNumber.ZERO, alternative);
+        if (first.size() == 1 || second.size() == 1) {
+            throw new IllegalArgumentException("Each group needs at least two numbers");
+        }
+        final Solution<ExactNumber> varianceX = DataSetSteps.variance(first, true, "x");
+        final Solution<ExactNumber> varianceY = DataSetSteps.variance(second, true, "y");
+        final ExactNumber errorX = varianceX.result().divide(ExactNumber.of(first.size()));
+        final ExactNumber errorY = varianceY.result().divide(ExactNumber.of(second.size()));
+        final ExactNumber error = errorX.add(errorY);
+        if (error.signum() == 0) {
+            throw new IllegalArgumentException("The test needs a group with different numbers, to tell how much they"
+                    + " vary");
+        }
+        final ExactNumber degrees = error.multiply(error).divide(
+                errorX.multiply(errorX).divide(ExactNumber.of(first.size() - 1L))
+                        .add(errorY.multiply(errorY).divide(ExactNumber.of(second.size() - 1L))));
+        final HypothesisTest test = new HypothesisTest(
+                Fractions.quotientByRoot(first.mean().subtract(second.mean()), error),
+                new StudentTDistribution(degrees), alternative);
+        return Solution.of(test,
+                Step.of("test.claimMeans", HypothesisSteps.claim("\\mu_x", "\\mu_y", alternative)),
+                mean("test.meanFirst", first, "x"),
+                mean("test.meanSecond", second, "y"),
+                variance("test.varianceFirst", varianceX, "x"),
+                variance("test.varianceSecond", varianceY, "y"),
+                Step.of("test.error", "\\frac{s_x^2}{" + first.size() + "} + \\frac{s_y^2}{" + second.size() + "} = "
+                        + errorX.toLatex() + " + " + errorY.toLatex() + " = " + error.toLatex()),
+                Step.of("test.tMeans", "t = \\frac{" + first.mean().toLatex() + " - "
+                        + DataSetSteps.term(second.mean()) + "}{\\sqrt{" + error.toLatex() + "}}"
+                        + ProbabilityLatex.equal(test.statistic())),
+                Step.of("test.degreesMeans", "\\frac{" + square(error) + "}{" + square(errorX) + " / "
+                        + (first.size() - 1) + " + " + square(errorY) + " / " + (second.size() - 1) + "}"
+                        + ProbabilityLatex.equal(degrees)),
+                HypothesisSteps.pValue(test, "T"));
+    }
+
+    private static Step variance(final String rule, final Solution<ExactNumber> variance, final String letter) {
+        return new Step(rule, "s_" + letter + "^2 = " + variance.result().toLatex(), Map.of(), variance.steps());
+    }
+
+    /** {@return the square of a number of 0 or more, not worked out} */
+    private static String square(final ExactNumber value) {
+        return (value.isInteger() ? value.toLatex() : "\\left(" + value.toLatex() + "\\right)") + "^2";
     }
 
     private static void requireArguments(final DataSet sample, final ExactNumber claimed,
@@ -88,9 +137,9 @@ final class MeanHypotheses {
         return Fractions.quotientByRoot(distance, variance.divide(ExactNumber.of(sample.size())));
     }
 
-    private static Step mean(final DataSet sample, final String letter) {
+    private static Step mean(final String rule, final DataSet sample, final String letter) {
         final Solution<ExactNumber> mean = DataSetSteps.mean(sample, letter);
-        return new Step("test.mean", "\\bar{" + letter + "} = " + mean.result().toLatex(), Map.of(), mean.steps());
+        return new Step(rule, "\\bar{" + letter + "} = " + mean.result().toLatex(), Map.of(), mean.steps());
     }
 
     /** {@return the statistic written as (mean − claimed)/(deviation/√n), with its value} */

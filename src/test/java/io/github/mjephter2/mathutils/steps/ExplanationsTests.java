@@ -224,6 +224,7 @@ class ExplanationsTests {
         steps.addAll(new PairedData(DataSet.of(1, 2, 3), DataSet.of(1, 3, 2)).regressionLineWithSteps().steps());
         for (final HypothesisTest.Alternative alternative : HypothesisTest.Alternative.values()) {
             final PairedData pairs = new PairedData(DataSet.of(1, 2, 3), DataSet.of(1, 3, 2));
+            addAll(steps, HypothesisTest.ofMeansWithSteps(pairs.x(), pairs.y(), alternative).steps());
             addAll(steps, HypothesisTest.ofChangeWithSteps(pairs, alternative).steps());
             addAll(steps, HypothesisTest.ofMeanWithSteps(pairs.x(), ExactNumber.ONE, alternative).steps());
             addAll(steps, HypothesisTest.ofMeanWithSteps(pairs.x(), ExactNumber.ONE, ExactNumber.ONE, alternative)

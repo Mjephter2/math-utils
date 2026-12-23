@@ -21,13 +21,17 @@ final class HypothesisSteps {
      */
     static Step claim(final String rule, final String symbol, final ExactNumber claimed,
                       final Alternative alternative) {
+        return Step.of(rule, claim(symbol, claimed.toLatex(), alternative), Map.of("claimed", claimed.toString()));
+    }
+
+    /** {@return the LaTeX of the claim that two values are equal, and of the alternative} */
+    static String claim(final String left, final String right, final Alternative alternative) {
         final String sign = switch (alternative) {
             case DIFFERENT -> " \\ne ";
             case LESS -> " < ";
             case GREATER -> " > ";
         };
-        return Step.of(rule, "H_0: " + symbol + " = " + claimed.toLatex() + ", \\quad H_1: " + symbol + sign
-                + claimed.toLatex(), Map.of("claimed", claimed.toString()));
+        return "H_0: " + left + " = " + right + ", \\quad H_1: " + left + sign + right;
     }
 
     /**

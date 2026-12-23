@@ -180,4 +180,39 @@ public record HypothesisTest(ExactNumber statistic, ContinuousDistribution distr
     public static Solution<HypothesisTest> ofChangeWithSteps(final PairedData data, final Alternative alternative) {
         return MeanHypotheses.change(data, alternative);
     }
+
+    /**
+     * {@return a test of the claim that two groups have the same mean, also called Welch's t-test} Its statistic
+     * is t = (x̄ − ȳ)/√(sₓ²/n + s_y²/m) for samples of n and m numbers. Its distribution is close to Student's t
+     * distribution with (sₓ²/n + s_y²/m)²/((sₓ²/n)²/(n − 1) + (s_y²/m)²/(m − 1)) degrees of freedom, which can be
+     * a fraction. The two groups do not need to vary equally much.
+     *
+     * <p>The two samples should be random and have nothing to do with each other. For measurements that come in
+     * pairs, such as before and after, use {@link #ofChange(PairedData, Alternative)}.
+     * @param first the numbers of the first group
+     * @param second the numbers of the second group
+     * @param alternative what to look for: a first group whose mean is different from that of the second one, less
+     *     or greater
+     * @throws IllegalArgumentException when an argument is null, a group has only one number, or both groups hold
+     *     only numbers that are the same
+     */
+    public static HypothesisTest ofMeans(final DataSet first, final DataSet second, final Alternative alternative) {
+        return ofMeansWithSteps(first, second, alternative).result();
+    }
+
+    /**
+     * {@return the test {@link #ofMeans(DataSet, DataSet, Alternative)} with its steps: {@code test.claimMeans},
+     * {@code test.meanFirst}, {@code test.meanSecond}, {@code test.varianceFirst} and {@code test.varianceSecond}
+     * (with the steps of each inside), {@code test.error}, {@code test.tMeans}, {@code test.degreesMeans} and one
+     * of {@code test.pValueDifferent}, {@code test.pValueLess} and {@code test.pValueGreater}}
+     * @param first the numbers of the first group
+     * @param second the numbers of the second group
+     * @param alternative what to look for
+     * @throws IllegalArgumentException when an argument is null, a group has only one number, or both groups hold
+     *     only numbers that are the same
+     */
+    public static Solution<HypothesisTest> ofMeansWithSteps(final DataSet first, final DataSet second,
+                                                            final Alternative alternative) {
+        return MeanHypotheses.twoMeans(first, second, alternative);
+    }
 }
