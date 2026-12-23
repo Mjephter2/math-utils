@@ -5,6 +5,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.core.ComplexNumber;
 import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.internal.ExactComplex;
 
 import java.util.Comparator;
 import java.util.List;
@@ -40,6 +41,13 @@ final class CharacteristicRoots {
     static List<Root> of(final List<ExactNumber> coefficients) {
         return exact(coefficients).orElseGet(() -> solved(coefficients)).stream()
                 .filter(root -> root.value().imaginary() >= 0).sorted(ORDER).toList();
+    }
+
+    /** {@return the root as an exact complex number, when both its parts are fractions or square roots} */
+    static Optional<ExactComplex> exact(final Root root) {
+        return root.value().exactReal().orElse(null) instanceof ExactNumber
+                && root.value().exactImaginary().orElse(null) instanceof ExactNumber
+                ? Optional.of(ExactComplex.of(root.value())) : Optional.empty();
     }
 
     /** {@return the roots by formula for a degree of 1 or 2, when they can be held exactly} */

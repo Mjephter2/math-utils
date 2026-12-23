@@ -2,6 +2,7 @@ package io.github.mjephter2.mathutils.differential;
 
 import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.Variable;
+import io.github.mjephter2.mathutils.differential.CharacteristicRoots.Root;
 import io.github.mjephter2.mathutils.parser.ExpressionParser;
 import io.github.mjephter2.mathutils.parser.LatexPrinter;
 import io.github.mjephter2.mathutils.parser.ParseException;
@@ -15,8 +16,8 @@ import java.util.stream.Stream;
 
 /**
  * An ordinary differential equation: an equation for an unknown function of one variable that holds
- * its derivatives, such as y'' + 3y' + 2y = 0. {@link #parse(String)} reads one and {@link #solve()}
- * finds every function that solves it.
+ * its derivatives, such as y'' + 3y' + 2y = 0. {@link #parse(String)} reads one, {@link #solve()}
+ * finds every function that solves it, and {@link #solve(InitialConditions)} the one with given starting values.
  *
  * <p>So far, the equations that can be solved are the linear ones with constant coefficients:
  * a_n·y⁽ⁿ⁾ + … + a_1·y' + a_0·y = f(x), where f is made of powers of x, exponentials, sines and cosines,
@@ -99,6 +100,49 @@ public final class DifferentialEquation {
      * products of numbers known exactly, powers of the variable x, and e^(kx), sin(kx) and cos(kx)
      */
     public DifferentialSolution solve() {
+        final LinearSolution solution = linearSolution();
+        final List<Variable> constants = constants(this.order);
+        return solution(SolutionText.plus(SolutionText.homogeneous(solution.roots(), constants, this.variable),
+                solution.particular(), this.variable), constants);
+    }
+
+    /**
+     * {@return the one solution that has the given starting values, with no constants left in it} For
+     * y'' + y = 0 with y(0) = 1 and y'(0) = 2 that is y = cos(x) + 2sin(x).
+     * @param conditions as many starting values as the order of the equation; see
+     * {@link InitialConditions#parse(String)}
+     * @throws NullPointerException when the conditions are null
+     * @throws IllegalArgumentException when they are for a function with another name, or when there are more or
+     * fewer of them than the order
+     * @throws UnsupportedOperationException when {@link #solve()} does
+     */
+    public DifferentialSolution solve(final InitialConditions conditions) {
+        if (!conditions.functionName().equals(this.function)) {
+            throw new IllegalArgumentException("The equation is for " + this.function + ", but the starting values are for "
+                    + conditions.functionName());
+        }
+        if (conditions.values().size() != this.order) {
+            throw new IllegalArgumentException("An equation of order " + this.order + " needs " + this.order
+                    + " starting value" + (this.order == 1 ? "" : "s") + ", not " + conditions.values().size());
+        }
+        final LinearSolution solution = linearSolution();
+        return solution(StartingValues.solution(solution.roots(), solution.particular(), conditions, this.variable),
+                List.of());
+    }
+
+    private DifferentialSolution solution(final String formula, final List<Variable> constants) {
+        return new DifferentialSolution(ExpressionParser.parseRelation(this.function + " = " + formula), constants);
+    }
+
+    /**
+     * What makes up the solutions of a linear equation with constant coefficients.
+     * @param roots the roots of the characteristic equation
+     * @param particular one solution of the full equation; 0 when it has no right side
+     */
+    private record LinearSolution(List<Root> roots, ExponentialPolynomial particular) {
+    }
+
+    private LinearSolution linearSolution() {
         final LinearForm form = this.linear.orElseThrow(() -> new UnsupportedOperationException(
                 "Only linear differential equations can be solved, and this one is not linear: " + this.text));
         final List<ExactNumber> coefficients = form.constants().orElseThrow(() -> new UnsupportedOperationException(
@@ -106,12 +150,9 @@ public final class DifferentialEquation {
                         + this.text));
         final ExponentialPolynomial rest = form.rest().map(terms -> ExponentialPolynomial.of(terms)
                 .orElseThrow(() -> unsupportedRightSide())).orElse(ExponentialPolynomial.ZERO);
-        final List<Variable> constants = constants(this.order);
-        final String homogeneous = SolutionText.homogeneous(CharacteristicRoots.of(coefficients), constants, this.variable);
         try {
-            return new DifferentialSolution(ExpressionParser.parseRelation(this.function + " = "
-                    + SolutionText.plus(homogeneous, ParticularSolution.of(coefficients, rest.negate()), this.variable)),
-                    constants);
+            return new LinearSolution(CharacteristicRoots.of(coefficients),
+                    ParticularSolution.of(coefficients, rest.negate()));
         } catch (ArithmeticException e) {
             // two different square roots meet, such as √2 and √3
             throw unsupportedRightSide();

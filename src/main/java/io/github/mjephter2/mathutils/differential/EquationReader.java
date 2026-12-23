@@ -31,10 +31,13 @@ final class EquationReader {
     /** The letter that stands for the derivative of each order, from the first one on. */
     private static final String MARKS = "\u03b1\u03b2\u03b3\u03b4\u03b5\u03b6\u03b7\u03b9\u03ba\u03bb";
 
-    /** dy/dx or d^2y/dx^2, or a letter followed by primes, where a double quote counts as two. */
+    /** The characters that mark a derivative after a name, where a double quote counts as two. */
+    static final String PRIMES = "'\u2019\u2032\"\u201d\u2033";
+
+    /** dy/dx or d^2y/dx^2, or a letter followed by primes. */
     private static final Pattern DERIVATIVE = Pattern.compile(
             "d(?:\\^(\\d{1,3}))?([A-Za-z])\\s*/\\s*d([A-Za-z])(?:\\^(\\d{1,3}))?"
-                    + "|([A-Za-z])(['\u2019\u2032\"\u201d\u2033]+)");
+                    + "|([A-Za-z])([" + PRIMES + "]+)");
 
     private final String text;
     /** The text with a mark in place of each derivative. */
@@ -116,7 +119,8 @@ final class EquationReader {
         return digits == null ? 1 : Integer.parseInt(digits);
     }
 
-    private static int primes(final String marks) {
+    /** {@return the order that a row of primes stands for} */
+    static int primes(final String marks) {
         return marks.chars().map(mark -> mark == '"' || mark == '\u201d' || mark == '\u2033' ? 2 : 1).sum();
     }
 
@@ -146,13 +150,18 @@ final class EquationReader {
         try {
             return ExpressionParser.parseRelation(this.plain.toString());
         } catch (ParseException e) {
-            final String end = " at index " + e.getIndex() + " in \"" + e.getInput() + "\"";
-            String problem = e.getMessage().substring(0, e.getMessage().length() - end.length());
+            String problem = problem(e);
             for (int i = 0; i < MARKS.length(); i++) {
                 problem = problem.replace(MARKS.substring(i, i + 1), this.function + "'".repeat(i + 1));
             }
             throw new ParseException(problem, this.text, e.getIndex());
         }
+    }
+
+    /** {@return what is wrong, without the place and the text that the message ends with} */
+    static String problem(final ParseException e) {
+        final String end = " at index " + e.getIndex() + " in \"" + e.getInput() + "\"";
+        return e.getMessage().substring(0, e.getMessage().length() - end.length());
     }
 
     private void nameFunction(final String name, final int index) {
