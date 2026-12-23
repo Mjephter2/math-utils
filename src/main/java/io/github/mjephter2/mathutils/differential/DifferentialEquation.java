@@ -1,15 +1,20 @@
 package io.github.mjephter2.mathutils.differential;
 
+import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.parser.Expression;
 import io.github.mjephter2.mathutils.parser.ExpressionParser;
+import io.github.mjephter2.mathutils.parser.ExpressionPrinter;
+import io.github.mjephter2.mathutils.parser.Functions;
 import io.github.mjephter2.mathutils.parser.LatexPrinter;
 import io.github.mjephter2.mathutils.parser.ParseException;
 import io.github.mjephter2.mathutils.parser.Relation;
 import io.github.mjephter2.mathutils.steps.Solution;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.IntStream;
@@ -27,6 +32,8 @@ import java.util.stream.Stream;
  *   <li>linear ones of order 1, a(x)·y' + b(x)·y = c(x), when a formula is found for the integrals they need</li>
  *   <li>separable ones of order 1, y' = f(x)·g(y), such as y' = y² or logistic growth, on the same condition</li>
  * </ul>
+ * For all others that can be solved for their highest derivative, {@link #solveNumerically} works out the values of the
+ * solution with given starting values.
  *
  * @since 2.0.0
  */
@@ -163,14 +170,90 @@ public final class DifferentialEquation {
         return new Solution<>(solver.starting(conditions), solver.steps(conditions));
     }
 
+    /**
+     * {@return the value that the equation gives for its highest derivative} For y' = x + y² that is the slope of the
+     * solution through a point (x, y), so the slopes at many points show how all the solutions run. It is infinite or
+     * not a number where the equation gives no value.
+     * @param x the value of the variable
+     * @param values the values of the function and its derivatives below the highest, in this order; as many as the order
+     * @throws IllegalArgumentException when there are more or fewer values than the order
+     * @throws UnsupportedOperationException when the equation cannot be solved for its highest derivative, such as
+     * y'² = y
+     */
+    public double highestDerivative(final double x, final double... values) {
+        if (values.length != this.order) {
+            throw new IllegalArgumentException(needed("value", values.length));
+        }
+        return numeric().at(x, values);
+    }
+
+    /**
+     * {@return the values of the solution with the given starting values, worked out as decimals} This needs no formula
+     * for the solution, so it also works for equations that {@link #solve(InitialConditions)} refuses, such as
+     * y' = x + y² or that of a pendulum, y'' = -sin(y).
+     *
+     * <p>The solution is followed in small steps with a Runge-Kutta method (Dormand and Prince, order 5), which picks the
+     * length of each step so that its error stays below about 10⁻¹⁰ of the value.
+     * @param conditions as many starting values as the order of the equation
+     * @param end where to stop, before or after the starting point
+     * @throws NullPointerException when the conditions are null
+     * @throws IllegalArgumentException when the conditions do not fit the equation, as for
+     * {@link #solve(InitialConditions)}, or when the end is not a finite number other than the starting point
+     * @throws UnsupportedOperationException when the equation cannot be solved for its highest derivative, such as
+     * y'² = y
+     * @throws ArithmeticException when the equation gives no value for the highest derivative at the starting point
+     */
+    public NumericSolution solveNumerically(final InitialConditions conditions, final double end) {
+        check(conditions);
+        final double start = conditions.point().doubleValue();
+        if (!Double.isFinite(end) || end == start) {
+            throw new IllegalArgumentException("The end has to be a finite number other than the starting point " + start
+                    + ", not " + end);
+        }
+        return RungeKutta.solve(numeric(), start, conditions.values().stream().mapToDouble(ExactNumber::doubleValue)
+                .toArray(), end);
+    }
+
+    /** {@return the highest derivative as a function of the variable and the lower derivatives} */
+    private RungeKutta.HighestDerivative numeric() {
+        final String highest = EquationReader.mark(this.order);
+        final LinearForm form = LinearForm.of(this.relation.left(), this.relation.right(), Map.of(highest, this.order))
+                .filter(parts -> !parts.coefficients().isEmpty()).orElseThrow(() -> new UnsupportedOperationException(
+                        "This differential equation cannot be solved for its highest derivative: " + this.text));
+        final MultivariateFunction coefficient = function(form.coefficients().get(this.order));
+        final Optional<MultivariateFunction> rest = form.rest().map(this::function);
+        final Variable x = new Variable(this.variable);
+        final List<Variable> names = IntStream.range(0, this.order)
+                .mapToObj(i -> new Variable(i == 0 ? this.function : EquationReader.mark(i))).toList();
+        return (at, values) -> {
+            final Map<Variable, Double> point = new HashMap<>(Map.of(x, at));
+            for (int i = 0; i < values.length; i++) {
+                point.put(names.get(i), values[i]);
+            }
+            return (0 - rest.map(part -> part.evaluate(point)).orElse(0.0)) / coefficient.evaluate(point);
+        };
+    }
+
+    private MultivariateFunction function(final Expression part) {
+        try {
+            return Functions.parse(ExpressionPrinter.print(part));
+        } catch (ParseException e) {
+            throw new UnsupportedOperationException("A part of this equation has no value: " + this.text, e);
+        }
+    }
+
+    private String needed(final String what, final int count) {
+        return "An equation of order " + this.order + " needs " + this.order + " " + what + (this.order == 1 ? "" : "s")
+                + ", not " + count;
+    }
+
     private void check(final InitialConditions conditions) {
         if (!conditions.functionName().equals(this.function)) {
             throw new IllegalArgumentException("The equation is for " + this.function + ", but the starting values are for "
                     + conditions.functionName());
         }
         if (conditions.values().size() != this.order) {
-            throw new IllegalArgumentException("An equation of order " + this.order + " needs " + this.order
-                    + " starting value" + (this.order == 1 ? "" : "s") + ", not " + conditions.values().size());
+            throw new IllegalArgumentException(needed("starting value", conditions.values().size()));
         }
     }
 
