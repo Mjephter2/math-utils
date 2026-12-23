@@ -1,5 +1,6 @@
-package io.github.mjephter2.mathutils.parser;
+package io.github.mjephter2.mathutils.internal;
 
+import io.github.mjephter2.mathutils.parser.Expression;
 import io.github.mjephter2.mathutils.parser.Expression.BinaryOperation;
 import io.github.mjephter2.mathutils.parser.Expression.FunctionCall;
 import io.github.mjephter2.mathutils.parser.Expression.Negation;
@@ -12,7 +13,11 @@ import java.util.Deque;
  * recursion: long sums and products are deeper along one side than the call stack allows.
  * @param <T> the type of the values
  */
-abstract class TreeFold<T> {
+public abstract class TreeFold<T> {
+
+    /** Makes a fold; the methods below say what it computes. */
+    protected TreeFold() {
+    }
 
     /** {@return a node whose operands have values waiting on the value stack} */
     private record Pending(Expression node) {
@@ -20,8 +25,9 @@ abstract class TreeFold<T> {
 
     /**
      * {@return the value of the whole tree}
+     * @param root the top node of the tree
      */
-    final T fold(final Expression root) {
+    public final T fold(final Expression root) {
         final Deque<Object> work = new ArrayDeque<>();
         final Deque<T> values = new ArrayDeque<>();
         work.push(root);
@@ -58,15 +64,31 @@ abstract class TreeFold<T> {
         return binary((BinaryOperation) node, left, right);
     }
 
-    /** {@return the value of a number, constant or variable} */
-    abstract T leaf(Expression node);
+    /**
+     * {@return the value of a number, constant or variable}
+     * @param node the number, constant or variable
+     */
+    protected abstract T leaf(Expression node);
 
-    /** {@return the value of a negation, from its operand's} */
-    abstract T negation(Negation node, T operand);
+    /**
+     * {@return the value of a negation, from its operand's}
+     * @param node the negation
+     * @param operand the value of its operand
+     */
+    protected abstract T negation(Negation node, T operand);
 
-    /** {@return the value of a binary operation, from its operands'} */
-    abstract T binary(BinaryOperation node, T left, T right);
+    /**
+     * {@return the value of a binary operation, from its operands'}
+     * @param node the operation
+     * @param left the value of its left operand
+     * @param right the value of its right operand
+     */
+    protected abstract T binary(BinaryOperation node, T left, T right);
 
-    /** {@return the value of a function call, from its argument's} */
-    abstract T call(FunctionCall node, T argument);
+    /**
+     * {@return the value of a function call, from its argument's}
+     * @param node the call
+     * @param argument the value of its argument
+     */
+    protected abstract T call(FunctionCall node, T argument);
 }

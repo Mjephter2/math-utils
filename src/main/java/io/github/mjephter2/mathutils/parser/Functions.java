@@ -28,6 +28,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.inequalities.Inequality
 import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.geometry.shapes.curves.ConicEquation;
+import io.github.mjephter2.mathutils.internal.TreeFold;
 import io.github.mjephter2.mathutils.parser.Expression.BinaryOperation;
 import io.github.mjephter2.mathutils.parser.Expression.Constant;
 import io.github.mjephter2.mathutils.parser.Expression.FunctionCall;
@@ -309,7 +310,7 @@ public final class Functions {
         final String[] found = {null};
         final TreeFold<Boolean> finder = new TreeFold<>() {
             @Override
-            Boolean leaf(final Expression node) {
+            protected Boolean leaf(final Expression node) {
                 if (node instanceof VariableReference reference) {
                     final String name = reference.variable().getName();
                     if (found[0] == null) {
@@ -323,17 +324,17 @@ public final class Functions {
             }
 
             @Override
-            Boolean negation(final Negation node, final Boolean operand) {
+            protected Boolean negation(final Negation node, final Boolean operand) {
                 return true;
             }
 
             @Override
-            Boolean binary(final BinaryOperation node, final Boolean left, final Boolean right) {
+            protected Boolean binary(final BinaryOperation node, final Boolean left, final Boolean right) {
                 return true;
             }
 
             @Override
-            Boolean call(final FunctionCall node, final Boolean argument) {
+            protected Boolean call(final FunctionCall node, final Boolean argument) {
                 return true;
             }
         };
@@ -357,7 +358,7 @@ public final class Functions {
         }
 
         @Override
-        MultivariateFunction leaf(final Expression node) {
+        protected MultivariateFunction leaf(final Expression node) {
             if (node instanceof NumberLiteral number) {
                 return MultivariateFunctions.constant(number.value());
             }
@@ -368,17 +369,17 @@ public final class Functions {
         }
 
         @Override
-        MultivariateFunction negation(final Negation node, final MultivariateFunction operand) {
+        protected MultivariateFunction negation(final Negation node, final MultivariateFunction operand) {
             return negate(node, operand);
         }
 
         @Override
-        MultivariateFunction call(final FunctionCall node, final MultivariateFunction argument) {
+        protected MultivariateFunction call(final FunctionCall node, final MultivariateFunction argument) {
             return apply(node, argument);
         }
 
         @Override
-        MultivariateFunction binary(final BinaryOperation node, final MultivariateFunction left,
+        protected MultivariateFunction binary(final BinaryOperation node, final MultivariateFunction left,
                                     final MultivariateFunction right) {
             return switch (node.operator()) {
                 case ADD -> combine(node, Operation.ADD, left, right);
