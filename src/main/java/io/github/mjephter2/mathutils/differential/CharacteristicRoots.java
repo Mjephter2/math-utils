@@ -84,14 +84,15 @@ final class CharacteristicRoots {
     }
 
     private static List<Root> solved(final List<ExactNumber> coefficients) {
-        final Map<ComplexNumber, Integer> roots = new PolynomialEquation(polynomial(coefficients),
-                polynomial(List.of(ExactNumber.ZERO))).solveComplex().roots();
+        final Map<ComplexNumber, Integer> roots = new PolynomialEquation(polynomial(coefficients, "r"),
+                polynomial(List.of(ExactNumber.ZERO), "r")).solveComplex().roots();
         return roots.entrySet().stream().map(root -> new Root(root.getKey(), root.getValue())).toList();
     }
 
-    /** {@return the left side of the characteristic equation, a polynomial in r} */
-    static PolynomialFunction polynomial(final List<ExactNumber> coefficients) {
+    /** {@return the left side of the characteristic equation, a polynomial in the given variable} */
+    static PolynomialFunction polynomial(final List<ExactNumber> coefficients, final String variable) {
         return new PolynomialFunction(IntStream.range(0, coefficients.size())
-                .mapToObj(i -> new PolynomialTerm(coefficients.get(i).doubleValue(), "r", i)).toList(), "p", "r");
+                .mapToObj(i -> new PolynomialTerm(coefficients.get(i).doubleValue(), variable, i)).toList(),
+                "p", variable);
     }
 }

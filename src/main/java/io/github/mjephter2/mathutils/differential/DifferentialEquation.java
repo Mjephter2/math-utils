@@ -2,11 +2,11 @@ package io.github.mjephter2.mathutils.differential;
 
 import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.Variable;
-import io.github.mjephter2.mathutils.differential.CharacteristicRoots.Root;
 import io.github.mjephter2.mathutils.parser.ExpressionParser;
 import io.github.mjephter2.mathutils.parser.LatexPrinter;
 import io.github.mjephter2.mathutils.parser.ParseException;
 import io.github.mjephter2.mathutils.parser.Relation;
+import io.github.mjephter2.mathutils.steps.Solution;
 
 import java.util.List;
 import java.util.Objects;
@@ -100,10 +100,19 @@ public final class DifferentialEquation {
      * products of numbers known exactly, powers of the variable x, and e^(kx), sin(kx) and cos(kx)
      */
     public DifferentialSolution solve() {
-        final LinearSolution solution = linearSolution();
-        final List<Variable> constants = constants(this.order);
-        return solution(SolutionText.plus(SolutionText.homogeneous(solution.roots(), constants, this.variable),
-                solution.particular(), this.variable), constants);
+        return linear().general();
+    }
+
+    /**
+     * Solves the equation as {@link #solve()} does and records each step, written as LaTeX. The steps bring the
+     * equation to its standard form, solve the characteristic equation, and add up the solutions its roots
+     * give. For a right side, they then guess the form of one solution and find its coefficients.
+     * @return the solution and its steps
+     * @throws UnsupportedOperationException when {@link #solve()} does
+     */
+    public Solution<DifferentialSolution> solveWithSteps() {
+        final LinearSolver solver = linear();
+        return new Solution<>(solver.general(), solver.steps());
     }
 
     /**
@@ -117,6 +126,26 @@ public final class DifferentialEquation {
      * @throws UnsupportedOperationException when {@link #solve()} does
      */
     public DifferentialSolution solve(final InitialConditions conditions) {
+        check(conditions);
+        return linear().starting(conditions);
+    }
+
+    /**
+     * Solves the equation as {@link #solve(InitialConditions)} does and records each step: those of
+     * {@link #solveWithSteps()}, then the equations that the starting values give for the constants.
+     * @param conditions as many starting values as the order of the equation
+     * @return the solution and its steps
+     * @throws NullPointerException when {@link #solve(InitialConditions)} does
+     * @throws IllegalArgumentException when {@link #solve(InitialConditions)} does
+     * @throws UnsupportedOperationException when {@link #solve()} does
+     */
+    public Solution<DifferentialSolution> solveWithSteps(final InitialConditions conditions) {
+        check(conditions);
+        final LinearSolver solver = linear();
+        return new Solution<>(solver.starting(conditions), solver.steps(conditions));
+    }
+
+    private void check(final InitialConditions conditions) {
         if (!conditions.functionName().equals(this.function)) {
             throw new IllegalArgumentException("The equation is for " + this.function + ", but the starting values are for "
                     + conditions.functionName());
@@ -125,24 +154,9 @@ public final class DifferentialEquation {
             throw new IllegalArgumentException("An equation of order " + this.order + " needs " + this.order
                     + " starting value" + (this.order == 1 ? "" : "s") + ", not " + conditions.values().size());
         }
-        final LinearSolution solution = linearSolution();
-        return solution(StartingValues.solution(solution.roots(), solution.particular(), conditions, this.variable),
-                List.of());
     }
 
-    private DifferentialSolution solution(final String formula, final List<Variable> constants) {
-        return new DifferentialSolution(ExpressionParser.parseRelation(this.function + " = " + formula), constants);
-    }
-
-    /**
-     * What makes up the solutions of a linear equation with constant coefficients.
-     * @param roots the roots of the characteristic equation
-     * @param particular one solution of the full equation; 0 when it has no right side
-     */
-    private record LinearSolution(List<Root> roots, ExponentialPolynomial particular) {
-    }
-
-    private LinearSolution linearSolution() {
+    private LinearSolver linear() {
         final LinearForm form = this.linear.orElseThrow(() -> new UnsupportedOperationException(
                 "Only linear differential equations can be solved, and this one is not linear: " + this.text));
         final List<ExactNumber> coefficients = form.constants().orElseThrow(() -> new UnsupportedOperationException(
@@ -151,8 +165,7 @@ public final class DifferentialEquation {
         final ExponentialPolynomial rest = form.rest().map(terms -> ExponentialPolynomial.of(terms)
                 .orElseThrow(() -> unsupportedRightSide())).orElse(ExponentialPolynomial.ZERO);
         try {
-            return new LinearSolution(CharacteristicRoots.of(coefficients),
-                    ParticularSolution.of(coefficients, rest.negate()));
+            return new LinearSolver(this, coefficients, rest.negate(), constants(this.order));
         } catch (ArithmeticException e) {
             // two different square roots meet, such as √2 and √3
             throw unsupportedRightSide();

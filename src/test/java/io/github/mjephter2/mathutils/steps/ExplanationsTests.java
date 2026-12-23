@@ -13,6 +13,8 @@ import io.github.mjephter2.mathutils.calculus.univariate.inequalities.Polynomial
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.core.NumberStrings;
+import io.github.mjephter2.mathutils.differential.DifferentialEquation;
+import io.github.mjephter2.mathutils.differential.InitialConditions;
 import io.github.mjephter2.mathutils.linalg.Matrix;
 import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.parser.Functions;
@@ -234,6 +236,19 @@ class ExplanationsTests {
             steps.addAll(distribution.quantileWithSteps(0.9).steps());
             steps.addAll(distribution.quantileWithSteps(1).steps());
         }
+        for (final String equation : List.of("y'' = 3y' - 2y + x + e^x", "y'' - 2y' + y = 0", "y'''' + 2y'' + y = 0",
+                "y' = x^9", "y'' + y = 0")) {
+            for (final Step step : DifferentialEquation.parse(equation).solveWithSteps().steps()) {
+                steps.add(step);
+                steps.addAll(step.substeps());
+            }
+        }
+        steps.addAll(DifferentialEquation.parse("y'' + y = 0")
+                .solveWithSteps(InitialConditions.parse("y(1) = 1, y'(1) = 2")).steps());
+        steps.addAll(DifferentialEquation.parse("y'' + 2y' + 5y = 0")
+                .solveWithSteps(InitialConditions.parse("y(0) = 1, y'(0) = 0")).steps());
+        steps.addAll(DifferentialEquation.parse("y'' - 2y = 0")
+                .solveWithSteps(InitialConditions.parse("y(0) = 1, y'(0) = sqrt(3)")).steps());
         return steps;
     }
 

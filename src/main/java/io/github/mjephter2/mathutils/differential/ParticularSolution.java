@@ -4,6 +4,7 @@ import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.differential.ExponentialPolynomial.Key;
 import io.github.mjephter2.mathutils.internal.ExactComplex;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,6 +22,37 @@ import java.util.Map;
  */
 final class ParticularSolution {
 
+    /**
+     * The terms of the right side with the same r = a + bi, and the solution that belongs to them.
+     * @param rate a
+     * @param frequency b, at least 0
+     * @param right the coefficients of P, from the constant up
+     * @param expanded q_0 to q_n
+     * @param multiplicity how many times r is a root of the characteristic equation
+     * @param solution the coefficients of U, from the constant up
+     */
+    record Part(ExactNumber rate, ExactNumber frequency, List<ExactComplex> right, List<ExactComplex> expanded,
+                int multiplicity, List<ExactComplex> solution) {
+
+        /** {@return these terms of the right side} */
+        ExponentialPolynomial rightSide() {
+            return terms(this.right);
+        }
+
+        /** {@return the solution that belongs to them} */
+        ExponentialPolynomial particular() {
+            return terms(this.solution);
+        }
+
+        private ExponentialPolynomial terms(final List<ExactComplex> polynomial) {
+            final Map<Key, ExactComplex> terms = new LinkedHashMap<>();
+            for (int power = polynomial.size() - 1; power >= 0; power--) {
+                ExponentialPolynomial.addTo(terms, power, this.rate, this.frequency, polynomial.get(power));
+            }
+            return new ExponentialPolynomial(terms);
+        }
+    }
+
     /** The rate a and the frequency b that some terms share. */
     private record Exponent(ExactNumber rate, ExactNumber frequency) {
     }
@@ -29,29 +61,31 @@ final class ParticularSolution {
     }
 
     /**
-     * {@return one solution}
+     * {@return the parts of the right side, each with its solution; the sum of these solves the equation}
      * @param coefficients a_0 to a_n, where a_n is not 0
      * @param rightSide f
      * @throws ArithmeticException when it holds two different square roots
      */
-    static ExponentialPolynomial of(final List<ExactNumber> coefficients, final ExponentialPolynomial rightSide) {
+    static List<Part> parts(final List<ExactNumber> coefficients, final ExponentialPolynomial rightSide) {
         final Map<Exponent, Integer> degrees = new LinkedHashMap<>();
         rightSide.terms().keySet().forEach(key -> degrees.merge(new Exponent(key.rate(), key.frequency()), key.power(),
                 Math::max));
-        final Map<Key, ExactComplex> solution = new LinkedHashMap<>();
+        final List<Part> parts = new ArrayList<>();
         degrees.forEach((exponent, degree) -> {
             final ExactComplex[] right = new ExactComplex[degree + 1];
             for (int power = 0; power <= degree; power++) {
                 right[power] = rightSide.terms().getOrDefault(new Key(power, exponent.rate(), exponent.frequency()),
                         ExactComplex.ZERO);
             }
-            final ExactComplex[] found = polynomial(expandedAt(coefficients,
-                    new ExactComplex(exponent.rate(), exponent.frequency())), right);
-            for (int power = found.length - 1; power >= 0; power--) {
-                ExponentialPolynomial.addTo(solution, power, exponent.rate(), exponent.frequency(), found[power]);
+            final ExactComplex[] q = expandedAt(coefficients, new ExactComplex(exponent.rate(), exponent.frequency()));
+            int multiplicity = 0;
+            while (q[multiplicity].isZero()) {
+                multiplicity++;
             }
+            parts.add(new Part(exponent.rate(), exponent.frequency(), List.of(right), List.of(q), multiplicity,
+                    List.of(polynomial(q, multiplicity, right))));
         });
-        return new ExponentialPolynomial(solution);
+        return parts;
     }
 
     /** {@return q_0 to q_n, the coefficients of the characteristic polynomial in powers of (r - point)} */
@@ -66,11 +100,8 @@ final class ParticularSolution {
     }
 
     /** {@return the coefficients of the polynomial U with q_0·U + q_1·U' + … = P, given those of P} */
-    private static ExactComplex[] polynomial(final ExactComplex[] q, final ExactComplex[] right) {
-        int multiplicity = 0;
-        while (q[multiplicity].isZero()) {
-            multiplicity++;
-        }
+    private static ExactComplex[] polynomial(final ExactComplex[] q, final int multiplicity,
+                                             final ExactComplex[] right) {
         final ExactComplex[] u = new ExactComplex[right.length + multiplicity];
         Arrays.fill(u, ExactComplex.ZERO);
         for (int j = right.length - 1; j >= 0; j--) {
@@ -84,7 +115,7 @@ final class ParticularSolution {
     }
 
     /** {@return (j + k)!/j!, which the k-th derivative puts in front of xʲ when it is taken of x^(j+k)} */
-    private static ExactComplex derivativeFactor(final int j, final int k) {
+    static ExactComplex derivativeFactor(final int j, final int k) {
         ExactNumber factor = ExactNumber.ONE;
         for (int i = j + 1; i <= j + k; i++) {
             factor = factor.multiply(ExactNumber.of(i));
