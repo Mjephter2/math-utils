@@ -25,6 +25,7 @@ import java.util.stream.Stream;
  *   <li>linear ones with constant coefficients, a_n·y⁽ⁿ⁾ + … + a_1·y' + a_0·y = f(x), where f is made of powers of
  *       x, exponentials, sines and cosines, such as x·eˣ or cos²(x)</li>
  *   <li>linear ones of order 1, a(x)·y' + b(x)·y = c(x), when a formula is found for the integrals they need</li>
+ *   <li>separable ones of order 1, y' = f(x)·g(y), such as y' = y² or logistic growth, on the same condition</li>
  * </ul>
  *
  * @since 2.0.0
@@ -103,6 +104,10 @@ public final class DifferentialEquation {
      * <p>Other linear equations of order 1 are solved with an integrating factor: x·y' + 2y = x² gives
      * y = C/x² + x²/4. The solution holds on each interval where the coefficients are defined and that of y' is not 0.
      * When it has a root in it, such as √x, it holds where what is under the root is above 0.
+     *
+     * <p>A separable equation y' = f(x)·g(y) is solved by integrating 1/g(y) and f(x): y' = 2x·y² gives
+     * y = 1/(C - x²), and also y = 0. The solution is left implicit when it cannot be solved for y. When g holds a root,
+     * such as √y, the formula holds where that root and y' have the sign that the equation gives them.
      * @throws UnsupportedOperationException when the equation is not one of those listed for this class, or a
      * number in it or in its solution has no exact form
      */
@@ -127,7 +132,8 @@ public final class DifferentialEquation {
      * {@return the one solution that has the given starting values, with no constants left in it} For
      * y'' + y = 0 with y(0) = 1 and y'(0) = 2 that is y = cos(x) + 2sin(x).
      * @param conditions as many starting values as the order of the equation; see
-     * {@link InitialConditions#parse(String)}
+     * {@link InitialConditions#parse(String)}. An equation such as y' = √y has several solutions with y(0) = 0, and then
+     * the one that keeps its starting value is returned.
      * @throws NullPointerException when the conditions are null
      * @throws IllegalArgumentException when they are for a function with another name, or when there are more or
      * fewer of them than the order
@@ -169,8 +175,10 @@ public final class DifferentialEquation {
     }
 
     private EquationSolver solver() {
-        final LinearForm form = this.linear.orElseThrow(() -> new UnsupportedOperationException(
-                "Only linear differential equations can be solved, and this one is not linear: " + this.text));
+        if (this.linear.isEmpty()) {
+            return separable();
+        }
+        final LinearForm form = this.linear.get();
         final Optional<EquationSolver> solver = withConstantCoefficients(form);
         if (solver.isPresent()) {
             return solver.get();
@@ -184,9 +192,29 @@ public final class DifferentialEquation {
             return new IntegratingFactorSolver(this, read(form.coefficients().get(1)), read(form.coefficients().get(0)),
                     read(form.rest().orElse(null)).times(ExactNumber.of(-1)), constants(1).get(0));
         } catch (ArithmeticException e) {
-            throw new UnsupportedOperationException("A number in this equation or its solution has no "
-                    + "exact form: " + this.text, e);
+            throw withoutExactForm(e);
         }
+    }
+
+    /** {@return the solver for y' = f(x)·g(y)} */
+    private EquationSolver separable() {
+        final UnsupportedOperationException problem = new UnsupportedOperationException("This differential equation is not "
+                + "linear, and it cannot be written as " + this.function + "' = f(" + this.variable + ")*g(" + this.function
+                + "): " + this.text);
+        if (this.order > 1) {
+            throw problem;
+        }
+        try {
+            return new SeparableSolver(this, Separation.ofEquation(read(this.relation.left()).minus(read(this.relation.right())),
+                    EquationReader.mark(1), this.variable, this.function).orElseThrow(() -> problem), constants(1).get(0));
+        } catch (ArithmeticException e) {
+            throw withoutExactForm(e);
+        }
+    }
+
+    private UnsupportedOperationException withoutExactForm(final ArithmeticException cause) {
+        return new UnsupportedOperationException("A number in this equation or its solution has no exact form: "
+                + this.text, cause);
     }
 
     /** {@return the solver for constant coefficients and a right side of powers, exponentials and waves} */

@@ -68,6 +68,15 @@ final class Antiderivative {
         }
     }
 
+    /**
+     * {@return a function with the given derivative, for solving an equation}
+     * @throws UnsupportedOperationException when none is found
+     */
+    static FormulaSum required(final FormulaSum formula, final String variable, final DifferentialEquation equation) {
+        return of(formula, variable).orElseThrow(() -> new UnsupportedOperationException("Solving this equation needs the "
+                + "integral of " + formula + ", for which no formula was found: " + equation));
+    }
+
     private Optional<FormulaSum> find() {
         if (this.formula.isZero()) {
             return Optional.of(FormulaSum.ZERO);

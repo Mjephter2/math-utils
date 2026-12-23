@@ -13,7 +13,6 @@ import io.github.mjephter2.mathutils.parser.MathFunction;
 import io.github.mjephter2.mathutils.steps.Step;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -57,10 +56,7 @@ final class IntegratingFactorSolver implements EquationSolver {
         this.exponent = integrated(this.p);
         final Product product = factor(this.exponent);
         this.factor = FormulaSum.term(product, ExactNumber.ONE);
-        final Map<Atom, ExactNumber> powers = new LinkedHashMap<>();
-        product.powers().forEach((atom, power) -> powers.put(atom, power.negate()));
-        this.inverse = FormulaSum.ONE.times(FormulaSum.term(new Product(powers,
-                product.exponent().times(ExactNumber.of(-1))), ExactNumber.ONE));
+        this.inverse = FormulaSum.ONE.times(FormulaSum.term(SolvedForm.reciprocal(product), ExactNumber.ONE));
         final FormulaSum anyIntegral = integrated(product());
         final FormulaSum anySolution = NormalForm.shorter(anyIntegral.times(this.inverse), this.variable);
         // a part of the solution that is a number times 1/μ belongs to C/μ
@@ -76,9 +72,7 @@ final class IntegratingFactorSolver implements EquationSolver {
     }
 
     private FormulaSum integrated(final FormulaSum formula) {
-        return Antiderivative.of(formula, this.variable).orElseThrow(() -> new UnsupportedOperationException(
-                "Solving this equation needs the integral of " + formula + ", for which no formula was found: "
-                        + this.equation));
+        return Antiderivative.required(formula, this.variable, this.equation);
     }
 
     /**
@@ -197,7 +191,7 @@ final class IntegratingFactorSolver implements EquationSolver {
     }
 
     /** {@return the LaTeX of a formula, in parentheses when it is a sum} */
-    private static String bracketed(final FormulaSum formula) {
+    static String bracketed(final FormulaSum formula) {
         return formula.terms().size() > 1 ? "\\left(" + latex(formula) + "\\right)" : latex(formula);
     }
 
@@ -206,7 +200,8 @@ final class IntegratingFactorSolver implements EquationSolver {
         return formula.toString().contains("/") ? "(" + formula + ")" : formula.toString();
     }
 
-    private static String latex(final Object text) {
+    /** {@return the LaTeX of a formula or its text} */
+    static String latex(final Object text) {
         return LatexPrinter.print(ExpressionParser.parse(text.toString()));
     }
 }

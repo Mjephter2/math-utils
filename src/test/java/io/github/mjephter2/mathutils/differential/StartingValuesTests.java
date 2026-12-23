@@ -106,6 +106,6 @@ class StartingValuesTests {
 
     @Test
     void refusesAnEquationItCannotSolve() {
-        assertThrows(UnsupportedOperationException.class, () -> solve("y' = y^2", "y(0) = 1"));
+        assertThrows(UnsupportedOperationException.class, () -> solve("y' = x + y^2", "y(0) = 1"));
     }
 }
