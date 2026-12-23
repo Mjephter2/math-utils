@@ -15,9 +15,10 @@ import java.util.Optional;
  * <p>A later version may add another distribution, so code that tells them apart needs a default case.
  *
  * @see UniformDistribution
+ * @see ExponentialDistribution
  * @since 2.0.0
  */
-public sealed interface ContinuousDistribution permits UniformDistribution {
+public sealed interface ContinuousDistribution permits UniformDistribution, ExponentialDistribution {
 
     /**
      * {@return the density at a value: the height of the curve whose area over a range is the
