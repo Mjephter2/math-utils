@@ -16,9 +16,11 @@ import java.util.Optional;
  *
  * @see UniformDistribution
  * @see ExponentialDistribution
+ * @see NormalDistribution
  * @since 2.0.0
  */
-public sealed interface ContinuousDistribution permits UniformDistribution, ExponentialDistribution {
+public sealed interface ContinuousDistribution permits UniformDistribution, ExponentialDistribution,
+        NormalDistribution {
 
     /**
      * {@return the density at a value: the height of the curve whose area over a range is the
