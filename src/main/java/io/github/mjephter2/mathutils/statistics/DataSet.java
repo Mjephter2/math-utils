@@ -128,6 +128,56 @@ public final class DataSet {
                 : this.sorted.get(middle - 1).add(upper).divide(ExactNumber.of(2));
     }
 
+    /**
+     * {@return the variance of a whole population: the mean of the squares of the distances from the
+     * mean} Use it when the data set holds every member of the group it describes, and
+     * {@link #sampleVariance()} when it holds only some of them.
+     */
+    public ExactNumber populationVariance() {
+        return squaredDeviations().divide(ExactNumber.of(size()));
+    }
+
+    /**
+     * {@return the variance of a sample: the sum of the squares of the distances from the mean, divided
+     * by one less than how many numbers there are} Dividing by one less makes up for measuring the
+     * distances from the mean of the sample, which lies closer to the sample than the mean of the whole
+     * group does.
+     * @throws IllegalStateException when there is only one number, which says nothing about the spread
+     */
+    public ExactNumber sampleVariance() {
+        if (size() == 1) {
+            throw new IllegalStateException("The variance of a sample needs at least two numbers");
+        }
+        return squaredDeviations().divide(ExactNumber.of(size() - 1L));
+    }
+
+    /**
+     * {@return the standard deviation of a whole population: the square root of
+     * {@link #populationVariance()}, kept exactly, such as √5/2 for 1, 2, 3, 4}
+     */
+    public ExactNumber populationStandardDeviation() {
+        return populationVariance().sqrt().orElseThrow();
+    }
+
+    /**
+     * {@return the standard deviation of a sample: the square root of {@link #sampleVariance()}, kept
+     * exactly, such as √15/3 for 1, 2, 3, 4}
+     * @throws IllegalStateException when there is only one number
+     */
+    public ExactNumber sampleStandardDeviation() {
+        return sampleVariance().sqrt().orElseThrow();
+    }
+
+    /**
+     * {@return the sum of the squares of the distances from the mean} It equals the sum of the squares
+     * minus the square of the sum over n, which needs no fraction for whole numbers until the end.
+     */
+    private ExactNumber squaredDeviations() {
+        final ExactNumber sum = sum();
+        return sum(this.values.stream().map(value -> value.multiply(value)).toList())
+                .subtract(sum.multiply(sum).divide(ExactNumber.of(size())));
+    }
+
     /** {@return how many times each different number appears, from the smallest number to the largest} */
     public Map<ExactNumber, Integer> frequencies() {
         final Map<ExactNumber, Integer> counts = new LinkedHashMap<>();
