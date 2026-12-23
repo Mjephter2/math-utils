@@ -66,8 +66,7 @@ final class DataSetSteps {
         final Map<ExactNumber, Integer> counts = data.frequencies();
         final List<ExactNumber> modes = data.modes();
         final List<ExactNumber> different = List.copyOf(counts.keySet());
-        final int columns = different.size() > LONGEST_LIST ? BEFORE_DOTS + 2 : different.size();
-        final Step count = Step.of("mode.count", "\\begin{array}{r|" + "c".repeat(columns) + "} \\text{number} & "
+        final Step count = Step.of("mode.count", "\\begin{array}{r|" + columns(different.size()) + "} \\text{number} & "
                 + shortened(different, ExactNumber::toLatex, "\\cdots", " & ") + " \\\\ \\hline \\text{times} & "
                 + shortened(different, value -> counts.get(value).toString(), "\\cdots", " & ") + " \\end{array}");
         if (modes.isEmpty()) {
@@ -198,6 +197,11 @@ final class DataSetSteps {
     /** {@return the numbers in LaTeX with commas between them} */
     static String list(final List<ExactNumber> numbers) {
         return shortened(numbers, ExactNumber::toLatex, "\\ldots", ",\\; ");
+    }
+
+    /** {@return the centered columns of a LaTeX array with so many items in a row, which are shortened when long} */
+    static String columns(final int count) {
+        return "c".repeat(count > LONGEST_LIST ? BEFORE_DOTS + 2 : count);
     }
 
     /** {@return the items written and joined, with dots for those between the first few and the last of a long list} */

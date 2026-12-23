@@ -232,6 +232,8 @@ class ExplanationsTests {
             addAll(steps, HypothesisTest.ofMeanWithSteps(pairs.x(), ExactNumber.ONE, ExactNumber.ONE, alternative)
                     .steps());
         }
+        addAll(steps, HypothesisTest.ofCountsWithSteps(new long[] {1, 2}).steps());
+        addAll(steps, HypothesisTest.ofTableWithSteps(new long[][] {{1, 2}, {3, 4}}).steps());
         steps.addAll(new RegressionLine(ExactNumber.ONE, ExactNumber.ONE).predictWithSteps(ExactNumber.ZERO).steps());
         // Counts: single values, sums, long sums, complements, and ranges that never or always hold
         final DiscreteDistribution rolls = new GeometricDistribution(0.5);

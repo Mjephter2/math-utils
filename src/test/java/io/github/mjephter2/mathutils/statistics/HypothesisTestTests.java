@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
@@ -412,6 +413,151 @@ class HypothesisTestTests {
             assertEquals(1, HypothesisTest.ofProportion(1L << 61, 1L << 62, HALF, Alternative.DIFFERENT).pValue());
             assertTrue(HypothesisTest.ofProportion(Long.MAX_VALUE, Long.MAX_VALUE, HALF, Alternative.GREATER)
                     .isSignificant(1e-300));
+        }
+    }
+
+    @Nested
+    class Counts {
+
+        private static final long[] ROLLS = {8, 12, 9, 14, 7, 10};
+        private static final long[] PEAS = {315, 108, 101, 32};
+        private static final List<ExactNumber> SHARES =
+                List.of(ExactNumber.of(9), ExactNumber.of(3), ExactNumber.of(3), ExactNumber.ONE);
+
+        @Test
+        void ofEquallyLikelyResults() {
+            final HypothesisTest test = HypothesisTest.ofCounts(ROLLS);
+            assertEquals("17/5", test.statistic().toString());
+            assertEquals(new ChiSquaredDistribution(5), test.distribution());
+            assertEquals(Alternative.GREATER, test.alternative());
+            assertEquals(0.6385699231037951, test.pValue(), 1e-13);
+        }
+
+        @Test
+        void withShares() {
+            // Mendel's peas
+            final HypothesisTest test = HypothesisTest.ofCounts(PEAS, SHARES);
+            assertEquals(0.4700239808153477, test.statistic().doubleValue(), 1e-13);
+            assertEquals(0.925425895103616, test.pValue(), 1e-13);
+        }
+
+        @Test
+        void onlyTheRatiosOfTheSharesMatter() {
+            final List<ExactNumber> probabilities =
+                    SHARES.stream().map(share -> share.divide(ExactNumber.of(16))).toList();
+            assertEquals(HypothesisTest.ofCounts(PEAS, SHARES), HypothesisTest.ofCounts(PEAS, probabilities));
+        }
+
+        @Test
+        void countsExactlyAsExpectedSayNothingAgainstTheClaim() {
+            final HypothesisTest test = HypothesisTest.ofCounts(new long[] {7, 7});
+            assertEquals(ExactNumber.ZERO, test.statistic());
+            assertEquals(1, test.pValue());
+        }
+
+        @Test
+        void twoCountsAreTheTestOfASuccessRate() {
+            assertEquals(HypothesisTest.ofProportion(58, 100, ExactNumber.fraction(1, 2), Alternative.DIFFERENT)
+                    .pValue(), HypothesisTest.ofCounts(new long[] {58, 42}).pValue(), 1e-14);
+        }
+
+        @Test
+        void steps() {
+            final Solution<HypothesisTest> solution =
+                    HypothesisTest.ofCountsWithSteps(new long[] {12, 3, 9}, List.of(ExactNumber.of(2),
+                            ExactNumber.ONE, ExactNumber.ONE));
+            assertEquals(List.of("", "\\begin{array}{r|ccc} \\text{observed} & 12 & 3 & 9 \\\\[0.5em] "
+                            + "\\text{expected} & 12 & 6 & 6 \\end{array}",
+                    "\\chi^2 = \\frac{\\left(12 - 12\\right)^2}{12} + \\frac{\\left(3 - 6\\right)^2}{6}"
+                            + " + \\frac{\\left(9 - 6\\right)^2}{6} = 3", "3 - 1 = 2",
+                    "p = P(X \\ge 3) \\approx 0.2231"), latex(solution));
+            assertEquals("Split the total, 24, by the claimed shares. This gives the count to expect of each kind.",
+                    Explanations.of(solution.steps().get(1)));
+        }
+
+        @Test
+        void sayWhenACountIsExpectedToBeSmall() {
+            final List<Step> few = HypothesisTest.ofCountsWithSteps(new long[] {4, 5}).steps();
+            assertEquals("test.smallCounts", few.get(few.size() - 1).rule());
+            final List<Step> enough = HypothesisTest.ofCountsWithSteps(new long[] {4, 6}).steps();
+            assertEquals("test.pValueGreater", enough.get(enough.size() - 1).rule());
+        }
+
+        @Test
+        void longListsAreShortened() {
+            final long[] counts = new long[21];
+            counts[20] = 21;
+            final String table = latex(HypothesisTest.ofCountsWithSteps(counts)).get(1);
+            assertEquals("\\begin{array}{r|cccccccccccc} \\text{observed} & " + "0 & ".repeat(10) + "\\cdots & 21 \\\\[0.5em] "
+                    + "\\text{expected} & " + "1 & ".repeat(10) + "\\cdots & 1 \\end{array}", table);
+        }
+
+        @Test
+        void rejectsWrongCountsAndShares() {
+            final List<ExactNumber> two = List.of(ExactNumber.ONE, ExactNumber.ONE);
+            for (final long[] wrong : new long[][] {null, {}, {5}, {-1, 5}, {0, 0}}) {
+                assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofCounts(wrong));
+            }
+            assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofCounts(ROLLS, two));
+            assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofCounts(ROLLS, null));
+            assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofCounts(new long[] {1, 2},
+                    List.of(ExactNumber.ONE, ExactNumber.ZERO)));
+            assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofCounts(new long[] {1, 2},
+                    List.of(ExactNumber.ONE, ROOT)));
+        }
+
+        @Test
+        @Timeout(10)
+        void aHundredThousandKinds() {
+            final long[] counts = new Random(1).longs(100_000, 0, 20).toArray();
+            assertEquals(new ChiSquaredDistribution(99_999), HypothesisTest.ofCounts(counts).distribution());
+        }
+    }
+
+    @Nested
+    class Table {
+
+        @Test
+        void ofTwoRowsAndThreeColumns() {
+            final HypothesisTest test = HypothesisTest.ofTable(new long[][] {{20, 30, 15}, {25, 10, 20}});
+            assertEquals(10.509490509490506, test.statistic().doubleValue(), 1e-12);
+            assertEquals(new ChiSquaredDistribution(2), test.distribution());
+            assertEquals(Alternative.GREATER, test.alternative());
+            assertEquals(0.005222676574604356, test.pValue(), 1e-13);
+        }
+
+        @Test
+        void swappingRowsAndColumnsChangesNothing() {
+            assertEquals(HypothesisTest.ofTable(new long[][] {{20, 30, 15}, {25, 10, 20}}),
+                    HypothesisTest.ofTable(new long[][] {{20, 25}, {30, 10}, {15, 20}}));
+        }
+
+        @Test
+        void steps() {
+            assertEquals(List.of("", "\\begin{array}{cc|c} 10 & 20 & 30 \\\\ 20 & 10 & 30 \\\\ \\hline 30 & 30 & 60 "
+                            + "\\end{array}", "\\begin{array}{cc} 15 & 15 \\\\[0.5em] 15 & 15 \\end{array}",
+                    "\\chi^2 = \\frac{\\left(10 - 15\\right)^2}{15} + \\frac{\\left(20 - 15\\right)^2}{15}"
+                            + " + \\frac{\\left(20 - 15\\right)^2}{15} + \\frac{\\left(10 - 15\\right)^2}{15}"
+                            + " = \\frac{20}{3} \\approx 6.667",
+                    "\\left(2 - 1\\right) \\cdot \\left(2 - 1\\right) = 1", "p = P(X \\ge 6.667) \\approx 0.009823"),
+                    latex(HypothesisTest.ofTableWithSteps(new long[][] {{10, 20}, {20, 10}})));
+        }
+
+        @Test
+        void rejectsWrongTables() {
+            for (final long[][] wrong : new long[][][] {null, {{1, 2}}, {null, {1, 2}}, {{1}, {2}}, {{1, 2}, null},
+                {{1, 2}, {3}}, {{1, 2}, {3, -4}}, {{1, 2}, {0, 0}}, {{1, 0}, {2, 0}}}) {
+                assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofTable(wrong));
+            }
+        }
+
+        @Test
+        @Timeout(10)
+        void threeHundredRowsAndColumns() {
+            final Random random = new Random(1);
+            final long[][] counts = new long[300][];
+            Arrays.setAll(counts, i -> random.longs(300, 1, 50).toArray());
+            assertEquals(new ChiSquaredDistribution(299 * 299), HypothesisTest.ofTable(counts).distribution());
         }
     }
 }
