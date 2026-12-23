@@ -16,6 +16,7 @@ import io.github.mjephter2.mathutils.core.NumberStrings;
 import io.github.mjephter2.mathutils.linalg.Matrix;
 import io.github.mjephter2.mathutils.parser.Functions;
 import io.github.mjephter2.mathutils.parser.SetExpressions;
+import io.github.mjephter2.mathutils.statistics.DataSet;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -181,6 +182,14 @@ class ExplanationsTests {
                 "16x^2 - 9y^2 - 32x - 36y = 164", "x^2 + y^2 = 0", "x^2 = y^2", "x^2 + y^2 = -1",
                 "y = 2x^2 - 12x + 19", "(x - 1)^2 = 0", "x^2 - 2x = 3", "x^2 - 2x = -3", "xy = 1", "x^2 + 2xy + y^2 = 0")) {
             steps.addAll(Functions.parseConic(conic).shapeWithSteps().steps());
+        }
+        // Data sets: an odd and an even count, with one mode, several modes, no mode and one different number
+        for (final DataSet data : List.of(DataSet.of(1, 2, 2), DataSet.of(1, 1, 2, 2, 3, 4), DataSet.of(1, 2),
+                DataSet.of(5))) {
+            steps.addAll(data.meanWithSteps().steps());
+            steps.addAll(data.medianWithSteps().steps());
+            steps.addAll(data.modesWithSteps().steps());
+            steps.addAll(data.rangeWithSteps().steps());
         }
         return steps;
     }

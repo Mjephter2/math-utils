@@ -1,6 +1,7 @@
 package io.github.mjephter2.mathutils.statistics;
 
 import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.steps.Solution;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -98,6 +99,13 @@ public final class DataSet {
         return max().subtract(min());
     }
 
+    /**
+     * {@return the range, as {@link #range()} gives it, with the step that finds it, {@code range.subtract}}
+     */
+    public Solution<ExactNumber> rangeWithSteps() {
+        return DataSetSteps.range(this);
+    }
+
     /** {@return the sum of the numbers} */
     public ExactNumber sum() {
         return sum(this.values);
@@ -121,6 +129,14 @@ public final class DataSet {
     }
 
     /**
+     * {@return the mean, as {@link #mean()} gives it, with its steps: {@code mean.add} and
+     * {@code mean.divide}}
+     */
+    public Solution<ExactNumber> meanWithSteps() {
+        return DataSetSteps.mean(this);
+    }
+
+    /**
      * {@return the median: the number in the middle when they are sorted, or the mean of the two in
      * the middle when there is an even number of them}
      */
@@ -133,6 +149,14 @@ public final class DataSet {
         final ExactNumber upper = sorted.get(middle);
         return sorted.size() % 2 == 1 ? upper
                 : sorted.get(middle - 1).add(upper).divide(ExactNumber.of(2));
+    }
+
+    /**
+     * {@return the median, as {@link #median()} gives it, with its steps: {@code median.sort}, then
+     * {@code median.middle} for an odd number of numbers or {@code median.halfway} for an even one}
+     */
+    public Solution<ExactNumber> medianWithSteps() {
+        return DataSetSteps.median(this);
     }
 
     /**
@@ -269,6 +293,15 @@ public final class DataSet {
         final List<ExactNumber> modes = counts.entrySet().stream().filter(entry -> entry.getValue() == most)
                 .map(Map.Entry::getKey).toList();
         return modes.size() == counts.size() && counts.size() > 1 ? List.of() : modes;
+    }
+
+    /**
+     * {@return the modes, as {@link #modes()} gives them, with their steps: {@code mode.count}, then
+     * {@code mode.one}, {@code mode.several}, {@code mode.same} when all the numbers are the same, or
+     * {@code mode.none}}
+     */
+    public Solution<List<ExactNumber>> modesWithSteps() {
+        return DataSetSteps.modes(this);
     }
 
     /**
