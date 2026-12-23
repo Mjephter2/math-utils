@@ -3,7 +3,6 @@ package io.github.mjephter2.mathutils.statistics;
 import io.github.mjephter2.mathutils.core.Combinatorics;
 import io.github.mjephter2.mathutils.core.ExactNumber;
 
-import java.math.BigDecimal;
 import java.math.BigInteger;
 
 /**
@@ -30,10 +29,7 @@ public record BinomialDistribution(int trials, ExactNumber success) implements D
         if (trials < 1) {
             throw new IllegalArgumentException("A binomial distribution needs at least one trial, not " + trials);
         }
-        if (success == null || !success.isRational() || success.signum() < 0
-                || success.subtract(ExactNumber.ONE).signum() > 0) {
-            throw new IllegalArgumentException("A probability is a fraction from 0 to 1, not " + success);
-        }
+        Fractions.requireProbability(success);
     }
 
     /**
@@ -81,11 +77,7 @@ public record BinomialDistribution(int trials, ExactNumber success) implements D
                     .divide(losses.multiply(BigInteger.valueOf(k + 1L)));
             sum = sum.add(term);
         }
-        return whole(sum).divide(whole(this.success.denominator().pow(this.trials)));
-    }
-
-    private static ExactNumber whole(final BigInteger value) {
-        return ExactNumber.of(new BigDecimal(value));
+        return Fractions.of(sum, this.success.denominator().pow(this.trials));
     }
 
     /** {@inheritDoc} */
