@@ -291,4 +291,51 @@ class HypothesisTestTests {
             assertTrue(HypothesisTest.ofMeans(first, second, Alternative.GREATER).isSignificant(1e-9));
         }
     }
+
+    @Nested
+    class Correlation {
+
+        @ParameterizedTest
+        @CsvSource({"DIFFERENT, 0.6560668293238473", "LESS, 0.6719665853380762", "GREATER, 0.32803341466192365"})
+        void ofPairs(final Alternative alternative, final double pValue) {
+            final HypothesisTest test = HypothesisTest.ofCorrelation(BEFORE_AND_AFTER, alternative);
+            assertEquals(new StudentTDistribution(3), test.distribution());
+            assertEquals(pValue, test.pValue(), 1e-13);
+        }
+
+        @Test
+        void isTheTestOfTheSlopeOfTheBestFitLine() {
+            // t is also the slope over its standard error √(squares of the residuals/(n − 2)/squares of x)
+            final ExactNumber squares = DataSet.of(BEFORE_AND_AFTER.residuals()).squaredDeviations();
+            final double error = Math.sqrt(squares.doubleValue() / 3
+                    / BEFORE_AND_AFTER.x().squaredDeviations().doubleValue());
+            assertEquals(BEFORE_AND_AFTER.regressionLine().slope().doubleValue() / error,
+                    HypothesisTest.ofCorrelation(BEFORE_AND_AFTER, Alternative.LESS).statistic().doubleValue(), 1e-13);
+        }
+
+        @Test
+        void steps() {
+            final PairedData data = PairedData.of(new double[] {1, 2, 3}, new double[] {3, 1, 2});
+            final Solution<HypothesisTest> solution = HypothesisTest.ofCorrelationWithSteps(data, Alternative.LESS);
+            assertEquals(List.of("H_0: \\rho = 0, \\quad H_1: \\rho < 0", "r = -\\frac{1}{2} = -0.5",
+                    "t = r \\cdot \\sqrt{\\frac{n - 2}{1 - r^2}} = -\\frac{1}{2} \\cdot \\sqrt{\\frac{1}{\\frac{3}{4}}}"
+                            + " = -\\frac{\\sqrt{3}}{3} \\approx -0.5774", "3 - 2 = 1",
+                    "p = P(T \\le -0.5774) \\approx 0.3333"), latex(solution));
+            assertEquals(data.correlationWithSteps().steps(), solution.steps().get(1).substeps());
+        }
+
+        @Test
+        void needsThreePairsThatAreNotOnOneLine() {
+            final Alternative less = Alternative.LESS;
+            final double[] numbers = {1, 2, 3};
+            assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofCorrelation(null, less));
+            assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofCorrelation(BEFORE_AND_AFTER, null));
+            assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofCorrelation(
+                    PairedData.of(new double[] {1, 2}, new double[] {2, 1}), less));
+            assertThrows(IllegalArgumentException.class,
+                    () -> HypothesisTest.ofCorrelation(PairedData.of(numbers, numbers), less));
+            assertThrows(IllegalStateException.class,
+                    () -> HypothesisTest.ofCorrelation(PairedData.of(numbers, new double[] {1, 1, 1}), less));
+        }
+    }
 }
