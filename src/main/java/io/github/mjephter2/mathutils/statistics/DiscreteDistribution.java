@@ -10,9 +10,10 @@ import io.github.mjephter2.mathutils.core.ExactValue;
  * <p>A later version may add another distribution, so code that tells them apart needs a default case.
  *
  * @see BinomialDistribution
+ * @see GeometricDistribution
  * @since 2.0.0
  */
-public sealed interface DiscreteDistribution permits BinomialDistribution {
+public sealed interface DiscreteDistribution permits BinomialDistribution, GeometricDistribution {
 
     /**
      * {@return P(X = value), the probability that the count is exactly the value; 0 for a value the
