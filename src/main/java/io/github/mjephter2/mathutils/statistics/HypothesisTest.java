@@ -215,4 +215,37 @@ public record HypothesisTest(ExactNumber statistic, ContinuousDistribution distr
                                                             final Alternative alternative) {
         return MeanHypotheses.twoMeans(first, second, alternative);
     }
+
+    /**
+     * {@return a test of the claim that two measurements have no correlation in the whole group that the pairs
+     * come from} Its statistic is t = r·√((n − 2)/(1 − r²)), with Student's t distribution for n − 2 degrees of
+     * freedom, where r is the {@linkplain PairedData#correlation() correlation} of the pairs.
+     *
+     * <p>The pairs should be a random sample. For a small one, both measurements should also be roughly
+     * normally distributed. A real correlation still does not say that x causes y.
+     * @param data the pairs
+     * @param alternative what to look for: a true correlation that is different from 0, less or greater
+     * @throws IllegalArgumentException when an argument is null, there are fewer than three pairs, or all points
+     *     lie on one line
+     * @throws IllegalStateException when all the x values are the same, or all the y values are
+     */
+    public static HypothesisTest ofCorrelation(final PairedData data, final Alternative alternative) {
+        return ofCorrelationWithSteps(data, alternative).result();
+    }
+
+    /**
+     * {@return the test {@link #ofCorrelation(PairedData, Alternative)} with its steps:
+     * {@code test.claimCorrelation}, {@code test.correlation} (with the steps of the correlation inside),
+     * {@code test.tCorrelation}, {@code test.degreesCorrelation} and one of {@code test.pValueDifferent},
+     * {@code test.pValueLess} and {@code test.pValueGreater}}
+     * @param data the pairs
+     * @param alternative what to look for
+     * @throws IllegalArgumentException when an argument is null, there are fewer than three pairs, or all points
+     *     lie on one line
+     * @throws IllegalStateException when all the x values are the same, or all the y values are
+     */
+    public static Solution<HypothesisTest> ofCorrelationWithSteps(final PairedData data,
+                                                                  final Alternative alternative) {
+        return CorrelationHypotheses.correlation(data, alternative);
+    }
 }
