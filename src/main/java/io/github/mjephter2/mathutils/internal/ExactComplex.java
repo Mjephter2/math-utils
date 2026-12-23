@@ -1,49 +1,78 @@
-package io.github.mjephter2.mathutils.linalg;
+package io.github.mjephter2.mathutils.internal;
 
 import io.github.mjephter2.mathutils.core.ComplexNumber;
 import io.github.mjephter2.mathutils.core.ExactNumber;
 
 /**
- * A complex number re + im·i with both parts exact, for exact row reduction. Unlike a
+ * A complex number re + im·i with both parts exact, for exact work on matrices and
+ * differential equations. Unlike a
  * {@link ComplexNumber} it works out no doubles, so numbers on the way can be larger than a double.
  * The parts of numbers worked with together have at most one square root among them.
  *
  * @param re the real part
  * @param im the imaginary part
  */
-record ExactComplex(ExactNumber re, ExactNumber im) {
+public record ExactComplex(ExactNumber re, ExactNumber im) {
 
-    static final ExactComplex ZERO = real(ExactNumber.ZERO);
+    /** The number 0. */
+    public static final ExactComplex ZERO = real(ExactNumber.ZERO);
 
-    static final ExactComplex ONE = real(ExactNumber.ONE);
+    /** The number 1. */
+    public static final ExactComplex ONE = real(ExactNumber.ONE);
 
-    static ExactComplex real(final ExactNumber value) {
+    /**
+     * {@return a real number}
+     * @param value the number
+     */
+    public static ExactComplex real(final ExactNumber value) {
         return new ExactComplex(value, ExactNumber.ZERO);
     }
 
-    /** {@return a number whose parts are both held as an {@link ExactNumber}} */
-    static ExactComplex of(final ComplexNumber number) {
+    /**
+     * {@return a number whose parts are both held as an {@link ExactNumber}}
+     * @param number the number
+     */
+    public static ExactComplex of(final ComplexNumber number) {
         return new ExactComplex((ExactNumber) number.exactReal().orElseThrow(),
                 (ExactNumber) number.exactImaginary().orElseThrow());
     }
 
-    boolean isReal() {
+    /** {@return whether the imaginary part is 0} */
+    public boolean isReal() {
         return this.im.signum() == 0;
     }
 
-    boolean isZero() {
+    /** {@return whether both parts are 0} */
+    public boolean isZero() {
         return this.re.signum() == 0 && isReal();
     }
 
-    ExactComplex negate() {
+    /** {@return the number with both signs changed} */
+    public ExactComplex negate() {
         return new ExactComplex(this.re.negate(), this.im.negate());
     }
 
-    ExactComplex subtract(final ExactComplex other) {
+    /**
+     * {@return the sum of this number and another}
+     * @param other the number to add
+     */
+    public ExactComplex add(final ExactComplex other) {
+        return new ExactComplex(this.re.add(other.re), this.im.add(other.im));
+    }
+
+    /**
+     * {@return this number minus another}
+     * @param other the number to subtract
+     */
+    public ExactComplex subtract(final ExactComplex other) {
         return new ExactComplex(this.re.subtract(other.re), this.im.subtract(other.im));
     }
 
-    ExactComplex multiply(final ExactComplex other) {
+    /**
+     * {@return the product of this number and another}
+     * @param other the number to multiply by
+     */
+    public ExactComplex multiply(final ExactComplex other) {
         if (isReal() && other.isReal()) {
             return real(this.re.multiply(other.re));
         }
@@ -52,7 +81,7 @@ record ExactComplex(ExactNumber re, ExactNumber im) {
     }
 
     /** {@return 1 divided by this number, which is not 0} */
-    ExactComplex inverse() {
+    public ExactComplex inverse() {
         if (isReal()) {
             return real(ExactNumber.ONE.divide(this.re));
         }
@@ -64,7 +93,7 @@ record ExactComplex(ExactNumber re, ExactNumber im) {
      * {@return the number with its doubles}
      * @throws ArithmeticException when a part is too large for a double
      */
-    ComplexNumber toComplexNumber() {
+    public ComplexNumber toComplexNumber() {
         if (Double.isInfinite(Math.max(Math.abs(this.re.doubleValue()), Math.abs(this.im.doubleValue())))) {
             throw new ArithmeticException("A number in the result is too large for a double");
         }
@@ -77,7 +106,8 @@ record ExactComplex(ExactNumber re, ExactNumber im) {
         return isReal() ? this.re.toString() : ComplexNumber.of(this.re, this.im).toString();
     }
 
-    String toLatex() {
+    /** {@return the number as LaTeX} */
+    public String toLatex() {
         return isReal() ? this.re.toLatex() : ComplexNumber.of(this.re, this.im).toLatex();
     }
 }

@@ -18,8 +18,9 @@ import java.util.stream.Stream;
  * its derivatives, such as y'' + 3y' + 2y = 0. {@link #parse(String)} reads one and {@link #solve()}
  * finds every function that solves it.
  *
- * <p>So far, the equations that can be solved are the linear ones with constant coefficients and nothing
- * on the right side: a_n·y⁽ⁿ⁾ + … + a_1·y' + a_0·y = 0.
+ * <p>So far, the equations that can be solved are the linear ones with constant coefficients:
+ * a_n·y⁽ⁿ⁾ + … + a_1·y' + a_0·y = f(x), where f is made of powers of x, exponentials, sines and cosines,
+ * such as x·eˣ or cos²(x).
  *
  * @since 2.0.0
  */
@@ -91,9 +92,11 @@ public final class DifferentialEquation {
      *
      * <p>The formula comes from the roots r of the characteristic equation a_n·rⁿ + … + a_1·r + a_0 = 0.
      * They are exact when {@code PolynomialEquation.solveComplex()} finds them exactly, and decimals
-     * otherwise.
+     * otherwise. For a right side f(x), one solution of the full equation is added, found by the method of
+     * undetermined coefficients, so y'' + y = x gives y = C_1·cos(x) + C_2·sin(x) + x.
      * @throws UnsupportedOperationException when the equation is not linear, a coefficient is not a
-     * constant known exactly, such as x or π, or there is a term without the unknown function
+     * constant known exactly, such as x or π, or the terms without the unknown function are not sums and
+     * products of numbers known exactly, powers of the variable x, and e^(kx), sin(kx) and cos(kx)
      */
     public DifferentialSolution solve() {
         final LinearForm form = this.linear.orElseThrow(() -> new UnsupportedOperationException(
@@ -101,13 +104,24 @@ public final class DifferentialEquation {
         final List<ExactNumber> coefficients = form.constants().orElseThrow(() -> new UnsupportedOperationException(
                 "Only differential equations whose coefficients are fractions or square roots can be solved: "
                         + this.text));
-        if (form.rest().isPresent()) {
-            throw new UnsupportedOperationException("Only differential equations in which every term has "
-                    + this.function + " or a derivative of it can be solved: " + this.text);
-        }
+        final ExponentialPolynomial rest = form.rest().map(terms -> ExponentialPolynomial.of(terms)
+                .orElseThrow(() -> unsupportedRightSide())).orElse(ExponentialPolynomial.ZERO);
         final List<Variable> constants = constants(this.order);
-        return new DifferentialSolution(ExpressionParser.parseRelation(this.function + " = "
-                + SolutionText.homogeneous(CharacteristicRoots.of(coefficients), constants, this.variable)), constants);
+        final String homogeneous = SolutionText.homogeneous(CharacteristicRoots.of(coefficients), constants, this.variable);
+        try {
+            return new DifferentialSolution(ExpressionParser.parseRelation(this.function + " = "
+                    + SolutionText.plus(homogeneous, ParticularSolution.of(coefficients, rest.negate()), this.variable)),
+                    constants);
+        } catch (ArithmeticException e) {
+            // two different square roots meet, such as √2 and √3
+            throw unsupportedRightSide();
+        }
+    }
+
+    private UnsupportedOperationException unsupportedRightSide() {
+        return new UnsupportedOperationException("The terms without " + this.function + " can only be sums and products of "
+                + "powers of " + this.variable + ", e^(k" + this.variable + "), sin(k" + this.variable + ") and cos(k"
+                + this.variable + "), with fractions or a square root as numbers: " + this.text);
     }
 
     /** {@return names for the constants of a solution: C for one, C_1, C_2 and so on for more} */

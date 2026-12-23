@@ -81,25 +81,83 @@ final class SolutionText {
             final ExactValue size = isNegative ? exact.get().times(ExactNumber.of(-1)).orElseThrow() : exact.get();
             return (isNegative ? "-(" : "(") + readable(size.toString()) + ")*" + variable;
         }
-        if (number.denominator().equals(BigInteger.ONE)) {
-            return times(number, variable);
-        }
-        final ExactNumber top = number.multiply(ExactNumber.of(new BigDecimal(number.denominator())));
-        final boolean isNegative = !isSum(top) && top.signum() < 0;
-        final String fraction = times(isNegative ? top.negate() : top, variable) + "/" + number.denominator();
-        return isNegative ? "-(" + fraction + ")" : fraction;
+        return isNegative(number) ? "-" + (number.denominator().equals(BigInteger.ONE)
+                ? scaled(number.negate(), variable) : "(" + scaled(number.negate(), variable) + ")")
+                : scaled(number, variable);
     }
 
-    /** {@return a whole number, a multiple of a square root, or a sum of both, times the variable} */
-    private static String times(final ExactNumber number, final String variable) {
-        if (number.equals(ExactNumber.ONE)) {
-            return variable;
+    /**
+     * {@return an exact number times a product, such as 2*sqrt(3)*x/3 or (1 + sqrt(5))*e^x/2, or the number
+     * itself when the product is empty}
+     * @param number the number; when it is not a sum, it is above 0
+     * @param product the text of the product
+     */
+    private static String scaled(final ExactNumber number, final String product) {
+        final ExactNumber top = number.multiply(ExactNumber.of(new BigDecimal(number.denominator())));
+        final boolean isWhole = number.denominator().equals(BigInteger.ONE);
+        final String text = readable(top.toString());
+        final String written;
+        if (product.isEmpty()) {
+            written = isSum(top) && !isWhole ? "(" + text + ")" : text;
+        } else if (top.equals(ExactNumber.ONE)) {
+            written = product;
+        } else {
+            written = (isSum(top) ? "(" + text + ")" : text) + "*" + product;
         }
-        if (number.equals(ExactNumber.ONE.negate())) {
-            return "-" + variable;
+        return isWhole ? written : written + "/" + number.denominator();
+    }
+
+    /** {@return whether the number is written with a minus sign in front of all of it} */
+    private static boolean isNegative(final ExactNumber number) {
+        return !isSum(number) && number.signum() < 0;
+    }
+
+    /**
+     * {@return the text with terms added at its end, such as x^2*e^x/2 and -3*sin(2*x)/4}
+     * @param text the text to add to
+     * @param sum the terms to add
+     * @param variable the name of the variable
+     */
+    static String plus(final String text, final ExponentialPolynomial sum, final String variable) {
+        final StringBuilder written = new StringBuilder(text);
+        for (final WrittenTerm term : terms(sum, variable)) {
+            final boolean isNegative = isNegative(term.coefficient());
+            written.append(isNegative ? " - " : " + ")
+                    .append(scaled(isNegative ? term.coefficient().negate() : term.coefficient(), term.product()));
         }
-        final String text = readable(number.toString());
-        return (isSum(number) ? "(" + text + ")" : text) + "*" + variable;
+        return written.toString();
+    }
+
+    /** A coefficient that is not 0 and the text of what it multiplies, empty for a constant term. */
+    private record WrittenTerm(ExactNumber coefficient, String product) {
+    }
+
+    private static List<WrittenTerm> terms(final ExponentialPolynomial sum, final String variable) {
+        final List<WrittenTerm> written = new ArrayList<>();
+        sum.terms().forEach((key, coefficient) -> {
+            final List<String> factors = new ArrayList<>();
+            if (key.power() > 0) {
+                factors.add(key.power() == 1 ? variable : variable + "^" + key.power());
+            }
+            if (key.rate().signum() != 0) {
+                factors.add("e^(" + multiple(Optional.of(key.rate()), 0, variable) + ")");
+            }
+            final String product = String.join("*", factors);
+            if (key.frequency().signum() == 0) {
+                written.add(new WrittenTerm(coefficient.re(), product));
+                return;
+            }
+            // the real part of (a + bi)·e^(iβx) is a·cos(βx) - b·sin(βx)
+            final String angle = "(" + multiple(Optional.of(key.frequency()), 0, variable) + ")";
+            final String before = product.isEmpty() ? "" : product + "*";
+            if (coefficient.re().signum() != 0) {
+                written.add(new WrittenTerm(coefficient.re(), before + "cos" + angle));
+            }
+            if (coefficient.im().signum() != 0) {
+                written.add(new WrittenTerm(coefficient.im().negate(), before + "sin" + angle));
+            }
+        });
+        return written;
     }
 
     /** {@return whether the number is written as a sum, as 1 + √5 is} */
