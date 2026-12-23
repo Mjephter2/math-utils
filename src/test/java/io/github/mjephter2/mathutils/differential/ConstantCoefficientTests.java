@@ -117,11 +117,11 @@ class ConstantCoefficientTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"y' = y^2", "y'^2 = y", "2^y = y'", "y' = 1/y", "sin(y') = y", "y*y' = 1", "y'/y + y^y = 0",
-        "y'^x = 1", "x^2*y' = y*y"})
+    @ValueSource(strings = {"y'' = y^2", "y''^2 = y", "2^y = y''", "y'' = 1/y", "sin(y'') = y", "y*y'' = 1", "y''/y + y^y = 0",
+        "y''^x = 1", "x^2*y'' = y*y"})
     void refusesAnEquationThatIsNotLinear(final String text) {
         final DifferentialEquation equation = DifferentialEquation.parse(text);
-        assertEquals("Only linear differential equations can be solved, and this one is not linear: " + text,
+        assertEquals("This differential equation is not linear, and it cannot be written as y' = f(x)*g(y): " + text,
                 assertThrows(UnsupportedOperationException.class, equation::solve).getMessage());
     }
 

@@ -222,7 +222,7 @@ class DifferentialStepsTests {
 
     @Test
     void whatCannotBeSolvedHasNoSteps() {
-        final DifferentialEquation product = DifferentialEquation.parse("y*y' = 1");
+        final DifferentialEquation product = DifferentialEquation.parse("y*y'' = 1");
         assertThrows(UnsupportedOperationException.class, product::solveWithSteps);
         final DifferentialEquation equation = DifferentialEquation.parse("y' = y");
         final InitialConditions other = InitialConditions.parse("f(0) = 1");

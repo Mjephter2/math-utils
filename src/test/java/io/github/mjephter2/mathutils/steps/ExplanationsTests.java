@@ -247,6 +247,10 @@ class ExplanationsTests {
                 .solveWithSteps(InitialConditions.parse("y(1) = 1, y'(1) = 2")).steps());
         steps.addAll(DifferentialEquation.parse("x*y' + 2y = x^2").solveWithSteps(InitialConditions.parse("y(1) = 0"))
                 .steps());
+        for (final String start : List.of("y(0) = 1", "y(0) = 0")) {
+            steps.addAll(DifferentialEquation.parse("y' = x*y*(2 - y)").solveWithSteps(InitialConditions.parse(start))
+                    .steps());
+        }
         steps.addAll(DifferentialEquation.parse("y'' + 2y' + 5y = 0")
                 .solveWithSteps(InitialConditions.parse("y(0) = 1, y'(0) = 0")).steps());
         steps.addAll(DifferentialEquation.parse("y'' - 2y = 0")

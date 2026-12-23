@@ -107,6 +107,8 @@ class FormulaSumTests {
         "ln(x + 1)            | ln(x + 1)",
         "abs(-3) + abs(2)     | 5",
         "abs(x)^2             | abs(x)^2",
+        "abs(-2x)             | abs(2*x)",
+        "cos(-2x)             | cos(2*x)",
         "sin(x)^2             | sin(x)^2",
     })
     void aFormulaIsBroughtToASumOfProducts(final String text, final String expected) {

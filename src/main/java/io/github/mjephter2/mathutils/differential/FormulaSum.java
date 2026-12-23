@@ -1,6 +1,7 @@
 package io.github.mjephter2.mathutils.differential;
 
 import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.parser.MathConstant;
 import io.github.mjephter2.mathutils.parser.MathFunction;
 
 import java.util.Arrays;
@@ -30,6 +31,11 @@ final class FormulaSum {
 
     private static final ExactNumber HALF = ExactNumber.fraction(1, 2);
 
+    /** Tangents with the fraction of π that is their angle. */
+    private static final Map<ExactNumber, ExactNumber> KNOWN_ANGLES = Map.of(ExactNumber.ONE, ExactNumber.fraction(1, 4),
+            ExactNumber.of(3).sqrt().orElseThrow(), ExactNumber.fraction(1, 3),
+            ExactNumber.fraction(1, 3).sqrt().orElseThrow(), ExactNumber.fraction(1, 6));
+
     /** What a product holds powers of. */
     sealed interface Atom permits Symbol, Call, Group {
     }
@@ -38,7 +44,7 @@ final class FormulaSum {
     record Symbol(String name) implements Atom {
     }
 
-    /** The value of a function: sin, cos, ln, arctan or abs. */
+    /** The value of a function: sin, cos, ln, arctan or abs, or tan in an answer. */
     record Call(MathFunction function, FormulaSum argument) implements Atom {
     }
 
@@ -68,6 +74,15 @@ final class FormulaSum {
             final Map<Atom, ExactNumber> changed = new LinkedHashMap<>(this.powers);
             addPower(changed, atom, power);
             return new Product(changed, this.exponent);
+        }
+
+        /** {@return this product times another, without multiplying anything out} */
+        Product and(final Product other) {
+            Product product = new Product(this.powers, this.exponent.plus(other.exponent));
+            for (final Map.Entry<Atom, ExactNumber> factor : other.powers.entrySet()) {
+                product = product.times(factor.getKey(), factor.getValue());
+            }
+            return product;
         }
 
         private static void addPower(final Map<Atom, ExactNumber> powers, final Atom atom, final ExactNumber power) {
@@ -284,7 +299,7 @@ final class FormulaSum {
         return result.times(term(new Product(Map.of(), rest), ExactNumber.ONE));
     }
 
-    /** {@return the value of sin, cos, ln, arctan or abs at this, worked out for a few numbers} */
+    /** {@return the value of sin, cos, tan, ln, arctan or abs at this, worked out for a few numbers} */
     FormulaSum call(final MathFunction function) {
         final Optional<ExactNumber> value = value();
         if (value.isPresent() && value.get().signum() == 0) {
@@ -309,9 +324,17 @@ final class FormulaSum {
             }
             return atom(new Call(function, this));
         }
+        if (value.isPresent() && function == MathFunction.ARCTAN) {
+            for (final Map.Entry<ExactNumber, ExactNumber> known : KNOWN_ANGLES.entrySet()) {
+                if (known.getKey().equals(value.get()) || known.getKey().negate().equals(value.get())) {
+                    return symbol(MathConstant.PI.constantName()).times(value.get().signum() < 0 ? known.getValue().negate()
+                            : known.getValue());
+                }
+            }
+        }
         final boolean isNegative = Factors.scale(this).signum() < 0;
         final FormulaSum result = atom(new Call(function, isNegative ? times(ExactNumber.of(-1)) : this));
-        return isNegative && (function == MathFunction.SIN || function == MathFunction.ARCTAN)
+        return isNegative && function != MathFunction.COS && function != MathFunction.ABS
                 ? result.times(ExactNumber.of(-1)) : result;
     }
 
