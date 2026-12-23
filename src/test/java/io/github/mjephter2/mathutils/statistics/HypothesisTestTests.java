@@ -226,4 +226,69 @@ class HypothesisTestTests {
                     PairedData.of(new double[] {1, 2}, new double[] {3, 4}), Alternative.LESS));
         }
     }
+
+    @Nested
+    class TwoMeans {
+
+        private static final DataSet LIGHTER = DataSet.of(4.8, 5, 4.7, 5.4);
+
+        @ParameterizedTest
+        @CsvSource({"DIFFERENT, 0.14092183415539802", "LESS, 0.929539082922301",
+            "GREATER, 0.07046091707769901"})
+        void ofGroupsOfDifferentSizes(final Alternative alternative, final double pValue) {
+            final HypothesisTest test = HypothesisTest.ofMeans(WEIGHTS, LIGHTER, alternative);
+            assertEquals(1.6624961522060642, test.statistic().doubleValue(), 1e-13);
+            assertEquals(6.9102987178293445, ((StudentTDistribution) test.distribution()).degreesOfFreedom().doubleValue(), 1e-13);
+            assertEquals(pValue, test.pValue(), 1e-13);
+        }
+
+        @Test
+        void swappingTheGroupsSwapsTheSides() {
+            assertEquals(HypothesisTest.ofMeans(WEIGHTS, LIGHTER, Alternative.LESS).pValue(),
+                    HypothesisTest.ofMeans(LIGHTER, WEIGHTS, Alternative.GREATER).pValue(), 1e-15);
+        }
+
+        @Test
+        void oneGroupMayHoldOnlyEqualNumbers() {
+            final HypothesisTest test =
+                    HypothesisTest.ofMeans(DataSet.of(1, 2, 3), DataSet.of(1, 1, 1, 1), Alternative.GREATER);
+            assertEquals("\u221A3", test.statistic().toString());
+            assertEquals(new StudentTDistribution(2), test.distribution());
+        }
+
+        @Test
+        void steps() {
+            final Solution<HypothesisTest> solution = HypothesisTest.ofMeansWithSteps(DataSet.of(1, 2, 3),
+                    DataSet.of(-1, 1), Alternative.DIFFERENT);
+            assertEquals(List.of("H_0: \\mu_x = \\mu_y, \\quad H_1: \\mu_x \\ne \\mu_y", "\\bar{x} = 2",
+                    "\\bar{y} = 0", "s_x^2 = 1", "s_y^2 = 2",
+                    "\\frac{s_x^2}{3} + \\frac{s_y^2}{2} = \\frac{1}{3} + 1 = \\frac{4}{3}",
+                    "t = \\frac{2 - 0}{\\sqrt{\\frac{4}{3}}} = \\sqrt{3} \\approx 1.732",
+                    "\\frac{\\left(\\frac{4}{3}\\right)^2}{\\left(\\frac{1}{3}\\right)^2 / 2 + 1^2 / 1}"
+                            + " = \\frac{32}{19} \\approx 1.684",
+                    "p = 2 \\cdot P(T \\ge 1.732) \\approx 0.2482"), latex(solution));
+            assertEquals("\\bar{y} = 0", solution.steps().get(4).substeps().get(0).latex());
+        }
+
+        @Test
+        void needsTwoGroupsThatVary() {
+            final DataSet same = DataSet.of(1, 1);
+            final Alternative less = Alternative.LESS;
+            assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofMeans(null, WEIGHTS, less));
+            assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofMeans(WEIGHTS, null, less));
+            assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofMeans(WEIGHTS, WEIGHTS, null));
+            assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofMeans(DataSet.of(1), WEIGHTS, less));
+            assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofMeans(WEIGHTS, DataSet.of(1), less));
+            assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofMeans(same, same, less));
+        }
+
+        @Test
+        @Timeout(10)
+        void twiceAHundredThousandNumbers() {
+            final Random random = new Random(1);
+            final DataSet first = DataSet.of(random.doubles(100_000).map(x -> Math.rint(x * 1000) / 1000).toArray());
+            final DataSet second = DataSet.of(random.doubles(100_000).map(x -> Math.rint(x * 900) / 1000).toArray());
+            assertTrue(HypothesisTest.ofMeans(first, second, Alternative.GREATER).isSignificant(1e-9));
+        }
+    }
 }

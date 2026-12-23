@@ -96,7 +96,8 @@ final class DataSetSteps {
         return variance(data, sample, "x");
     }
 
-    private static Solution<ExactNumber> variance(final DataSet data, final boolean sample, final String letter) {
+    /** {@return the variance of numbers named by a letter, with its steps} */
+    static Solution<ExactNumber> variance(final DataSet data, final boolean sample, final String letter) {
         final ExactNumber variance = sample ? data.sampleVariance() : data.populationVariance();
         final Solution<ExactNumber> mean = mean(data, letter);
         final int divisor = sample ? data.size() - 1 : data.size();
