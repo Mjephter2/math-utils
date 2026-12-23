@@ -126,6 +126,28 @@ public final class FiniteRelation<A, B> implements MathSet<OrderedPair<A, B>, Fi
     }
 
     /**
+     * The relation on one set of the pairs that satisfy a condition: {(a, b) ∈ A × A | condition(a, b)}.
+     * For example, {@code FiniteRelation.on(set, (a, b) -> b % a == 0)} is "divides".
+     * @param set the set A, both the source and the target
+     * @param condition whether a is related to b; it is tested once for every pair in A × A
+     * @param <T> the type of the elements
+     * @return the relation, which is empty when no pair passes
+     */
+    public static <T> FiniteRelation<T, T> on(final FiniteSet<T> set,
+                                              final BiPredicate<? super T, ? super T> condition) {
+        return where(set, set, condition);
+    }
+
+    /**
+     * {@return the relation on a set that relates every element to itself and to nothing else}
+     * @param set the set
+     * @param <T> the type of the elements
+     */
+    public static <T> FiniteRelation<T, T> identity(final FiniteSet<T> set) {
+        return new FiniteRelation<>(set, set, FiniteSet::of);
+    }
+
+    /**
      * {@return the set A the relation goes from}
      */
     public FiniteSet<A> source() {
@@ -476,6 +498,146 @@ public final class FiniteRelation<A, B> implements MathSet<OrderedPair<A, B>, Fi
                     + " elements, so it has no single value");
         }
         return image.iterator().next();
+    }
+
+    /**
+     * {@return whether the source and the target are the same set, so this is a relation on one set}
+     * Only such a relation can be reflexive, symmetric, transitive and so on.
+     */
+    public boolean isOnOneSet() {
+        return this.source.equals(this.target);
+    }
+
+    /**
+     * {@return whether every element is related to itself: a R a for all a}
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public boolean isReflexive() {
+        return this.elementsRelatedToThemselves() == this.source.cardinality();
+    }
+
+    /**
+     * {@return whether no element is related to itself}
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public boolean isIrreflexive() {
+        return this.elementsRelatedToThemselves() == 0;
+    }
+
+    private long elementsRelatedToThemselves() {
+        this.requireOneSet();
+        return this.images.entrySet().stream().filter(entry -> entry.getValue().contains(entry.getKey())).count();
+    }
+
+    /**
+     * {@return whether the relation goes both ways: a R b always means b R a}
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public boolean isSymmetric() {
+        return this.pairsGoingBothWays() == this.cardinality;
+    }
+
+    /**
+     * {@return whether the relation never goes both ways between two different elements: a R b and
+     * b R a only when a = b}
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public boolean isAntisymmetric() {
+        return this.pairsGoingBothWays() == this.elementsRelatedToThemselves();
+    }
+
+    /**
+     * {@return whether the relation never goes both ways: a R b always means that b is not related to
+     * a} No element is related to itself then.
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public boolean isAsymmetric() {
+        return this.pairsGoingBothWays() == 0;
+    }
+
+    /** {@return the number of pairs (a, b) for which (b, a) is a pair too, with every a R a among them} */
+    private long pairsGoingBothWays() {
+        this.requireOneSet();
+        long count = 0;
+        for (final Map.Entry<A, FiniteSet<B>> entry : this.images.entrySet()) {
+            for (final B b : entry.getValue()) {
+                // The sets are the same, so b is in the source as well
+                if (this.images.getOrDefault(b, FiniteSet.empty()).contains(entry.getKey())) {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
+    /**
+     * {@return whether the relation carries on: a R b and b R c always mean a R c}
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public boolean isTransitive() {
+        this.requireOneSet();
+        return this.andThen(this.asRelationFromTarget()).isSubsetOf(this);
+    }
+
+    /** {@return this relation on one set, typed as one that can follow itself} */
+    @SuppressWarnings("unchecked")
+    private FiniteRelation<B, B> asRelationFromTarget() {
+        return (FiniteRelation<B, B>) this;
+    }
+
+    /**
+     * {@return whether any two different elements are related, in at least one direction}
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public boolean isConnected() {
+        // Among n different elements there are n(n - 1) pairs (a, b), and one that goes both ways counts for two
+        final long withItself = this.elementsRelatedToThemselves();
+        final long bothWays = this.pairsGoingBothWays() - withItself;
+        final long oneWay = this.cardinality - withItself - bothWays;
+        final long elements = this.source.cardinality();
+        return 2 * oneWay + bothWays == elements * (elements - 1);
+    }
+
+    /**
+     * {@return whether the relation is reflexive, symmetric and transitive} Such a relation, like
+     * "has the same remainder as", splits the set into classes of elements related to each other.
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public boolean isEquivalence() {
+        return this.isReflexive() && this.isSymmetric() && this.isTransitive();
+    }
+
+    /**
+     * {@return whether the relation is reflexive, antisymmetric and transitive, like ≤ or "divides"}
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public boolean isPartialOrder() {
+        return this.isReflexive() && this.isAntisymmetric() && this.isTransitive();
+    }
+
+    /**
+     * {@return whether the relation is irreflexive and transitive, like "is less than"}
+     * It is then asymmetric as well.
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public boolean isStrictPartialOrder() {
+        return this.isIrreflexive() && this.isTransitive();
+    }
+
+    /**
+     * {@return whether the relation is a partial order that relates any two elements, so it puts them
+     * all in one line, like ≤}
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public boolean isTotalOrder() {
+        return this.isConnected() && this.isPartialOrder();
+    }
+
+    private void requireOneSet() {
+        if (!this.isOnOneSet()) {
+            throw new IllegalStateException("Only a relation on one set has this property, and this one goes from "
+                    + this.source + " to " + this.target);
+        }
     }
 
     private void requireSameSets(final FiniteRelation<A, B> other) {
