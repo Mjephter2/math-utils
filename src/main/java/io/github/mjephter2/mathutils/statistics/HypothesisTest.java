@@ -248,4 +248,41 @@ public record HypothesisTest(ExactNumber statistic, ContinuousDistribution distr
                                                                   final Alternative alternative) {
         return CorrelationHypotheses.correlation(data, alternative);
     }
+
+    /**
+     * {@return a test of the claim that a success rate has the given value, such as that a coin lands on heads
+     * half of the time} Its statistic is z = (p̂ − p₀)/√(p₀(1 − p₀)/n), where p̂ is the share of successes, with the
+     * standard normal distribution.
+     *
+     * <p>The normal distribution fits well when at least 10 successes and 10 failures are expected, np₀ and
+     * n(1 − p₀). For fewer, the {@link BinomialDistribution} gives exact probabilities.
+     * @param successes how many trials were a success
+     * @param trials how many trials there were
+     * @param claimed the claimed success rate p₀, a fraction between 0 and 1
+     * @param alternative what to look for: a true success rate that is different, less or greater
+     * @throws IllegalArgumentException when there are no trials, there are fewer than 0 successes or more than
+     *     trials, the claimed rate is not a fraction between 0 and 1, or the alternative is null
+     */
+    public static HypothesisTest ofProportion(final long successes, final long trials, final ExactNumber claimed,
+                                              final Alternative alternative) {
+        return ofProportionWithSteps(successes, trials, claimed, alternative).result();
+    }
+
+    /**
+     * {@return the test {@link #ofProportion(long, long, ExactNumber, Alternative)} with its steps:
+     * {@code test.claimProportion}, {@code test.proportion}, {@code test.zProportion}, one of
+     * {@code test.pValueDifferent}, {@code test.pValueLess} and {@code test.pValueGreater}, and
+     * {@code test.fewTrials} when fewer than 10 successes or failures are expected}
+     * @param successes how many trials were a success
+     * @param trials how many trials there were
+     * @param claimed the claimed success rate
+     * @param alternative what to look for
+     * @throws IllegalArgumentException when there are no trials, there are fewer than 0 successes or more than
+     *     trials, the claimed rate is not a fraction between 0 and 1, or the alternative is null
+     */
+    public static Solution<HypothesisTest> ofProportionWithSteps(final long successes, final long trials,
+                                                                 final ExactNumber claimed,
+                                                                 final Alternative alternative) {
+        return ProportionHypotheses.proportion(successes, trials, claimed, alternative);
+    }
 }
