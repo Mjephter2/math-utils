@@ -85,12 +85,12 @@ final class SolutionText {
         return products;
     }
 
-    private static String power(final String variable, final int power) {
+    static String power(final String variable, final int power) {
         return power == 0 ? "" : power == 1 ? variable : variable + "^" + power;
     }
 
     /** {@return the product of the factors that are not empty} */
-    private static String joined(final String... factors) {
+    static String joined(final String... factors) {
         return Stream.of(factors).filter(factor -> !factor.isEmpty()).collect(Collectors.joining("*"));
     }
 
@@ -188,6 +188,29 @@ final class SolutionText {
         return written.isEmpty() ? "0" : written.toString();
     }
 
+    /** {@return a number as text} */
+    static String number(final ExactNumber value) {
+        return value.signum() == 0 ? "0" : sum(List.of(new WrittenTerm(value, "")));
+    }
+
+    /**
+     * {@return P·e^(ax), or e^(ax)·(P·cos(bx) + Q·sin(bx)) when b is not 0}
+     * @param factors the texts of P and, when b is not 0, Q
+     * @param rate a
+     * @param frequency b
+     * @param variable the name of the variable
+     */
+    static String wave(final List<String> factors, final ExactNumber rate, final ExactNumber frequency,
+                       final String variable) {
+        final String power = rate.signum() == 0 ? "" : "e^(" + multiple(Optional.of(rate), 0, variable) + ")";
+        if (factors.size() == 1) {
+            return joined(factors.get(0), power);
+        }
+        final String angle = "(" + multiple(Optional.of(frequency), 0, variable) + ")";
+        final String waves = factors.get(0) + "*cos" + angle + " + " + factors.get(1) + "*sin" + angle;
+        return power.isEmpty() ? waves : power + "*(" + waves + ")";
+    }
+
     /** {@return the term without the minus sign in front of it, if it has one} */
     private static String size(final WrittenTerm term) {
         final ExactNumber coefficient = term.coefficient();
@@ -198,32 +221,28 @@ final class SolutionText {
     record WrittenTerm(ExactNumber coefficient, String product) {
     }
 
-    /**
-     * {@return an exact value, as {@link ExponentialPolynomial#at} gives it, times a product: no term when
-     * the value is 0}
-     */
-    static List<WrittenTerm> multiplied(final ExponentialPolynomial value, final String product) {
-        final List<WrittenTerm> parts = terms(value, "");
-        if (parts.size() < 2) {
-            return parts.stream().map(part -> new WrittenTerm(part.coefficient(), joined(part.product(), product)))
+    /** {@return a number, given as the terms it is a sum of, times a product; no term for 0} */
+    static List<WrittenTerm> multiplied(final List<WrittenTerm> number, final String product) {
+        if (number.size() < 2) {
+            return number.stream().map(part -> new WrittenTerm(part.coefficient(), joined(part.product(), product)))
                     .toList();
         }
-        return List.of(new WrittenTerm(ExactNumber.ONE, joined("(" + sum(parts) + ")", product)));
+        return List.of(new WrittenTerm(ExactNumber.ONE, joined("(" + sum(number) + ")", product)));
     }
 
     /**
-     * {@return a number worked out in decimals, not 0, times a product} A number within rounding of a fraction with a
+     * {@return a number worked out in decimals, not 0} A number within rounding of a fraction with a
      * denominator up to {@value #LARGEST_DENOMINATOR}, such as 1.5000000000000009, is written as that fraction.
      */
-    static WrittenTerm decimal(final double value, final String product) {
+    static WrittenTerm decimal(final double value) {
         for (int denominator = 1; denominator <= LARGEST_DENOMINATOR; denominator++) {
             final double top = value * denominator;
             if (Math.rint(top) != 0 && Math.abs(top - Math.rint(top)) <= ROUNDING * Math.abs(top)) {
-                return new WrittenTerm(ExactNumber.fraction((long) Math.rint(top), denominator), product);
+                return new WrittenTerm(ExactNumber.fraction((long) Math.rint(top), denominator), "");
             }
         }
         return new WrittenTerm(ExactNumber.of(value < 0 ? -1 : 1),
-                joined(BigDecimal.valueOf(Math.abs(value)).toPlainString(), product));
+                BigDecimal.valueOf(Math.abs(value)).toPlainString());
     }
 
     /** {@return the terms of a function; an empty variable stands for the value at 1} */

@@ -7,6 +7,7 @@ import io.github.mjephter2.mathutils.internal.ExactComplex;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
@@ -27,46 +28,57 @@ final class StartingValues {
     }
 
     /**
-     * {@return the text of the solution}
+     * The solution and the system of equations that gives its constants.
+     * @param shifted the text of x - x₀, or of x when x₀ is 0
+     * @param matrix the derivatives of the φ at 0, a row for each starting value; empty when they are only
+     * known as decimals
+     * @param right the starting values without the part of p in them
+     * @param constants c_1 to c_n, each as its terms, none for 0
+     * @param formula the text of the solution
+     */
+    record Found(String shifted, List<List<ExactNumber>> matrix, List<ExponentialPolynomial> right,
+                 List<List<WrittenTerm>> constants, String formula) {
+    }
+
+    /**
+     * {@return the solution}
      * @param roots the roots of the characteristic equation
      * @param particular p
      * @param conditions as many starting values as there are constants
      * @param variable the name of the variable
      */
-    static String solution(final List<Root> roots, final ExponentialPolynomial particular,
-                           final InitialConditions conditions, final String variable) {
+    static Found find(final List<Root> roots, final ExponentialPolynomial particular,
+                      final InitialConditions conditions, final String variable) {
         final ExactNumber point = conditions.point();
         final String shifted = point.signum() == 0 ? variable
                 : "(" + variable + SolutionText.plus("", ExponentialPolynomial.constant(point.negate()), variable) + ")";
-        final List<String> products = SolutionText.products(roots, shifted);
         final List<ExponentialPolynomial> right = new ArrayList<>();
         ExponentialPolynomial derivative = particular;
         for (final ExactNumber value : conditions.values()) {
             right.add(ExponentialPolynomial.constant(value).plus(derivative.at(point).negate()));
             derivative = derivative.derivative();
         }
-        final List<WrittenTerm> terms = new ArrayList<>(constants(roots, right, products));
-        terms.addAll(SolutionText.terms(particular, variable));
-        return SolutionText.sum(terms);
-    }
-
-    /** {@return the terms c_i·φ_i, exact when they can be} */
-    private static List<WrittenTerm> constants(final List<Root> roots, final List<ExponentialPolynomial> right,
-                                               final List<String> products) {
-        if (roots.stream().allMatch(root -> CharacteristicRoots.exact(root).isPresent())) {
-            try {
-                return exact(roots, right, products);
-            } catch (ArithmeticException e) {
-                // two different square roots meet, such as √2 and √3
-                return decimal(roots, right, products);
-            }
+        final Optional<ExactNumber[][]> matrix = matrix(roots, right.size());
+        List<List<WrittenTerm>> constants = matrix.flatMap(rows -> exact(rows, right)).orElse(null);
+        final boolean isExact = constants != null;
+        if (!isExact) {
+            constants = decimal(roots, right);
         }
-        return decimal(roots, right, products);
+        final List<WrittenTerm> terms = new ArrayList<>();
+        final List<String> products = SolutionText.products(roots, shifted);
+        for (int i = 0; i < products.size(); i++) {
+            terms.addAll(SolutionText.multiplied(constants.get(i), products.get(i)));
+        }
+        terms.addAll(SolutionText.terms(particular, variable));
+        return new Found(shifted, isExact ? Stream.of(matrix.get()).map(List::of).toList() : List.of(), right, constants,
+                SolutionText.sum(terms));
     }
 
-    private static List<WrittenTerm> exact(final List<Root> roots, final List<ExponentialPolynomial> right,
-                                           final List<String> products) {
-        final int size = right.size();
+    /** {@return the derivatives of the φ at 0, when the roots are exact} */
+    private static Optional<ExactNumber[][]> matrix(final List<Root> roots, final int size) {
+        if (!roots.stream().allMatch(root -> CharacteristicRoots.exact(root).isPresent())) {
+            return Optional.empty();
+        }
         final ExactNumber[][] matrix = new ExactNumber[size][size];
         int column = 0;
         for (final Root root : roots) {
@@ -91,12 +103,19 @@ final class StartingValues {
             }
             column += root.value().isReal() ? 0 : root.multiplicity();
         }
-        final List<ExponentialPolynomial> constants = eliminate(matrix, new ArrayList<>(right));
-        final List<WrittenTerm> terms = new ArrayList<>();
-        for (int i = 0; i < size; i++) {
-            terms.addAll(SolutionText.multiplied(constants.get(i), products.get(i)));
+        return Optional.of(matrix);
+    }
+
+    /** {@return the constants, when no two different square roots meet, such as √2 and √3} */
+    private static Optional<List<List<WrittenTerm>>> exact(final ExactNumber[][] matrix,
+                                                           final List<ExponentialPolynomial> right) {
+        try {
+            final ExactNumber[][] rows = Stream.of(matrix).map(ExactNumber[]::clone).toArray(ExactNumber[][]::new);
+            return Optional.of(eliminate(rows, new ArrayList<>(right)).stream()
+                    .map(constant -> SolutionText.terms(constant, "")).toList());
+        } catch (ArithmeticException e) {
+            return Optional.empty();
         }
-        return terms;
     }
 
     /** {@return the solution of the system, whose matrix always has an inverse} */
@@ -130,8 +149,7 @@ final class StartingValues {
         return right;
     }
 
-    private static List<WrittenTerm> decimal(final List<Root> roots, final List<ExponentialPolynomial> right,
-                                             final List<String> products) {
+    private static List<List<WrittenTerm>> decimal(final List<Root> roots, final List<ExponentialPolynomial> right) {
         final int size = right.size();
         final double[][] matrix = new double[size][size + 1];
         int column = 0;
@@ -158,13 +176,8 @@ final class StartingValues {
         }
         eliminate(matrix);
         final double largest = Stream.of(matrix).mapToDouble(row -> Math.abs(row[size])).max().orElseThrow();
-        final List<WrittenTerm> terms = new ArrayList<>();
-        for (int i = 0; i < size; i++) {
-            if (Math.abs(matrix[i][size]) > ZERO * largest) {
-                terms.add(SolutionText.decimal(matrix[i][size], products.get(i)));
-            }
-        }
-        return terms;
+        return Stream.of(matrix).map(row -> Math.abs(row[size]) > ZERO * largest
+                ? List.of(SolutionText.decimal(row[size])) : List.<WrittenTerm>of()).toList();
     }
 
     /** Brings the matrix, whose last column is the right side, to the identity with the solution beside it. */

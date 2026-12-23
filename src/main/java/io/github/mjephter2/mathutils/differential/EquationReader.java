@@ -152,7 +152,7 @@ final class EquationReader {
         } catch (ParseException e) {
             String problem = problem(e);
             for (int i = 0; i < MARKS.length(); i++) {
-                problem = problem.replace(MARKS.substring(i, i + 1), this.function + "'".repeat(i + 1));
+                problem = problem.replace(mark(i + 1), this.function + "'".repeat(i + 1));
             }
             throw new ParseException(problem, this.text, e.getIndex());
         }
@@ -192,7 +192,7 @@ final class EquationReader {
         final Map<String, Integer> orders = new LinkedHashMap<>();
         orders.put(this.function, 0);
         for (int i = 0; i < MARKS.length(); i++) {
-            orders.put(MARKS.substring(i, i + 1), i + 1);
+            orders.put(mark(i + 1), i + 1);
         }
         return orders;
     }
@@ -234,14 +234,19 @@ final class EquationReader {
         String written = latex;
         for (int i = 0; i < MARKS.length(); i++) {
             final int order = i + 1;
-            written = written.replace(Latex.variable(MARKS.substring(i, i + 1)),
+            written = written.replace(Latex.variable(mark(i + 1)),
                     derivativeLatex(function, order));
         }
         return written;
     }
 
+    /** {@return the letter that stands for the derivative of an order from 1 on} */
+    static String mark(final int order) {
+        return MARKS.substring(order - 1, order);
+    }
+
     /** {@return a derivative as LaTeX: primes up to the third, and a number in parentheses from there on} */
-    static String derivativeLatex(final String function, final int order) {
+    private static String derivativeLatex(final String function, final int order) {
         return order <= 3 ? function + "'".repeat(order) : "{" + function + "^{(" + order + ")}}";
     }
 }
