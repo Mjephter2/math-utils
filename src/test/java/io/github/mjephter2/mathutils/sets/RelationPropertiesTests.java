@@ -136,7 +136,7 @@ class RelationPropertiesTests {
             for (final Predicate<FiniteRelation<Integer, Integer>> property : properties) {
                 assertThrows(IllegalStateException.class, () -> property.test(other));
             }
-            assertEquals("Only a relation on one set has this property, and this one goes from {1, 2, 3} to {1}",
+            assertEquals("This needs a relation on one set, and this one goes from {1, 2, 3} to {1}",
                     assertThrows(IllegalStateException.class,
                             () -> FiniteRelation.of(THREE, FiniteSet.of(1)).isReflexive()).getMessage());
         }
