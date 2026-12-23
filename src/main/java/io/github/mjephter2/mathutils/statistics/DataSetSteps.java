@@ -181,7 +181,7 @@ final class DataSetSteps {
     }
 
     /** {@return a number as it is written after a plus or minus sign: a negative one in parentheses} */
-    private static String term(final ExactNumber value) {
+    static String term(final ExactNumber value) {
         return value.signum() < 0 ? "\\left(" + value.toLatex() + "\\right)" : value.toLatex();
     }
 

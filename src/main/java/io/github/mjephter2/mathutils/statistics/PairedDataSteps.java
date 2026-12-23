@@ -30,6 +30,24 @@ final class PairedDataSteps {
                         + squaresY + "}}" + ProbabilityLatex.equal(correlation)));
     }
 
+    /** {@return the best-fit line with its steps (see {@link PairedData#regressionLineWithSteps()})} */
+    static Solution<RegressionLine> regressionLine(final PairedData data) {
+        final RegressionLine line = data.regressionLine();
+        final String squares = data.x().squaredDeviations().toLatex();
+        final String products = data.productsOfDeviations().toLatex();
+        return Solution.of(line,
+                mean("correlation.meanX", data.x(), "x"),
+                mean("correlation.meanY", data.y(), "y"),
+                Step.of("correlation.squaresX", DataSetSteps.squares(data.x()) + " = " + squares),
+                Step.of("correlation.products", products(data) + " = " + products),
+                Step.of("regression.slope", "b = \\frac{" + products + "}{" + squares + "}"
+                        + ProbabilityLatex.equal(line.slope())),
+                Step.of("regression.intercept", "a = " + data.y().mean().toLatex() + " - "
+                        + DataSetSteps.term(line.slope()) + " \\cdot " + DataSetSteps.term(data.x().mean())
+                        + ProbabilityLatex.equal(line.intercept())),
+                Step.of("regression.line", line.toLatexWithDecimals()));
+    }
+
     private static Step mean(final String rule, final DataSet data, final String letter) {
         final Solution<ExactNumber> mean = DataSetSteps.mean(data, letter);
         return new Step(rule, "\\bar{" + letter + "} = " + mean.result().toLatex(), Map.of(), mean.steps());

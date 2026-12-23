@@ -107,6 +107,54 @@ public record PairedData(DataSet x, DataSet y) {
     }
 
     /**
+     * {@return the line that fits the points best, also called the least squares regression line: the one
+     * with the smallest sum of squares of the vertical distances from the points} It goes through the
+     * point of the two means.
+     * @throws IllegalStateException when all the x values are the same, as for a single pair
+     */
+    public RegressionLine regressionLine() {
+        final ExactNumber squares = this.x.squaredDeviations();
+        if (squares.signum() == 0) {
+            throw new IllegalStateException("A best-fit line needs x values that are not all the same");
+        }
+        final ExactNumber slope = productsOfDeviations().divide(squares);
+        return new RegressionLine(slope, this.y.mean().subtract(slope.multiply(this.x.mean())));
+    }
+
+    /**
+     * {@return the best-fit line, as {@link #regressionLine()} gives it, with its steps:
+     * {@code correlation.meanX} and {@code correlation.meanY} (with the steps of each mean inside),
+     * {@code correlation.squaresX}, {@code correlation.products}, {@code regression.slope},
+     * {@code regression.intercept} and {@code regression.line}}
+     * @throws IllegalStateException when all the x values are the same
+     */
+    public Solution<RegressionLine> regressionLineWithSteps() {
+        return PairedDataSteps.regressionLine(this);
+    }
+
+    /**
+     * {@return the residuals: how far each point lies above the best-fit line, y minus the y of the line,
+     * which is negative below it} They come in the order of the pairs, and add up to 0.
+     * @throws IllegalStateException when all the x values are the same
+     */
+    public List<ExactNumber> residuals() {
+        final RegressionLine line = regressionLine();
+        return IntStream.range(0, size())
+                .mapToObj(i -> this.y.values().get(i).subtract(line.predict(this.x.values().get(i)))).toList();
+    }
+
+    /**
+     * {@return the coefficient of determination R², the square of the correlation: the share of the
+     * variance of y that the best-fit line explains} It is 1 when all points are on the line, and 0 when the
+     * line does no better than the mean of y.
+     * @throws IllegalStateException when all the x values are the same, or all the y values are
+     */
+    public ExactNumber determination() {
+        final ExactNumber correlation = correlation();
+        return correlation.multiply(correlation);
+    }
+
+    /**
      * {@return the sum of (x − x̄)(y − ȳ)} It equals the sum of xy minus the product of the two sums over
      * n, which needs no fraction for whole numbers until the end.
      */
