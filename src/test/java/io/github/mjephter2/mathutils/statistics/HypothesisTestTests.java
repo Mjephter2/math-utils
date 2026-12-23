@@ -338,4 +338,80 @@ class HypothesisTestTests {
                     () -> HypothesisTest.ofCorrelation(PairedData.of(numbers, new double[] {1, 1, 1}), less));
         }
     }
+
+    @Nested
+    class Proportion {
+
+        private static final ExactNumber HALF = ExactNumber.fraction(1, 2);
+
+        @ParameterizedTest
+        @CsvSource({"DIFFERENT, 0.10959858339911595", "LESS, 0.945200708300442", "GREATER, 0.054799291699557974"})
+        void ofHeads(final Alternative alternative, final double pValue) {
+            final HypothesisTest test = HypothesisTest.ofProportion(58, 100, HALF, alternative);
+            assertEquals("8/5", test.statistic().toString());
+            assertEquals(new NormalDistribution(0, 1), test.distribution());
+            assertEquals(pValue, test.pValue(), 1e-13);
+        }
+
+        @Test
+        void isCloseToTheExactProbabilityForManyTrials() {
+            // half a success on either side of a count belongs to it
+            final double exact = new BinomialDistribution(10_000, 0.5).probabilityAtLeast(5_100).doubleValue();
+            final HypothesisTest more = HypothesisTest.ofProportion(5_100, 10_000, HALF, Alternative.GREATER);
+            final HypothesisTest fewer = HypothesisTest.ofProportion(5_099, 10_000, HALF, Alternative.GREATER);
+            assertEquals(exact, (more.pValue() + fewer.pValue()) / 2, 1e-5);
+        }
+
+        @Test
+        void steps() {
+            assertEquals(List.of("H_0: p = \\frac{1}{2}, \\quad H_1: p > \\frac{1}{2}",
+                    "\\hat{p} = \\frac{58}{100} = \\frac{29}{50} = 0.58",
+                    "z = \\frac{\\frac{29}{50} - \\frac{1}{2}}{\\sqrt{\\frac{1}{2} \\cdot \\frac{1}{2} / 100}}"
+                            + " = \\frac{8}{5} = 1.6", "p = P(Z \\ge 1.6) \\approx 0.0548"),
+                    latex(HypothesisTest.ofProportionWithSteps(58, 100, HALF, Alternative.GREATER)));
+        }
+
+        @Test
+        void aShareInLowestTermsIsWrittenOnce() {
+            assertEquals("\\hat{p} = \\frac{1}{3} \\approx 0.3333",
+                    latex(HypothesisTest.ofProportionWithSteps(1, 3, HALF, Alternative.LESS)).get(1));
+        }
+
+        @ParameterizedTest
+        @CsvSource({"19, 0.5, true", "20, 0.5, false", "100, 0.09, true", "100, 0.1, false", "100, 0.91, true",
+            "100, 0.9, false"})
+        void sayWhenTheNormalDistributionFitsRoughly(final long trials, final double claimed, final boolean isRough) {
+            final List<Step> steps = HypothesisTest.ofProportionWithSteps(1, trials, ExactNumber.of(claimed),
+                    Alternative.LESS).steps();
+            assertEquals(isRough, steps.get(steps.size() - 1).rule().equals("test.fewTrials"));
+        }
+
+        @Test
+        void explainsHowManySuccessesAreExpected() {
+            assertTrue(Explanations.of(HypothesisTest.ofProportionWithSteps(1, 9, ExactNumber.fraction(1, 3),
+                    Alternative.LESS).steps().get(4)).endsWith("and here these are 3 and 6."));
+        }
+
+        @ParameterizedTest
+        @CsvSource({"0, 0, 0.5", "-1, 5, 0.5", "6, 5, 0.5", "1, 5, 0", "1, 5, 1", "1, 5, 2"})
+        void rejectsImpossibleNumbers(final long successes, final long trials, final double claimed) {
+            assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofProportion(successes, trials,
+                    ExactNumber.of(claimed), Alternative.LESS));
+        }
+
+        @Test
+        void needsAClaimAndAnAlternative() {
+            assertThrows(IllegalArgumentException.class,
+                    () -> HypothesisTest.ofProportion(1, 5, null, Alternative.LESS));
+            assertThrows(IllegalArgumentException.class, () -> HypothesisTest.ofProportion(1, 5, HALF, null));
+        }
+
+        @Test
+        @Timeout(5)
+        void veryManyTrials() {
+            assertEquals(1, HypothesisTest.ofProportion(1L << 61, 1L << 62, HALF, Alternative.DIFFERENT).pValue());
+            assertTrue(HypothesisTest.ofProportion(Long.MAX_VALUE, Long.MAX_VALUE, HALF, Alternative.GREATER)
+                    .isSignificant(1e-300));
+        }
+    }
 }

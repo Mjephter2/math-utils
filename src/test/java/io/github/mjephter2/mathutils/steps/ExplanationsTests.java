@@ -226,6 +226,7 @@ class ExplanationsTests {
             final PairedData pairs = new PairedData(DataSet.of(1, 2, 3), DataSet.of(1, 3, 2));
             addAll(steps, HypothesisTest.ofMeansWithSteps(pairs.x(), pairs.y(), alternative).steps());
             addAll(steps, HypothesisTest.ofCorrelationWithSteps(pairs, alternative).steps());
+            addAll(steps, HypothesisTest.ofProportionWithSteps(1, 3, ExactNumber.fraction(1, 2), alternative).steps());
             addAll(steps, HypothesisTest.ofChangeWithSteps(pairs, alternative).steps());
             addAll(steps, HypothesisTest.ofMeanWithSteps(pairs.x(), ExactNumber.ONE, alternative).steps());
             addAll(steps, HypothesisTest.ofMeanWithSteps(pairs.x(), ExactNumber.ONE, ExactNumber.ONE, alternative)
