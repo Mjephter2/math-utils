@@ -20,6 +20,9 @@ import java.util.Map;
  */
 public final class DataSet {
 
+    /** How many interquartile ranges the fences for outliers lie from the quartiles. */
+    private static final ExactNumber FENCE_DISTANCE = ExactNumber.fraction(3, 2);
+
     /** The numbers, in the order they were given. */
     private final List<ExactNumber> values;
     /** The numbers from smallest to largest. */
@@ -122,10 +125,80 @@ public final class DataSet {
      * the middle when there is an even number of them}
      */
     public ExactNumber median() {
-        final int middle = size() / 2;
-        final ExactNumber upper = this.sorted.get(middle);
-        return size() % 2 == 1 ? upper
-                : this.sorted.get(middle - 1).add(upper).divide(ExactNumber.of(2));
+        return median(this.sorted);
+    }
+
+    private static ExactNumber median(final List<ExactNumber> sorted) {
+        final int middle = sorted.size() / 2;
+        final ExactNumber upper = sorted.get(middle);
+        return sorted.size() % 2 == 1 ? upper
+                : sorted.get(middle - 1).add(upper).divide(ExactNumber.of(2));
+    }
+
+    /**
+     * {@return the first quartile Q1: the median of the lower half of the sorted numbers} When there is
+     * an odd number of them, the one in the middle belongs to neither half. This is the method most
+     * schools teach; other methods can give slightly different quartiles.
+     * @throws IllegalStateException when there is only one number, which has no halves
+     */
+    public ExactNumber firstQuartile() {
+        return median(this.sorted.subList(0, half()));
+    }
+
+    /**
+     * {@return the third quartile Q3: the median of the upper half of the sorted numbers} The halves are
+     * those of {@link #firstQuartile()}.
+     * @throws IllegalStateException when there is only one number, which has no halves
+     */
+    public ExactNumber thirdQuartile() {
+        return median(this.sorted.subList(size() - half(), size()));
+    }
+
+    /** {@return how many numbers each half has, leaving out the middle one of an odd number of them} */
+    private int half() {
+        if (size() == 1) {
+            throw new IllegalStateException("Quartiles need at least two numbers");
+        }
+        return size() / 2;
+    }
+
+    /**
+     * {@return the interquartile range: the third quartile minus the first, which is how far the middle
+     * half of the numbers spreads}
+     * @throws IllegalStateException when there is only one number
+     */
+    public ExactNumber interquartileRange() {
+        return thirdQuartile().subtract(firstQuartile());
+    }
+
+    /**
+     * {@return the lower fence: 1.5 times the interquartile range below the first quartile} A number
+     * below it is an outlier.
+     * @throws IllegalStateException when there is only one number
+     */
+    public ExactNumber lowerFence() {
+        return firstQuartile().subtract(FENCE_DISTANCE.multiply(interquartileRange()));
+    }
+
+    /**
+     * {@return the upper fence: 1.5 times the interquartile range above the third quartile} A number
+     * above it is an outlier.
+     * @throws IllegalStateException when there is only one number
+     */
+    public ExactNumber upperFence() {
+        return thirdQuartile().add(FENCE_DISTANCE.multiply(interquartileRange()));
+    }
+
+    /**
+     * {@return the outliers, the numbers unusually far from the others: those below the
+     * {@link #lowerFence() lower fence} or above the {@link #upperFence() upper fence}, from smallest to
+     * largest and as often as they appear}
+     * @throws IllegalStateException when there is only one number
+     */
+    public List<ExactNumber> outliers() {
+        final ExactNumber lower = lowerFence();
+        final ExactNumber upper = upperFence();
+        return this.sorted.stream().filter(value -> compare(value, lower) < 0 || compare(value, upper) > 0).toList();
     }
 
     /**
