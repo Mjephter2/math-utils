@@ -1,5 +1,5 @@
 /**
- * Statistics: describing sets of numbers, and probability distributions.
+ * Statistics: describing sets of numbers and pairs of numbers, and probability distributions.
  *
  * <p>Every type here is immutable. Numbers are kept exactly, as fractions, so an answer such as
  * the mean 5/3 of 1, 2 and 2 has no rounding error.

@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
 
-/** Writes probabilities in LaTeX: exactly, and as decimals that show even very small ones. */
+/** Writes probabilities and correlations in LaTeX: exactly, and as decimals that show even very small ones. */
 final class ProbabilityLatex {
 
     /** The longest LaTeX of an exact value that is shown. */
@@ -27,7 +27,7 @@ final class ProbabilityLatex {
      * {@return an equals sign, a value and its decimal with 4 digits, such as {@code  = \frac{1}{3} \approx 0.3333}
      * or {@code  = \frac{1}{4} = 0.25}} A whole number has no decimal, and a value that is long to write is
      * given as the decimal alone, as in {@code  \approx 0.3333}. A decimal has more digits when 4 of them would
-     * make it look like 1, and a probability too small for a double is only said to be less than 10^(-300).
+     * make it look like 1 or -1, and a probability too small for a double is only said to be less than 10^(-300).
      */
     static String equal(final ExactValue value) {
         final String exact = value.toLatex();
@@ -56,10 +56,10 @@ final class ProbabilityLatex {
         return decimal(rounded(ExactNumber.of(value)));
     }
 
-    /** {@return a value rounded to 4 digits, or to more when it would round to 1} */
+    /** {@return a value rounded to 4 digits, or to more when it would round to 1 or -1} */
     private static BigDecimal rounded(final ExactValue value) {
         BigDecimal rounded = rounded(value, DIGITS);
-        for (int digits = DIGITS + 1; digits <= MOST_DIGITS && rounded.compareTo(BigDecimal.ONE) == 0; digits++) {
+        for (int digits = DIGITS + 1; digits <= MOST_DIGITS && rounded.abs().compareTo(BigDecimal.ONE) == 0; digits++) {
             rounded = rounded(value, digits);
         }
         return rounded;
@@ -67,7 +67,7 @@ final class ProbabilityLatex {
 
     private static BigDecimal rounded(final ExactValue value, final int digits) {
         final MathContext context = new MathContext(digits, RoundingMode.HALF_UP);
-        if (value instanceof ExactNumber number) {
+        if (value instanceof ExactNumber number && number.isRational()) {
             // a fraction can be too small or too large for a double
             return new BigDecimal(number.wholePart()).divide(new BigDecimal(number.denominator()), context);
         }
