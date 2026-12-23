@@ -43,7 +43,20 @@ final class ProbabilityLatex {
         return (isShort ? " = " + exact : "") + (isSame ? " = " : " \\approx ") + decimal(rounded);
     }
 
-    /** {@return a value other than 1 rounded to 4 digits, or to more when it would round to 1} */
+    /**
+     * {@return an almost-equal sign and a probability above 0 as a decimal, such as {@code  \approx 0.3333}}
+     * A double of 0 stands for a probability too small for a double.
+     */
+    static String about(final double value) {
+        return value == 0 ? TINY : " \\approx " + decimal(value);
+    }
+
+    /** {@return a number as a decimal with 4 digits, or with more when it would look like 1} */
+    static String decimal(final double value) {
+        return decimal(rounded(ExactNumber.of(value)));
+    }
+
+    /** {@return a value rounded to 4 digits, or to more when it would round to 1} */
     private static BigDecimal rounded(final ExactValue value) {
         BigDecimal rounded = rounded(value, DIGITS);
         for (int digits = DIGITS + 1; digits <= MOST_DIGITS && rounded.compareTo(BigDecimal.ONE) == 0; digits++) {

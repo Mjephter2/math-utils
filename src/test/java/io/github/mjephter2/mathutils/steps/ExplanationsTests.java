@@ -18,10 +18,14 @@ import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.parser.Functions;
 import io.github.mjephter2.mathutils.parser.SetExpressions;
 import io.github.mjephter2.mathutils.statistics.BinomialDistribution;
+import io.github.mjephter2.mathutils.statistics.ContinuousDistribution;
 import io.github.mjephter2.mathutils.statistics.DataSet;
 import io.github.mjephter2.mathutils.statistics.DiscreteDistribution;
+import io.github.mjephter2.mathutils.statistics.ExponentialDistribution;
 import io.github.mjephter2.mathutils.statistics.GeometricDistribution;
+import io.github.mjephter2.mathutils.statistics.NormalDistribution;
 import io.github.mjephter2.mathutils.statistics.PoissonDistribution;
+import io.github.mjephter2.mathutils.statistics.UniformDistribution;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -216,6 +220,19 @@ class ExplanationsTests {
                 rolls.probabilityWithSteps(1), rolls.probabilityWithSteps(2), rolls.probabilityAtLeastWithSteps(2),
                 rolls.probabilityAtMostWithSteps(2), rolls.probabilityBetweenWithSteps(2, 3))) {
             addAll(steps, solution.steps());
+        }
+        // Measurements: ranges on one side and between two ends, inside and beyond where X can be, and quantiles
+        for (final ContinuousDistribution distribution : List.of(new UniformDistribution(0, 10),
+                new ExponentialDistribution(4), new NormalDistribution(100, 15))) {
+            steps.addAll(distribution.probabilityAtMostWithSteps(-1).steps());
+            steps.addAll(distribution.probabilityAtLeastWithSteps(-1).steps());
+            steps.addAll(distribution.probabilityBetweenWithSteps(-1, 2).steps());
+            steps.addAll(distribution.probabilityBetweenWithSteps(1, 2).steps());
+            steps.addAll(distribution.probabilityAtLeastWithSteps(1).steps());
+            steps.addAll(distribution.probabilityBetweenWithSteps(2, 1).steps());
+            steps.addAll(distribution.probabilityBetweenWithSteps(2, 2).steps());
+            steps.addAll(distribution.quantileWithSteps(0.9).steps());
+            steps.addAll(distribution.quantileWithSteps(1).steps());
         }
         return steps;
     }
