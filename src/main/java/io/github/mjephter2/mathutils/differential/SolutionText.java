@@ -12,11 +12,19 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Writes solutions as text that {@link ExpressionParser} reads, with every number exact.
  */
 final class SolutionText {
+
+    /** The largest denominator of a fraction that a decimal is taken for. */
+    private static final int LARGEST_DENOMINATOR = 100;
+
+    /** How far a decimal may be from a fraction, relative to its size, to be taken for it. */
+    private static final double ROUNDING = 1e-14;
 
     private SolutionText() {
     }
@@ -34,20 +42,56 @@ final class SolutionText {
         final Iterator<Variable> names = constants.iterator();
         final List<String> parts = new ArrayList<>();
         for (final Root root : roots) {
-            final double real = root.value().real();
-            final String power = real == 0 ? ""
-                    : "e^(" + multiple(root.value().exactReal(), real, variable) + ")";
+            final String power = exponential(root, variable);
             if (root.value().isReal()) {
                 final String factor = polynomial(names, root.multiplicity(), variable);
                 parts.add(power.isEmpty() ? factor : grouped(factor, root) + "*" + power);
             } else {
-                final String angle = multiple(root.value().exactImaginary(), root.value().imaginary(), variable);
-                final String waves = grouped(polynomial(names, root.multiplicity(), variable), root) + "*cos(" + angle
-                        + ") + " + grouped(polynomial(names, root.multiplicity(), variable), root) + "*sin(" + angle + ")";
+                final String angle = angle(root, variable);
+                final String waves = grouped(polynomial(names, root.multiplicity(), variable), root) + "*cos" + angle
+                        + " + " + grouped(polynomial(names, root.multiplicity(), variable), root) + "*sin" + angle;
                 parts.add(power.isEmpty() ? waves : power + "*(" + waves + ")");
             }
         }
         return String.join(" + ", parts);
+    }
+
+    /** {@return e^(ax) for a root a + bi, or nothing when a is 0} */
+    private static String exponential(final Root root, final String variable) {
+        final double real = root.value().real();
+        return real == 0 ? "" : "e^(" + multiple(root.value().exactReal(), real, variable) + ")";
+    }
+
+    /** {@return bx in parentheses for a root a + bi} */
+    private static String angle(final Root root, final String variable) {
+        return "(" + multiple(root.value().exactImaginary(), root.value().imaginary(), variable) + ")";
+    }
+
+    /**
+     * {@return what each constant of the general solution multiplies, such as x*e^x, in the order of the
+     * constants; empty for the number 1}
+     */
+    static List<String> products(final List<Root> roots, final String variable) {
+        final List<String> products = new ArrayList<>();
+        for (final Root root : roots) {
+            final List<String> waves = root.value().isReal() ? List.of("")
+                    : List.of("cos" + angle(root, variable), "sin" + angle(root, variable));
+            for (final String wave : waves) {
+                for (int power = 0; power < root.multiplicity(); power++) {
+                    products.add(joined(power(variable, power), exponential(root, variable), wave));
+                }
+            }
+        }
+        return products;
+    }
+
+    private static String power(final String variable, final int power) {
+        return power == 0 ? "" : power == 1 ? variable : variable + "^" + power;
+    }
+
+    /** {@return the product of the factors that are not empty} */
+    private static String joined(final String... factors) {
+        return Stream.of(factors).filter(factor -> !factor.isEmpty()).collect(Collectors.joining("*"));
     }
 
     private static String grouped(final String factor, final Root root) {
@@ -121,40 +165,85 @@ final class SolutionText {
     static String plus(final String text, final ExponentialPolynomial sum, final String variable) {
         final StringBuilder written = new StringBuilder(text);
         for (final WrittenTerm term : terms(sum, variable)) {
-            final boolean isNegative = isNegative(term.coefficient());
-            written.append(isNegative ? " - " : " + ")
-                    .append(scaled(isNegative ? term.coefficient().negate() : term.coefficient(), term.product()));
+            written.append(isNegative(term.coefficient()) ? " - " : " + ").append(size(term));
         }
         return written.toString();
     }
 
-    /** A coefficient that is not 0 and the text of what it multiplies, empty for a constant term. */
-    private record WrittenTerm(ExactNumber coefficient, String product) {
+    /** {@return the sum of the terms, whose coefficients are not 0; 0 when there are none} */
+    static String sum(final List<WrittenTerm> terms) {
+        final StringBuilder written = new StringBuilder();
+        for (final WrittenTerm term : terms) {
+            final boolean isNegative = isNegative(term.coefficient());
+            if (!written.isEmpty()) {
+                written.append(isNegative ? " - " : " + ").append(size(term));
+            } else if (!isNegative) {
+                written.append(size(term));
+            } else {
+                // without parentheses, the parser would read -x/2 as (-x)/2
+                written.append(term.coefficient().denominator().equals(BigInteger.ONE) ? "-" + size(term)
+                        : "-(" + size(term) + ")");
+            }
+        }
+        return written.isEmpty() ? "0" : written.toString();
     }
 
-    private static List<WrittenTerm> terms(final ExponentialPolynomial sum, final String variable) {
+    /** {@return the term without the minus sign in front of it, if it has one} */
+    private static String size(final WrittenTerm term) {
+        final ExactNumber coefficient = term.coefficient();
+        return scaled(isNegative(coefficient) ? coefficient.negate() : coefficient, term.product());
+    }
+
+    /** A coefficient and the text of what it multiplies, empty for a constant term. */
+    record WrittenTerm(ExactNumber coefficient, String product) {
+    }
+
+    /**
+     * {@return an exact value, as {@link ExponentialPolynomial#at} gives it, times a product: no term when
+     * the value is 0}
+     */
+    static List<WrittenTerm> multiplied(final ExponentialPolynomial value, final String product) {
+        final List<WrittenTerm> parts = terms(value, "");
+        if (parts.size() < 2) {
+            return parts.stream().map(part -> new WrittenTerm(part.coefficient(), joined(part.product(), product)))
+                    .toList();
+        }
+        return List.of(new WrittenTerm(ExactNumber.ONE, joined("(" + sum(parts) + ")", product)));
+    }
+
+    /**
+     * {@return a number worked out in decimals, not 0, times a product} A number within rounding of a fraction with a
+     * denominator up to {@value #LARGEST_DENOMINATOR}, such as 1.5000000000000009, is written as that fraction.
+     */
+    static WrittenTerm decimal(final double value, final String product) {
+        for (int denominator = 1; denominator <= LARGEST_DENOMINATOR; denominator++) {
+            final double top = value * denominator;
+            if (Math.rint(top) != 0 && Math.abs(top - Math.rint(top)) <= ROUNDING * Math.abs(top)) {
+                return new WrittenTerm(ExactNumber.fraction((long) Math.rint(top), denominator), product);
+            }
+        }
+        return new WrittenTerm(ExactNumber.of(value < 0 ? -1 : 1),
+                joined(BigDecimal.valueOf(Math.abs(value)).toPlainString(), product));
+    }
+
+    /** {@return the terms of a function; an empty variable stands for the value at 1} */
+    static List<WrittenTerm> terms(final ExponentialPolynomial sum, final String variable) {
         final List<WrittenTerm> written = new ArrayList<>();
         sum.terms().forEach((key, coefficient) -> {
-            final List<String> factors = new ArrayList<>();
-            if (key.power() > 0) {
-                factors.add(key.power() == 1 ? variable : variable + "^" + key.power());
-            }
-            if (key.rate().signum() != 0) {
-                factors.add("e^(" + multiple(Optional.of(key.rate()), 0, variable) + ")");
-            }
-            final String product = String.join("*", factors);
+            final String rate = multiple(Optional.of(key.rate()), 0, variable);
+            final String exponential = key.rate().signum() == 0 ? "" : rate.equals("1") ? "e" : "e^(" + rate + ")";
+            final String power = power(variable, key.power());
             if (key.frequency().signum() == 0) {
-                written.add(new WrittenTerm(coefficient.re(), product));
+                written.add(new WrittenTerm(coefficient.re(), joined(power, exponential)));
                 return;
             }
             // the real part of (a + bi)·e^(iβx) is a·cos(βx) - b·sin(βx)
             final String angle = "(" + multiple(Optional.of(key.frequency()), 0, variable) + ")";
-            final String before = product.isEmpty() ? "" : product + "*";
             if (coefficient.re().signum() != 0) {
-                written.add(new WrittenTerm(coefficient.re(), before + "cos" + angle));
+                written.add(new WrittenTerm(coefficient.re(), joined(power, exponential, "cos" + angle)));
             }
             if (coefficient.im().signum() != 0) {
-                written.add(new WrittenTerm(coefficient.im().negate(), before + "sin" + angle));
+                written.add(new WrittenTerm(coefficient.im().negate(), joined(power, exponential, "sin" + angle)));
             }
         });
         return written;

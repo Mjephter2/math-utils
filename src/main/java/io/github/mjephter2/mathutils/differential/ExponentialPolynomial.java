@@ -64,7 +64,7 @@ record ExponentialPolynomial(Map<Key, ExactComplex> terms) {
         return new ExponentialPolynomial(terms);
     }
 
-    private static ExponentialPolynomial constant(final ExactNumber value) {
+    static ExponentialPolynomial constant(final ExactNumber value) {
         return of(0, ExactNumber.ZERO, ExactNumber.ZERO, ExactComplex.real(value));
     }
 
@@ -107,7 +107,7 @@ record ExponentialPolynomial(Map<Key, ExactComplex> terms) {
         return times(constant(ExactNumber.of(-1)));
     }
 
-    private ExponentialPolynomial plus(final ExponentialPolynomial other) {
+    ExponentialPolynomial plus(final ExponentialPolynomial other) {
         final Map<Key, ExactComplex> sum = new LinkedHashMap<>(this.terms);
         other.terms.forEach((key, coefficient) -> addTo(sum, key.power(), key.rate(), key.frequency(), coefficient));
         return new ExponentialPolynomial(sum);
@@ -117,7 +117,7 @@ record ExponentialPolynomial(Map<Key, ExactComplex> terms) {
      * {@return the product of this function and another}
      * @throws ArithmeticException when it holds two different square roots or too many terms
      */
-    private ExponentialPolynomial times(final ExponentialPolynomial other) {
+    ExponentialPolynomial times(final ExponentialPolynomial other) {
         final Map<Key, ExactComplex> product = new LinkedHashMap<>();
         this.terms.forEach((a, first) -> other.terms.forEach((b, second) -> {
             // Re(z)·Re(w) = (Re(z·w) + Re(z·w̄))/2
@@ -131,6 +131,48 @@ record ExponentialPolynomial(Map<Key, ExactComplex> terms) {
             }
         }));
         return new ExponentialPolynomial(product);
+    }
+
+    /** {@return the derivative} */
+    ExponentialPolynomial derivative() {
+        final Map<Key, ExactComplex> derivative = new LinkedHashMap<>();
+        this.terms.forEach((key, coefficient) -> {
+            addTo(derivative, key.power(), key.rate(), key.frequency(),
+                    coefficient.multiply(new ExactComplex(key.rate(), key.frequency())));
+            if (key.power() > 0) {
+                addTo(derivative, key.power() - 1, key.rate(), key.frequency(),
+                        coefficient.multiply(ExactComplex.real(ExactNumber.of(key.power()))));
+            }
+        });
+        return new ExponentialPolynomial(derivative);
+    }
+
+    /**
+     * {@return the value at a point, kept exactly as a function whose value at 1 it is: x²·e^(3x) at 2 is
+     * 4e⁶, held as 4·e^(6x)}
+     * @param point the point
+     */
+    ExponentialPolynomial at(final ExactNumber point) {
+        final Map<Key, ExactComplex> value = new LinkedHashMap<>();
+        this.terms.forEach((key, coefficient) -> {
+            ExactComplex scaled = coefficient;
+            for (int i = 0; i < key.power(); i++) {
+                scaled = scaled.multiply(ExactComplex.real(point));
+            }
+            addTo(value, 0, key.rate().multiply(point), key.frequency().multiply(point), scaled);
+        });
+        return new ExponentialPolynomial(value);
+    }
+
+    /** {@return the value at 1 as a decimal} */
+    double valueAtOne() {
+        double value = 0;
+        for (final Map.Entry<Key, ExactComplex> term : this.terms.entrySet()) {
+            final double frequency = term.getKey().frequency().doubleValue();
+            value += Math.exp(term.getKey().rate().doubleValue()) * (term.getValue().re().doubleValue()
+                    * Math.cos(frequency) - term.getValue().im().doubleValue() * Math.sin(frequency));
+        }
+        return value;
     }
 
     /** {@return 1 divided by this function, when it is a single c·e^(ax)} */
