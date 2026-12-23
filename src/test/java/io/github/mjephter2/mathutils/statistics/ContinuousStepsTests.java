@@ -1,6 +1,7 @@
 package io.github.mjephter2.mathutils.statistics;
 
 import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.steps.Explanations;
 import io.github.mjephter2.mathutils.steps.Solution;
 import io.github.mjephter2.mathutils.steps.Step;
 import org.junit.jupiter.api.Nested;
@@ -193,6 +194,40 @@ class ContinuousStepsTests {
             assertEquals("x = 0 + 0 \\cdot \\left(1 + \\sqrt{2}\\right) = 0",
                     latex(new NormalDistribution(ExactNumber.ZERO, root.add(ExactNumber.ONE)).quantileWithSteps(0.5))
                             .get(1));
+        }
+    }
+
+    @Nested
+    class StudentT {
+
+        private static final StudentTDistribution FOUR = new StudentTDistribution(4);
+
+        @Test
+        void probabilitiesAreLookedUp() {
+            final Solution<Double> solution = FOUR.probabilityAtLeastWithSteps(2);
+            assertEquals(List.of("P(X \\ge 2) \\approx 0.05806"), latex(solution));
+            assertEquals("The probabilities of Student's t distribution have no simple formula. Look this one up in a "
+                    + "table for 4 degrees of freedom, or use a calculator.", Explanations.of(solution.steps().get(0)));
+            assertEquals(List.of("P(0 \\le X \\le 2) \\approx 0.4419"), latex(FOUR.probabilityBetweenWithSteps(0, 2)));
+            assertEquals(List.of("P(-2 \\le X \\le 0) \\approx 0.4419"), latex(FOUR.probabilityBetweenWithSteps(-2, 0)));
+        }
+
+        @Test
+        void halfLiesOnEachSideOfZero() {
+            assertEquals(List.of("P(X \\ge 0) = \\frac{1}{2} = 0.5"), latex(FOUR.probabilityAtLeastWithSteps(0)));
+            assertEquals(List.of("P(X \\le 0) = \\frac{1}{2} = 0.5"), latex(FOUR.probabilityAtMostWithSteps(0)));
+        }
+
+        @Test
+        void everyValueIsCertain() {
+            assertEquals("continuous.certain", FOUR.probabilityBetweenWithSteps(Double.NEGATIVE_INFINITY,
+                    Double.POSITIVE_INFINITY).steps().get(0).rule());
+        }
+
+        @Test
+        void quantiles() {
+            assertEquals(List.of("x \\approx 2.776"), latex(FOUR.quantileWithSteps(0.975)));
+            assertEquals(List.of("x = 0"), latex(FOUR.quantileWithSteps(0.5)));
         }
     }
 }

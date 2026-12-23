@@ -18,10 +18,11 @@ import java.util.Optional;
  * @see UniformDistribution
  * @see ExponentialDistribution
  * @see NormalDistribution
+ * @see StudentTDistribution
  * @since 2.0.0
  */
 public sealed interface ContinuousDistribution permits UniformDistribution, ExponentialDistribution,
-        NormalDistribution {
+        NormalDistribution, StudentTDistribution {
 
     /**
      * {@return the density at a value: the height of the curve whose area over a range is the
@@ -129,13 +130,22 @@ public sealed interface ContinuousDistribution permits UniformDistribution, Expo
         return ContinuousSteps.quantile(this, probability);
     }
 
-    /** {@return the mean of the measurement, also called its expected value} */
+    /**
+     * {@return the mean of the measurement, also called its expected value}
+     * @throws ArithmeticException when it has none, which only happens for a {@link StudentTDistribution}
+     */
     ExactNumber mean();
 
-    /** {@return the variance of the measurement: the mean of the square of its distance from the mean} */
+    /**
+     * {@return the variance of the measurement: the mean of the square of its distance from the mean}
+     * @throws ArithmeticException when it has none, which only happens for a {@link StudentTDistribution}
+     */
     ExactNumber variance();
 
-    /** {@return the standard deviation of the measurement: the square root of the variance} */
+    /**
+     * {@return the standard deviation of the measurement: the square root of the variance}
+     * @throws ArithmeticException when it has none, which only happens for a {@link StudentTDistribution}
+     */
     default ExactNumber standardDeviation() {
         return variance().sqrt().orElseThrow();
     }
