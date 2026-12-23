@@ -633,9 +633,59 @@ public final class FiniteRelation<A, B> implements MathSet<OrderedPair<A, B>, Fi
         return this.isConnected() && this.isPartialOrder();
     }
 
+    /**
+     * {@return the smallest reflexive relation that holds this one: every element is related to itself
+     * as well}
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public FiniteRelation<A, B> reflexiveClosure() {
+        this.requireOneSet();
+        return this.union(this.withSameTypes(identity(this.source)));
+    }
+
+    /**
+     * {@return the smallest symmetric relation that holds this one: every pair is there turned around
+     * as well, R ∪ R⁻¹}
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public FiniteRelation<A, B> symmetricClosure() {
+        this.requireOneSet();
+        return this.union(this.withSameTypes(this.inverse()));
+    }
+
+    /**
+     * {@return the smallest transitive relation that holds this one: a is related to every element
+     * that can be reached from it by following one or more pairs} When R is "is a child of", its
+     * transitive closure is "is a descendant of".
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public FiniteRelation<A, B> transitiveClosure() {
+        this.requireOneSet();
+        final Map<B, FiniteSet<B>> reached = Reachability.of(this.asRelationFromTarget());
+        return new FiniteRelation<>(this.source, this.target, reached::get);
+    }
+
+    /**
+     * {@return the smallest equivalence that holds this one: a is related to every element that can be
+     * reached from it by following pairs in either direction, and to itself}
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public FiniteRelation<A, B> equivalenceClosure() {
+        return this.reflexiveClosure().symmetricClosure().transitiveClosure();
+    }
+
+    /**
+     * {@return a relation on this relation's one set, typed as this relation is} The elements of the
+     * source and the target are the same then, whatever their types are called.
+     */
+    @SuppressWarnings("unchecked")
+    private FiniteRelation<A, B> withSameTypes(final FiniteRelation<?, ?> relation) {
+        return (FiniteRelation<A, B>) relation;
+    }
+
     private void requireOneSet() {
         if (!this.isOnOneSet()) {
-            throw new IllegalStateException("Only a relation on one set has this property, and this one goes from "
+            throw new IllegalStateException("This needs a relation on one set, and this one goes from "
                     + this.source + " to " + this.target);
         }
     }
