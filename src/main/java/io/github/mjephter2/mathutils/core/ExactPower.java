@@ -31,6 +31,9 @@ public final class ExactPower implements ExactValue {
     /** The largest exponent of e, up to sign, whose power is worked out with more digits than a double has. */
     private static final double LARGEST_LONG_EXPONENT = 1_000_000;
 
+    /** A power of ten that is less than the smallest double above 0. */
+    private static final int BELOW_DOUBLES = -330;
+
     /** The base B; null for e or π. */
     private final ExactNumber base;
     /** Whether the base is π (the base field is then null). */
@@ -505,13 +508,29 @@ public final class ExactPower implements ExactValue {
 
     /** {@return the number as a double, worked out with as many digits as it takes to keep the last ones right} */
     private double longValue() {
-        final boolean anyDigits = this.base == null && !this.pi && !hasRoot() && this.exponent.isRational()
-                && Math.abs(this.exponent.doubleValue()) <= LARGEST_LONG_EXPONENT;
-        if (!anyDigits && Double.isInfinite(powerValue())) {
+        if (!anyDigits() && Double.isInfinite(powerValue())) {
             return this.coefficient.signum() * powerValue();
         }
+        return numerator(true).divide(new BigDecimal(this.denominator), MathContext.DECIMAL128).doubleValue();
+    }
+
+    /** {@return true when the power can be worked out with any number of digits} */
+    private boolean anyDigits() {
+        return this.base == null && !this.pi && !hasRoot() && this.exponent.isRational()
+                && Math.abs(this.exponent.doubleValue()) <= LARGEST_LONG_EXPONENT;
+    }
+
+    /**
+     * {@return a + b·√r·B^k, the number without its denominator, with as many digits as it takes to keep
+     * the last ones right}
+     * @param isForDouble whether 0 will do for a number too small for a double, which can take thousands of
+     *                    digits to tell apart from 0
+     */
+    private BigDecimal numerator(final boolean isForDouble) {
+        final boolean anyDigits = anyDigits();
         final BigDecimal root = BigDecimal.valueOf(Math.sqrt(this.radicand.doubleValue()));
         final BigDecimal added = new BigDecimal(this.constant);
+        final BigDecimal least = new BigDecimal(this.denominator).scaleByPowerOfTen(BELOW_DOUBLES);
         int digits = 40;
         while (true) {
             final MathContext context = new MathContext(digits);
@@ -521,8 +540,12 @@ public final class ExactPower implements ExactValue {
             final BigDecimal term = new BigDecimal(this.coefficient).multiply(power, context);
             final BigDecimal sum = added.add(term);
             // The term is right to all but its last few digits, so the sum is when it is not much smaller
-            if (!anyDigits || sum.abs().compareTo(term.abs().scaleByPowerOfTen(25 - digits)) > 0) {
-                return sum.divide(new BigDecimal(this.denominator), MathContext.DECIMAL128).doubleValue();
+            final BigDecimal error = term.abs().scaleByPowerOfTen(25 - digits);
+            if (!anyDigits || sum.abs().compareTo(error) > 0) {
+                return sum;
+            }
+            if (isForDouble && error.compareTo(least) < 0) {
+                return BigDecimal.ZERO;
             }
             digits *= 2;
         }
@@ -536,13 +559,17 @@ public final class ExactPower implements ExactValue {
 
     /**
      * {@return -1, 0 or 1 as the number is negative, zero or positive} When a number is added to the
-     * power, as in e - 2, its double value tells.
+     * power, as in e - 2, its double value tells, or more digits when that is too small for a double.
      */
     @Override
     public int signum() {
         // a multiple of the power alone has the sign of its coefficient, even when it is too small for a
         // double, as e^(-1000) is
-        return this.constant.signum() == 0 ? this.coefficient.signum() : (int) Math.signum(doubleValue());
+        if (this.constant.signum() == 0) {
+            return this.coefficient.signum();
+        }
+        final int sign = (int) Math.signum(doubleValue());
+        return sign == 0 ? numerator(false).signum() : sign;
     }
 
     @Override

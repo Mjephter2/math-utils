@@ -67,6 +67,23 @@ class ExactPowerDoubleValueTests {
     }
 
     @Test
+    @Timeout(10)
+    void aRestTooSmallForADoubleKeepsItsSign() {
+        // the rest after 500 terms is about 10^(-1137)
+        assertEquals(0, rest(1, 500).doubleValue());
+        assertEquals(1, rest(1, 500).signum());
+        final ExactPower negative = (ExactPower) rest(1, 500).multiply(ExactNumber.of(-1));
+        assertEquals(0, negative.doubleValue());
+        assertEquals(-1, negative.signum());
+    }
+
+    @Test
+    @Timeout(10)
+    void aRestWithThousandsOfDigitsIsWorkedOutQuickly() {
+        assertEquals(0, rest(1, 3000).doubleValue());
+    }
+
+    @Test
     void otherPowersWithLongNumbers() {
         final ExactNumber huge = ExactNumber.of(new BigDecimal(BigInteger.TEN.pow(400)));
         final ExactNumber ratio = huge.add(ExactNumber.ONE).divide(huge);
