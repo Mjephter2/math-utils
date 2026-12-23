@@ -171,6 +171,14 @@ class ContinuousStepsTests {
         }
 
         @Test
+        void aStandardDeviationWithARoot() {
+            final ExactNumber root = ExactNumber.of(2).sqrt().orElseThrow();
+            assertEquals(List.of("z = \\frac{1 - 0}{\\sqrt{2}} = \\frac{\\sqrt{2}}{2} \\approx 0.7071",
+                    "P(X \\le 1) = \\Phi(z) \\approx 0.7602"),
+                    latex(new NormalDistribution(ExactNumber.ZERO, root).probabilityAtMostWithSteps(1)));
+        }
+
+        @Test
         void aQuantileThatRoundsToZero() {
             final double z = new NormalDistribution(0, 1).quantile(0.9);
             assertEquals("x = " + ExactNumber.of(-z).toLatex() + " + 1.282 \\cdot 1 \\approx 0",

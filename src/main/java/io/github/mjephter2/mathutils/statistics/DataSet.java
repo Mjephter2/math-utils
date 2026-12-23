@@ -115,7 +115,7 @@ public final class DataSet {
      * {@return the sum of the numbers, at least one of them} The list is split in halves and the halves
      * added, so that long fractions only meet in the last few sums.
      */
-    private static ExactNumber sum(final List<ExactNumber> numbers) {
+    static ExactNumber sum(final List<ExactNumber> numbers) {
         if (numbers.size() == 1) {
             return numbers.get(0);
         }
@@ -327,7 +327,7 @@ public final class DataSet {
      * {@return the sum of the squares of the distances from the mean} It equals the sum of the squares
      * minus the square of the sum over n, which needs no fraction for whole numbers until the end.
      */
-    private ExactNumber squaredDeviations() {
+    ExactNumber squaredDeviations() {
         final ExactNumber sum = sum();
         return sum(this.values.stream().map(value -> value.multiply(value)).toList())
                 .subtract(sum.multiply(sum).divide(ExactNumber.of(size())));

@@ -28,16 +28,21 @@ final class DataSetSteps {
 
     /** {@return the mean with its steps (see {@link DataSet#meanWithSteps()})} */
     static Solution<ExactNumber> mean(final DataSet data) {
+        return mean(data, "x");
+    }
+
+    /** {@return the mean of numbers named by a letter, with its steps} */
+    static Solution<ExactNumber> mean(final DataSet data, final String letter) {
         final ExactNumber mean = data.mean();
         if (data.size() == 1) {
-            return Solution.of(mean, Step.of("mean.only", "\\bar{x} = " + mean.toLatex()));
+            return Solution.of(mean, Step.of("mean.only", "\\bar{" + letter + "} = " + mean.toLatex()));
         }
         final String size = Integer.toString(data.size());
         final String sum = data.sum().toLatex();
         final String terms = shortened(data.values(), DataSetSteps::term, "\\cdots", " + ");
         return Solution.of(mean,
                 Step.of("mean.add", terms + " = " + sum, Map.of("size", size)),
-                Step.of("mean.divide", "\\bar{x} = " + quotient(sum, size, mean), Map.of("size", size)));
+                Step.of("mean.divide", "\\bar{" + letter + "} = " + quotient(sum, size, mean), Map.of("size", size)));
     }
 
     /** {@return the median with its steps (see {@link DataSet#medianWithSteps()})} */
@@ -92,16 +97,24 @@ final class DataSetSteps {
         final Solution<ExactNumber> mean = mean(data);
         final int divisor = sample ? data.size() - 1 : data.size();
         final String sum = variance.multiply(ExactNumber.of(divisor)).toLatex();
-        final String minusMean = " - " + term(mean.result()) + "\\right)^2";
-        final String squares = shortened(data.values(), value -> "\\left(" + value.toLatex() + minusMean,
-                "\\cdots", " + ");
         final String quotient = quotient(sum, Integer.toString(divisor), variance);
         return Solution.of(variance,
                 new Step("variance.mean", "\\bar{x} = " + mean.result().toLatex(), Map.of(), mean.steps()),
-                Step.of("variance.squares", squares + " = " + sum),
+                Step.of("variance.squares", squares(data) + " = " + sum),
                 sample ? Step.of("variance.sample", "s^2 = " + quotient, Map.of("divisor", Integer.toString(divisor)))
                         : Step.of("variance.population", "\\sigma^2 = " + quotient,
                                 Map.of("size", Integer.toString(divisor))));
+    }
+
+    /** {@return the squares of the distances from the mean, written as a sum} */
+    static String squares(final DataSet data) {
+        final ExactNumber mean = data.mean();
+        return shortened(data.values(), value -> difference(value, mean) + "^2", "\\cdots", " + ");
+    }
+
+    /** {@return a − b in parentheses} */
+    static String difference(final ExactNumber a, final ExactNumber b) {
+        return "\\left(" + a.toLatex() + " - " + term(b) + "\\right)";
     }
 
     /** {@return the standard deviation with its steps, of a sample or of a whole population} */
@@ -177,15 +190,15 @@ final class DataSetSteps {
         return shortened(numbers, ExactNumber::toLatex, "\\ldots", ",\\; ");
     }
 
-    /** {@return the numbers written and joined, with dots for those between the first few and the last of a long list} */
-    private static String shortened(final List<ExactNumber> numbers, final Function<ExactNumber, String> written,
-                                    final String dots, final String delimiter) {
+    /** {@return the items written and joined, with dots for those between the first few and the last of a long list} */
+    static <T> String shortened(final List<T> items, final Function<T, String> written, final String dots,
+                                final String delimiter) {
         final List<String> parts = new ArrayList<>();
-        final boolean isLong = numbers.size() > LONGEST_LIST;
-        numbers.subList(0, isLong ? BEFORE_DOTS : numbers.size()).forEach(value -> parts.add(written.apply(value)));
+        final boolean isLong = items.size() > LONGEST_LIST;
+        items.subList(0, isLong ? BEFORE_DOTS : items.size()).forEach(item -> parts.add(written.apply(item)));
         if (isLong) {
             parts.add(dots);
-            parts.add(written.apply(numbers.get(numbers.size() - 1)));
+            parts.add(written.apply(items.get(items.size() - 1)));
         }
         return StringUtils.join(parts, delimiter, "", "");
     }
