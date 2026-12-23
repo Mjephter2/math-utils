@@ -1,5 +1,7 @@
 package io.github.mjephter2.mathutils.sets;
 
+import io.github.mjephter2.mathutils.steps.Solution;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -105,6 +107,13 @@ public final class EquivalenceRelation<T> {
      */
     public FiniteSet<FiniteSet<T>> classes() {
         return FiniteSet.of(this.set.stream().map(this.classes::get).toList());
+    }
+
+    /**
+     * {@return the classes (see {@link #classes()}), with a step for each one, up to 20 of them}
+     */
+    public Solution<FiniteSet<FiniteSet<T>>> classesWithSteps() {
+        return RelationSteps.classes(this);
     }
 
     /**

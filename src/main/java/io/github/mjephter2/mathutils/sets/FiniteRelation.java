@@ -2,6 +2,7 @@ package io.github.mjephter2.mathutils.sets;
 
 import io.github.mjephter2.mathutils.internal.SetLatex;
 import io.github.mjephter2.mathutils.internal.StringUtils;
+import io.github.mjephter2.mathutils.steps.Solution;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -174,7 +175,8 @@ public final class FiniteRelation<A, B> implements MathSet<OrderedPair<A, B>, Fi
         return FiniteSet.of(this.pairList());
     }
 
-    private List<OrderedPair<A, B>> pairList() {
+    /** {@return the pairs in the order of the source, without checking for repeats} */
+    List<OrderedPair<A, B>> pairList() {
         final List<OrderedPair<A, B>> pairs = new ArrayList<>();
         this.images.forEach((a, image) -> image.forEach(b -> pairs.add(new OrderedPair<>(a, b))));
         return pairs;
@@ -677,6 +679,147 @@ public final class FiniteRelation<A, B> implements MathSet<OrderedPair<A, B>, Fi
      */
     public FiniteRelation<A, B> equivalenceClosure() {
         return this.reflexiveClosure().symmetricClosure().transitiveClosure();
+    }
+
+    /**
+     * {@return whether the relation is reflexive, with the reason as a step}
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public Solution<Boolean> isReflexiveWithSteps() {
+        return RelationSteps.reflexive(this.asRelationFromTarget());
+    }
+
+    /**
+     * {@return whether the relation is irreflexive, with the reason as a step}
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public Solution<Boolean> isIrreflexiveWithSteps() {
+        return RelationSteps.irreflexive(this.asRelationFromTarget());
+    }
+
+    /**
+     * {@return whether the relation is symmetric, with the reason as a step}
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public Solution<Boolean> isSymmetricWithSteps() {
+        return RelationSteps.symmetric(this.asRelationFromTarget());
+    }
+
+    /**
+     * {@return whether the relation is antisymmetric, with the reason as a step}
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public Solution<Boolean> isAntisymmetricWithSteps() {
+        return RelationSteps.antisymmetric(this.asRelationFromTarget());
+    }
+
+    /**
+     * {@return whether the relation is transitive, with the reason as a step}
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public Solution<Boolean> isTransitiveWithSteps() {
+        return RelationSteps.transitive(this.asRelationFromTarget());
+    }
+
+    /**
+     * {@return whether the relation is connected, with the reason as a step}
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public Solution<Boolean> isConnectedWithSteps() {
+        return RelationSteps.connected(this.asRelationFromTarget());
+    }
+
+    /**
+     * {@return whether the relation is an equivalence, with a step for each property up to the
+     * first that fails}
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public Solution<Boolean> isEquivalenceWithSteps() {
+        return RelationSteps.all(List.of(this::isReflexiveWithSteps, this::isSymmetricWithSteps,
+                this::isTransitiveWithSteps));
+    }
+
+    /**
+     * {@return whether the relation is a partial order, with a step for each property up to the
+     * first that fails}
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public Solution<Boolean> isPartialOrderWithSteps() {
+        return RelationSteps.all(List.of(this::isReflexiveWithSteps, this::isAntisymmetricWithSteps,
+                this::isTransitiveWithSteps));
+    }
+
+    /**
+     * {@return whether the relation is a strict partial order, with a step for each property up
+     * to the first that fails}
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public Solution<Boolean> isStrictPartialOrderWithSteps() {
+        return RelationSteps.all(List.of(this::isIrreflexiveWithSteps, this::isTransitiveWithSteps));
+    }
+
+    /**
+     * {@return whether the relation is a total order, with a step for each property up to the
+     * first that fails}
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public Solution<Boolean> isTotalOrderWithSteps() {
+        return RelationSteps.all(List.of(this::isPartialOrderWithSteps, this::isConnectedWithSteps));
+    }
+
+    /**
+     * {@return whether the relation is a function, with a step for each half: at least one value,
+     * and at most one}
+     */
+    public Solution<Boolean> isFunctionWithSteps() {
+        return RelationSteps.all(List.of(() -> RelationSteps.total(this), () -> RelationSteps.partialFunction(this)));
+    }
+
+    /**
+     * {@return whether no two elements are related to the same one, with the reason as a step}
+     */
+    public Solution<Boolean> isInjectiveWithSteps() {
+        return RelationSteps.injective(this);
+    }
+
+    /**
+     * {@return whether something is related to each element of the target, with the reason as a
+     * step}
+     */
+    public Solution<Boolean> isSurjectiveWithSteps() {
+        return RelationSteps.surjective(this);
+    }
+
+    /**
+     * {@return whether the relation is a bijection, with a step for each property up to the first
+     * that fails}
+     */
+    public Solution<Boolean> isBijectionWithSteps() {
+        return RelationSteps.all(List.of(this::isFunctionWithSteps, this::isInjectiveWithSteps,
+                this::isSurjectiveWithSteps));
+    }
+
+    /**
+     * {@return the relation that follows this one and then another (see {@link #andThen}), with a step
+     * for each element of the domain, up to 20 of them}
+     * @param next the relation S to follow second; it must start at this relation's target
+     * @param <C> the type of the elements of the second relation's target
+     * @throws IllegalArgumentException when the second relation's source is not this relation's
+     *     target
+     */
+    public <C> Solution<FiniteRelation<A, C>> andThenWithSteps(final FiniteRelation<B, C> next) {
+        return RelationSteps.composition(this, next);
+    }
+
+    /**
+     * {@return the transitive closure (see {@link #transitiveClosure()}), with a step for each round of
+     * adding the pairs that are missing}
+     * @throws IllegalStateException when the source and the target are different sets
+     */
+    public Solution<FiniteRelation<A, B>> transitiveClosureWithSteps() {
+        this.requireOneSet();
+        final Solution<FiniteRelation<B, B>> closure = RelationSteps.transitiveClosure(this.asRelationFromTarget());
+        return new Solution<>(this.withSameTypes(closure.result()), closure.steps());
     }
 
     /**

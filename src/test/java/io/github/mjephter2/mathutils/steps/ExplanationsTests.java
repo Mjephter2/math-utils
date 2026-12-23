@@ -19,6 +19,9 @@ import io.github.mjephter2.mathutils.linalg.Matrix;
 import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.parser.Functions;
 import io.github.mjephter2.mathutils.parser.SetExpressions;
+import io.github.mjephter2.mathutils.sets.EquivalenceRelation;
+import io.github.mjephter2.mathutils.sets.FiniteRelation;
+import io.github.mjephter2.mathutils.sets.FiniteSet;
 import io.github.mjephter2.mathutils.statistics.BinomialDistribution;
 import io.github.mjephter2.mathutils.statistics.ContinuousDistribution;
 import io.github.mjephter2.mathutils.statistics.DataSet;
@@ -255,6 +258,19 @@ class ExplanationsTests {
                 .solveWithSteps(InitialConditions.parse("y(0) = 1, y'(0) = 0")).steps());
         steps.addAll(DifferentialEquation.parse("y'' - 2y = 0")
                 .solveWithSteps(InitialConditions.parse("y(0) = 1, y'(0) = sqrt(3)")).steps());
+        // Every relation on {1, 2, 3}, which between them have and lack every property
+        final FiniteSet<Integer> three = FiniteSet.of(1, 2, 3);
+        three.cartesianProduct(three).subsets().forEach(pairs -> {
+            final FiniteRelation<Integer, Integer> relation = FiniteRelation.of(three, three, pairs);
+            steps.addAll(relation.isEquivalenceWithSteps().steps());
+            steps.addAll(relation.isTotalOrderWithSteps().steps());
+            steps.addAll(relation.isIrreflexiveWithSteps().steps());
+            steps.addAll(relation.isBijectionWithSteps().steps());
+            steps.addAll(relation.isSurjectiveWithSteps().steps());
+            steps.addAll(relation.andThenWithSteps(relation).steps());
+            steps.addAll(relation.transitiveClosureWithSteps().steps());
+        });
+        steps.addAll(EquivalenceRelation.by(three, x -> x % 2).classesWithSteps().steps());
         return steps;
     }
 
