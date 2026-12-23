@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.parser;
 
+import io.github.mjephter2.mathutils.internal.TreeFold;
 import io.github.mjephter2.mathutils.parser.Expression.BinaryOperation;
 import io.github.mjephter2.mathutils.parser.Expression.Constant;
 import io.github.mjephter2.mathutils.parser.Expression.FunctionCall;
@@ -45,7 +46,7 @@ final class QuadraticBuilder extends TreeFold<double[][]> {
     }
 
     @Override
-    double[][] leaf(final Expression node) {
+    protected double[][] leaf(final Expression node) {
         if (node instanceof NumberLiteral number) {
             return constant(number.value());
         }
@@ -66,12 +67,12 @@ final class QuadraticBuilder extends TreeFold<double[][]> {
     }
 
     @Override
-    double[][] negation(final Negation node, final double[][] operand) {
+    protected double[][] negation(final Negation node, final double[][] operand) {
         return scale(operand, -1);
     }
 
     @Override
-    double[][] binary(final BinaryOperation node, final double[][] left, final double[][] right) {
+    protected double[][] binary(final BinaryOperation node, final double[][] left, final double[][] right) {
         return switch (node.operator()) {
             case ADD -> add(left, right, 1);
             case SUBTRACT -> add(left, right, -1);
@@ -82,7 +83,7 @@ final class QuadraticBuilder extends TreeFold<double[][]> {
     }
 
     @Override
-    double[][] call(final FunctionCall node, final double[][] argument) {
+    protected double[][] call(final FunctionCall node, final double[][] argument) {
         throw new ParseException("A conic's equation can't use the function " + node.function().functionName(),
                 this.text, node.start());
     }

@@ -16,6 +16,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.specials.Abso
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.ArcTangentFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
+import io.github.mjephter2.mathutils.internal.TreeFold;
 import io.github.mjephter2.mathutils.parser.Expression.BinaryOperation;
 import io.github.mjephter2.mathutils.parser.Expression.Constant;
 import io.github.mjephter2.mathutils.parser.Expression.FunctionCall;
@@ -51,7 +52,7 @@ final class UnivariateBuilder extends TreeFold<UnivariateFunction> {
     }
 
     @Override
-    UnivariateFunction leaf(final Expression node) {
+    protected UnivariateFunction leaf(final Expression node) {
         if (node instanceof NumberLiteral number) {
             return constant(number.value());
         }
@@ -62,12 +63,12 @@ final class UnivariateBuilder extends TreeFold<UnivariateFunction> {
     }
 
     @Override
-    UnivariateFunction negation(final Negation node, final UnivariateFunction operand) {
+    protected UnivariateFunction negation(final Negation node, final UnivariateFunction operand) {
         return multiply(node, constant(-1), operand);
     }
 
     @Override
-    UnivariateFunction binary(final BinaryOperation node, final UnivariateFunction left, final UnivariateFunction right) {
+    protected UnivariateFunction binary(final BinaryOperation node, final UnivariateFunction left, final UnivariateFunction right) {
         return switch (node.operator()) {
             case ADD -> add(node, left, right);
             case SUBTRACT -> add(node, left, multiply(node, constant(-1), right));
@@ -78,7 +79,7 @@ final class UnivariateBuilder extends TreeFold<UnivariateFunction> {
     }
 
     @Override
-    UnivariateFunction call(final FunctionCall node, final UnivariateFunction argument) {
+    protected UnivariateFunction call(final FunctionCall node, final UnivariateFunction argument) {
         final UnivariateFunction result = switch (node.function()) {
             case SIN -> trigonometric(TrigonometricFunctionType.SINE, argument);
             case COS -> trigonometric(TrigonometricFunctionType.COSINE, argument);

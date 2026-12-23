@@ -58,6 +58,7 @@ class ModuleDescriptorTests {
                 "calculus.univariate.inequalities",
                 "calculus.univariate.roots",
                 "core",
+                "differential",
                 "geometry",
                 "geometry.shapes.curves",
                 "geometry.shapes.polygons",
