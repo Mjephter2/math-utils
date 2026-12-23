@@ -14,9 +14,14 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.core.NumberStrings;
 import io.github.mjephter2.mathutils.linalg.Matrix;
+import io.github.mjephter2.mathutils.core.ExactValue;
 import io.github.mjephter2.mathutils.parser.Functions;
 import io.github.mjephter2.mathutils.parser.SetExpressions;
+import io.github.mjephter2.mathutils.statistics.BinomialDistribution;
 import io.github.mjephter2.mathutils.statistics.DataSet;
+import io.github.mjephter2.mathutils.statistics.DiscreteDistribution;
+import io.github.mjephter2.mathutils.statistics.GeometricDistribution;
+import io.github.mjephter2.mathutils.statistics.PoissonDistribution;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -200,7 +205,27 @@ class ExplanationsTests {
             steps.addAll(data.outliersWithSteps().steps());
         }
         steps.addAll(DataSet.of(1, 2, 3, 4, 5, 6, 7, 50).outliersWithSteps().steps());
+        // Counts: single values, sums, long sums, complements, and ranges that never or always hold
+        final DiscreteDistribution rolls = new GeometricDistribution(0.5);
+        for (final Solution<ExactValue> solution : List.of(
+                new BinomialDistribution(40, 0.5).probabilityBetweenWithSteps(2, 3),
+                new BinomialDistribution(40, 0.5).probabilityBetweenWithSteps(2, 30),
+                new BinomialDistribution(40, 1).probabilityWithSteps(40),
+                new BinomialDistribution(40, 1).probabilityWithSteps(3),
+                new PoissonDistribution(2).probabilityAtLeastWithSteps(1),
+                rolls.probabilityWithSteps(1), rolls.probabilityWithSteps(2), rolls.probabilityAtLeastWithSteps(2),
+                rolls.probabilityAtMostWithSteps(2), rolls.probabilityBetweenWithSteps(2, 3))) {
+            addAll(steps, solution.steps());
+        }
         return steps;
+    }
+
+    /** Adds steps with their substeps at every depth. */
+    private static void addAll(final List<Step> all, final List<Step> steps) {
+        for (final Step step : steps) {
+            all.add(step);
+            addAll(all, step.substeps());
+        }
     }
 
     @Test
