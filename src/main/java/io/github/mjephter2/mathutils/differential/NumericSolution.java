@@ -1,11 +1,11 @@
 package io.github.mjephter2.mathutils.differential;
 
 import java.util.Map;
-import java.util.TreeMap;
 
 /**
- * Values of the function that solves a {@link DifferentialEquation} from given starting values, worked out step by
- * step as decimals. {@link DifferentialEquation#solveNumerically} makes one.
+ * Values of the function that solves a {@link DifferentialEquation} from given starting values, or of one of the functions
+ * that solve a {@link DifferentialSystem}, worked out step by step as decimals.
+ * {@link DifferentialEquation#solveNumerically} and {@link DifferentialSystem#solveNumerically} make them.
  *
  * <p>The values are known from the starting point to {@link #end()}. That is before the point that was asked for when
  * the function cannot be followed further: y' = y² with y(0) = 1 has the solution 1/(1 - x), which runs off to infinity
@@ -15,33 +15,28 @@ import java.util.TreeMap;
  */
 public final class NumericSolution {
 
-    private final double start;
-    private final double end;
-    private final boolean isComplete;
-    /** The steps, by the x each starts from. */
-    private final TreeMap<Double, RungeKutta.Piece> pieces;
+    private final RungeKutta.Path path;
+    /** The place of the function among those that were followed together. */
+    private final int index;
 
-    NumericSolution(final double start, final double end, final boolean isComplete,
-                    final TreeMap<Double, RungeKutta.Piece> pieces) {
-        this.start = start;
-        this.end = end;
-        this.isComplete = isComplete;
-        this.pieces = pieces;
+    NumericSolution(final RungeKutta.Path path, final int index) {
+        this.path = path;
+        this.index = index;
     }
 
     /** {@return the starting point} */
     public double start() {
-        return this.start;
+        return this.path.start();
     }
 
     /** {@return the last point where the function is known, which is less than the starting point when going back} */
     public double end() {
-        return this.end;
+        return this.path.end();
     }
 
     /** {@return whether the values reach the point that was asked for} */
     public boolean isComplete() {
-        return this.isComplete;
+        return this.path.isComplete();
     }
 
     /**
@@ -51,11 +46,13 @@ public final class NumericSolution {
      * @throws IllegalArgumentException when x is not between these two
      */
     public double valueAt(final double x) {
-        if (!(x >= Math.min(this.start, this.end) && x <= Math.max(this.start, this.end))) {
-            throw new IllegalArgumentException("The solution is known from " + this.start + " to " + this.end + ", not at " + x);
+        final double start = start();
+        final double end = end();
+        if (!(x >= Math.min(start, end) && x <= Math.max(start, end))) {
+            throw new IllegalArgumentException("The solution is known from " + start + " to " + end + ", not at " + x);
         }
-        final Map.Entry<Double, RungeKutta.Piece> piece = this.end > this.start ? this.pieces.floorEntry(x)
-                : this.pieces.ceilingEntry(x);
-        return piece.getValue().valueAt(x);
+        final Map.Entry<Double, RungeKutta.Piece> piece = end > start ? this.path.pieces().floorEntry(x)
+                : this.path.pieces().ceilingEntry(x);
+        return piece.getValue().valueAt(x, this.index);
     }
 }

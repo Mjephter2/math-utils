@@ -1,17 +1,28 @@
 package io.github.mjephter2.mathutils.differential;
 
+import java.util.Arrays;
 import java.util.TreeMap;
 
 /**
- * Follows the solution of y⁽ⁿ⁾ = f(x, y, y', …) from its starting values with the method of Dormand and Prince: each step
+ * Follows functions y_1, y_2, … with y_k' = f_k(x, y_1, y_2, …) from their starting values with the method of Dormand and Prince: each step
  * of Runge-Kutta type is worked out to order 5 and to order 4, and the difference decides how long the next step can be.
  */
 final class RungeKutta {
 
-    /** The highest derivative as a function of x and of y, y', … in that order. */
+    /** The derivatives of all the functions at x, where they have the given values. */
     @FunctionalInterface
-    interface HighestDerivative {
-        double at(double x, double[] values);
+    interface Derivatives {
+        double[] at(double x, double[] values);
+    }
+
+    /**
+     * The functions, as far as they could be followed.
+     * @param start the starting point
+     * @param end the last point
+     * @param isComplete whether that is the point that was asked for
+     * @param pieces the steps, by the x each starts from
+     */
+    record Path(double start, double end, boolean isComplete, TreeMap<Double, Piece> pieces) {
     }
 
     private static final double RELATIVE_ERROR = 1e-10;
@@ -44,13 +55,10 @@ final class RungeKutta {
     }
 
     /**
-     * {@return the solution from a point to another, or to where it cannot be followed further}
-     * @throws ArithmeticException when f has no value at the starting point
+     * {@return the functions from a point to another, or to where they cannot be followed further}
+     * @param f gives a value for each derivative at the starting point
      */
-    static NumericSolution solve(final HighestDerivative f, final double start, final double[] values, final double end) {
-        if (!Double.isFinite(f.at(start, values))) {
-            throw new ArithmeticException("The equation has no value for the highest derivative at the starting values");
-        }
+    static Path follow(final Derivatives f, final double start, final double[] values, final double end) {
         final TreeMap<Double, Piece> pieces = new TreeMap<>();
         double x = start;
         double[] y = values;
@@ -63,25 +71,23 @@ final class RungeKutta {
             final double[] next = moved(y, slopes, WEIGHTS[STAGES - 1], h);
             final double error = error(y, next, slopes, h);
             if (error <= 1) {
-                pieces.put(x, piece(x, h, y[0], next[0], slopes));
+                pieces.put(x, piece(x, h, y, next, slopes));
                 x = isLast ? end : x + h;
                 y = next;
             }
             // the error of a step grows with the fifth power of its length
             length = h * (Double.isNaN(error) ? 0.1 : Math.min(5, Math.max(0.1, 0.9 * Math.pow(error, -0.2))));
         }
-        pieces.putIfAbsent(start, new Piece(start, 1, new double[] {values[0], 0, 0, 0, 0}));
-        return new NumericSolution(start, x, x == end, pieces);
+        pieces.putIfAbsent(start, new Piece(start, 1, Arrays.stream(values)
+                .mapToObj(value -> new double[] {value, 0, 0, 0, 0}).toArray(double[][]::new)));
+        return new Path(start, x, x == end, pieces);
     }
 
-    /** {@return y' = (y', y'', …, f) at the seven places of a step} */
-    private static double[][] slopes(final HighestDerivative f, final double x, final double[] y, final double h) {
+    /** {@return the derivatives at the seven places of a step} */
+    private static double[][] slopes(final Derivatives f, final double x, final double[] y, final double h) {
         final double[][] slopes = new double[STAGES][];
         for (int stage = 0; stage < STAGES; stage++) {
-            final double[] at = moved(y, slopes, WEIGHTS[stage], h);
-            slopes[stage] = new double[y.length];
-            System.arraycopy(at, 1, slopes[stage], 0, y.length - 1);
-            slopes[stage][y.length - 1] = f.at(x + PLACES[stage] * h, at);
+            slopes[stage] = f.at(x + PLACES[stage] * h, moved(y, slopes, WEIGHTS[stage], h));
         }
         return slopes;
     }
@@ -112,21 +118,26 @@ final class RungeKutta {
         return largest;
     }
 
-    private static Piece piece(final double x, final double h, final double y, final double next, final double[][] slopes) {
-        final double difference = next - y;
-        final double bend = h * slopes[0][0] - difference;
-        return new Piece(x, h, new double[] {y, difference, bend, difference - h * slopes[STAGES - 1][0] - bend,
-            h * sum(slopes, MIDDLE, 0)});
+    private static Piece piece(final double x, final double h, final double[] y, final double[] next,
+                               final double[][] slopes) {
+        final double[][] numbers = new double[y.length][];
+        for (int i = 0; i < y.length; i++) {
+            final double difference = next[i] - y[i];
+            final double bend = h * slopes[0][i] - difference;
+            numbers[i] = new double[] {y[i], difference, bend, difference - h * slopes[STAGES - 1][i] - bend,
+                h * sum(slopes, MIDDLE, i)};
+        }
+        return new Piece(x, h, numbers);
     }
 
-    /** One step from x to x + h, with a polynomial of degree 4 for the values between. */
-    record Piece(double x, double h, double[] numbers) {
+    /** One step from x to x + h, with a polynomial of degree 4 for the values of each function between. */
+    record Piece(double x, double h, double[][] numbers) {
 
-        double valueAt(final double at) {
+        double valueAt(final double at, final int function) {
+            final double[] n = this.numbers[function];
             final double part = (at - this.x) / this.h;
             final double rest = 1 - part;
-            return this.numbers[0] + part * (this.numbers[1] + rest * (this.numbers[2] + part * (this.numbers[3]
-                    + rest * this.numbers[4])));
+            return n[0] + part * (n[1] + rest * (n[2] + part * (n[3] + rest * n[4])));
         }
     }
 }
