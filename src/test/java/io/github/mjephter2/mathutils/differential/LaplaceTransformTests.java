@@ -57,6 +57,11 @@ class LaplaceTransformTests {
             "e^(sqrt(2)*t)       | 1/(s - sqrt(2))",
             "sin(sqrt(3)*t)      | sqrt(3)/(s^2 + 3)",
             "sqrt(2)*e^(sqrt(3)t)| sqrt(2)/(s - sqrt(3))",
+            "(1 + sqrt(5))*e^(2t)| (1 + sqrt(5))/(s - 2)",
+            "(1 - sqrt(5))/2     | -((-1 + sqrt(5))/(2*s))",
+            "(1 + sqrt(5))*cos(t)| (1 + sqrt(5))*s/(s^2 + 1)",
+            "(sqrt(5) + 1)*sin(t) - cos(t) | -((s - 1 - sqrt(5))/(s^2 + 1))",
+            "e^((3 - sqrt(5))t/2)| 1/(s - 3/2 + sqrt(5)/2)",
             "e^t - e^(-t)        | 1/(s - 1) - 1/(s + 1)"})
         void ofATable(final String function, final String transform) {
             assertEquals(transform, ExpressionPrinter.print(LaplaceTransform.of(function)));
@@ -64,7 +69,8 @@ class LaplaceTransformTests {
 
         @ParameterizedTest
         @ValueSource(strings = {"t^3*e^(-t)*sin(2t)", "(t + sin(t))^2", "e^(-t/2)*(cos(3t) - t)/7", "t^2*cos(t)*cos(2t)",
-            "sin(t)^3", "(1 - e^(-t))^3", "t^5/3 - 0.25*t", "sqrt(5)*t*e^(-sqrt(5)*t)", "sin(t)*cos(4t)*e^t"})
+            "sin(t)^3", "(1 - e^(-t))^3", "t^5/3 - 0.25*t", "sqrt(5)*t*e^(-sqrt(5)*t)", "(2 - sqrt(3))/5*t*e^(-t)",
+            "(1 + sqrt(2))*cos(t) - (3 - sqrt(2))*sin(t)", "sin(t)*cos(4t)*e^t"})
         void equalTheIntegralTheyStandFor(final String function) {
             final String transform = ExpressionPrinter.print(LaplaceTransform.of(function));
             final MultivariateFunction parsed = Functions.parse(function);

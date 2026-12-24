@@ -52,10 +52,13 @@ record RationalTerm(List<ExactNumber> numerator, ExactNumber center, ExactNumber
         }
         final ExactNumber factor = ExactNumber.of(new BigDecimal(isNegative() ? common.negate() : common));
         final List<ExactNumber> whole = this.numerator.stream().map(factor::multiply).toList();
-        final long terms = whole.stream().filter(coefficient -> coefficient.signum() != 0).count();
+        final ExactNumber constant = whole.get(0);
+        // 1 + √5 is a sum as well
+        final boolean isSum = whole.stream().filter(coefficient -> coefficient.signum() != 0).count() > 1
+                || !constant.isRational() && constant.wholePart().signum() != 0;
         final String top = polynomial(whole, variable);
         final String bottom = denominator(variable);
-        return (terms == 1 ? top : "(" + top + ")") + "/"
+        return (isSum ? "(" + top + ")" : top) + "/"
                 + (common.equals(BigInteger.ONE) ? bottom : "(" + common + "*" + bottom + ")");
     }
 
@@ -73,14 +76,18 @@ record RationalTerm(List<ExactNumber> numerator, ExactNumber center, ExactNumber
                 new WrittenTerm(ExactNumber.ONE, shifted + "^2"), new WrittenTerm(distance, ""))) + ")";
     }
 
-    /** {@return the text of a polynomial, the highest power first} */
+    /** {@return the text of a polynomial with at least one coefficient, the highest power first} */
     static String polynomial(final List<ExactNumber> coefficients, final String variable) {
         final List<WrittenTerm> terms = new ArrayList<>();
-        for (int power = coefficients.size() - 1; power >= 0; power--) {
-            if (coefficients.get(power).signum() != 0) {
-                terms.add(new WrittenTerm(coefficients.get(power), SolutionText.power(variable, power)));
-            }
+        for (int power = coefficients.size() - 1; power > 0; power--) {
+            terms.add(new WrittenTerm(coefficients.get(power), SolutionText.power(variable, power)));
         }
+        final ExactNumber constant = coefficients.get(0);
+        final ExactNumber whole = ExactNumber.of(new BigDecimal(constant.wholePart()))
+                .divide(ExactNumber.of(new BigDecimal(constant.denominator())));
+        terms.add(new WrittenTerm(whole, ""));
+        terms.add(new WrittenTerm(constant.subtract(whole), ""));
+        terms.removeIf(term -> term.coefficient().signum() == 0);
         return SolutionText.sum(terms);
     }
 }
