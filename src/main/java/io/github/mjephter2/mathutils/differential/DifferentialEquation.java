@@ -171,6 +171,39 @@ public final class DifferentialEquation {
     }
 
     /**
+     * Solves a linear equation with constant coefficients and starting values at 0 with the Laplace transform, and records
+     * each step, written as LaTeX. The steps transform both sides, which turns the equation into one without
+     * derivatives, solve it for the transform of the solution, and turn that back into a function with partial fractions.
+     * The solution is that of {@link #solve(InitialConditions)}, though its terms may come in another order.
+     * @param conditions as many starting values as the order of the equation, at the point 0
+     * @return the solution and its steps
+     * @throws NullPointerException when the conditions are null
+     * @throws IllegalArgumentException when the conditions do not fit the equation, as for
+     * {@link #solve(InitialConditions)}, or are at another point than 0
+     * @throws UnsupportedOperationException when the equation is of another kind, or when the partial fractions
+     * have no exact form
+     */
+    public Solution<DifferentialSolution> solveWithLaplaceTransform(final InitialConditions conditions) {
+        check(conditions);
+        if (conditions.point().signum() != 0) {
+            throw new IllegalArgumentException("The Laplace transform needs the starting values at 0, not at "
+                    + conditions.point());
+        }
+        final List<ExactNumber> coefficients = this.linear.flatMap(LinearForm::constants).orElseThrow(() ->
+                new UnsupportedOperationException("The Laplace transform only solves linear equations whose coefficients are "
+                        + "fractions or square roots: " + this.text));
+        final ExponentialPolynomial right = rightSide(this.linear.get()).orElseThrow(this::unsupportedRightSide);
+        try {
+            final LaplaceSolver solver = LaplaceSolver.of(this, coefficients, right, conditions.values()).orElseThrow(() ->
+                    new UnsupportedOperationException("The transform of the solution has no partial fractions with fractions or "
+                            + "square roots as numbers: " + this.text));
+            return new Solution<>(solver.solution(), solver.steps());
+        } catch (ArithmeticException e) {
+            throw withoutExactForm(e);
+        }
+    }
+
+    /**
      * {@return the value that the equation gives for its highest derivative} For y' = x + y² that is the slope of the
      * solution through a point (x, y), so the slopes at many points show how all the solutions run. It is infinite or
      * not a number where the equation gives no value.
@@ -302,18 +335,23 @@ public final class DifferentialEquation {
 
     /** {@return the solver for constant coefficients and a right side of powers, exponentials and waves} */
     private Optional<EquationSolver> withConstantCoefficients(final LinearForm form) {
-        final Optional<ExponentialPolynomial> rest = form.rest().map(ExponentialPolynomial::of)
-                .orElse(Optional.of(ExponentialPolynomial.ZERO));
-        if (rest.isEmpty()) {
+        final Optional<ExponentialPolynomial> right = rightSide(form);
+        if (right.isEmpty()) {
             return Optional.empty();
         }
         try {
-            return form.constants().map(coefficients -> new LinearSolver(this, coefficients, rest.get().negate(),
+            return form.constants().map(coefficients -> new LinearSolver(this, coefficients, right.get(),
                     constants(this.order)));
         } catch (ArithmeticException e) {
             // two different square roots meet, such as √2 and √3
             return Optional.empty();
         }
+    }
+
+    /** {@return the right side, when it is made of powers, exponentials and waves} */
+    private static Optional<ExponentialPolynomial> rightSide(final LinearForm form) {
+        return form.rest().map(ExponentialPolynomial::of).orElse(Optional.of(ExponentialPolynomial.ZERO))
+                .map(ExponentialPolynomial::negate);
     }
 
     private FormulaSum read(final Expression part) {

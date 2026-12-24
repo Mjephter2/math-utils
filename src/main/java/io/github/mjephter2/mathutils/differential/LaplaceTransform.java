@@ -123,6 +123,16 @@ public final class LaplaceTransform {
         return new RationalTerm(numerator, key.rate(), key.frequency().multiply(key.frequency()), power);
     }
 
+    /**
+     * {@return the steps that find the transform of a sum of terms}
+     * @param variable the name of its variable
+     * @param result the name of the variable of the transform
+     */
+    static List<Step> steps(final ExponentialPolynomial sum, final String variable, final String result) {
+        return new Function(ExpressionParser.parse(SolutionText.sum(SolutionText.terms(sum, variable))), sum, variable, result,
+                terms(sum)).steps();
+    }
+
     static String latex(final String text) {
         return LatexPrinter.print(ExpressionParser.parse(text));
     }

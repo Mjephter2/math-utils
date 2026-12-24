@@ -1,6 +1,7 @@
 package io.github.mjephter2.mathutils.differential;
 
 import io.github.mjephter2.mathutils.core.ExactNumber;
+import io.github.mjephter2.mathutils.differential.PartialFractions.Factor;
 import io.github.mjephter2.mathutils.differential.RationalReader.Fraction;
 import io.github.mjephter2.mathutils.internal.TreeFold;
 import io.github.mjephter2.mathutils.parser.Expression;
@@ -33,6 +34,17 @@ final class RationalReader extends TreeFold<Fraction> {
             final ExactPolynomial common = top.commonFactor(bottom);
             final ExactNumber scale = ExactNumber.ONE.divide(bottom.leading());
             return new Fraction(top.divide(common).quotient().times(scale), bottom.divide(common).quotient().times(scale));
+        }
+
+        /** {@return a partial fraction} */
+        static Fraction of(final RationalTerm term) {
+            return reduced(new ExactPolynomial(term.numerator()),
+                    new Factor(term.center(), term.distance(), term.power()).base().power(term.power()));
+        }
+
+        /** {@return this fraction divided by a polynomial other than 0} */
+        Fraction over(final ExactPolynomial divisor) {
+            return reduced(this.top, this.bottom.times(divisor));
         }
 
         Fraction plus(final Fraction other) {

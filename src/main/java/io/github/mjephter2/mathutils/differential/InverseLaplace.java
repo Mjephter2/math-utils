@@ -7,6 +7,8 @@ import io.github.mjephter2.mathutils.parser.Expression;
 import io.github.mjephter2.mathutils.parser.ExpressionParser;
 import io.github.mjephter2.mathutils.steps.Step;
 
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -135,12 +137,24 @@ final class InverseLaplace {
         return "\\mathcal{L}^{-1}\\left\\{" + latex + "\\right\\}";
     }
 
-    /** {@return the fraction with its denominator factored} */
-    private String factored() {
-        final String bottom = this.parts.factors().stream().map(factor -> factor.text(factor.multiplicity(), this.variable))
-                .collect(Collectors.joining("*"));
-        return over(RationalTerm.polynomial(this.fraction.top().coefficients(), this.variable),
-                this.parts.factors().size() == 1 ? bottom : "(" + bottom + ")");
+    /** {@return the fraction with its denominator factored, and whole numbers above the line} */
+    String factored() {
+        if (this.fraction.top().isZero()) {
+            return "0";
+        }
+        BigInteger common = BigInteger.ONE;
+        for (final ExactNumber coefficient : this.fraction.top().coefficients()) {
+            common = common.multiply(coefficient.denominator().divide(common.gcd(coefficient.denominator())));
+        }
+        final String top = RationalTerm.polynomial(this.fraction.top().times(ExactNumber.of(new BigDecimal(common)))
+                .coefficients(), this.variable);
+        final String bottom = Stream.concat(Stream.of(common).filter(number -> !number.equals(BigInteger.ONE))
+                .map(BigInteger::toString), this.parts.factors().stream().map(factor -> factor.text(factor.multiplicity(),
+                this.variable))).collect(Collectors.joining("*"));
+        final boolean isTerm = this.fraction.top().coefficients().stream().filter(value -> value.signum() != 0).count() == 1;
+        // -s/(s + 1) and not (-s)/(s + 1)
+        return isTerm && top.startsWith("-") ? "-(" + over(top.substring(1), "(" + bottom + ")") + ")"
+                : over(top, "(" + bottom + ")");
     }
 
     private static String over(final String top, final String bottom) {
@@ -149,8 +163,8 @@ final class InverseLaplace {
 
     /** {@return a fraction with unknown numbers for each power of each factor, as the letters come} */
     private List<Guess> guesses() {
-        final List<String> letters = Stream.of("A", "B", "C", "D", "F", "G", "H")
-                .filter(letter -> !letter.equals(this.variable)).toList();
+        final List<String> letters = Stream.of("A", "B", "C", "D", "F", "G", "H", "J", "K")
+                .filter(letter -> !letter.equals(this.variable) && !letter.equals(this.result)).toList();
         final List<Guess> guesses = new ArrayList<>();
         int used = 0;
         for (final Factor factor : this.parts.factors()) {
