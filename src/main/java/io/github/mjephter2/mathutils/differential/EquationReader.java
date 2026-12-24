@@ -246,7 +246,7 @@ final class EquationReader {
     }
 
     /** {@return a derivative as LaTeX: primes up to the third, and a number in parentheses from there on} */
-    private static String derivativeLatex(final String function, final int order) {
+    static String derivativeLatex(final String function, final int order) {
         return order <= 3 ? function + "'".repeat(order) : "{" + function + "^{(" + order + ")}}";
     }
 }

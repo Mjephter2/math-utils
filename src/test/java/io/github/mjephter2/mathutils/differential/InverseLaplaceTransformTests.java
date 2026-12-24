@@ -172,8 +172,8 @@ class InverseLaplaceTransformTests {
         @Test
         void areExplainedWithTheLettersOfTheTransform() {
             final Solution<Expression> solution = LaplaceTransform.inverseWithSteps("1/(A^2 + A)");
-            assertEquals("Multiply by the denominator. Both sides must be equal for every A, so each power of A has the "
-                    + "same coefficient on both sides.", Explanations.of(solution.steps().get(2)));
+            assertEquals("Multiply by the factors of the denominator. Both sides must be equal for every A, so each power "
+                    + "of A has the same coefficient on both sides.", Explanations.of(solution.steps().get(2)));
             assertEquals("B = 1, \\quad C = -1", solution.steps().get(3).latex());
             assertEquals(LaplaceTransform.inverse("1/(A^2 + A)"), solution.result());
         }

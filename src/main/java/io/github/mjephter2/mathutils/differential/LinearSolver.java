@@ -18,7 +18,6 @@ import io.github.mjephter2.mathutils.steps.Step;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.function.IntFunction;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -91,17 +90,15 @@ final class LinearSolver implements EquationSolver {
     @Override
     public List<Step> steps() {
         final List<Step> steps = new ArrayList<>();
-        final String left = leftSide(EquationReader::mark, this.equation.functionName());
-        final String standard = EquationReader.withDerivatives(latex(left) + " = "
-                + latex(SolutionText.sum(SolutionText.terms(this.rightSide, this.variable))), this.equation.functionName());
+        final String standard = standardForm(this.equation.functionName(), this.variable, this.coefficients, this.rightSide);
         if (!standard.equals(this.equation.toLatex())) {
             steps.add(Step.of("differential.standardForm", standard));
         }
         if (!this.parts.isEmpty()) {
-            steps.add(Step.of("differential.withoutRightSide",
-                    EquationReader.withDerivatives(latex(left), this.equation.functionName()) + " = 0"));
+            steps.add(Step.of("differential.withoutRightSide", standardForm(this.equation.functionName(), this.variable,
+                    this.coefficients, ExponentialPolynomial.ZERO)));
         }
-        steps.add(Step.of("differential.characteristic", latex(leftSide(order -> SolutionText.power(this.root, order), ""))
+        steps.add(Step.of("differential.characteristic", latex(RationalTerm.polynomial(this.coefficients, this.root))
                 + " = 0", Map.of("r", this.root, "x", this.variable)));
         steps.add(new Step("differential.roots", rootsLatex(), Map.of(), rootSteps()));
         addSolutions(steps, "differential.realRoots", root -> root.value().isReal() && root.multiplicity() == 1);
@@ -149,19 +146,17 @@ final class LinearSolver implements EquationSolver {
         return steps;
     }
 
-    /**
-     * {@return the left side, highest order first}
-     * @param derivative the text for the derivative of each order from 1 on
-     * @param function the text for the function itself, empty for the number 1
-     */
-    private String leftSide(final IntFunction<String> derivative, final String function) {
+    /** {@return the equation a_n·y⁽ⁿ⁾ + … + a_0·y = f(x) as LaTeX} */
+    static String standardForm(final String function, final String variable, final List<ExactNumber> coefficients,
+                               final ExponentialPolynomial rightSide) {
         final List<WrittenTerm> terms = new ArrayList<>();
-        for (int order = this.coefficients.size() - 1; order >= 0; order--) {
-            if (this.coefficients.get(order).signum() != 0) {
-                terms.add(new WrittenTerm(this.coefficients.get(order), order == 0 ? function : derivative.apply(order)));
+        for (int order = coefficients.size() - 1; order >= 0; order--) {
+            if (coefficients.get(order).signum() != 0) {
+                terms.add(new WrittenTerm(coefficients.get(order), order == 0 ? function : EquationReader.mark(order)));
             }
         }
-        return SolutionText.sum(terms);
+        return EquationReader.withDerivatives(latex(SolutionText.sum(terms)) + " = "
+                + latex(SolutionText.sum(SolutionText.terms(rightSide, variable))), function);
     }
 
     /** {@return the roots, such as r = 1 (×2), r = -1 ± 2i} */

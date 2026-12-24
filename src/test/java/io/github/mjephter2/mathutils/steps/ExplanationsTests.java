@@ -286,6 +286,8 @@ class ExplanationsTests {
                 "1/(s^2 + 2s + 2)", "1/(s^2 + 1)^2", "1/((s^2 - 2)*(s^2 - 3))")) {
             steps.addAll(LaplaceTransform.inverseWithSteps(transform).steps());
         }
+        steps.addAll(DifferentialEquation.parse("y'' + y = 1")
+                .solveWithLaplaceTransform(InitialConditions.parse("y(0) = 1, y'(0) = 0")).steps());
         steps.addAll(DifferentialEquation.parse("y'' - 2y = 0")
                 .solveWithSteps(InitialConditions.parse("y(0) = 1, y'(0) = sqrt(3)")).steps());
         // Every relation on {1, 2, 3}, which between them have and lack every property
