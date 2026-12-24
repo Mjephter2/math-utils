@@ -61,7 +61,7 @@ final class EquationReader {
 
     private DifferentialEquation read() {
         for (int i = 0; i < this.text.length(); i++) {
-            if (MARKS.indexOf(this.text.charAt(i)) >= 0) {
+            if (isMark(this.text.charAt(i))) {
                 throw new ParseException("Unexpected character '" + this.text.charAt(i) + "'", this.text, i);
             }
         }
@@ -243,6 +243,10 @@ final class EquationReader {
     /** {@return the letter that stands for the derivative of an order from 1 on} */
     static String mark(final int order) {
         return MARKS.substring(order - 1, order);
+    }
+
+    static boolean isMark(final char letter) {
+        return MARKS.indexOf(letter) >= 0;
     }
 
     /** {@return a derivative as LaTeX: primes up to the third, and a number in parentheses from there on} */
