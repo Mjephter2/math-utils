@@ -64,6 +64,12 @@ record LinearForm(TreeMap<Integer, Expression> coefficients, Optional<Expression
         return Optional.of(constants);
     }
 
+    /** {@return -r(x), when it is made of powers, exponentials and waves} */
+    Optional<ExponentialPolynomial> rightSide() {
+        return this.rest.map(ExponentialPolynomial::of).orElse(Optional.of(ExponentialPolynomial.ZERO))
+                .map(ExponentialPolynomial::negate);
+    }
+
     private static boolean isZero(final Expression expression) {
         return ExactConstants.of(expression).filter(value -> value.signum() == 0).isPresent();
     }

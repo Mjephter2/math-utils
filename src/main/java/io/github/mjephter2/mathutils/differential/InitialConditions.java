@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
 public record InitialConditions(String functionName, ExactNumber point, List<ExactNumber> values) {
 
     /** One condition: a name, any primes, a point in parentheses, = and a value. */
-    private static final Pattern CONDITION = Pattern.compile("\\s*([A-Za-z])([" + EquationReader.PRIMES
+    static final Pattern CONDITION = Pattern.compile("\\s*([A-Za-z])([" + EquationReader.PRIMES
             + "]*)\\s*\\((.*)\\)\\s*=(.*)");
 
     /**
@@ -86,7 +86,8 @@ public record InitialConditions(String functionName, ExactNumber point, List<Exa
         return new InitialConditions(function, point, new ArrayList<>(values.values()));
     }
 
-    private static ExactNumber number(final String text, final String part, final int start) {
+    /** {@return the exact number that a part of a text stands for, where the part begins at the given index} */
+    static ExactNumber number(final String text, final String part, final int start) {
         try {
             return ExactConstants.of(ExpressionParser.parse(part)).orElseThrow(() -> new ParseException(
                     "Expected a fraction or a square root", text, start));

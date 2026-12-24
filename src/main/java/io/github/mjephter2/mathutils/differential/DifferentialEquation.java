@@ -192,7 +192,7 @@ public final class DifferentialEquation {
         final List<ExactNumber> coefficients = this.linear.flatMap(LinearForm::constants).orElseThrow(() ->
                 new UnsupportedOperationException("The Laplace transform only solves linear equations whose coefficients are "
                         + "fractions or square roots: " + this.text));
-        final ExponentialPolynomial right = rightSide(this.linear.get()).orElseThrow(this::unsupportedRightSide);
+        final ExponentialPolynomial right = this.linear.get().rightSide().orElseThrow(this::unsupportedRightSide);
         try {
             final LaplaceSolver solver = LaplaceSolver.of(this, coefficients, right, conditions.values()).orElseThrow(() ->
                     new UnsupportedOperationException("The transform of the solution has no partial fractions with fractions or "
@@ -335,7 +335,7 @@ public final class DifferentialEquation {
 
     /** {@return the solver for constant coefficients and a right side of powers, exponentials and waves} */
     private Optional<EquationSolver> withConstantCoefficients(final LinearForm form) {
-        final Optional<ExponentialPolynomial> right = rightSide(form);
+        final Optional<ExponentialPolynomial> right = form.rightSide();
         if (right.isEmpty()) {
             return Optional.empty();
         }
@@ -346,12 +346,6 @@ public final class DifferentialEquation {
             // two different square roots meet, such as √2 and √3
             return Optional.empty();
         }
-    }
-
-    /** {@return the right side, when it is made of powers, exponentials and waves} */
-    private static Optional<ExponentialPolynomial> rightSide(final LinearForm form) {
-        return form.rest().map(ExponentialPolynomial::of).orElse(Optional.of(ExponentialPolynomial.ZERO))
-                .map(ExponentialPolynomial::negate);
     }
 
     private FormulaSum read(final Expression part) {
