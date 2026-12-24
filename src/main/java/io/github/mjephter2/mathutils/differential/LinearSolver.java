@@ -134,7 +134,7 @@ final class LinearSolver implements EquationSolver {
         if (found.matrix().isEmpty()) {
             steps.add(Step.of("differential.decimalConstants", values));
         } else {
-            final String equations = system(IntStream.range(0, names.size())
+            final String equations = DifferentialSystemSolution.system(IntStream.range(0, names.size())
                     .mapToObj(row -> latex(combination(found.matrix().get(row), names)) + " = "
                             + latex(SolutionText.sum(SolutionText.terms(found.right().get(row), "")))).toList());
             steps.add(Step.of("differential.startingValues", equations));
@@ -216,7 +216,7 @@ final class LinearSolver implements EquationSolver {
         final int multiplicity = part.multiplicity();
         steps.add(multiplicity == 0 ? Step.of("differential.guess", guess) : Step.of("differential.guessTimes", guess,
                 Map.of("factor", SolutionText.power(this.variable, multiplicity))));
-        final String equations = system(comparisons(part, letters));
+        final String equations = DifferentialSystemSolution.system(comparisons(part, letters));
         final String values = IntStream.range(0, count).mapToObj(i -> {
             final ExactComplex value = part.solution().get(multiplicity + size - 1 - i % size);
             return letters.get(i) + " = " + latex(SolutionText.number(i < size ? value.re() : value.im().negate()));
@@ -279,12 +279,6 @@ final class LinearSolver implements EquationSolver {
     private static String combination(final List<ExactNumber> numbers, final List<String> names) {
         return SolutionText.sum(IntStream.range(0, names.size()).filter(i -> numbers.get(i).signum() != 0)
                 .mapToObj(i -> new WrittenTerm(numbers.get(i), names.get(i))).toList());
-    }
-
-    /** {@return equations written below each other, with a brace when there are several} */
-    private static String system(final List<String> equations) {
-        return equations.size() == 1 ? equations.get(0)
-                : "\\begin{cases} " + String.join(" \\\\ ", equations) + " \\end{cases}";
     }
 
     private String functionLatex() {
