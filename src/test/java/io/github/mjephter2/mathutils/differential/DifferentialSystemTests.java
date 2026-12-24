@@ -192,7 +192,6 @@ class DifferentialSystemTests {
         @ParameterizedTest
         @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
             "x' = x*y, y' = x                  | This system is not linear: ",
-            "x' = 1, y' = x                    | Every term of the system has to hold one of the functions x, y: ",
             "x' = t*x, y' = x                  | The coefficients of the system can only be fractions or square roots: ",
             "x' + y' = x, x' + y' = y          | This system cannot be solved for x', y': ",
             "x' = y, y' = z, z' = x + y        | An eigenvalue of this system has no form with fractions and square roots: ",

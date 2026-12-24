@@ -119,8 +119,8 @@ final class StartingValues {
     }
 
     /** {@return the solution of the system, whose matrix always has an inverse} */
-    private static List<ExponentialPolynomial> eliminate(final ExactNumber[][] matrix,
-                                                         final List<ExponentialPolynomial> right) {
+    static List<ExponentialPolynomial> eliminate(final ExactNumber[][] matrix,
+                                                 final List<ExponentialPolynomial> right) {
         final int size = matrix.length;
         for (int column = 0; column < size; column++) {
             int pivot = column;

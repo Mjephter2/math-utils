@@ -2,8 +2,6 @@ package io.github.mjephter2.mathutils.differential;
 
 import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.Latex;
-import io.github.mjephter2.mathutils.core.Variable;
-import io.github.mjephter2.mathutils.differential.SolutionText.WrittenTerm;
 import io.github.mjephter2.mathutils.internal.ExactComplex;
 import io.github.mjephter2.mathutils.parser.Expression;
 import io.github.mjephter2.mathutils.parser.ExpressionParser;
@@ -14,11 +12,11 @@ import io.github.mjephter2.mathutils.parser.Relation;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -28,7 +26,8 @@ import java.util.stream.Stream;
  * variable, such as x' = x + 2y, y' = 3x + 2y. {@link #parse(String)} reads one, and {@link #solve()} finds all functions
  * that solve it.
  *
- * <p>So far, linear systems with constant coefficients can be solved, when every term holds one of the functions.
+ * <p>So far, linear systems with constant coefficients can be solved. Terms without one of the functions may be made of
+ * powers of the variable, exponentials, sines and cosines, as in x' = y + 1, y' = x - sin(t).
  *
  * @since 2.0.0
  */
@@ -88,68 +87,81 @@ public final class DifferentialSystem {
      * <p>In matrix form the system is x' = A·x. An eigenvalue λ of A with the eigenvector v gives the solution v·e^(λt), and
      * a pair of complex eigenvalues a ± bi gives two solutions with cos(bt) and sin(bt). When a repeated eigenvalue has
      * too few eigenvectors, generalized ones give solutions with powers of t.
+     *
+     * <p>When there are terms without a function, one solution of the full system is added, found by the method of
+     * undetermined coefficients.
      * @throws UnsupportedOperationException when the system is of another kind, when it cannot be solved for the
      * derivatives, or when an eigenvalue has no exact form with fractions and one square root
      */
     public DifferentialSystemSolution solve() {
+        return solved(LinearSystemSolver::general);
+    }
+
+    /**
+     * {@return the one solution that has the given starting values, with no constants left in it} For x' = -y, y' = x with
+     * x(0) = 1 and y(0) = 0 that is x = cos(t), y = sin(t).
+     * @param conditions the values of all the functions at one point; see {@link SystemConditions#parse(String)}
+     * @throws NullPointerException when the conditions are null
+     * @throws IllegalArgumentException when they are not for exactly the functions of this system
+     * @throws UnsupportedOperationException when {@link #solve()} does
+     */
+    public DifferentialSystemSolution solve(final SystemConditions conditions) {
+        final Set<String> names = conditions.values().keySet();
+        if (!names.equals(Set.copyOf(this.functions))) {
+            throw new IllegalArgumentException("The system needs starting values for " + String.join(", ", this.functions)
+                    + ", not for " + String.join(", ", names));
+        }
+        final List<ExactNumber> values = this.functions.stream().map(conditions.values()::get).toList();
+        return solved(solver -> solver.starting(conditions.point(), values));
+    }
+
+    private <T> T solved(final Function<LinearSystemSolver, T> use) {
         try {
-            final List<EigenChains> chains = EigenChains.of(matrix()).orElseThrow(() -> new UnsupportedOperationException(
-                    "An eigenvalue of this system has no form with fractions and square roots: " + this.text));
-            return general(chains.stream().flatMap(chain -> chain.solutions().stream()).toList());
+            return use.apply(solver());
         } catch (ArithmeticException e) {
             throw new UnsupportedOperationException("Different square roots meet in the solution of this system: " + this.text,
                     e);
         }
     }
 
-    /** {@return the solution C_1·φ_1 + C_2·φ_2 + …} */
-    private DifferentialSystemSolution general(final List<List<ExponentialPolynomial>> solutions) {
-        final String letter = Stream.of("C", "K", "A", "B").filter(name -> !this.functions.contains(name)
-                && !name.equals(this.variable)).findFirst().orElse("D");
-        final List<Variable> constants = IntStream.rangeClosed(1, this.functions.size())
-                .mapToObj(i -> new Variable(letter + "_" + i)).toList();
-        return new DifferentialSystemSolution(IntStream.range(0, this.functions.size()).mapToObj(i -> {
-            // what each product such as e^t*cos(2*t) is multiplied by
-            final Map<String, List<WrittenTerm>> products = new LinkedHashMap<>();
-            for (int j = 0; j < solutions.size(); j++) {
-                for (final WrittenTerm term : SolutionText.terms(solutions.get(j).get(i), this.variable)) {
-                    products.computeIfAbsent(term.product(), product -> new ArrayList<>())
-                            .add(new WrittenTerm(term.coefficient(), constants.get(j).getName()));
-                }
-            }
-            return ExpressionParser.parseRelation(this.functions.get(i) + " = "
-                    + SolutionText.sum(products.entrySet().stream()
-                    .flatMap(entry -> SolutionText.multiplied(entry.getValue(), entry.getKey()).stream()).toList()));
-        }).toList(), constants);
-    }
-
-    /** {@return A, when the system is x' = A·x} */
-    private ExactComplex[][] matrix() {
+    /** {@return the solver for the system, brought to the form x' = A·x + f} */
+    private LinearSystemSolver solver() {
         final int size = this.functions.size();
-        // each equation as M·x' = N·x, beside each other
-        final ExactComplex[][] rows = new ExactComplex[size][2 * size];
+        // each equation as M·x' = N·x + r, with M, N and the numbers 1 that keep track of the r beside each other
+        final ExactComplex[][] rows = new ExactComplex[size][3 * size];
+        final List<ExponentialPolynomial> rests = new ArrayList<>();
         for (int i = 0; i < size; i++) {
             final LinearForm form = LinearForm.of(this.equations.get(i).left(), this.equations.get(i).right(), places())
                     .orElseThrow(() -> new UnsupportedOperationException("This system is not linear: " + this.text));
-            if (form.rest().isPresent()) {
-                throw new UnsupportedOperationException("Every term of the system has to hold one of the functions "
-                        + String.join(", ", this.functions) + ": " + this.text);
+            for (int j = 0; j < size; j++) {
+                rows[i][j] = ExactComplex.real(number(form.coefficients().get(j)));
+                rows[i][size + j] = ExactComplex.real(number(form.coefficients().get(size + j)).negate());
+                rows[i][2 * size + j] = i == j ? ExactComplex.ONE : ExactComplex.ZERO;
             }
-            for (int j = 0; j < 2 * size; j++) {
-                final ExactNumber number = number(Optional.ofNullable(form.coefficients().get(j)));
-                rows[i][j] = ExactComplex.real(j < size ? number : number.negate());
-            }
+            rests.add(form.rightSide().orElseThrow(() -> new UnsupportedOperationException("The terms without "
+                    + String.join(", ", this.functions) + " can only be sums and products of powers of " + this.variable
+                    + ", e^(k" + this.variable + "), sin(k" + this.variable + ") and cos(k" + this.variable
+                    + "), with fractions or a square root as numbers: " + this.text)));
         }
         if (ExactElimination.reduce(rows, size).size() < size) {
             throw new UnsupportedOperationException("This system cannot be solved for " + this.functions.stream()
                     .map(name -> name + "'").collect(Collectors.joining(", ")) + ": " + this.text);
         }
-        return Stream.of(rows).map(row -> Arrays.copyOfRange(row, size, 2 * size)).toArray(ExactComplex[][]::new);
+        final ExactComplex[][] matrix = Stream.of(rows).map(row -> Arrays.copyOfRange(row, size, 2 * size))
+                .toArray(ExactComplex[][]::new);
+        final List<ExponentialPolynomial> right = Stream.of(rows).map(row -> IntStream.range(0, size)
+                .mapToObj(j -> rests.get(j).times(ExponentialPolynomial.constant(row[2 * size + j].re())))
+                .reduce(ExponentialPolynomial.ZERO, ExponentialPolynomial::plus)).toList();
+        final List<EigenChains> chains = EigenChains.of(matrix).orElseThrow(() -> new UnsupportedOperationException(
+                "An eigenvalue of this system has no form with fractions and square roots: " + this.text));
+        return new LinearSystemSolver(this.functions, this.variable, matrix, right, chains);
     }
 
-    private ExactNumber number(final Optional<Expression> coefficient) {
-        return coefficient.map(expression -> ExactConstants.of(expression).orElseThrow(() -> new UnsupportedOperationException(
-                "The coefficients of the system can only be fractions or square roots: " + this.text))).orElse(ExactNumber.ZERO);
+    /** {@return a coefficient, which is null when it is 0} */
+    private ExactNumber number(final Expression coefficient) {
+        return coefficient == null ? ExactNumber.ZERO : ExactConstants.of(coefficient).orElseThrow(() ->
+                new UnsupportedOperationException("The coefficients of the system can only be fractions or square roots: "
+                        + this.text));
     }
 
     /** {@return the place of each name in an equation: the derivatives first, and then the functions} */
