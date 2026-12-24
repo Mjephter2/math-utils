@@ -14,8 +14,10 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.core.NumberStrings;
 import io.github.mjephter2.mathutils.differential.DifferentialEquation;
+import io.github.mjephter2.mathutils.differential.DifferentialSystem;
 import io.github.mjephter2.mathutils.differential.InitialConditions;
 import io.github.mjephter2.mathutils.differential.LaplaceTransform;
+import io.github.mjephter2.mathutils.differential.SystemConditions;
 import io.github.mjephter2.mathutils.linalg.Matrix;
 import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.ExactValue;
@@ -288,6 +290,12 @@ class ExplanationsTests {
         }
         steps.addAll(DifferentialEquation.parse("y'' + y = 1")
                 .solveWithLaplaceTransform(InitialConditions.parse("y(0) = 1, y'(0) = 0")).steps());
+        steps.addAll(DifferentialSystem.parse("x' = x + 2y + 1, y' = 3x + 2y")
+                .solveWithSteps(SystemConditions.parse("x(1) = 1, y(1) = 0")).steps());
+        for (final String system : List.of("x' = 2x + y, y' = 2y", "x' = x, y' = y", "x' = -y, y' = x",
+                "x' = y, y' = -x, z' = u, u' = x - z")) {
+            steps.addAll(DifferentialSystem.parse(system).solveWithSteps().steps());
+        }
         steps.addAll(DifferentialEquation.parse("y'' - 2y = 0")
                 .solveWithSteps(InitialConditions.parse("y(0) = 1, y'(0) = sqrt(3)")).steps());
         // Every relation on {1, 2, 3}, which between them have and lack every property

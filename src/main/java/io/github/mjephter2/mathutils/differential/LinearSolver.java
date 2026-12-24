@@ -100,7 +100,7 @@ final class LinearSolver implements EquationSolver {
         }
         steps.add(Step.of("differential.characteristic", latex(RationalTerm.polynomial(this.coefficients, this.root))
                 + " = 0", Map.of("r", this.root, "x", this.variable)));
-        steps.add(new Step("differential.roots", rootsLatex(), Map.of(), rootSteps()));
+        steps.add(new Step("differential.roots", rootsLatex(this.roots, this.root), Map.of(), rootSteps()));
         addSolutions(steps, "differential.realRoots", root -> root.value().isReal() && root.multiplicity() == 1);
         addSolutions(steps, "differential.repeatedRoots", root -> root.value().isReal() && root.multiplicity() > 1);
         addSolutions(steps, "differential.complexRoots", root -> !root.value().isReal() && root.multiplicity() == 1);
@@ -159,13 +159,13 @@ final class LinearSolver implements EquationSolver {
                 + latex(SolutionText.sum(SolutionText.terms(rightSide, variable))), function);
     }
 
-    /** {@return the roots, such as r = 1 (×2), r = -1 ± 2i} */
-    private String rootsLatex() {
-        return this.roots.stream().map(root -> {
+    /** {@return the roots, such as r = 1 (×2), r = -1 ± 2i, for the LaTeX of the name r} */
+    static String rootsLatex(final List<Root> roots, final String name) {
+        return roots.stream().map(root -> {
             final String value = root.value().toLatex();
             final String written = root.value().isReal() ? value : root.value().real() == 0 ? "\\pm " + value
                     : value.replaceFirst(" \\+ ", " \\\\pm ");
-            return this.root + " = " + written + (root.multiplicity() == 1 ? "" : "\\ (\\times " + root.multiplicity() + ")");
+            return name + " = " + written + (root.multiplicity() == 1 ? "" : "\\ (\\times " + root.multiplicity() + ")");
         }).collect(Collectors.joining(GAP));
     }
 
@@ -276,7 +276,7 @@ final class LinearSolver implements EquationSolver {
     }
 
     /** {@return the sum of the names, each times its number} */
-    private static String combination(final List<ExactNumber> numbers, final List<String> names) {
+    static String combination(final List<ExactNumber> numbers, final List<String> names) {
         return SolutionText.sum(IntStream.range(0, names.size()).filter(i -> numbers.get(i).signum() != 0)
                 .mapToObj(i -> new WrittenTerm(numbers.get(i), names.get(i))).toList());
     }
