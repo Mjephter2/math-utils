@@ -181,7 +181,7 @@ final class StartingValues {
     }
 
     /** Brings the matrix, whose last column is the right side, to the identity with the solution beside it. */
-    private static void eliminate(final double[][] matrix) {
+    static void eliminate(final double[][] matrix) {
         for (int column = 0; column < matrix.length; column++) {
             int pivot = column;
             for (int i = column + 1; i < matrix.length; i++) {
@@ -194,8 +194,9 @@ final class StartingValues {
                 row[j] /= row[column];
             }
             for (int i = 0; i < matrix.length; i++) {
-                if (i != column) {
-                    final double factor = matrix[i][column];
+                final double factor = matrix[i][column];
+                // 0 times an infinite right side is not a number
+                if (i != column && factor != 0) {
                     for (int j = column; j <= matrix.length; j++) {
                         matrix[i][j] -= factor * row[j];
                     }

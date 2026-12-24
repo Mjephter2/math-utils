@@ -1,10 +1,14 @@
 package io.github.mjephter2.mathutils.differential;
 
+import io.github.mjephter2.mathutils.calculus.MultivariateFunction;
 import io.github.mjephter2.mathutils.core.ExactNumber;
 import io.github.mjephter2.mathutils.core.Latex;
+import io.github.mjephter2.mathutils.core.Variable;
 import io.github.mjephter2.mathutils.internal.ExactComplex;
 import io.github.mjephter2.mathutils.parser.Expression;
 import io.github.mjephter2.mathutils.parser.ExpressionParser;
+import io.github.mjephter2.mathutils.parser.ExpressionPrinter;
+import io.github.mjephter2.mathutils.parser.Functions;
 import io.github.mjephter2.mathutils.parser.LatexPrinter;
 import io.github.mjephter2.mathutils.parser.ParseException;
 import io.github.mjephter2.mathutils.parser.Relation;
@@ -12,7 +16,9 @@ import io.github.mjephter2.mathutils.steps.Solution;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -27,8 +33,9 @@ import java.util.stream.Stream;
  * variable, such as x' = x + 2y, y' = 3x + 2y. {@link #parse(String)} reads one, and {@link #solve()} finds all functions
  * that solve it.
  *
- * <p>So far, linear systems with constant coefficients can be solved. Terms without one of the functions may be made of
- * powers of the variable, exponentials, sines and cosines, as in x' = y + 1, y' = x - sin(t).
+ * <p>Linear systems with constant coefficients can be solved exactly. Terms without one of the functions may be made of
+ * powers of the variable, exponentials, sines and cosines, as in x' = y + 1, y' = x - sin(t). For others,
+ * {@link #solveNumerically} works out the values of the solution with given starting values.
  *
  * @since 2.0.0
  */
@@ -134,6 +141,92 @@ public final class DifferentialSystem {
         final List<ExactNumber> values = values(conditions);
         return solved(solver -> new Solution<>(solver.starting(conditions.point(), values),
                 solver.steps(conditions.point(), values)));
+    }
+
+    /**
+     * {@return the values that the system gives for the derivatives, in the order of the functions} For x' = y, y' = -x that
+     * is (y, -x). In the plane of x and y it is the direction in which the solution through a point goes on. A value is
+     * infinite or not a number where the system gives none.
+     * @param at the value of the variable
+     * @param values the value of each function, in the order of {@link #functionNames()}
+     * @throws IllegalArgumentException when there are more or fewer values than functions
+     * @throws UnsupportedOperationException when a derivative is not multiplied by something without derivatives, as in
+     * x'² = y, or when a part of the system has no value
+     */
+    public double[] derivatives(final double at, final double... values) {
+        if (values.length != this.functions.size()) {
+            throw new IllegalArgumentException("The system needs a value for each of " + String.join(", ", this.functions)
+                    + ", not " + values.length + " of them");
+        }
+        return numeric().at(at, values);
+    }
+
+    /**
+     * {@return the values of the functions with the given starting values, worked out as decimals, by the names of the
+     * functions} This needs no formula, so it also works for systems that {@link #solve(SystemConditions)}
+     * refuses, such as x' = x - x·y, y' = x·y - y for numbers of prey and predators. They are found as those of
+     * {@link DifferentialEquation#solveNumerically} are, and all end at the same point.
+     * @param conditions the values of all the functions at one point
+     * @param end where to stop, before or after the starting point
+     * @throws NullPointerException when the conditions are null
+     * @throws IllegalArgumentException when the conditions are not for exactly the functions of this system, or when the
+     * end is not a finite number other than the starting point
+     * @throws UnsupportedOperationException when {@link #derivatives} does
+     * @throws ArithmeticException when the system gives no value for a derivative at the starting point
+     */
+    public Map<String, NumericSolution> solveNumerically(final SystemConditions conditions, final double end) {
+        final double[] values = values(conditions).stream().mapToDouble(ExactNumber::doubleValue).toArray();
+        final double start = conditions.point().doubleValue();
+        if (!Double.isFinite(end) || end == start) {
+            throw new IllegalArgumentException("The end has to be a finite number other than the starting point " + start
+                    + ", not " + end);
+        }
+        final RungeKutta.Derivatives derivatives = numeric();
+        if (!Arrays.stream(derivatives.at(start, values)).allMatch(Double::isFinite)) {
+            throw new ArithmeticException("The system has no value for a derivative at the starting values");
+        }
+        final RungeKutta.Path path = RungeKutta.follow(derivatives, start, values, end);
+        final Map<String, NumericSolution> solutions = new LinkedHashMap<>();
+        for (int i = 0; i < this.functions.size(); i++) {
+            solutions.put(this.functions.get(i), new NumericSolution(path, i));
+        }
+        return Collections.unmodifiableMap(solutions);
+    }
+
+    /** {@return the derivatives as functions of the variable and the values of the functions} */
+    private RungeKutta.Derivatives numeric() {
+        final int size = this.functions.size();
+        final Map<String, Integer> places = places();
+        this.functions.forEach(places::remove);
+        // each equation as m_1·x_1' + m_2·x_2' + … + r = 0
+        final List<List<MultivariateFunction>> rows = new ArrayList<>();
+        for (final Relation equation : this.equations) {
+            final LinearForm form = LinearForm.of(equation.left(), equation.right(), places)
+                    .orElseThrow(() -> new UnsupportedOperationException("This system cannot be solved for its derivatives: "
+                            + this.text));
+            rows.add(Stream.concat(IntStream.range(0, size).mapToObj(form.coefficients()::get),
+                    Stream.of(form.rest().orElse(null))).map(this::function).toList());
+        }
+        final List<Variable> names = this.functions.stream().map(Variable::new).toList();
+        return (at, values) -> {
+            final Map<Variable, Double> point = new HashMap<>(Map.of(new Variable(this.variable), at));
+            for (int i = 0; i < size; i++) {
+                point.put(names.get(i), values[i]);
+            }
+            final double[][] matrix = rows.stream().map(row -> row.stream().mapToDouble(part -> part.evaluate(point))
+                    .toArray()).toArray(double[][]::new);
+            StartingValues.eliminate(matrix);
+            return Arrays.stream(matrix).mapToDouble(row -> 0 - row[size]).toArray();
+        };
+    }
+
+    /** {@return a part of an equation as a function, where null stands for 0} */
+    private MultivariateFunction function(final Expression part) {
+        try {
+            return Functions.parse(part == null ? "0" : ExpressionPrinter.print(part));
+        } catch (ParseException e) {
+            throw new UnsupportedOperationException("A part of this system has no value: " + this.text, e);
+        }
     }
 
     /** {@return the starting value of each function, in their order} */

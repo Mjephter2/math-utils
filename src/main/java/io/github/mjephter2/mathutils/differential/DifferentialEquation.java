@@ -12,6 +12,7 @@ import io.github.mjephter2.mathutils.parser.ParseException;
 import io.github.mjephter2.mathutils.parser.Relation;
 import io.github.mjephter2.mathutils.steps.Solution;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +39,12 @@ import java.util.stream.Stream;
  * @since 2.0.0
  */
 public final class DifferentialEquation {
+
+    /** The highest derivative as a function of x and of y, y', … in that order. */
+    @FunctionalInterface
+    private interface HighestDerivative {
+        double at(double x, double[] values);
+    }
 
     private final String text;
     private final Relation relation;
@@ -243,12 +250,21 @@ public final class DifferentialEquation {
             throw new IllegalArgumentException("The end has to be a finite number other than the starting point " + start
                     + ", not " + end);
         }
-        return RungeKutta.solve(numeric(), start, conditions.values().stream().mapToDouble(ExactNumber::doubleValue)
-                .toArray(), end);
+        final double[] values = conditions.values().stream().mapToDouble(ExactNumber::doubleValue).toArray();
+        final HighestDerivative highest = numeric();
+        if (!Double.isFinite(highest.at(start, values))) {
+            throw new ArithmeticException("The equation has no value for the highest derivative at the starting values");
+        }
+        // y, y', … are followed together, where the derivative of each is the next
+        return new NumericSolution(RungeKutta.follow((x, state) -> {
+            final double[] derivatives = Arrays.copyOfRange(state, 1, state.length + 1);
+            derivatives[state.length - 1] = highest.at(x, state);
+            return derivatives;
+        }, start, values, end), 0);
     }
 
     /** {@return the highest derivative as a function of the variable and the lower derivatives} */
-    private RungeKutta.HighestDerivative numeric() {
+    private HighestDerivative numeric() {
         final String highest = EquationReader.mark(this.order);
         final LinearForm form = LinearForm.of(this.relation.left(), this.relation.right(), Map.of(highest, this.order))
                 .filter(parts -> !parts.coefficients().isEmpty()).orElseThrow(() -> new UnsupportedOperationException(
