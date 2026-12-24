@@ -60,6 +60,35 @@ public final class LaplaceTransform {
     }
 
     /**
+     * {@return the function whose Laplace transform is given, exactly} For 1/(s^2 + 3s + 2) that is e^(-t) - e^(-2t).
+     * It is found by splitting the transform into partial fractions.
+     * @param transform the text of the transform, a fraction of polynomials up to degree 40 in at most one
+     * variable, whose degree above the line is below that under it. The function is written in t, or in x
+     * for a transform in t.
+     * @throws NullPointerException when the text is null
+     * @throws ParseException when the text is not an expression or has more than one variable
+     * @throws UnsupportedOperationException when it is not such a fraction, or no factors of its denominator with
+     * fractions or square roots as numbers are found
+     */
+    public static Expression inverse(final String transform) {
+        return ExpressionParser.parse(InverseLaplace.read(transform).text());
+    }
+
+    /**
+     * Finds the function as {@link #inverse(String)} does and records each step, written as LaTeX. The steps factor
+     * the denominator, split the transform into partial fractions and look each of them up in the table.
+     * @param transform the text of the transform
+     * @return the function and its steps
+     * @throws NullPointerException when {@link #inverse(String)} does
+     * @throws ParseException when {@link #inverse(String)} does
+     * @throws UnsupportedOperationException when {@link #inverse(String)} does
+     */
+    public static Solution<Expression> inverseWithSteps(final String transform) {
+        final InverseLaplace read = InverseLaplace.read(transform);
+        return new Solution<>(ExpressionParser.parse(read.text()), read.steps(latex(transform)));
+    }
+
+    /**
      * {@return the transforms of the terms of a function, one fraction for each kind of term}
      * @throws ArithmeticException when a term holds two different square roots
      */
