@@ -117,7 +117,7 @@ record EigenChains(ExactComplex value, int multiplicity, List<List<List<ExactCom
     }
 
     /** {@return A - λ} */
-    private static ExactComplex[][] minus(final ExactComplex[][] matrix, final ExactComplex value) {
+    static ExactComplex[][] minus(final ExactComplex[][] matrix, final ExactComplex value) {
         final ExactComplex[][] shifted = ExactElimination.copy(matrix);
         IntStream.range(0, matrix.length).forEach(i -> shifted[i][i] = shifted[i][i].subtract(value));
         return shifted;

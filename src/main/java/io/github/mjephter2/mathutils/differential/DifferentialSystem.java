@@ -8,6 +8,7 @@ import io.github.mjephter2.mathutils.parser.ExpressionParser;
 import io.github.mjephter2.mathutils.parser.LatexPrinter;
 import io.github.mjephter2.mathutils.parser.ParseException;
 import io.github.mjephter2.mathutils.parser.Relation;
+import io.github.mjephter2.mathutils.steps.Solution;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -106,13 +107,43 @@ public final class DifferentialSystem {
      * @throws UnsupportedOperationException when {@link #solve()} does
      */
     public DifferentialSystemSolution solve(final SystemConditions conditions) {
+        final List<ExactNumber> values = values(conditions);
+        return solved(solver -> solver.starting(conditions.point(), values));
+    }
+
+    /**
+     * Solves the system as {@link #solve()} does and records each step, written as LaTeX. The steps write the system with
+     * a matrix, find its eigenvalues and eigenvectors, and add up the solutions these give.
+     * @return the solution and its steps
+     * @throws UnsupportedOperationException when {@link #solve()} does
+     */
+    public Solution<DifferentialSystemSolution> solveWithSteps() {
+        return solved(solver -> new Solution<>(solver.general(), solver.steps()));
+    }
+
+    /**
+     * Solves the system as {@link #solve(SystemConditions)} does and records each step: those of
+     * {@link #solveWithSteps()}, then the equations that the starting values give for the constants.
+     * @param conditions the values of all the functions at one point
+     * @return the solution and its steps
+     * @throws NullPointerException when {@link #solve(SystemConditions)} does
+     * @throws IllegalArgumentException when {@link #solve(SystemConditions)} does
+     * @throws UnsupportedOperationException when {@link #solve(SystemConditions)} does
+     */
+    public Solution<DifferentialSystemSolution> solveWithSteps(final SystemConditions conditions) {
+        final List<ExactNumber> values = values(conditions);
+        return solved(solver -> new Solution<>(solver.starting(conditions.point(), values),
+                solver.steps(conditions.point(), values)));
+    }
+
+    /** {@return the starting value of each function, in their order} */
+    private List<ExactNumber> values(final SystemConditions conditions) {
         final Set<String> names = conditions.values().keySet();
         if (!names.equals(Set.copyOf(this.functions))) {
             throw new IllegalArgumentException("The system needs starting values for " + String.join(", ", this.functions)
                     + ", not for " + String.join(", ", names));
         }
-        final List<ExactNumber> values = this.functions.stream().map(conditions.values()::get).toList();
-        return solved(solver -> solver.starting(conditions.point(), values));
+        return this.functions.stream().map(conditions.values()::get).toList();
     }
 
     private <T> T solved(final Function<LinearSystemSolver, T> use) {
