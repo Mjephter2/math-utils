@@ -282,6 +282,10 @@ class ExplanationsTests {
         for (final String function : List.of("0", "sin(t)^2 + sin(t) + t^2", "e^t*(1 + t + cos(t) + sin(t))", "t*cos(t)")) {
             steps.addAll(LaplaceTransform.ofWithSteps(function).steps());
         }
+        for (final String transform : List.of("0", "1/(s^2 + 3s + 2)", "1/(2s + 1)", "1/(s^7*(s + 1))", "1/s", "1/(s^2 + 1)",
+                "1/(s^2 + 2s + 2)", "1/(s^2 + 1)^2", "1/((s^2 - 2)*(s^2 - 3))")) {
+            steps.addAll(LaplaceTransform.inverseWithSteps(transform).steps());
+        }
         steps.addAll(DifferentialEquation.parse("y'' - 2y = 0")
                 .solveWithSteps(InitialConditions.parse("y(0) = 1, y'(0) = sqrt(3)")).steps());
         // Every relation on {1, 2, 3}, which between them have and lack every property
