@@ -2,11 +2,26 @@
 ![workflow badge](https://github.com/mjephter2/math-utils/actions/workflows/pipeline.yml/badge.svg)
 ![line coverage](https://raw.githubusercontent.com/Mjephter2/math-utils/badges/jacoco.svg)
 ![branch coverage](https://raw.githubusercontent.com/Mjephter2/math-utils/badges/branches.svg)
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.mjephter2/math-utils)](https://central.sonatype.com/artifact/io.github.mjephter2/math-utils)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Java library for mathematical computation: reading math written as text, evaluating
 functions, solving equations and inequalities, derivatives and integrals (of one or several
-variables), root finding, Taylor polynomials, set theory, counting and primes, and linear
-algebra.
+variables), root finding, Taylor polynomials, set theory and relations, counting and primes,
+complex numbers, linear algebra with eigenvalues, statistics and differential equations.
+
+- **Exact answers.** Results stay as √2, 1/3, e² or π/4 for as long as they can, not as rounded decimals.
+- **Every step.** Methods ending in `WithSteps` give the answer together with the steps that lead to
+  it, each with the rule it used and its LaTeX (the typesetting language most math sites render).
+- **No dependencies.** The jar needs nothing but Java 17.
+
+## See it running
+
+[MathTrails](https://mjephter2.github.io/mathtrails/) is a step-by-step math site built on this
+library. The library is compiled to WebAssembly, so every answer and every step on the site is
+worked out by this code, in the browser, with no server.
+
+[![The MathTrails home page: a quadratic equation solved step by step](docs/mathtrails.jpg)](https://mjephter2.github.io/mathtrails/)
 
 ## Requirements
 
@@ -40,6 +55,11 @@ Gradle:
 ```groovy
 implementation 'io.github.mjephter2:math-utils:1.0.0'
 ```
+
+Version 1.0.0 is the latest on Maven Central. The `main` branch is ahead of it: complex numbers,
+conic sections, eigenvalues, relations, statistics, differential equations and the step-by-step
+solutions described below arrive with the next release. To use them now, build from source with
+`mvn install`.
 
 ## Quick example
 
@@ -112,6 +132,24 @@ Functions.parse("sin(x");
 records the part of the text it came from, and `ExpressionPrinter.print` writes a tree back as
 text with only the parentheses it needs, such as `2*x*(x + 1)^(-1)` for `2x(x+1)^-1`.
 
+### Step-by-step solutions
+
+A method ending in `WithSteps` returns a `Solution`: the answer and the steps that produced it.
+Each `Step` names the rule it applied and shows the math after it in LaTeX, and `Explanations`
+puts the rule into words:
+
+```java
+import io.github.mjephter2.mathutils.steps.Explanations;
+import io.github.mjephter2.mathutils.steps.Solution;
+
+Solution<EquationSolution> solution = Functions.parseEquation("x^2 - 5x + 6 = 0").solveWithSteps();
+solution.result();                           // {2, 3}
+solution.steps().get(1).rule();              // quadratic.discriminant
+solution.steps().get(1).latex();             // \Delta = b^{2} - 4ac = \left(-5\right)^{2} - 4 \cdot 1 \cdot 6 = 1
+Explanations.of(solution.steps().get(1));    // Work out the discriminant Δ = b² − 4ac, which tells how many
+                                             // real solutions there are: Δ = 1.
+```
+
 ### Sets
 
 ```java
@@ -148,6 +186,18 @@ operations through the `MathSet` interface.
 SetExpressions.evaluate("A = {1, 2, 3}; B = {3, 4}; C = {4, 5}; A ∩ (B ∪ C)");   // {3}
 SetExpressions.evaluate("U = {1, 2, 3, 4}; A = {1, 2}; A' × {a}");              // {(3, a), (4, a)}
 SetExpressions.evaluateWithSteps("A = {1, 2}; P(A)").steps();                   // 𝒫(A) = {∅, {1}, {2}, {1, 2}}
+```
+
+A `FiniteRelation` is a set of ordered pairs, with the tests and closures of relations:
+
+```java
+import io.github.mjephter2.mathutils.sets.EquivalenceRelation;
+import io.github.mjephter2.mathutils.sets.FiniteRelation;
+
+FiniteSet<Integer> numbers = FiniteSet.of(1, 2, 3, 4, 5, 6);
+FiniteRelation<Integer, Integer> sameRemainder = FiniteRelation.on(numbers, (x, y) -> (x - y) % 3 == 0);
+sameRemainder.isEquivalence();                      // true
+EquivalenceRelation.of(sameRemainder).classes();    // {{1, 4}, {2, 5}, {3, 6}}
 ```
 
 ### Counting and primes
@@ -276,6 +326,16 @@ LinearSystem.of(Matrix.of(new double[] {1, 1}, new double[] {2, 2}), RealVector.
                                    // INFINITELY_MANY {x1=2.0, x2=0.0}, free: x2
 ```
 
+Eigenvalues come with their multiplicities, exact where they can be and complex when they are:
+
+```java
+Matrix m = Matrix.of(new double[] {2, 1}, new double[] {1, 2});
+m.eigenvalues();                   // {1=1, 3=1}: each eigenvalue and how many times it counts
+m.eigenspaces();                   // eigenvalue 1 with basis (-1, 1), eigenvalue 3 with basis (1, 1)
+m.diagonalization();               // P = [[-1, 1], [1, 1]] and its inverse, so that A = P · D · P⁻¹
+Matrix.of(new double[] {0, -1}, new double[] {1, 0}).eigenvalues(); // {-i=1, i=1}
+```
+
 ### Multivariate calculus
 
 `MultivariateFunctions` builds functions of several variables out of others: sums,
@@ -371,6 +431,67 @@ PolarCurve cardioid = new PolarCurve(Functions.parseUnivariate("1 + cos(θ)")); 
 cardioid.area(0, 2 * Math.PI);                         // 4.712388980384691 (3π/2)
 cardioid.arcLength(0, 2 * Math.PI);                    // 7.999999999999998 (8)
 ```
+
+### Statistics
+
+`DataSet` describes a list of numbers, `PairedData` a list of pairs, and both keep their answers
+exact:
+
+```java
+import io.github.mjephter2.mathutils.statistics.DataSet;
+import io.github.mjephter2.mathutils.statistics.PairedData;
+
+DataSet data = DataSet.of(2, 4, 4, 5, 7, 9);
+data.mean();                       // 31/6
+data.median();                     // 9/2
+data.sampleStandardDeviation();    // √222/6
+data.meanWithSteps().steps();      // 2 + 4 + 4 + 5 + 7 + 9 = 31, then x̄ = 31/6
+
+PairedData pairs = PairedData.of(new double[] {1, 2, 3, 4}, new double[] {2, 4, 5, 8});
+pairs.regressionLine();            // y = (19/10)x, the best-fit line
+pairs.correlation();               // 19√15/75
+```
+
+Distributions give probabilities, and `HypothesisTest` says whether a claim holds up:
+
+```java
+import io.github.mjephter2.mathutils.statistics.BinomialDistribution;
+import io.github.mjephter2.mathutils.statistics.HypothesisTest;
+import io.github.mjephter2.mathutils.statistics.NormalDistribution;
+
+new BinomialDistribution(10, ExactNumber.fraction(1, 2)).probability(3);            // 15/128
+new NormalDistribution(ExactNumber.of(100), ExactNumber.of(15)).probabilityAtMost(130); // 0.9772...
+
+// 60 heads in 100 tosses: is the coin fair?
+HypothesisTest test = HypothesisTest.ofProportion(60, 100, ExactNumber.fraction(1, 2),
+        HypothesisTest.Alternative.DIFFERENT);
+test.statistic();                  // 2
+test.pValue();                     // 0.0455...
+test.isSignificant(0.05);          // true
+```
+
+### Differential equations
+
+`DifferentialEquation` reads an equation from text and solves it exactly, with constants C₁, C₂
+or with starting values:
+
+```java
+import io.github.mjephter2.mathutils.differential.DifferentialEquation;
+import io.github.mjephter2.mathutils.differential.DifferentialSystem;
+import io.github.mjephter2.mathutils.differential.LaplaceTransform;
+
+DifferentialEquation.parse("y'' + 3y' + 2y = 0").solve();        // y = C_1*e^(-x) + C_2*e^(-2*x)
+DifferentialEquation.parse("y' = y(1 - y/10)").solve();          // y = 10/(1 + C*e^(-x)) or y = 0
+DifferentialEquation.parse("y'' + 3y' + 2y = 0").solveWithSteps().steps();
+                                   // r² + 3r + 2 = 0, then r = -1 and r = -2, then the answer
+
+DifferentialSystem.parse("x' = y; y' = -x").solve();             // x = C_1*cos(t) + C_2*sin(t),
+                                                                 // y = -C_1*sin(t) + C_2*cos(t)
+LaplaceTransform.of("t e^(2t)");                                 // 1/(s - 2)^2
+LaplaceTransform.inverse("1/(s^2 + 4)");                         // sin(2*t)/2
+```
+
+Equations with no formula for an answer can be followed numerically with `solveNumerically`.
 
 ### Roots and Taylor polynomials
 
@@ -501,8 +622,8 @@ All code lives under `io.github.mjephter2.mathutils`:
 | Package | Contents |
 | --- | --- |
 | `core` | Shared building blocks: `Variable`, `Range` (an interval), `RealSet` (a set of real numbers), `ComplexNumber` (a + bi), `Combinatorics` (factorials, n choose k, permutations) and `NumberTheory` (gcd, lcm, primes) and `NumberStrings` (arithmetic on numbers written as strings) |
-| `sets` | Set theory: `FiniteSet`, `MathSet` (the operations every set shares), `OrderedPair` and `Tuple` |
-| `linalg` | Linear algebra: `RealVector`, `Matrix`, `LUDecomposition` and `LinearSystem` |
+| `sets` | Set theory: `FiniteSet`, `MathSet` (the operations every set shares), `OrderedPair`, `Tuple`, and relations (`FiniteRelation`, `EquivalenceRelation`, `PartialOrder`) |
+| `linalg` | Linear algebra: `RealVector`, `Matrix` (with eigenvalues, `Eigenspace` and `Diagonalization`), `LUDecomposition` and `LinearSystem` |
 | `calculus` | `MultivariateFunction`, the common type of every function |
 | `calculus.univariate` | Single-variable functions (`UnivariateFunction`), equations, inequalities, `TaylorSeries`, `Extrema`, `Shape`, `Jumps`, `Asymptotes` and `Limits` |
 | `calculus.univariate.roots` | `RootFinding`: bisection, Newton's method, Brent's method and every root in an interval |
@@ -511,6 +632,9 @@ All code lives under `io.github.mjephter2.mathutils`:
 | `parser` | Reading math written as text: `Functions` (text to functions, equations and inequalities), `ExpressionParser`, `Expression` (the syntax tree) and `ExpressionPrinter` |
 | `geometry` | Points (`Point2D`, `ExactPoint`, `PolarPoint`) and shapes such as triangles and rectangles |
 | `geometry.shapes.curves` | Conic sections (`Circle`, `Ellipse`, `Parabola`, `Hyperbola`), `ConicEquation`, `Line`, `Intersections` and `PolarCurve` |
+| `statistics` | `DataSet`, `PairedData`, `RegressionLine`, probability distributions (binomial, Poisson, normal, Student's t and more) and `HypothesisTest` |
+| `differential` | Differential equations: `DifferentialEquation`, `DifferentialSystem`, `LaplaceTransform` and `NumericSolution` |
+| `steps` | Step-by-step solutions: `Solution`, `Step` and `Explanations` |
 | `internal` | Helpers used by the library itself; not part of the public API and may change in any release |
 
 ## Building
