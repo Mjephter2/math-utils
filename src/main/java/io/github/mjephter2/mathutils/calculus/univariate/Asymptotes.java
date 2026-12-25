@@ -38,13 +38,14 @@ public final class Asymptotes {
     /**
      * {@return the vertical asymptotes of a function in [from, to], smallest first: each finite
      * end a of a piece of its domain where f(x) goes to +∞ or -∞ as x approaches a from inside
-     * that piece} 1/x has 0, ln(x) has 0, but (x² - 1)/(x - 1), whose graph has a hole at 1, and
+     * that piece, and each jump of a step function where it does so from one side} 1/x has 0, ln(x) has 0, but (x² - 1)/(x - 1), whose graph has a hole at 1, and
      * √x, which stops at 0, have none.
      * @param function the function
      * @param from the start of the interval
      * @param to the end of the interval, greater than from
      * @throws NullPointerException when the function is null
-     * @throws IllegalArgumentException when a bound is not finite or from is not below to
+     * @throws IllegalArgumentException when a bound is not finite, from is not below to, or the
+     * function has too many places to jump, as {@link Jumps#in} says
      */
     public static List<Double> verticalIn(final UnivariateFunction function, final double from, final double to) {
         Objects.requireNonNull(function, "function");
@@ -62,6 +63,12 @@ public final class Asymptotes {
             }
             if (lower < upper && isInfinite(() -> NumericLimit.leftLimit(f, upper))) {
                 add(lines, upper);
+            }
+        }
+        // 1/(⌊x⌋ - x/2) goes to +∞ just before 2, but has the value 1 there, so its domain does not end at 2
+        for (final Jumps.Jump jump : Jumps.in(function, from, to)) {
+            if (Double.isInfinite(jump.left()) || Double.isInfinite(jump.right())) {
+                add(lines, jump.x());
             }
         }
         lines.sort(null);

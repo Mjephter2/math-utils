@@ -163,4 +163,38 @@ class RootsInTests {
             assertTrue(roots.get(i - 1) < roots.get(i));
         }
     }
+
+    @Test
+    void findsTheZerosWhereASawtoothJumps() {
+        assertRoots(List.of(-1.0, 0.0, 1.0, 2.0), roots("x - floor(x)", -1.7, 2.6));
+        assertRoots(List.of(-1.0, 0.0, 1.0, 2.0), roots("sqrt(x - floor(x))", -1, 2));
+    }
+
+    @Test
+    void findsTheZerosBetweenTheJumps() {
+        assertRoots(List.of(-0.5, 0.5, 1.5), roots("floor(x) - x + 1/2", -1, 2));
+    }
+
+    @Test
+    void aJumpAcrossZeroIsNoRoot() {
+        assertRoots(List.of(), roots("floor(x) + 1/2", -2, 2));
+    }
+
+    @Test
+    void aStepThatStaysZeroHasNoSingleRoot() {
+        assertRoots(List.of(), roots("floor(x)", -2, 2));
+        assertRoots(List.of(), roots("ceil(x)", -2.3, 2));
+    }
+
+    @Test
+    void findsASinglePointWhereAStepFunctionIsZero() {
+        assertRoots(List.of(0.0), roots("floor(-x^2)", -0.9, 0.8));
+    }
+
+    @Test
+    void findsTheZerosOfManySteps() {
+        final List<Double> roots = assertTimeoutPreemptively(Duration.ofSeconds(10),
+                () -> roots("x - floor(x)", 0.5, 1_500.5));
+        assertEquals(1_500, roots.size());
+    }
 }

@@ -183,4 +183,17 @@ class AsymptotesTests {
         assertLines(List.of(-1.0, 1.0), Asymptotes.verticalIn(Functions.parseUnivariate("tan(2arctan(x))"), -5, 5));
         assertLines(List.of(), Asymptotes.verticalIn(Functions.parseUnivariate("sqrt(arctan(x))"), -5, 5));
     }
+
+    @Test
+    void findsAnAsymptoteOnOneSideOfAJumpWhereTheFunctionHasAValue() {
+        assertEquals(List.of(0.0, 2.0),
+                Asymptotes.verticalIn(Functions.parseUnivariate("1/(floor(x) - x/2)"), -2.5, 2.5));
+    }
+
+    @Test
+    void findsTheAsymptotesAtTheStartOfEveryStep() {
+        assertEquals(List.of(-1.0, 0.0, 1.0),
+                Asymptotes.verticalIn(Functions.parseUnivariate("1/(x - floor(x))"), -1.5, 1.5));
+        assertEquals(List.of(), Asymptotes.verticalIn(Functions.parseUnivariate("floor(x)"), -1.5, 1.5));
+    }
 }

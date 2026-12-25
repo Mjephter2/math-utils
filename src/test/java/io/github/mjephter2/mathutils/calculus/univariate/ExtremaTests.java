@@ -188,4 +188,33 @@ class ExtremaTests {
         assertEquals(Math.PI / 2, extrema.get(1).x(), 1e-9);
         assertEquals(List.of(), Extrema.localIn(Functions.parseUnivariate("1/(x + sin(x))"), -5, 5));
     }
+
+    @Test
+    void aJumpIsNoExtremum() {
+        assertEquals(List.of(), Extrema.localIn(Functions.parseUnivariate("x - floor(x)"), -2.5, 2.5));
+    }
+
+    @Test
+    void findsTheTurningPointsBetweenJumps() {
+        final List<Extrema.Extremum> extrema =
+                Extrema.localIn(Functions.parseUnivariate("floor(x) + sin(x)"), -3, 3);
+        assertEquals(2, extrema.size(), "extrema: " + extrema);
+        assertEquals(-Math.PI / 2, extrema.get(0).x(), 1e-9);
+        assertEquals(-3, extrema.get(0).y(), 1e-9);
+        assertEquals(Math.PI / 2, extrema.get(1).x(), 1e-9);
+        assertEquals(2, extrema.get(1).y(), 1e-9);
+    }
+
+    @Test
+    void findsTheCornersWhereOnlyTheSlopeJumps() {
+        final List<Extrema.Extremum> extrema =
+                Extrema.localIn(Functions.parseUnivariate("abs(x - floor(x) - 1/2)"), 0.2, 1.8);
+        assertEquals(List.of(0.5, 1.0, 1.5), extrema.stream().map(Extrema.Extremum::x).toList());
+        assertEquals(List.of(0.0, 0.5, 0.0), extrema.stream().map(Extrema.Extremum::y).toList());
+    }
+
+    @Test
+    void aCornerWhereTheFunctionAlsoJumpsIsNoExtremum() {
+        assertEquals(List.of(), Extrema.localIn(Functions.parseUnivariate("floor(x) + 2abs(x)"), -0.5, 0.5));
+    }
 }

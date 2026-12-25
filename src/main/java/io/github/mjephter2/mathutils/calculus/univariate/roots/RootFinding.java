@@ -1,5 +1,6 @@
 package io.github.mjephter2.mathutils.calculus.univariate.roots;
 
+import io.github.mjephter2.mathutils.calculus.univariate.Jumps;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 import io.github.mjephter2.mathutils.core.RealSet;
 
@@ -69,6 +70,7 @@ public final class RootFinding {
      *   found by {@link #brent} and kept when f there is close to 0, which leaves out a jump
      *   across an asymptote, as tan x makes at π/2.</li>
      * </ul>
+     * and, for a function with a step function in it, where f is 0 at a jump.
      * A root where f touches 0 without changing sign, such as 0 for x², is found only when it
      * falls exactly on a step's end, and two roots closer together than one step can be missed.
      * When f cannot work out its domain (as for some quotients whose denominator is not a
@@ -77,7 +79,8 @@ public final class RootFinding {
      * @param from the start of the interval
      * @param to the end of the interval, greater than from
      * @throws NullPointerException when the function is null
-     * @throws IllegalArgumentException when a bound is not finite or from is not below to
+     * @throws IllegalArgumentException when a bound is not finite, from is not below to, or a
+     * step function has too many places to jump, as {@link Jumps#in} says
      */
     public static List<Double> rootsIn(final UnivariateFunction function, final double from, final double to) {
         Objects.requireNonNull(function, "function");
@@ -102,7 +105,33 @@ public final class RootFinding {
                 signChangeRoot(function, xs[i - 1], ys[i - 1], xs[i], ys[i]).ifPresent(roots::add);
             }
         }
+        addRootsAtJumps(function, from, to, roots);
         return roots;
+    }
+
+    /**
+     * Adds the jumps where the function is 0, such as every whole number for x - ⌊x⌋, which comes to them from
+     * the height 1, unless it stays 0 next to the jump, as ⌊x⌋ does from 0 on. In that case there is no
+     * single root, and one found on a step's end is taken out.
+     */
+    private static void addRootsAtJumps(final UnivariateFunction function, final double from, final double to,
+                                        final List<Double> roots) {
+        for (final Jumps.Jump jump : Jumps.in(function, from, to)) {
+            if (jump.value() == 0) {
+                roots.removeIf(root -> Math.abs(root - jump.x()) <= DEFAULT_TOLERANCE * Math.max(1, Math.abs(root)));
+                final double beside = (to - from) / SCAN_STEPS / 10;
+                if (!staysZero(function, jump.left(), jump.x() - beside)
+                        && !staysZero(function, jump.right(), jump.x() + beside)) {
+                    roots.add(jump.x());
+                }
+            }
+        }
+        roots.sort(null);
+    }
+
+    /** {@return whether a function that comes to a height next to a jump is 0 there and at a point nearby} */
+    private static boolean staysZero(final UnivariateFunction function, final double height, final double nearby) {
+        return height == 0 && function.evaluate(nearby) == 0;
     }
 
     /** {@return the function's domain, or every real number when the function cannot work it out} */

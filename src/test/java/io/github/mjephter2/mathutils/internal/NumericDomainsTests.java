@@ -57,7 +57,14 @@ class NumericDomainsTests {
             "tan(sqrt(x)); [0.000000, 2.467401) (2.467401, 5.000000]",
             "sec(abs(x)); [-5.000000, -4.712389) (-4.712389, -1.570796) (-1.570796, 1.570796) (1.570796, 4.712389) (4.712389, 5.000000]",
             "cot(abs(x)); [-5.000000, -3.141593) (-3.141593, 0.000000) (0.000000, 3.141593) (3.141593, 5.000000]",
-            "csc(sqrt(x)); (0.000000, 5.000000]"})
+            "csc(sqrt(x)); (0.000000, 5.000000]",
+            // a step function that is 0 over a whole step, or only where it jumps
+            "1/floor(x); [-5.000000, 0.000000) [1.000000, 5.000000]",
+            "1/ceil(x/4); [-5.000000, -4.000000] (0.000000, 5.000000]",
+            "sqrt(floor(x)); [0.000000, 5.000000]",
+            "ln(ceil(x)); (0.000000, 5.000000]",
+            "1/(floor(x/4) - x/4); [-5.000000, -4.000000) (-4.000000, 0.000000) (0.000000, 4.000000) (4.000000, 5.000000]",
+            "1/abs(x - floor(x/8) - 2); [-5.000000, 2.000000) (2.000000, 5.000000]"})
     void findsWhereAFunctionIsDefined(final String function, final String expected) {
         assertEquals(expected, within(Functions.parseUnivariate(function), -5, 5));
     }
