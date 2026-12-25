@@ -112,6 +112,16 @@ public final class LatexPrinter {
                 pieces.push(call.argument());
                 pieces.push("\\left|");
             }
+            case FLOOR -> {
+                pieces.push("\\right\\rfloor");
+                pieces.push(call.argument());
+                pieces.push("\\left\\lfloor ");
+            }
+            case CEIL -> {
+                pieces.push("\\right\\rceil");
+                pieces.push(call.argument());
+                pieces.push("\\left\\lceil ");
+            }
             default -> {
                 pieces.push("\\right)");
                 pieces.push(call.argument());

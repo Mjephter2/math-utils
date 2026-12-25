@@ -14,6 +14,7 @@ import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.internal.Domains;
 import io.github.mjephter2.mathutils.internal.ExponentialSums;
 import io.github.mjephter2.mathutils.internal.NumericLimit;
+import io.github.mjephter2.mathutils.internal.Steps;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -96,7 +97,9 @@ public final class Limits {
         // x = 1/t, so x → +∞ as t → 0 from above and x → -∞ as t → 0 from below.
         final DoubleUnaryOperator g = defined(function, t -> 1 / t);
         try {
-            return rounded(right ? NumericLimit.rightLimit(g, 0) : NumericLimit.leftLimit(g, 0));
+            final double limit = rounded(right ? NumericLimit.rightLimit(g, 0) : NumericLimit.leftLimit(g, 0));
+            checkSteps(function, defined(function, t -> right ? t : -t), limit);
+            return limit;
         } catch (ArithmeticException e) {
             OptionalDouble limit = overflow(function, right);
             if (limit.isEmpty()) {
@@ -208,6 +211,7 @@ public final class Limits {
         }
         final DoubleUnaryOperator f = defined(function, x -> x);
         final double limit = left ? NumericLimit.leftLimit(f, point) : NumericLimit.rightLimit(f, point);
+        checkSteps(function, defined(function, t -> left ? point - 1 / t : point + 1 / t), limit);
         // Where f is defined at the point and the numeric limit is within its accuracy of f(a), f
         // is continuous from that side and f(a) is the limit itself; this removes the error the
         // numeric method leaves for a root such as √x at 0.
@@ -370,6 +374,18 @@ public final class Limits {
                 return Double.NaN;
             }
         };
+    }
+
+    /**
+     * Checks the numeric limit of a function with a step function in it at points all over the steps, since x - ⌊x⌋
+     * is 0 at every whole number but does not settle as x goes to +∞.
+     * @param values the function's values as they near the limit, for t going to +∞
+     * @throws ArithmeticException when the values do not stay near the limit
+     */
+    private static void checkSteps(final UnivariateFunction function, final DoubleUnaryOperator values, final double limit) {
+        if (Steps.in(function) && !Steps.settles(values, limit)) {
+            throw new ArithmeticException("The limit does not exist: the values do not settle");
+        }
     }
 
     /** {@return a numeric limit, or the whole number that it is as near to as the numeric limits are accurate} */

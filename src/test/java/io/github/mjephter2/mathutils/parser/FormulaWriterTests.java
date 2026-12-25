@@ -92,6 +92,8 @@ class FormulaWriterTests {
             "cot(x); cot(x)",
             "arctan(x^2); arctan(x^2)",
             "abs(x - 1); abs(x - 1)",
+            "2floor(x/3) + 1; 2*floor(x/3) + 1",
+            "ceil(x)^2; ceil(x)^2",
             "sin(x)/x; sin(x)/x",
             "5; 5",
             "0; 0",

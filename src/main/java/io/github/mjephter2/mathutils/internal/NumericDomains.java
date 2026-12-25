@@ -9,6 +9,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.logarithmic.L
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.RadicalFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.specials.AbsoluteValueFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.specials.StepFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.ArcTangentFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
@@ -133,7 +134,7 @@ public final class NumericDomains {
     }
 
     /** {@return the functions the function is made of, none when it is not made of others} */
-    private static List<? extends UnivariateFunction> partsOf(final UnivariateFunction function) {
+    static List<? extends UnivariateFunction> partsOf(final UnivariateFunction function) {
         if (function instanceof RationalFunction quotient) {
             return List.of(quotient.getNumerator(), quotient.getDenominator());
         } else if (function instanceof LogFunction logarithm) {
@@ -146,6 +147,8 @@ public final class NumericDomains {
             return List.of(arcTangent.getInnerFunction());
         } else if (function instanceof AbsoluteValueFunction absolute) {
             return List.of(absolute.getInnerFunction());
+        } else if (function instanceof StepFunction step) {
+            return List.of(step.getInnerFunction());
         } else if (function instanceof ExponentialFunction power) {
             return List.of(power.getExponent());
         } else if (function instanceof CompositeFunction product) {

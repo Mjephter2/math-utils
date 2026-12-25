@@ -92,7 +92,8 @@ square.solve().toString(square.exactValues());            // (-√2, √2): boun
 The text can use numbers, variables (one letter, optionally followed by digits or a subscript,
 such as `x`, `y2` or `x_1`; lowercase Greek letters such as `θ` count as letters, and `theta` is
 θ), the constants `pi` (or `π`) and `e`, the operators `+ - * / ^`,
-parentheses, and the functions `sin cos tan sec csc cot arctan exp ln log sqrt abs`. Operands
+parentheses, and the functions `sin cos tan sec csc cot arctan exp ln log sqrt abs floor ceil`
+(`floor` rounds down to a whole number and `ceil` rounds up). Operands
 written side by side are multiplied: `2x`, `3sin(x)`, `(x + 1)(x - 1)` and `xy` all work.
 `parse` reads any expression into a `MultivariateFunction`; `parseUnivariate` builds the
 one-variable types (polynomials, trigonometric functions and so on) so their exact derivatives

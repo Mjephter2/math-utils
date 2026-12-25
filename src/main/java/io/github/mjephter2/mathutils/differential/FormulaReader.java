@@ -77,6 +77,7 @@ final class FormulaReader extends TreeFold<FormulaSum> {
             case CSC -> argument.call(MathFunction.SIN).inverse();
             case EXP -> argument.exponential();
             case SQRT -> argument.power(ExactNumber.fraction(1, 2));
+            case FLOOR, CEIL -> throw new UnsupportedOperationException("Step functions are not supported");
             case LOG -> throw new UnsupportedOperationException("The logarithm to base 10 is not supported");
         };
     }

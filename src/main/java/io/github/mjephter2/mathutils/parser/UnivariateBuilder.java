@@ -13,6 +13,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.RadicalFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.specials.AbsoluteValueFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.specials.StepFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.ArcTangentFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
@@ -95,6 +96,8 @@ final class UnivariateBuilder extends TreeFold<UnivariateFunction> {
             case SQRT -> new SquareRootFunction(NAME, variable, argument);
             case ABS -> AbsoluteValueFunction.builder().funcName(NAME).varName(variable).innerFunction(argument)
                     .build();
+            case FLOOR -> new StepFunction(StepFunction.Rounding.DOWN, NAME, variable, argument);
+            case CEIL -> new StepFunction(StepFunction.Rounding.UP, NAME, variable, argument);
         };
         return argument instanceof ConstantFunction ? constant(node, result.evaluate(0.0)) : result;
     }

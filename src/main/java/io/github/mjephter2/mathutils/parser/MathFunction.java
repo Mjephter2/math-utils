@@ -31,7 +31,17 @@ public enum MathFunction {
     /** The square root, sqrt(x) */
     SQRT("sqrt"),
     /** The absolute value, abs(x) = |x| */
-    ABS("abs");
+    ABS("abs"),
+    /**
+     * The floor, floor(x) = ⌊x⌋: x rounded down to a whole number
+     * @since 2.0.0
+     */
+    FLOOR("floor"),
+    /**
+     * The ceiling, ceil(x) = ⌈x⌉: x rounded up to a whole number
+     * @since 2.0.0
+     */
+    CEIL("ceil");
 
     private final String functionName;
 
