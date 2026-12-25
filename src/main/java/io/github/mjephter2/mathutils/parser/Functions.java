@@ -20,6 +20,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.specials.AbsoluteValueFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.specials.StepFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.ArcTangentFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
@@ -529,6 +530,8 @@ public final class Functions {
                 case SQRT -> squareRoot();
                 case ABS -> AbsoluteValueFunction.builder().funcName(name).varName(U.getName())
                         .innerFunction(identity()).build();
+                case FLOOR -> new StepFunction(StepFunction.Rounding.DOWN, name, U.getName(), identity());
+                case CEIL -> new StepFunction(StepFunction.Rounding.UP, name, U.getName(), identity());
             };
         }
 

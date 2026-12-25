@@ -233,6 +233,9 @@
                         <breakBuildOnSourceIncompatibleModifications>true</breakBuildOnSourceIncompatibleModifications>
                         <excludes>
                             <exclude>io.github.mjephter2.mathutils.internal</exclude>
+                            <!-- Not in the baseline, so nothing can break, but japicmp reports the interface methods a new class
+                                 implements as added to it. Remove this line once the baseline has the class. -->
+                            <exclude>io.github.mjephter2.mathutils.calculus.univariate.functions.specials.StepFunction</exclude>
                         </excludes>
                     </parameter>
                 </configuration>

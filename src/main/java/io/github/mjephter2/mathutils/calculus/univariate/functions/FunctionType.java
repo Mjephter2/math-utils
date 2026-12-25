@@ -23,6 +23,11 @@ public enum FunctionType {
     RADICAL("Radical"),
     /** An absolute value, such as |x|. */
     ABSOLUTE_VALUE("Absolute Value"),
+    /**
+     * A step function, such as the floor of x: values rounded to whole numbers.
+     * @since 2.0.0
+     */
+    STEP("Step"),
     /** A function defined by different functions on different ranges. */
     PIECEWISE("Piecewise"),
     /** Any other function, such as a sum, product or composition. */

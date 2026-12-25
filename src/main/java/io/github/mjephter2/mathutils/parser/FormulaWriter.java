@@ -17,6 +17,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.RadicalFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.specials.AbsoluteValueFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.specials.StepFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.ArcTangentFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.core.ExactNumber;
@@ -393,6 +394,9 @@ public final class FormulaWriter {
             return call(MathFunction.ARCTAN, arcTangent.getInnerFunction(), values);
         } else if (function instanceof AbsoluteValueFunction absolute) {
             return call(MathFunction.ABS, absolute.getInnerFunction(), values);
+        } else if (function instanceof StepFunction step) {
+            return call(step.getRounding() == StepFunction.Rounding.DOWN ? MathFunction.FLOOR : MathFunction.CEIL,
+                    step.getInnerFunction(), values);
         } else if (function instanceof UnivariateFunction univariate) {
             throw new UnsupportedOperationException("No formula is written for a " + univariate.getFuncType()
                     + " function");

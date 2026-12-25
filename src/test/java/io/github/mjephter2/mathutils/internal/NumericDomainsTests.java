@@ -40,6 +40,7 @@ class NumericDomainsTests {
             "arctan(1/arctan(x)); [-5.000000, 0.000000) (0.000000, 5.000000]",
             "abs(1/arctan(x)) + x; [-5.000000, 0.000000) (0.000000, 5.000000]",
             "sin(1/arctan(x)); [-5.000000, 0.000000) (0.000000, 5.000000]",
+            "floor(1/arctan(x)); [-5.000000, 0.000000) (0.000000, 5.000000]",
             // a zero the denominator touches without changing sign
             "1/(x + 1 - arctan(x) + sin(x) - x - cos(x) - sin(x) + arctan(x)); [-5.000000, 0.000000) (0.000000, 5.000000]",
             "1/(arctan(x) arctan(x - 1)); [-5.000000, 0.000000) (0.000000, 1.000000) (1.000000, 5.000000]",

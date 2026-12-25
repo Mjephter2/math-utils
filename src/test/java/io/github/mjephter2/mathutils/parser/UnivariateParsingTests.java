@@ -12,6 +12,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.P
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.RadicalFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.radicals.SquareRootFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.specials.AbsoluteValueFunction;
+import io.github.mjephter2.mathutils.calculus.univariate.functions.specials.StepFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.ArcTangentFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.trigonometric.TrigonometricFunctionType;
@@ -155,6 +156,9 @@ class UnivariateParsingTests {
             assertEquals(2.0, log.evaluate(100.0), TOLERANCE);
             assertEquals(3.0, assertInstanceOf(SquareRootFunction.class, parse("sqrt(x)")).evaluate(9.0), TOLERANCE);
             assertEquals(2.0, assertInstanceOf(AbsoluteValueFunction.class, parse("abs(x)")).evaluate(-2.0));
+            assertEquals(2.0, assertInstanceOf(StepFunction.class, parse("floor(x)")).evaluate(2.5));
+            assertEquals(3.0, assertInstanceOf(StepFunction.class, parse("ceil(x)")).evaluate(2.5));
+            assertEquals(7.0, assertInstanceOf(ConstantFunction.class, parse("floor(2.7) + ceil(4.1)")).evaluate(0.0));
         }
 
         @Test

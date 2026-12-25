@@ -67,6 +67,8 @@ class LatexPrinterTests {
                 "log(x) # \\log\\left(x\\right)",
                 "sqrt(x + 1) # \\sqrt{x + 1}",
                 "abs(x - 1) # \\left|x - 1\\right|",
+                "floor(x/2)^2 + 1 # \\left\\lfloor \\frac{x}{2}\\right\\rfloor^{2} + 1",
+                "2ceil(x) # 2\\left\\lceil x\\right\\rceil",
                 "sin(cos(x)) # \\sin\\left(\\cos\\left(x\\right)\\right)"})
         void everyFunction(final String text, final String expected) {
             assertEquals(expected, latex(text));

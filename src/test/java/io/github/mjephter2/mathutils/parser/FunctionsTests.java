@@ -156,7 +156,7 @@ class FunctionsTests {
         @ParameterizedTest
         @CsvSource({
                 "sin, 0.7", "cos, 0.7", "tan, 0.7", "sec, 0.7", "csc, 0.7", "cot, 0.7", "arctan, 0.7",
-                "exp, 0.7", "ln, 0.7", "log, 0.7", "sqrt, 0.7", "abs, -0.7"})
+                "exp, 0.7", "ln, 0.7", "log, 0.7", "sqrt, 0.7", "abs, -0.7", "floor, 2.7", "ceil, 2.7"})
         void eachFunctionOfAVariable(final String name, final double x) {
             final double expected = switch (name) {
                 case "sin" -> Math.sin(x);
@@ -170,6 +170,8 @@ class FunctionsTests {
                 case "ln" -> Math.log(x);
                 case "log" -> Math.log10(x);
                 case "sqrt" -> Math.sqrt(x);
+                case "floor" -> Math.floor(x);
+                case "ceil" -> Math.ceil(x);
                 default -> Math.abs(x);
             };
             final MultivariateFunction f = Functions.parse(name + "(x)");

@@ -57,10 +57,14 @@ public final class CalculusRange {
     /**
      * {@return the range of the function, or nothing when f'(x) = 0 cannot be solved exactly, f' is
      * 0 on a whole interval, the domain of f' cannot be found, or a limit at an end of the domain does not exist}
-     * The function must be continuous on each interval of its domain.
+     * Nothing is found either for a function with a step function in it, which jumps inside its domain;
+     * any other function must be continuous on each interval of its domain.
      * @param function the function
      */
     public static Optional<Result> of(final UnivariateFunction function) {
+        if (Steps.in(function)) {
+            return Optional.empty();
+        }
         final EquationSolution turning;
         final Map<Double, Optional<ExactValue>> points = new TreeMap<>();
         try {

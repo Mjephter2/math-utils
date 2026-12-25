@@ -129,7 +129,7 @@ class FormulaSumTests {
 
     @ParameterizedTest
     @ValueSource(strings = {"2^x", "x^x", "x^sqrt(2)", "log(x)", "x^51", "sqrt(x^2)", "sqrt(x*y)", "sqrt(-2)", "2^(1/3)",
-        "sqrt(1 + sqrt(2))", "(x + y + z + 1)^20", "sqrt(-x)"})
+        "sqrt(1 + sqrt(2))", "(x + y + z + 1)^20", "sqrt(-x)", "floor(x)", "ceil(x)"})
     void whatHasNoSuchForm(final String text) {
         assertThrows(UnsupportedOperationException.class, () -> read(text));
     }
