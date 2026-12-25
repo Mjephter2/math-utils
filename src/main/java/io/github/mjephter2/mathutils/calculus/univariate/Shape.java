@@ -5,13 +5,19 @@ import io.github.mjephter2.mathutils.calculus.univariate.roots.RootFinding;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.internal.NumericDomains;
+import io.github.mjephter2.mathutils.internal.Steps;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.BiPredicate;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * The shape of a function of one variable in an interval: where it rises and falls, where it
@@ -27,6 +33,10 @@ import java.util.function.BiPredicate;
  * x³ rises across 0 although its derivative is 0 there, but 1/x falls on two separate pieces. Two
  * bends with the same sign also stay apart at a corner or cusp that turns the graph the other way:
  * x^(2/3) bends down on each side of 0, but not across it, as its slope jumps from -∞ up to +∞.
+ *
+ * <p>A function with a step function in it is cut at its {@link Jumps} too. Two parts that rise join
+ * across a jump that goes up, so x + ⌊x⌋ rises all along, but x - ⌊x⌋ starts to rise again at every
+ * whole number. A bend never goes on across a jump.
  */
 public final class Shape {
 
@@ -76,13 +86,15 @@ public final class Shape {
      * @param from the start of the interval
      * @param to the end of the interval, greater than from
      * @throws NullPointerException when the function is null
-     * @throws IllegalArgumentException when a bound is not finite or from is not below to
+     * @throws IllegalArgumentException when a bound is not finite, from is not below to, or a
+     * step function has too many places to jump, as {@link Jumps#in} says
      * Any exception thrown when taking the derivative is passed on unchanged.
      */
     public static List<Piece<Trend>> trendsIn(final UnivariateFunction function, final double from, final double to) {
         Objects.requireNonNull(function, "function");
         checkInterval(from, to);
-        return signPieces(function, function.derivative(), from, to, Trend.RISING, Trend.FALLING, (x, trend) -> true);
+        return signPieces(function, function.derivative(), from, to, Trend.RISING, Trend.FALLING, (x, trend) -> true,
+                jump -> jump.goesUp() ? Trend.RISING : jump.goesDown() ? Trend.FALLING : null);
     }
 
     /**
@@ -93,7 +105,8 @@ public final class Shape {
      * @param from the start of the interval
      * @param to the end of the interval, greater than from
      * @throws NullPointerException when the function is null
-     * @throws IllegalArgumentException when a bound is not finite or from is not below to
+     * @throws IllegalArgumentException when a bound is not finite, from is not below to, or a
+     * step function has too many places to jump, as {@link Jumps#in} says
      * Any exception thrown when taking the derivatives is passed on unchanged.
      */
     public static List<Piece<Bend>> bendsIn(final UnivariateFunction function, final double from, final double to) {
@@ -102,7 +115,7 @@ public final class Shape {
         final UnivariateFunction slope = function.derivative();
         final RealSet slopeDomain = NumericDomains.within(slope, Range.closed(from, to));
         return signPieces(function, slope.derivative(), from, to, Bend.UP, Bend.DOWN,
-                (x, bend) -> bendsAcross(slope, slopeDomain, x, bend));
+                (x, bend) -> bendsAcross(slope, slopeDomain, x, bend), jump -> null);
     }
 
     /**
@@ -116,7 +129,8 @@ public final class Shape {
      * @param from the start of the interval
      * @param to the end of the interval, greater than from
      * @throws NullPointerException when the function is null
-     * @throws IllegalArgumentException when a bound is not finite or from is not below to
+     * @throws IllegalArgumentException when a bound is not finite, from is not below to, or a
+     * step function has too many places to jump, as {@link Jumps#in} says
      * Any exception thrown when taking the derivatives is passed on unchanged.
      */
     public static List<Double> inflectionsIn(final UnivariateFunction function, final double from, final double to) {
@@ -124,9 +138,13 @@ public final class Shape {
         final RealSet domain = NumericDomains.within(function, Range.closed(from, to));
         final UnivariateFunction slope = function.derivative();
         final RealSet slopeDomain = NumericDomains.within(slope, Range.closed(from, to));
+        final Set<Double> jumps = Jumps.in(function, from, to).stream().map(Jumps.Jump::x).collect(Collectors.toSet());
         final List<Double> points = new ArrayList<>();
         for (int i = 1; i < bends.size(); i++) {
             final double x = bends.get(i).from();
+            if (jumps.contains(x)) {
+                continue;
+            }
             if (bends.get(i - 1).to() == x && bends.get(i - 1).kind() != bends.get(i).kind()
                     && domain.contains(x) && (slopeDomain.contains(x) || !isCorner(slope, x))) {
                 points.add(x);
@@ -144,19 +162,27 @@ public final class Shape {
     private static <T> List<Piece<T>> signPieces(final UnivariateFunction function, final UnivariateFunction g,
                                                  final double from, final double to,
                                                  final T positive, final T negative,
-                                                 final BiPredicate<Double, T> joins) {
+                                                 final BiPredicate<Double, T> joins,
+                                                 final Function<Jumps.Jump, T> kindOfJump) {
         final RealSet domain = NumericDomains.within(function, Range.closed(from, to));
+        final Map<Double, Optional<T>> jumps = new HashMap<>();
+        Jumps.in(function, from, to).forEach(jump -> jumps.put(jump.x(), Optional.ofNullable(kindOfJump.apply(jump))));
         final TreeSet<Double> cuts = new TreeSet<>(List.of(from, to));
+        cuts.addAll(jumps.keySet());
         addEnds(cuts, domain);
         // the slope or the bend can change where f' or f'' is not defined, as the slope of x^(2/3)
         // does at 0, so the gaps in g's domain cut too
         addEnds(cuts, NumericDomains.within(g, Range.closed(from, to)));
+        // and where g jumps, as the slope of |x - ⌊x⌋ - 1/2| does at every whole number
+        Steps.places(g, from, to).forEach(place -> addCut(cuts, place));
         RootFinding.rootsIn(g, from, to).forEach(root -> addCut(cuts, root));
+        final BiPredicate<Double, T> joinsAcross = (x, kind) -> jumps.containsKey(x)
+                ? jumps.get(x).filter(kind::equals).isPresent() : joins.test(x, kind);
         final List<Piece<T>> pieces = new ArrayList<>();
         Double start = null;
         for (final double end : cuts) {
             if (start != null) {
-                addPiece(pieces, domain, g, start, end, positive, negative, joins);
+                addPiece(pieces, domain, g, start, end, positive, negative, joinsAcross);
             }
             start = end;
         }

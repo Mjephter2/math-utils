@@ -4,6 +4,7 @@ import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFun
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialTerm;
 import io.github.mjephter2.mathutils.internal.RepeatedDerivatives;
+import io.github.mjephter2.mathutils.internal.Steps;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,7 +33,7 @@ public final class TaylorSeries {
      * @throws NullPointerException when the function is null
      * @throws IllegalArgumentException when the center is not finite or the degree is below 0
      * @throws ArithmeticException when the function or one of its derivatives is not a finite
-     * number at the center
+     * number at the center, or the function jumps there, as ⌊x⌋ does at every whole number
      * Any exception thrown when taking a derivative is passed on unchanged.
      */
     public static PolynomialFunction taylorPolynomial(final UnivariateFunction function, final double center, final int degree) {
@@ -41,6 +42,9 @@ public final class TaylorSeries {
             throw new IllegalArgumentException("The center must be finite, got " + center);
         }
         checkDegree(degree);
+        if (Steps.in(function) && jumpsAt(function, center)) {
+            throw new ArithmeticException("The function jumps at the center, so it has no derivatives there");
+        }
         // coefficients in powers of (x - center)
         final double[] coefficients = new double[degree + 1];
         UnivariateFunction derivative = function;
@@ -89,6 +93,12 @@ public final class TaylorSeries {
             derivatives.add(RepeatedDerivatives.next(derivatives.get(k - 1)));
         }
         return List.copyOf(derivatives);
+    }
+
+    private static boolean jumpsAt(final UnivariateFunction function, final double center) {
+        final double size = Math.max(1, Math.abs(center));
+        return Jumps.in(function, center - 1e-10 * size, center + 1e-10 * size).stream()
+                .anyMatch(jump -> Math.abs(jump.x() - center) <= 1e-12 * size);
     }
 
     private static void checkDegree(final int degree) {

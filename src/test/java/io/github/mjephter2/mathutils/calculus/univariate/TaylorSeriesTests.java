@@ -191,4 +191,27 @@ class TaylorSeriesTests {
             assertEquals(Math.E, taylor.evaluate(1), 1e-12);
         }
     }
+
+    @Test
+    void refusesACenterWhereTheFunctionJumps() {
+        for (final String function : List.of("floor(x)", "x - ceil(x)", "floor(x^2)")) {
+            assertThrows(ArithmeticException.class,
+                    () -> TaylorSeries.taylorPolynomial(Functions.parseUnivariate(function), 1, 2), function);
+        }
+        assertThrows(ArithmeticException.class,
+                () -> TaylorSeries.taylorPolynomial(Functions.parseUnivariate("floor(x)"), 1_000_000, 2));
+    }
+
+    @Test
+    void expandsAFunctionBetweenItsJumps() {
+        final PolynomialFunction polynomial =
+                TaylorSeries.taylorPolynomial(Functions.parseUnivariate("floor(x)*x^2"), 2.5, 2);
+        assertEquals(2 * 2.7 * 2.7, polynomial.evaluate(2.7), 1e-9);
+        assertEquals(3, TaylorSeries.taylorPolynomial(Functions.parseUnivariate("floor(x)"), 3.0005, 2).evaluate(3.1), 1e-9);
+    }
+
+    @Test
+    void expandsAFunctionVeryCloseToAJump() {
+        assertEquals(2, TaylorSeries.taylorPolynomial(Functions.parseUnivariate("floor(x)"), 2 + 5e-11, 2).evaluate(2.5));
+    }
 }

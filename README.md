@@ -381,7 +381,8 @@ interval, and `Shape` where a function rises and falls (`trendsIn`), where it be
 (`bendsIn`) and its inflection points (`inflectionsIn`). `Asymptotes` finds the vertical asymptotes
 in an interval (`verticalIn`) and the horizontal one at either end (`horizontalAt`), and `Limits`
 the limit from one side of a point (`left`, `right`) and as x goes to -∞ or +∞ (`atInfinity`),
-any of which may be infinite. These look
+any of which may be infinite. `Jumps.in` lists where a function with ⌊x⌋ or ⌈x⌉ in it jumps, with
+the heights just left and right of each jump and the value there. These look
 at where the function is defined in the interval with `getDomain(Range)`, which also takes out the
 gaps of tan, sec, cot and csc that `getDomain()` cannot list. `TaylorSeries` gives the Taylor polynomial
 of a function of one variable as a `PolynomialFunction`, and `MultivariateTaylorSeries` that of a
@@ -393,6 +394,7 @@ degrees stay fast:
 import io.github.mjephter2.mathutils.calculus.multivariate.MultivariateTaylorSeries;
 import io.github.mjephter2.mathutils.calculus.univariate.Asymptotes;
 import io.github.mjephter2.mathutils.calculus.univariate.Extrema;
+import io.github.mjephter2.mathutils.calculus.univariate.Jumps;
 import io.github.mjephter2.mathutils.calculus.univariate.Limits;
 import io.github.mjephter2.mathutils.calculus.univariate.Shape;
 import io.github.mjephter2.mathutils.calculus.univariate.TaylorSeries;
@@ -405,6 +407,7 @@ RootFinding.rootsIn(Functions.parseUnivariate("sin(x)"), -4, 4);   // [-3.14159�
 Extrema.localIn(Functions.parseUnivariate("x^3 - 3x"), -3, 3);     // a maximum at (-1, 2), a minimum at (1, -2)
 Shape.trendsIn(Functions.parseUnivariate("x^3 - 3x"), -3, 3);      // rising on [-3, -1], falling on [-1, 1], rising on [1, 3]
 Shape.inflectionsIn(Functions.parseUnivariate("x^3 - 3x"), -3, 3); // [0.0]: bends down before 0, up after it
+Jumps.in(Functions.parseUnivariate("floor(x)"), 0.5, 1.5);          // one at x = 1: left 0.0, value 1.0, right 1.0
 Asymptotes.verticalIn(Functions.parseUnivariate("(2x + 1)/(x - 3)"), -10, 10);          // [3.0]
 Asymptotes.horizontalAt(Functions.parseUnivariate("(2x + 1)/(x - 3)"), Asymptotes.End.RIGHT); // 2.0
 Asymptotes.verticalIn(Functions.parseUnivariate("tan(x)"), -4, 4);                      // [-1.5707…, 1.5707…]
@@ -501,7 +504,7 @@ All code lives under `io.github.mjephter2.mathutils`:
 | `sets` | Set theory: `FiniteSet`, `MathSet` (the operations every set shares), `OrderedPair` and `Tuple` |
 | `linalg` | Linear algebra: `RealVector`, `Matrix`, `LUDecomposition` and `LinearSystem` |
 | `calculus` | `MultivariateFunction`, the common type of every function |
-| `calculus.univariate` | Single-variable functions (`UnivariateFunction`), equations, inequalities, `TaylorSeries`, `Extrema`, `Shape`, `Asymptotes` and `Limits` |
+| `calculus.univariate` | Single-variable functions (`UnivariateFunction`), equations, inequalities, `TaylorSeries`, `Extrema`, `Shape`, `Jumps`, `Asymptotes` and `Limits` |
 | `calculus.univariate.roots` | `RootFinding`: bisection, Newton's method, Brent's method and every root in an interval |
 | `calculus.multivariate` | Functions of several variables: polynomials (`MultivariatePolynomial`), `MultivariateFunctions` (building and combining functions), `MultivariateDerivatives`, `MultivariateIntegrals`, `MultivariateTaylorSeries` and `CriticalPoints` |
 | `calculus.multivariate.combinations` | `CombinedFunction` (sums, differences, products, quotients) and `ComposedFunction` |

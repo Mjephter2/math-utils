@@ -389,7 +389,7 @@ public final class Limits {
     }
 
     /** {@return a numeric limit, or the whole number that it is as near to as the numeric limits are accurate} */
-    private static double rounded(final double limit) {
+    static double rounded(final double limit) {
         final double whole = Math.rint(limit);
         return Math.abs(limit - whole) < ZERO ? whole + 0.0 : limit;
     }

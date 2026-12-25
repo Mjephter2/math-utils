@@ -84,6 +84,8 @@ public final class NumericDomains {
         cuts.put(window.getLowerBound(), true);
         cuts.put(window.getUpperBound(), true);
         addCuts(function, window, cuts, new HashSet<>());
+        // 1/⌊x⌋ has no value from 0 up to 1, and starts and stops having one where ⌊x⌋ jumps
+        Steps.places(function, window.getLowerBound(), window.getUpperBound()).forEach(x -> add(cuts, x, true));
         final List<Range> pieces = new ArrayList<>();
         Map.Entry<Double, Boolean> start = null;
         for (final Map.Entry<Double, Boolean> end : cuts.entrySet()) {
@@ -175,6 +177,10 @@ public final class NumericDomains {
         if (function instanceof CompositeFunction product) {
             // a product is 0 where one of its factors is
             Domains.factorsOf(product).forEach(factor -> addZeros(factor, window, mayHaveValue, cuts));
+            return;
+        }
+        if (function instanceof AbsoluteValueFunction absolute) {
+            addZeros(absolute.getInnerFunction(), window, mayHaveValue, cuts);
             return;
         }
         final double from = window.getLowerBound();

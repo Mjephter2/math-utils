@@ -5,11 +5,14 @@ import io.github.mjephter2.mathutils.calculus.univariate.roots.RootFinding;
 import io.github.mjephter2.mathutils.core.Range;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.internal.NumericDomains;
+import io.github.mjephter2.mathutils.internal.Steps;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 /**
  * Local maxima and minima (peaks and valleys) of functions of one variable.
@@ -19,7 +22,8 @@ import java.util.TreeSet;
  * {@link RootFinding#rootsIn}, so the same limits apply: two extrema closer together than one of
  * its steps can be missed. Where the derivative is 0 but keeps its sign, as for x³ at 0, there is
  * no extremum. A corner where the function is defined but the derivative is not, as |x| at 0 or
- * x^(2/3) at 0, counts too when the derivative has opposite signs on its two sides.
+ * x^(2/3) at 0, counts too when the derivative has opposite signs on its two sides. A point where the
+ * function itself jumps (see {@link Jumps}) is not listed.
  */
 public final class Extrema {
 
@@ -50,7 +54,8 @@ public final class Extrema {
      * @param from the start of the interval
      * @param to the end of the interval, greater than from
      * @throws NullPointerException when the function is null
-     * @throws IllegalArgumentException when a bound is not finite or from is not below to
+     * @throws IllegalArgumentException when a bound is not finite, from is not below to, or a
+     * step function has too many places to jump, as {@link Jumps#in} says
      * Any exception thrown when taking the derivative is passed on unchanged.
      */
     public static List<Extremum> localIn(final UnivariateFunction function, final double from, final double to) {
@@ -66,9 +71,10 @@ public final class Extrema {
             criticalPoints.add(corner);
         }
         final RealSet domain = NumericDomains.within(function, Range.closed(from, to));
+        final Set<Double> jumps = Jumps.in(function, from, to).stream().map(Jumps.Jump::x).collect(Collectors.toSet());
         final List<Extremum> extrema = new ArrayList<>();
         for (final double x : criticalPoints) {
-            if (!domain.contains(x)) {
+            if (!domain.contains(x) || jumps.contains(x)) {
                 continue;
             }
             final double before = signOf(derivative, x - offset);
@@ -94,11 +100,13 @@ public final class Extrema {
     private static List<Double> corners(final UnivariateFunction derivative, final double from, final double to) {
         final RealSet slopeDomain;
         try {
-            slopeDomain = derivative.getDomain(Range.closed(from, to));
+            slopeDomain = Steps.in(derivative) ? NumericDomains.within(derivative, Range.closed(from, to))
+                    : derivative.getDomain(Range.closed(from, to));
         } catch (UnsupportedOperationException e) {
             return List.of();
         }
-        final List<Double> corners = new ArrayList<>();
+        // the slope can also jump, as that of |x - ⌊x⌋ - 1/2| does at every whole number
+        final List<Double> corners = new ArrayList<>(Jumps.in(derivative, from, to).stream().map(Jumps.Jump::x).toList());
         for (final Range interval : slopeDomain.getIntervals()) {
             for (final double end : new double[] {interval.getLowerBound(), interval.getUpperBound()}) {
                 if (end > from && end < to && !slopeDomain.contains(end)) {

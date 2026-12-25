@@ -319,4 +319,55 @@ class ShapeTests {
         assertPieces(List.of(new Piece<>(-5, 1 / 3.0, Bend.DOWN), new Piece<>(1 / 3.0, 5, Bend.UP)), bends("x/arctan(3x - 1)", -5, 5));
         assertPoints(List.of(), inflections("x/arctan(3x - 1)", -5, 5));
     }
+
+    @Test
+    void aSawtoothRisesAnewAfterEveryJump() {
+        assertPieces(List.of(new Piece<>(-1, 0, Trend.RISING), new Piece<>(0, 1, Trend.RISING),
+                new Piece<>(1, 2, Trend.RISING)), trends("x - floor(x)", -1, 2));
+    }
+
+    @Test
+    void aFunctionThatRisesAcrossItsJumpsRisesAllAlong() {
+        assertPieces(List.of(new Piece<>(-3, 3, Trend.RISING)), trends("x + floor(x)", -3, 3));
+        assertPieces(List.of(new Piece<>(-3, 3, Trend.FALLING)), trends("-x - ceil(x)", -3, 3));
+    }
+
+    @Test
+    void theFlatPartsOfAStepFunctionNeitherRiseNorFall() {
+        assertPieces(List.of(), trends("floor(x)", -3, 3));
+        assertPieces(List.of(new Piece<>(-2, 0, Trend.FALLING), new Piece<>(1, 3, Trend.RISING)),
+                trends("x*floor(x)", -2, 3));
+    }
+
+    @Test
+    void aZigzagTurnsWhereItsSlopeJumps() {
+        assertPieces(List.of(new Piece<>(0, 0.5, Trend.FALLING), new Piece<>(0.5, 1, Trend.RISING),
+                        new Piece<>(1, 1.5, Trend.FALLING), new Piece<>(1.5, 2, Trend.RISING)),
+                trends("abs(x - floor(x) - 1/2)", 0, 2));
+    }
+
+    @Test
+    void aBendStopsAtEveryJump() {
+        assertPieces(List.of(new Piece<>(-1, 0, Bend.UP), new Piece<>(0, 1, Bend.DOWN), new Piece<>(1, 2, Bend.DOWN)),
+                bends("floor(x) + sin(x)", -1, 2));
+    }
+
+    @Test
+    void aJumpIsNoInflectionPoint() {
+        assertPoints(List.of(), inflections("floor(x) + sin(x)", -1, 1));
+        assertPoints(List.of(Math.PI), inflections("floor(x) + sin(x)", 2.5, 3.5));
+    }
+
+    @Test
+    void findsTheTrendsOfManySteps() {
+        final List<Piece<Trend>> trends = assertTimeoutPreemptively(Duration.ofSeconds(20),
+                () -> trends("x - floor(x)", 0, 1_000));
+        assertEquals(1_000, trends.size());
+    }
+
+    @Test
+    void aTrendStopsWhereASinglePointSticksOut() {
+        assertPieces(List.of(new Piece<>(1, Math.PI / 2, Trend.RISING), new Piece<>(Math.PI / 2, 2, Trend.RISING)),
+                trends("x + floor(sin(x))", 1, 2));
+    }
 }
