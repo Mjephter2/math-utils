@@ -288,6 +288,10 @@ class ExplanationsTests {
                 "1/(s^2 + 2s + 2)", "1/(s^2 + 1)^2", "1/((s^2 - 2)*(s^2 - 3))")) {
             steps.addAll(LaplaceTransform.inverseWithSteps(transform).steps());
         }
+        for (final String inequality : List.of("(x - 1)/(x + 2) <= 0", "1/(x^2 + 1) > 0", "x/x > 1", "1/(x - x) > 0",
+                "0*ln(x) + 1/x > 1")) {
+            steps.addAll(Functions.parseInequality(inequality).solveWithSteps().steps());
+        }
         steps.addAll(DifferentialEquation.parse("y'' + y = 1")
                 .solveWithLaplaceTransform(InitialConditions.parse("y(0) = 1, y'(0) = 0")).steps());
         steps.addAll(DifferentialSystem.parse("x' = x + 2y + 1, y' = 3x + 2y")
