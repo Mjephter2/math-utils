@@ -240,7 +240,8 @@ public final class Functions {
      * {@return the inequality written in the given text, such as {@code "2x + 1 < 5"}, with a sign of
      * &lt;, &lt;=, &gt; or &gt;= and each side built as {@link #parseUnivariate} builds a
      * function, in the same variable} A side that is a constant is the constant polynomial, so
-     * that {@link GeneralInequality#solve()} can solve inequalities between polynomials.
+     * that {@link GeneralInequality#solve()} can solve inequalities between polynomials
+     * and fractions of polynomials.
      * @param text the text to parse
      * @throws NullPointerException when the text is null
      * @throws ParseException when the text is not two valid expressions joined by one of those

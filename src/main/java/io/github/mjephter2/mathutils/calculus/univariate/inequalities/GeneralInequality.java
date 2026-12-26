@@ -13,9 +13,10 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * An inequality between any two univariate functions. Only inequalities between two
- * polynomials can be solved for now; terms that are 0 wherever they are defined, such as 0/x, may
- * be added to them, and then only numbers where both sides are defined are solutions.
+ * An inequality between any two univariate functions. For now it can be solved when each side is
+ * made of polynomials alone: a polynomial, or a sum, product or quotient of them, such as
+ * (x - 1)/(x + 2) &lt;= 0 or 1/x &lt; x. Terms that are 0 wherever they are defined, such as
+ * 0&middot;ln(x), may be added to them. Only numbers where both sides are defined are solutions.
  */
 public final class GeneralInequality implements Inequality {
 
@@ -29,6 +30,10 @@ public final class GeneralInequality implements Inequality {
         if (leftSide instanceof PolynomialFunction left && rightSide instanceof PolynomialFunction right) {
             return new PolynomialInequality(type, left, right).solve();
         }
+        final Optional<FractionInequality> fraction = FractionInequality.of(leftSide, rightSide, type);
+        if (fraction.isPresent()) {
+            return fraction.get().solve();
+        }
         final Optional<GeneralInequality> withoutZeros = withoutZeroTerms();
         if (withoutZeros.isPresent()) {
             return withoutZeros.get().solve().intersection(leftSide.getDomain()).intersection(rightSide.getDomain());
@@ -39,12 +44,17 @@ public final class GeneralInequality implements Inequality {
     /**
      * {@return the exact value of each finite bound of {@link #solve()}'s answer that has one,
      * keyed by the bound as it appears there, as {@link PolynomialInequality#exactValues()} gives
-     * them, such as -√2 and √2 for x² &lt; 2}
-     * @throws UnsupportedOperationException when a side is not a polynomial, as {@link #solve()} does
+     * them, such as -√2 and √2 for x² &lt; 2, or -√2, 0 and √2 for 1/x &lt; x/2}
+     * @throws UnsupportedOperationException when a side is not made of polynomials alone, as
+     * {@link #solve()} does
      */
     public Map<Double, ExactValue> exactValues() {
         if (leftSide instanceof PolynomialFunction left && rightSide instanceof PolynomialFunction right) {
             return new PolynomialInequality(type, left, right).exactValues();
+        }
+        final Optional<FractionInequality> fraction = FractionInequality.of(leftSide, rightSide, type);
+        if (fraction.isPresent()) {
+            return fraction.get().exactValues();
         }
         final Optional<GeneralInequality> withoutZeros = withoutZeroTerms();
         if (withoutZeros.isPresent()) {

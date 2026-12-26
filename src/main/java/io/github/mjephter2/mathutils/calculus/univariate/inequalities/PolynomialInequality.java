@@ -93,13 +93,13 @@ public final class PolynomialInequality implements Inequality {
         double previous = Double.NEGATIVE_INFINITY;
         for (final double root : roots) {
             pieces.add(Range.open(previous, root));
-            kept.add(holds(Math.signum(valueAt(pointInside(previous, root)))));
+            kept.add(this.type.holds(Math.signum(valueAt(pointInside(previous, root)))));
             pieces.add(Range.closed(root, root));
-            kept.add(holds(0));
+            kept.add(this.type.holds(0));
             previous = root;
         }
         pieces.add(Range.open(previous, Double.POSITIVE_INFINITY));
-        kept.add(holds(Math.signum(valueAt(pointInside(previous, Double.POSITIVE_INFINITY)))));
+        kept.add(this.type.holds(Math.signum(valueAt(pointInside(previous, Double.POSITIVE_INFINITY)))));
 
         // Kept pieces that meet (a gap and its kept root) join into one interval
         final List<Range> result = new ArrayList<>();
@@ -196,7 +196,7 @@ public final class PolynomialInequality implements Inequality {
             final double next = i < roots.size() ? roots.get(i) : Double.POSITIVE_INFINITY;
             final double point = pointInside(previous, next);
             final double value = valueAt(point) + 0.0;
-            final boolean kept = holds(Math.signum(value));
+            final boolean kept = this.type.holds(Math.signum(value));
             final Map<String, String> values = new LinkedHashMap<>();
             values.put("variable", this.leftSide.getVarName());
             values.put("interval", openInterval(previous, next, exact));
@@ -209,7 +209,7 @@ public final class PolynomialInequality implements Inequality {
             previous = next;
         }
         if (!roots.isEmpty()) {
-            final boolean kept = holds(0);
+            final boolean kept = this.type.holds(0);
             steps.add(Step.of(kept ? "inequality.rootsKept" : "inequality.rootsDropped",
                     "0 " + LinearInequality.symbol(kept ? this.type : negation(this.type)) + " 0"));
         }
@@ -229,25 +229,13 @@ public final class PolynomialInequality implements Inequality {
         };
     }
 
-    /** {@return whether a value of left - right with this sign (-1, 0 or 1) satisfies the inequality} */
-    private boolean holds(final double sign) {
-        return switch (this.type) {
-            case LESS_THAN -> sign < 0;
-            case LESS_THAN_OR_EQUAL_TO -> sign <= 0;
-            case GREATER_THAN -> sign > 0;
-            case GREATER_THAN_OR_EQUAL_TO -> sign >= 0;
-            case NOT_EQUAL_TO -> sign != 0;
-            case EQUAL_TO -> sign == 0;
-        };
-    }
-
     /**
      * {@return a point strictly between two neighbouring roots, either of which may be infinite}
      * It is a whole number when one sits well inside, so that the steps are easy to follow:
      * 0 for the whole line, the whole number 1 to 2 below or above the one finite root, or
      * the midpoint rounded to a whole number when that stays in the middle half of the gap.
      */
-    private static double pointInside(final double low, final double high) {
+    static double pointInside(final double low, final double high) {
         if (Double.isInfinite(low) && Double.isInfinite(high)) {
             return 0;
         } else if (Double.isInfinite(low)) {
