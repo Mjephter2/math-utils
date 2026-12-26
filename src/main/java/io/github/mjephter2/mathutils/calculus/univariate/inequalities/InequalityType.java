@@ -60,6 +60,18 @@ public enum InequalityType {
         };
     }
 
+    /** {@return the type that holds exactly when this one does not} */
+    InequalityType negation() {
+        return switch (this) {
+            case LESS_THAN -> GREATER_THAN_OR_EQUAL_TO;
+            case LESS_THAN_OR_EQUAL_TO -> GREATER_THAN;
+            case GREATER_THAN -> LESS_THAN_OR_EQUAL_TO;
+            case GREATER_THAN_OR_EQUAL_TO -> LESS_THAN;
+            case EQUAL_TO -> NOT_EQUAL_TO;
+            case NOT_EQUAL_TO -> EQUAL_TO;
+        };
+    }
+
     /**
      * The type that holds after multiplying both sides by a negative number: {@code <} becomes
      * {@code >}, {@code <=} becomes {@code >=} and the other way round. {@code =} becomes {@code !=}

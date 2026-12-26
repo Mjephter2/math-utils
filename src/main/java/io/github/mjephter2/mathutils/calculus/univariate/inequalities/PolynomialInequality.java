@@ -204,29 +204,17 @@ public final class PolynomialInequality implements Inequality {
             values.put("value", Latex.plainNumber(value));
             steps.add(Step.of(kept ? "inequality.testKept" : "inequality.testDropped",
                     x + " = " + Latex.number(point) + ": \\quad " + Latex.number(value) + " "
-                            + LinearInequality.symbol(kept ? this.type : negation(this.type)) + " 0",
+                            + LinearInequality.symbol(kept ? this.type : this.type.negation()) + " 0",
                     values));
             previous = next;
         }
         if (!roots.isEmpty()) {
             final boolean kept = this.type.holds(0);
             steps.add(Step.of(kept ? "inequality.rootsKept" : "inequality.rootsDropped",
-                    "0 " + LinearInequality.symbol(kept ? this.type : negation(this.type)) + " 0"));
+                    "0 " + LinearInequality.symbol(kept ? this.type : this.type.negation()) + " 0"));
         }
         steps.add(Step.of("inequality.interval", x + " \\in " + Latex.set(answer, exact)));
         return new Solution<>(answer, steps);
-    }
-
-    /** {@return the type that holds exactly when the given one does not} */
-    private static InequalityType negation(final InequalityType type) {
-        return switch (type) {
-            case LESS_THAN -> InequalityType.GREATER_THAN_OR_EQUAL_TO;
-            case LESS_THAN_OR_EQUAL_TO -> InequalityType.GREATER_THAN;
-            case GREATER_THAN -> InequalityType.LESS_THAN_OR_EQUAL_TO;
-            case GREATER_THAN_OR_EQUAL_TO -> InequalityType.LESS_THAN;
-            case EQUAL_TO -> InequalityType.NOT_EQUAL_TO;
-            case NOT_EQUAL_TO -> InequalityType.EQUAL_TO;
-        };
     }
 
     /**

@@ -3,9 +3,13 @@ package io.github.mjephter2.mathutils.calculus.univariate.inequalities;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.UnivariateFunction;
 import io.github.mjephter2.mathutils.calculus.univariate.functions.polynomials.PolynomialFunction;
 import io.github.mjephter2.mathutils.core.ExactValue;
+import io.github.mjephter2.mathutils.core.Latex;
 import io.github.mjephter2.mathutils.core.RealSet;
 import io.github.mjephter2.mathutils.internal.ExactBounds;
 import io.github.mjephter2.mathutils.internal.ZeroTerms;
+import io.github.mjephter2.mathutils.parser.FormulaWriter;
+import io.github.mjephter2.mathutils.steps.Solution;
+import io.github.mjephter2.mathutils.steps.Step;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -63,6 +67,54 @@ public final class GeneralInequality implements Inequality {
             return ExactBounds.valuesOf(solve(), known);
         }
         throw new UnsupportedOperationException("Unimplemented solver for provided inputs: " + this);
+    }
+
+    /**
+     * Solves the inequality as {@link #solve()} does and records each step, written as LaTeX. Two
+     * polynomials give the steps of {@link PolynomialInequality#solveWithSteps()}. Sides with
+     * fractions of polynomials give these steps, each named by its rule:
+     * <ol>
+     *   <li>{@code inequality.denominatorZeros} (value {@code zeros}), or
+     *   {@code inequality.denominatorNeverZero}, for each denominator that is not a number: where it
+     *   is 0, so that its side is undefined;</li>
+     *   <li>{@code inequality.sidesEqual} (value {@code roots}) or
+     *   {@code inequality.sidesNeverEqual}: where the two sides are equal, with the steps of that
+     *   equation inside it;</li>
+     *   <li>{@code inequality.sidesKept} or {@code inequality.sidesDropped}, once for each interval
+     *   between neighbouring points found so far: both sides are worked out at a point inside it
+     *   (values {@code variable}, {@code interval}, {@code point}, {@code left} and
+     *   {@code right}), and the interval is kept when they satisfy the inequality;</li>
+     *   <li>{@code inequality.equalKept} or {@code inequality.equalDropped}, when the sides are
+     *   equal somewhere: those points satisfy only &le;, &ge; and =;</li>
+     *   <li>{@code inequality.interval}: the answer in interval notation.</li>
+     * </ol>
+     * When the sides are equal wherever they are defined, {@code inequality.sidesAlwaysEqual}
+     * takes the place of the second and third. When a denominator is always 0 the only step is
+     * {@code inequality.undefinedEverywhere}. When a side has terms that are 0 wherever they are
+     * defined, such as 0&middot;ln(x), the steps start with {@code inequality.zeroTerms}, giving the
+     * inequality without them, and end with {@code inequality.whereDefined}.
+     * @return the solution and its steps
+     * @throws UnsupportedOperationException when a side is not made of polynomials alone, as
+     * {@link #solve()} does
+     */
+    public Solution<RealSet> solveWithSteps() {
+        if (leftSide instanceof PolynomialFunction left && rightSide instanceof PolynomialFunction right) {
+            return new PolynomialInequality(type, left, right).solveWithSteps();
+        }
+        final Optional<FractionInequality> fraction = FractionInequality.of(leftSide, rightSide, type);
+        if (fraction.isPresent()) {
+            return fraction.get().solveWithSteps();
+        }
+        final RealSet answer = solve();
+        // solve() throws unless a side has terms to leave out
+        final GeneralInequality rest = withoutZeroTerms().orElseThrow();
+        final List<Step> steps = new ArrayList<>();
+        steps.add(Step.of("inequality.zeroTerms", FormulaWriter.latex(rest.leftSide) + " "
+                + LinearInequality.symbol(type) + " " + FormulaWriter.latex(rest.rightSide)));
+        steps.addAll(rest.solveWithSteps().steps());
+        steps.add(Step.of("inequality.whereDefined",
+                Latex.variable(leftSide.getVarName()) + " \\in " + Latex.set(answer, exactValues())));
+        return new Solution<>(answer, steps);
     }
 
     /**
