@@ -107,6 +107,7 @@ GeneralInequality inequality = Functions.parseInequality("2x + 1 < 5");
 inequality.solve();                                       // (-∞, 2)
 GeneralInequality square = Functions.parseInequality("x^2 < 2");
 square.solve().toString(square.exactValues());            // (-√2, √2): bounds written exactly
+Functions.parseInequality("(x - 1)/(x + 2) <= 0").solve(); // (-2, 1]
 ```
 
 The text can use numbers, variables (one letter, optionally followed by digits or a subscript,

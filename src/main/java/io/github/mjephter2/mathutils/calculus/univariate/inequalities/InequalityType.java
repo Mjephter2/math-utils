@@ -46,6 +46,21 @@ public enum InequalityType {
     }
 
     /**
+     * {@return whether two numbers compare this way}
+     * @param sign the sign of the first minus the second: -1, 0 or 1
+     */
+    boolean holds(final double sign) {
+        return switch (this) {
+            case LESS_THAN -> sign < 0;
+            case LESS_THAN_OR_EQUAL_TO -> sign <= 0;
+            case GREATER_THAN -> sign > 0;
+            case GREATER_THAN_OR_EQUAL_TO -> sign >= 0;
+            case NOT_EQUAL_TO -> sign != 0;
+            case EQUAL_TO -> sign == 0;
+        };
+    }
+
+    /**
      * The type that holds after multiplying both sides by a negative number: {@code <} becomes
      * {@code >}, {@code <=} becomes {@code >=} and the other way round. {@code =} becomes {@code !=}
      * and {@code !=} becomes {@code =}.
